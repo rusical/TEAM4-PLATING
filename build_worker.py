@@ -5,6 +5,8 @@ DIR = os.path.dirname(os.path.abspath(__file__))
 
 with open(os.path.join(DIR, "index.html"), "r", encoding="utf-8") as f:
     html = f.read()
+with open(os.path.join(DIR, "sarc.html"), "r", encoding="utf-8") as f:
+    sarc_html = f.read().replace("./apple-touch-icon.png", "/apple-touch-icon.png").replace("./icon-192.png", "/icon-512.png")
 with open(os.path.join(DIR, "apple-touch-icon.png"), "rb") as f:
     apple_b64 = base64.b64encode(f.read()).decode("ascii")
 with open(os.path.join(DIR, "icon-512.png"), "rb") as f:
@@ -16,6 +18,7 @@ with open(os.path.join(DIR, "data", "silver-ah.json"), "r", encoding="utf-8") as
 
 worker_js = f'''// TEAM 4 무전해 · 은도금 공정관리 Cloudflare Worker (KV 실시간 공유)
 const HTML = {json.dumps(html, ensure_ascii=False)};
+const SARC_HTML = {json.dumps(sarc_html, ensure_ascii=False)};
 const APPLE_ICON_B64 = "{apple_b64}";
 const ICON_512_B64 = "{icon_b64}";
 const DEFAULT_EL = {json.dumps(el_json, ensure_ascii=False)};
@@ -62,6 +65,9 @@ export default {{
 
     if (p === "/" || p === "/index.html") {{
       return new Response(HTML, {{ headers: {{ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }} }});
+    }}
+    if (p === "/sarc" || p === "/sarc.html") {{
+      return new Response(SARC_HTML, {{ headers: {{ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }} }});
     }}
     if (p === "/manifest.json") {{
       return jsonResp({{

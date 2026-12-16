@@ -160,6 +160,10 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
     <span>은도금 Ah</span>
   </button>
+  <button class="tabbtn" data-tab="sarc">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <span>SARC</span>
+  </button>
   <button class="tabbtn" data-tab="options">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     <span>옵션</span>
@@ -263,10 +267,23 @@ function computeElectrolessSummary(){
 
 function render(){
   $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  const wrap = $('#app');
+  if (state.tab === 'sarc'){
+    wrap.style.padding = '0';
+    wrap.style.maxWidth = '100%';
+    renderSarc();
+    return;
+  }
+  wrap.style.padding = '12px 14px';
+  wrap.style.maxWidth = '640px';
   if (state.tab === 'electroless') renderElectroless();
   else if (state.tab === 'bath') renderBathStats();
   else if (state.tab === 'silver') renderSilver();
   else renderOptions();
+}
+
+function renderSarc(){
+  $('#app').innerHTML = `<iframe src="/sarc" title="S.A.R.C 표면적 & 보충량 계산기" style="width:100%;height:calc(100dvh - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:none;display:block;background:#e8efee;"></iframe>`;
 }
 
 /* ============================================================
