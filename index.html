@@ -47,20 +47,27 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom));}
 .field input[type="date"]{
   -webkit-appearance:none;appearance:none;display:block;font-size:14px;line-height:42px;
 }
-.ag-hdr{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,.82fr) minmax(0,.88fr) minmax(0,.95fr);gap:5px;margin-bottom:5px;font-size:11px;color:var(--muted);font-weight:700;text-align:center;}
-.ag-row{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,.82fr) minmax(0,.88fr) minmax(0,.95fr);gap:5px;align-items:center;margin-bottom:6px;}
-.ag-num{font-size:12px;font-weight:800;color:var(--accent);text-align:right;padding-right:1px;white-space:nowrap;}
+.ag-hdr{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.78fr) minmax(0,.86fr) minmax(0,.82fr) minmax(0,.9fr);gap:4px;margin-bottom:5px;font-size:10.5px;color:var(--muted);font-weight:700;text-align:center;}
+.ag-row{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.78fr) minmax(0,.86fr) minmax(0,.82fr) minmax(0,.9fr);gap:4px;align-items:center;margin-bottom:6px;}
+.ag-num{font-size:11.5px;font-weight:800;color:var(--accent);text-align:right;padding-right:1px;white-space:nowrap;}
 .ag-row input{
-  width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:40px;padding:0 5px;border-radius:9px;
-  border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13.5px;font-weight:600;outline:none;text-align:center;
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:38px;padding:0 3px;border-radius:8px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px;font-weight:600;outline:none;text-align:center;
 }
 .ag-row input:focus{border-color:var(--accent);}
 .ag-row input::placeholder{color:#64748b;font-weight:500;}
-.ag-dm-out{
-  width:100%;min-width:0;box-sizing:border-box;height:40px;line-height:38px;padding:0 4px;border-radius:9px;
-  border:1px dashed rgba(45,212,191,.35);background:rgba(45,212,191,.07);color:var(--accent);
-  font-size:13px;font-weight:800;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+.ag-ah-out,.ag-dm-out{
+  width:100%;min-width:0;box-sizing:border-box;height:38px;line-height:36px;padding:0 2px;border-radius:8px;
+  border:1px dashed rgba(45,212,191,.32);background:rgba(45,212,191,.07);color:var(--accent);
+  font-size:12px;font-weight:800;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+.day-card{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.day-detail{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:none;}
+.day-card.open .day-detail{display:block;}
+.dd-table{width:100%;border-collapse:collapse;font-size:11.5px;}
+.dd-table th{color:var(--muted);font-weight:700;padding:4px 2px;border-bottom:1px solid var(--line);text-align:center;}
+.dd-table td{padding:5px 2px;border-bottom:1px solid rgba(33,57,71,.45);text-align:center;color:var(--text);}
+.dd-table tr:last-child td{border-bottom:none;}
 .field input:focus,.field select:focus{border-color:var(--accent);}
 .calc-preview{
   display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
@@ -469,9 +476,10 @@ function renderSilver(){
     const recent = [...days].reverse().slice(0, 8);
     const makeRowHTML = (idx) => `
       <div class="ag-row" data-row="${idx}">
-        <div class="ag-num">${idx} -</div>
+        <div class="ag-num">${idx}-</div>
         <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A">
         <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}">
+        <div class="ag-ah-out">—</div>
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA">
         <div class="ag-dm-out">—</div>
       </div>
@@ -492,7 +500,7 @@ function renderSilver(){
           <input type="date" id="agDate" value="${todayStr()}">
         </div>
         <div class="ag-hdr">
-          <div></div><div>A</div><div>h(기본${defM})</div><div>EA</div><div>dm2</div>
+          <div></div><div>A</div><div>h(${defM})</div><div>Ah</div><div>EA</div><div>dm2</div>
         </div>
         <div id="agRowsWrap">${rowsHTML}</div>
         <div class="calc-preview" style="margin-top:10px;">
@@ -539,7 +547,7 @@ function renderSilver(){
             <div class="li-meta">
               <span>dm² <b>${fmtNum(m.dm2, 1)}</b></span>
               <span>작업수량 <b>${fmtNum(m.qty, 0)} EA</b></span>
-              <span>로딩바 <b>${fmtNum(m.bars, 0)} 바</b></span>
+              <span>로딩바 <b>${fmtNum(m.bars, 0)}</b></span>
             </div>
           </div>
         `).join('')}
@@ -575,6 +583,8 @@ function renderSilver(){
   $$('.subtab').forEach(b => b.addEventListener('click', () => { state.silverSub = b.dataset.sub; render(); }));
   if ($('#agYearSel')) $('#agYearSel').addEventListener('change', e => { state.silverYear = e.target.value; render(); });
 
+  $$('.day-card').forEach(card => card.addEventListener('click', () => card.classList.toggle('open')));
+
   if (state.silverSub === 'input'){
     const defM = Number(state.settings.silver_default_m) || 12;
     const dmDiv = Number(state.settings.silver_dm2_divisor) || 1.2;
@@ -584,24 +594,32 @@ function renderSilver(){
       const items = [];
       $$('#agRowsWrap .ag-row').forEach(row => {
         const aStr = row.querySelector('.ag-a').value.trim();
+        const ahBox = row.querySelector('.ag-ah-out');
         const dmBox = row.querySelector('.ag-dm-out');
         if (aStr === ''){
+          if (ahBox) ahBox.textContent = '—';
           if (dmBox) dmBox.textContent = '—';
           return;
         }
         const a = Number(aStr);
         if (!a || a <= 0){
+          if (ahBox) ahBox.textContent = '—';
           if (dmBox) dmBox.textContent = '—';
           return;
         }
-        const dmVal = a / dmDiv;
-        if (dmBox) dmBox.textContent = fmtNum(dmVal, 2);
         const mStr = row.querySelector('.ag-m').value.trim();
         const m = mStr === '' ? defM : Number(mStr);
-        if (!m || m <= 0) return;
+        if (!m || m <= 0){
+          if (ahBox) ahBox.textContent = '—';
+          return;
+        }
+        const ahVal = a * m / 60;
+        const dmVal = a / dmDiv;
+        if (ahBox) ahBox.textContent = fmtNum(ahVal, 2);
+        if (dmBox) dmBox.textContent = fmtNum(dmVal, 2);
         const qStr = row.querySelector('.ag-q').value.trim();
         const qty = qStr !== '' ? Number(qStr) : null;
-        items.push({ a, m, qty, dm2: dmVal });
+        items.push({ a, m, qty, ah: ahVal, dm2: dmVal });
       });
       return items;
     };
@@ -610,7 +628,7 @@ function renderSilver(){
       const items = collectRows();
       let sumAh = 0, sumDm = 0, sumQty = 0, hasQty = false;
       for (const it of items){
-        sumAh += it.a * it.m / 60;
+        sumAh += it.ah;
         sumDm += it.dm2;
         if (it.qty !== null){ sumQty += it.qty; hasQty = true; }
       }
@@ -632,9 +650,10 @@ function renderSilver(){
       div.className = 'ag-row';
       div.dataset.row = idx;
       div.innerHTML = `
-        <div class="ag-num">${idx} -</div>
+        <div class="ag-num">${idx}-</div>
         <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A">
         <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}">
+        <div class="ag-ah-out">—</div>
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA">
         <div class="ag-dm-out">—</div>
       `;
@@ -737,14 +756,30 @@ function renderOptions(){
 }
 
 function dayCardHTML(d){
-  return `<div class="list-item">
+  const items = d.items || [];
+  return `<div class="list-item day-card">
     <div class="li-top">
-      <span class="li-date">${esc(d.date)}</span>
+      <span class="li-date">${esc(d.date)} <small style="color:var(--muted);font-weight:500;">▾</small></span>
       <span class="li-badge">로딩바 ${d.bars}개 · ${fmtNum(d.total_ah, 2)} Ah</span>
     </div>
     <div class="li-meta">
       <span>dm² <b>${fmtNum(d.total_dm2, 1)}</b></span>
       <span>작업수량 <b>${d.total_qty ? fmtNum(d.total_qty, 0) + ' EA' : '미기입'}</b></span>
+    </div>
+    <div class="day-detail">
+      ${items.length ? `<table class="dd-table">
+        <thead><tr><th>#</th><th>A</th><th>h(분)</th><th>Ah</th><th>EA</th><th>dm²</th></tr></thead>
+        <tbody>
+          ${items.map((it, idx) => `<tr>
+            <td style="color:var(--accent);font-weight:700;">${idx+1}</td>
+            <td>${fmtNum(it.a, 1)}</td>
+            <td>${fmtNum(it.m, 0)}</td>
+            <td style="color:var(--accent);font-weight:700;">${fmtNum(it.ah, 2)}</td>
+            <td>${it.qty !== null && it.qty !== undefined ? fmtNum(it.qty, 0) : '—'}</td>
+            <td>${fmtNum(it.dm2, 2)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>` : '<div style="font-size:12px;color:var(--muted);">상세 내역이 없어요</div>'}
     </div>
   </div>`;
 }
