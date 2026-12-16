@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>TEAM 4 · 무전해·은도금 관리</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TEAM 4">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<style>
+:root{
+  --bg:#09141a; --panel:#10212a; --panel2:#152b36; --line:#1f3d4c;
+  --text:#eef6f8; --muted:#8eb0bd; --accent:#2dd4bf; --accent2:#0d9488;
+  --warn:#f59e0b; --danger:#ef4444; --radius:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.45;}
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom));}
+.topbar{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background:rgba(9,20,26,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand img{width:32px;height:32px;border-radius:8px;}
+.brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.03em;}
+.brand span{font-size:11px;color:var(--accent);display:block;font-weight:600;}
+.sync-pill{font-size:11px;padding:4px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);}
+.sync-pill.ok{color:var(--accent);border-color:rgba(45,212,191,.4);}
+
+.wrap{max-width:640px;margin:0 auto;padding:12px 14px;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;}
+.card-title{font-size:14px;font-weight:800;color:var(--accent);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.field{margin-bottom:10px;}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600;}
+.field input,.field select{
+  width:100%;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);font-size:15px;font-weight:600;outline:none;
+}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.calc-preview{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.28);
+  border-radius:11px;padding:10px;margin-bottom:12px;text-align:center;
+}
+.calc-preview .cp-lbl{font-size:11px;color:var(--muted);}
+.calc-preview .cp-val{font-size:16px;font-weight:800;color:var(--accent);margin-top:2px;}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:46px;padding:0 16px;border-radius:11px;border:none;font-size:15px;font-weight:700;cursor:pointer;
+}
+.btn-primary{background:linear-gradient(135deg,#14b8a6,#0d9488);color:#042220;width:100%;}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;}
+.btn-sm{height:34px;padding:0 10px;font-size:12.5px;border-radius:8px;background:var(--panel2);color:var(--text);border:1px solid var(--line);}
+.btn-danger{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.35);}
+
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;}
+.kpi .k-lbl{font-size:11.5px;color:var(--muted);}
+.kpi .k-val{font-size:20px;font-weight:800;color:var(--text);margin-top:2px;}
+.kpi .k-sub{font-size:11px;color:var(--accent);margin-top:2px;}
+
+.subtabs{display:flex;gap:6px;margin-bottom:12px;}
+.subtab{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;font-weight:700;}
+.subtab.active{background:rgba(45,212,191,.15);color:var(--accent);border-color:var(--accent);}
+
+.list-item{
+  background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
+  border-radius:12px;padding:11px 13px;margin-bottom:8px;
+}
+.list-item.bath-reset{border-left-color:var(--warn);background:rgba(245,158,11,.08);text-align:center;font-weight:800;color:var(--warn);padding:8px;}
+.li-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.li-date{font-weight:800;font-size:15px;}
+.li-badge{font-size:11.5px;padding:2px 8px;border-radius:999px;background:rgba(45,212,191,.15);color:var(--accent);font-weight:700;}
+.li-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted);}
+.li-meta b{color:var(--text);}
+
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+  background:rgba(16,33,42,.96);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);
+}
+.tabbtn{
+  flex:1;height:56px;border:none;background:transparent;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700;
+}
+.tabbtn.active{color:var(--accent);}
+.tabbtn svg{width:21px;height:21px;}
+
+.chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px;font-weight:600;color:var(--warn);}
+.chk-row input{width:18px;height:18px;accent-color:var(--warn);}
+.toast{
+  position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  background:#0f2933;color:#fff;border:1px solid var(--accent);padding:8px 16px;border-radius:999px;
+  font-size:13px;font-weight:600;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="apple-touch-icon.png" alt="TEAM 4">
+    <div>
+      <h1>TEAM 4</h1>
+      <span>무전해 · 은도금 공정관리</span>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <button class="btn-sm" id="excelBtn" style="font-weight:700;color:var(--accent);border-color:rgba(45,212,191,.4);">📥 엑셀</button>
+    <div class="sync-pill" id="syncPill">불러오는 중…</div>
+  </div>
+</header>
+
+<main class="wrap" id="app"></main>
+
+<nav class="tabbar">
+  <button class="tabbtn active" data-tab="electroless">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8h14M7 14h10"/></svg>
+    <span>무전해 입력</span>
+  </button>
+  <button class="tabbtn" data-tab="bath">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M6 16V9M12 16V5M18 16v-4"/></svg>
+    <span>건욕 통계</span>
+  </button>
+  <button class="tabbtn" data-tab="silver">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+    <span>은도금 Ah</span>
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+const $ = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayStr = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+};
+const fmtNum = (n, d=2) => (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('ko-KR', { maximumFractionDigits: d });
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._tm); toast._tm = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+const state = {
+  tab: 'electroless',
+  silverSub: 'input', // input | daily | monthly | yearly
+  silverYear: '2026',
+  electroless: { tank_L: 3000, turn_L: 180, records: [] },
+  silver: { days: [] },
+  apiMode: false
+};
+
+async function loadData(){
+  const pill = $('#syncPill');
+  try {
+    // Try shared API first (Cloudflare Worker synced with GitHub), fallback to static ./data/*.json
+    let r1 = await fetch('/api/data');
+    if (r1.ok){
+      const j = await r1.json();
+      state.electroless = j.electroless;
+      state.silver = j.silver;
+      state.apiMode = true;
+      pill.textContent = '실시간 공유중';
+      pill.classList.add('ok');
+      render();
+      return;
+    }
+  } catch(e){}
+
+  try {
+    const [re, rs] = await Promise.all([
+      fetch('data/electroless.json').then(r => r.json()),
+      fetch('data/silver-ah.json').then(r => r.json())
+    ]);
+    state.electroless = re;
+    state.silver = rs;
+    pill.textContent = '정적 데이터 (읽기전용)';
+  } catch(e){
+    pill.textContent = '오프라인';
+  }
+  render();
+}
+
+function computeElectrolessSummary(){
+  const recs = state.electroless.records || [];
+  const baths = [];
+  let cur = { bath: 1, entries: [], totalAdd: 0, turns: 0, count: 0, umSum: 0, umCnt: 0, startDate: '', endDate: '' };
+  for (const r of recs){
+    if (r.type === 'bath_reset'){
+      if (cur.entries.length) baths.push(cur);
+      cur = { bath: r.bath || (baths.length + 1), entries: [], totalAdd: 0, turns: 0, count: 0, umSum: 0, umCnt: 0, startDate: '', endDate: '' };
+    } else if (r.type === 'entry'){
+      cur.entries.push(r);
+      const d = r.full_date || r.date || '';
+      if (!cur.startDate) cur.startDate = d;
+      cur.endDate = d;
+      if (r.daily_add) cur.totalAdd += Number(r.daily_add);
+      if (r.turns !== null && r.turns !== undefined) cur.turns = Number(r.turns);
+      if (r.count !== null && r.count !== undefined) cur.count = Number(r.count);
+      if (r.um_10min !== null && r.um_10min !== undefined){ cur.umSum += Number(r.um_10min); cur.umCnt++; }
+    }
+  }
+  if (cur.entries.length) baths.push(cur);
+  baths.forEach(b => {
+    const days = b.entries.length || 1;
+    b.avgDailyAdd = b.totalAdd / days;
+    b.avgUm = b.umCnt ? (b.umSum / b.umCnt) : null;
+  });
+  return baths;
+}
+
+function render(){
+  $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  if (state.tab === 'electroless') renderElectroless();
+  else if (state.tab === 'bath') renderBathStats();
+  else renderSilver();
+}
+
+/* ============================================================
+   1. 무전해 입력 탭
+   ============================================================ */
+function renderElectroless(){
+  const baths = computeElectrolessSummary();
+  const curBath = baths[baths.length - 1] || { bath: 1, totalAdd: 0, turns: 0, count: 0, entries: [] };
+  const turnL = state.electroless.turn_L || 180;
+  const recs = [...(state.electroless.records || [])].reverse();
+
+  $('#app').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="k-lbl">현재 건욕 (#${curBath.bath}) 누적 턴수</div>
+        <div class="k-val">${fmtNum(curBath.turns, 2)} Turn</div>
+        <div class="k-sub">누적 보충 ${fmtNum(curBath.totalAdd, 0)} L / 기준 ${turnL}L</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">작업 횟수 · 최근 작업일</div>
+        <div class="k-val">${curBath.count || curBath.entries.length} 회</div>
+        <div class="k-sub">${esc(curBath.endDate || '—')}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>무전해 보충량 · 턴수 기입</span><span style="font-size:11.5px;color:var(--muted)">1Turn = ${turnL}L</span></div>
+      <div class="field">
+        <label>날짜 (오늘 자동 입력)</label>
+        <input type="date" id="elDate" value="${todayStr()}">
+      </div>
+      <label class="chk-row"><input type="checkbox" id="elBathReset"> 오늘 새로 건욕함 (누적·턴수·횟수 초기화)</label>
+      <div class="grid3">
+        <div class="field"><label>08:30 보충(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd1" placeholder="0"></div>
+        <div class="field"><label>13:30 보충(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd2" placeholder="0"></div>
+        <div class="field"><label>15:30 보충(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd3" placeholder="0"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>또는 일일 보충량 직접입력(L)</label><input type="number" inputmode="decimal" step="0.1" id="elDailyAdd" placeholder="자동합산"></div>
+        <div class="field"><label>두께 속도 (um/10min)</label><input type="number" inputmode="decimal" step="0.1" id="elUm" placeholder="예: 3.3"></div>
+      </div>
+      <div class="calc-preview">
+        <div><div class="cp-lbl">일일 보충량</div><div class="cp-val" id="pvDaily">0 L</div></div>
+        <div><div class="cp-lbl">예상 누적</div><div class="cp-val" id="pvCum">${fmtNum(curBath.totalAdd,0)} L</div></div>
+        <div><div class="cp-lbl">예상 턴수</div><div class="cp-val" id="pvTurn">${fmtNum(curBath.turns,2)} T</div></div>
+      </div>
+      <button class="btn btn-primary" id="elSaveBtn">저장 (GitHub 공유)</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>최근 무전해 기록</span><span style="font-size:11.5px;color:var(--muted)">총 ${recs.length}건</span></div>
+      ${recs.slice(0, 30).map(r => {
+        if (r.type === 'bath_reset'){
+          return `<div class="list-item bath-reset">🔄 ${r.bath}차 건욕 시작 ${r.date ? '('+esc(r.date)+')' : ''}</div>`;
+        }
+        return `<div class="list-item">
+          <div class="li-top">
+            <span class="li-date">${esc(r.full_date || r.date)}</span>
+            <span class="li-badge">${fmtNum(r.turns, 2)} Turn · ${r.count ?? '—'}회</span>
+          </div>
+          <div class="li-meta">
+            <span>일일보충 <b>${fmtNum(r.daily_add,1)}L</b></span>
+            <span>누적 <b>${fmtNum(r.cum_add,0)}L</b></span>
+            <span>um/10min <b>${fmtNum(r.um_10min,1)}</b></span>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  const updatePreview = () => {
+    const reset = $('#elBathReset').checked;
+    const a1 = parseFloat($('#elAdd1').value) || 0;
+    const a2 = parseFloat($('#elAdd2').value) || 0;
+    const a3 = parseFloat($('#elAdd3').value) || 0;
+    const manual = $('#elDailyAdd').value.trim();
+    const daily = manual !== '' ? (parseFloat(manual) || 0) : (a1 + a2 + a3);
+    const baseCum = reset ? 0 : curBath.totalAdd;
+    const cum = baseCum + daily;
+    $('#pvDaily').textContent = fmtNum(daily, 1) + ' L';
+    $('#pvCum').textContent = fmtNum(cum, 0) + ' L';
+    $('#pvTurn').textContent = fmtNum(cum / turnL, 2) + ' T';
+  };
+  ['#elAdd1','#elAdd2','#elAdd3','#elDailyAdd','#elUm'].forEach(s => $(s).addEventListener('input', updatePreview));
+  $('#elBathReset').addEventListener('change', updatePreview);
+
+  $('#elSaveBtn').addEventListener('click', async () => {
+    const date = $('#elDate').value;
+    const reset = $('#elBathReset').checked;
+    const a1 = $('#elAdd1').value.trim();
+    const a2 = $('#elAdd2').value.trim();
+    const a3 = $('#elAdd3').value.trim();
+    const manual = $('#elDailyAdd').value.trim();
+    const um = $('#elUm').value.trim();
+    const hasAnyInput = reset || a1 !== '' || a2 !== '' || a3 !== '' || manual !== '' || um !== '';
+    if (!date || !hasAnyInput){
+      toast('입력값이 없어서 저장하지 않았어요');
+      return;
+    }
+    const daily = manual !== '' ? Number(manual) : ((Number(a1)||0) + (Number(a2)||0) + (Number(a3)||0));
+    const btn = $('#elSaveBtn');
+    btn.disabled = true; btn.textContent = 'GitHub에 저장 중…';
+    try {
+      const res = await fetch('/api/electroless', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          date,
+          bath_reset: reset,
+          a1_add: a1 !== '' ? Number(a1) : null,
+          a2_add: a2 !== '' ? Number(a2) : null,
+          a3_add: a3 !== '' ? Number(a3) : null,
+          daily_add: daily || null,
+          um_10min: um !== '' ? Number(um) : null
+        })
+      });
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
+      state.electroless = j.electroless;
+      toast('저장 완료! 모든 접속자에게 공유됩니다');
+      render();
+    } catch(e){
+      toast('저장 오류: ' + e.message);
+      btn.disabled = false; btn.textContent = '저장 (GitHub 공유)';
+    }
+  });
+}
+
+/* ============================================================
+   2. 건욕 통계 탭
+   ============================================================ */
+function renderBathStats(){
+  const baths = computeElectrolessSummary();
+  const completed = baths.length;
+  const avgTurns = completed ? baths.reduce((s,b) => s + b.turns, 0) / completed : 0;
+  const avgCount = completed ? baths.reduce((s,b) => s + (b.count || b.entries.length), 0) / completed : 0;
+  const avgDaily = completed ? baths.reduce((s,b) => s + b.avgDailyAdd, 0) / completed : 0;
+  const umBaths = baths.filter(b => b.avgUm !== null);
+  const avgUm = umBaths.length ? umBaths.reduce((s,b) => s + b.avgUm, 0) / umBaths.length : 0;
+
+  $('#app').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="k-lbl">전체 건욕 평균 턴수</div>
+        <div class="k-val">${fmtNum(avgTurns, 2)} Turn</div>
+        <div class="k-sub">총 ${completed}개 건욕 기준</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">평균 작업 횟수</div>
+        <div class="k-val">${fmtNum(avgCount, 1)} 회</div>
+        <div class="k-sub">건욕당 평균 일수</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">평균 일일 보충량</div>
+        <div class="k-val">${fmtNum(avgDaily, 1)} L/일</div>
+        <div class="k-sub">하루 평균 투입량</div>
+      </div>
+      <div class="kpi">
+        <div class="k-lbl">평균 석출속도</div>
+        <div class="k-val">${fmtNum(avgUm, 2)}</div>
+        <div class="k-sub">um / 10min</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>건욕별 상세 현황</span></div>
+      ${[...baths].reverse().map(b => `
+        <div class="list-item">
+          <div class="li-top">
+            <span class="li-date">${b.bath}차 건욕 <small style="color:var(--muted);font-weight:500">(${esc(b.startDate)} ~ ${esc(b.endDate)})</small></span>
+            <span class="li-badge">${fmtNum(b.turns, 2)} Turn</span>
+          </div>
+          <div class="li-meta">
+            <span>횟수 <b>${b.count || b.entries.length}회</b></span>
+            <span>총 보충 <b>${fmtNum(b.totalAdd,0)}L</b></span>
+            <span>일평균 <b>${fmtNum(b.avgDailyAdd,1)}L</b></span>
+            <span>평균 um/10min <b>${fmtNum(b.avgUm,2)}</b></span>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+/* ============================================================
+   3. 은도금 Ah 탭
+   ============================================================ */
+function renderSilver(){
+  const days = state.silver.days || [];
+  const years = [...new Set(days.map(d => String(d.year || (d.date||'').slice(0,4))).filter(Boolean))].sort().reverse();
+  if (years.length && !years.includes(state.silverYear)) state.silverYear = years[0];
+
+  const subNav = `
+    <div class="subtabs">
+      <button class="subtab ${state.silverSub==='input'?'active':''}" data-sub="input">입력</button>
+      <button class="subtab ${state.silverSub==='daily'?'active':''}" data-sub="daily">일별</button>
+      <button class="subtab ${state.silverSub==='monthly'?'active':''}" data-sub="monthly">월별</button>
+      <button class="subtab ${state.silverSub==='yearly'?'active':''}" data-sub="yearly">연간</button>
+    </div>
+  `;
+
+  let body = '';
+  if (state.silverSub === 'input'){
+    const recent = [...days].reverse().slice(0, 8);
+    body = `
+      <div class="card">
+        <div class="card-title"><span>은도금 Ah · 표면적 입력</span><span style="font-size:11.5px;color:var(--muted)">Ah=A×h/60 · dm²=A/1.2</span></div>
+        <div class="field">
+          <label>날짜 (오늘 자동 입력)</label>
+          <input type="date" id="agDate" value="${todayStr()}">
+        </div>
+        <div class="grid3">
+          <div class="field"><label>A (암페어)</label><input type="number" inputmode="decimal" step="0.1" id="agA" placeholder="예: 57"></div>
+          <div class="field"><label>h (분)</label><input type="number" inputmode="decimal" step="1" id="agM" placeholder="예: 16"></div>
+          <div class="field"><label>EA (작업수량)</label><input type="number" inputmode="numeric" step="1" id="agQty" placeholder="선택"></div>
+        </div>
+        <div class="calc-preview">
+          <div><div class="cp-lbl">산출 Ah</div><div class="cp-val" id="agPvAh">0.00</div></div>
+          <div><div class="cp-lbl">역산 dm² (A/1.2)</div><div class="cp-val" id="agPvDm">0.00</div></div>
+          <div><div class="cp-lbl">작업수량</div><div class="cp-val" id="agPvQty">—</div></div>
+        </div>
+        <button class="btn btn-primary" id="agSaveBtn">로딩바 추가 (GitHub 공유)</button>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>최근 일자별 요약</span></div>
+        ${recent.map(d => dayCardHTML(d)).join('')}
+      </div>
+    `;
+  } else if (state.silverSub === 'daily'){
+    body = `
+      <div class="card">
+        <div class="card-title"><span>일별 은도금 현황</span><span style="font-size:11.5px;color:var(--muted)">총 ${days.length}일</span></div>
+        ${[...days].reverse().slice(0, 60).map(d => dayCardHTML(d)).join('')}
+      </div>
+    `;
+  } else if (state.silverSub === 'monthly'){
+    const map = {};
+    for (const d of days){
+      const ym = (d.date || '').slice(0, 7);
+      if (!ym) continue;
+      if (!map[ym]) map[ym] = { ym, ah:0, dm2:0, qty:0, bars:0, days:0 };
+      map[ym].ah += d.total_ah || 0;
+      map[ym].dm2 += d.total_dm2 || 0;
+      map[ym].qty += d.total_qty || 0;
+      map[ym].bars += d.bars || 0;
+      map[ym].days += 1;
+    }
+    const months = Object.values(map).sort((a,b) => b.ym.localeCompare(a.ym));
+    body = `
+      <div class="card">
+        <div class="card-title"><span>월별 총 Ah · dm² · 수량 · 로딩바</span></div>
+        ${months.map(m => `
+          <div class="list-item">
+            <div class="li-top">
+              <span class="li-date">${esc(m.ym)} <small style="color:var(--muted)">(${m.days}일 가동)</small></span>
+              <span class="li-badge">${fmtNum(m.ah, 2)} Ah</span>
+            </div>
+            <div class="li-meta">
+              <span>dm² <b>${fmtNum(m.dm2, 1)}</b></span>
+              <span>작업수량 <b>${fmtNum(m.qty, 0)} EA</b></span>
+              <span>로딩바 <b>${fmtNum(m.bars, 0)} 바</b></span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } else {
+    const selY = state.silverYear;
+    const yDays = days.filter(d => String(d.year || (d.date||'').slice(0,4)) === selY);
+    const yAh = yDays.reduce((s,d) => s + (d.total_ah || 0), 0);
+    const yDm = yDays.reduce((s,d) => s + (d.total_dm2 || 0), 0);
+    const yQty = yDays.reduce((s,d) => s + (d.total_qty || 0), 0);
+    const yBars = yDays.reduce((s,d) => s + (d.bars || 0), 0);
+    body = `
+      <div class="card">
+        <div class="field" style="margin-bottom:0">
+          <label>연도 선택</label>
+          <select id="agYearSel">
+            ${years.map(y => `<option value="${y}" ${y===selY?'selected':''}>${y}년</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="k-lbl">${selY}년 총 Ah</div><div class="k-val">${fmtNum(yAh, 2)}</div><div class="k-sub">${yDays.length} 작업일</div></div>
+        <div class="kpi"><div class="k-lbl">${selY}년 총 표면적</div><div class="k-val">${fmtNum(yDm, 1)}</div><div class="k-sub">dm² (A/1.2 합계)</div></div>
+        <div class="kpi"><div class="k-lbl">${selY}년 총 작업수량</div><div class="k-val">${fmtNum(yQty, 0)} EA</div><div class="k-sub">미기입 일자 제외 합산</div></div>
+        <div class="kpi"><div class="k-lbl">${selY}년 총 로딩바수</div><div class="k-val">${fmtNum(yBars, 0)} 바</div><div class="k-sub">일평균 ${fmtNum(yDays.length ? yBars/yDays.length : 0, 1)} 바</div></div>
+      </div>
+    `;
+  }
+
+  $('#app').innerHTML = subNav + body;
+
+  $$('.subtab').forEach(b => b.addEventListener('click', () => { state.silverSub = b.dataset.sub; render(); }));
+  if ($('#agYearSel')) $('#agYearSel').addEventListener('change', e => { state.silverYear = e.target.value; render(); });
+
+  if (state.silverSub === 'input'){
+    const updAg = () => {
+      const a = parseFloat($('#agA').value) || 0;
+      const m = parseFloat($('#agM').value) || 0;
+      const q = $('#agQty').value.trim();
+      $('#agPvAh').textContent = fmtNum(a * m / 60, 2);
+      $('#agPvDm').textContent = fmtNum(a / 1.2, 2);
+      $('#agPvQty').textContent = q !== '' ? (fmtNum(Number(q), 0) + ' EA') : '—';
+    };
+    ['#agA','#agM','#agQty'].forEach(s => $(s).addEventListener('input', updAg));
+
+    $('#agSaveBtn').addEventListener('click', async () => {
+      const date = $('#agDate').value;
+      const aStr = $('#agA').value.trim();
+      const mStr = $('#agM').value.trim();
+      const qStr = $('#agQty').value.trim();
+      if (!date || aStr === '' || mStr === ''){
+        toast('A(암페어)와 h(분) 입력값이 없으면 저장되지 않아요');
+        return;
+      }
+      const a = Number(aStr), m = Number(mStr);
+      if (a <= 0 || m <= 0){ toast('A와 h는 0보다 커야 해요'); return; }
+      const btn = $('#agSaveBtn');
+      btn.disabled = true; btn.textContent = 'GitHub에 저장 중…';
+      try {
+        const res = await fetch('/api/silver', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date, a, m, qty: qStr !== '' ? Number(qStr) : null })
+        });
+        const j = await res.json();
+        if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
+        state.silver = j.silver;
+        toast('은도금 로딩바 저장 완료!');
+        render();
+      } catch(e){
+        toast('저장 오류: ' + e.message);
+        btn.disabled = false; btn.textContent = '로딩바 추가 (GitHub 공유)';
+      }
+    });
+  }
+}
+
+function dayCardHTML(d){
+  return `<div class="list-item">
+    <div class="li-top">
+      <span class="li-date">${esc(d.date)}</span>
+      <span class="li-badge">로딩바 ${d.bars}개 · ${fmtNum(d.total_ah, 2)} Ah</span>
+    </div>
+    <div class="li-meta">
+      <span>dm² <b>${fmtNum(d.total_dm2, 1)}</b></span>
+      <span>작업수량 <b>${d.total_qty ? fmtNum(d.total_qty, 0) + ' EA' : '미기입'}</b></span>
+    </div>
+  </div>`;
+}
+
+$$('.tabbtn').forEach(b => b.addEventListener('click', () => {
+  state.tab = b.dataset.tab;
+  render();
+  window.scrollTo(0, 0);
+}));
+
+function downloadCSVFallback(filename, rows){
+  const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+}
+
+function exportExcel(){
+  const baths = computeElectrolessSummary();
+  const elRows = [['건욕차수','구분','날짜','08:30 보충(L)','13:30 보충(L)','15:30 보충(L)','일일보충량(L)','누적보충량(L)','턴수(Turn)','횟수','um/10min']];
+  for (const r of (state.electroless.records || [])){
+    if (r.type === 'bath_reset'){
+      elRows.push([r.bath, '건욕', r.date || '', '', '', '', '', '', '', '', '']);
+    } else if (r.type === 'entry'){
+      elRows.push([r.bath, '작업', r.full_date || r.date, r.a1_add ?? '', r.a2_add ?? '', r.a3_add ?? '', r.daily_add ?? '', r.cum_add ?? '', r.turns ?? '', r.count ?? '', r.um_10min ?? '']);
+    }
+  }
+
+  const bathRows = [['건욕차수','시작일','종료일','작업횟수','총보충량(L)','최종턴수(Turn)','평균일일보충량(L)','평균um/10min']];
+  for (const b of baths){
+    bathRows.push([b.bath, b.startDate, b.endDate, b.count || b.entries.length, Math.round(b.totalAdd*100)/100, Math.round(b.turns*100)/100, Math.round(b.avgDailyAdd*100)/100, b.avgUm !== null ? Math.round(b.avgUm*100)/100 : '']);
+  }
+
+  const days = state.silver.days || [];
+  const agDayRows = [['날짜','로딩바수','총Ah','총dm2(A/1.2)','총작업수량(EA)']];
+  const agItemRows = [['날짜','A(암페어)','h(분)','Ah','dm2(A/1.2)','작업수량(EA)']];
+  const mMap = {};
+  const yMap = {};
+  for (const d of days){
+    agDayRows.push([d.date, d.bars, d.total_ah, d.total_dm2, d.total_qty || '']);
+    for (const it of (d.items || [])){
+      agItemRows.push([d.date, it.a, it.m, it.ah, it.dm2, it.qty ?? '']);
+    }
+    const ym = (d.date || '').slice(0, 7);
+    const yr = String(d.year || (d.date || '').slice(0, 4));
+    if (ym){
+      if (!mMap[ym]) mMap[ym] = { period: ym, days:0, ah:0, dm2:0, qty:0, bars:0 };
+      mMap[ym].days++; mMap[ym].ah += d.total_ah||0; mMap[ym].dm2 += d.total_dm2||0; mMap[ym].qty += d.total_qty||0; mMap[ym].bars += d.bars||0;
+    }
+    if (yr){
+      if (!yMap[yr]) yMap[yr] = { period: yr + '년', days:0, ah:0, dm2:0, qty:0, bars:0 };
+      yMap[yr].days++; yMap[yr].ah += d.total_ah||0; yMap[yr].dm2 += d.total_dm2||0; yMap[yr].qty += d.total_qty||0; yMap[yr].bars += d.bars||0;
+    }
+  }
+  const agSumRows = [['구분','기간','작업일수','총Ah','총dm2','총작업수량(EA)','총로딩바수']];
+  Object.values(yMap).sort((a,b)=>a.period.localeCompare(b.period)).forEach(v => agSumRows.push(['연간', v.period, v.days, Math.round(v.ah*100)/100, Math.round(v.dm2*100)/100, v.qty, v.bars]));
+  Object.values(mMap).sort((a,b)=>a.period.localeCompare(b.period)).forEach(v => agSumRows.push(['월별', v.period, v.days, Math.round(v.ah*100)/100, Math.round(v.dm2*100)/100, v.qty, v.bars]));
+
+  const fname = 'TEAM4_공정데이터_' + todayStr();
+  if (window.XLSX){
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(elRows), '무전해_턴수');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bathRows), '건욕_통계');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agDayRows), '은도금_일별');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agItemRows), '은도금_상세');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agSumRows), '은도금_월별연간');
+    XLSX.writeFile(wb, fname + '.xlsx');
+    toast('엑셀(.xlsx) 파일을 다운로드했어요');
+  } else {
+    downloadCSVFallback(fname + '_무전해.csv', elRows);
+    setTimeout(() => downloadCSVFallback(fname + '_은도금상세.csv', agItemRows), 350);
+    toast('CSV 파일을 다운로드했어요');
+  }
+}
+
+$('#excelBtn').addEventListener('click', exportExcel);
+
+loadData();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+# -*- coding: utf-8 -*-
+import base64, json, os
+
+DIR = os.path.dirname(os.path.abspath(__file__))
+
+with open(os.path.join(DIR, "index.html"), "r", encoding="utf-8") as f:
+    html = f.read()
+with open(os.path.join(DIR, "apple-touch-icon.png"), "rb") as f:
+    apple_b64 = base64.b64encode(f.read()).decode("ascii")
+with open(os.path.join(DIR, "icon-512.png"), "rb") as f:
+    icon_b64 = base64.b64encode(f.read()).decode("ascii")
+with open(os.path.join(DIR, "data", "electroless.json"), "r", encoding="utf-8") as f:
+    el_json = json.load(f)
+with open(os.path.join(DIR, "data", "silver-ah.json"), "r", encoding="utf-8") as f:
+    ag_json = json.load(f)
+
+worker_js = f'''// TEAM 4 무전해 · 은도금 공정관리 Cloudflare Worker (KV 실시간 공유)
+const HTML = {json.dumps(html, ensure_ascii=False)};
+const APPLE_ICON_B64 = "{apple_b64}";
+const ICON_512_B64 = "{icon_b64}";
+const DEFAULT_EL = {json.dumps(el_json, ensure_ascii=False)};
+const DEFAULT_AG = {json.dumps(ag_json, ensure_ascii=False)};
+
+function b64ToBytes(b64) {{
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}}
+
+function jsonResp(obj, status = 200) {{
+  return new Response(JSON.stringify(obj), {{
+    status,
+    headers: {{ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }},
+  }});
+}}
+
+async function getEl(env) {{
+  if (!env.CMTS_DATA) return DEFAULT_EL;
+  const raw = await env.CMTS_DATA.get("electroless");
+  if (!raw) {{
+    await env.CMTS_DATA.put("electroless", JSON.stringify(DEFAULT_EL));
+    return DEFAULT_EL;
+  }}
+  return JSON.parse(raw);
+}}
+
+async function getAg(env) {{
+  if (!env.CMTS_DATA) return DEFAULT_AG;
+  const raw = await env.CMTS_DATA.get("silver");
+  if (!raw) {{
+    await env.CMTS_DATA.put("silver", JSON.stringify(DEFAULT_AG));
+    return DEFAULT_AG;
+  }}
+  return JSON.parse(raw);
+}}
+
+export default {{
+  async fetch(request, env) {{
+    const url = new URL(request.url);
+    const p = url.pathname;
+
+    if (p === "/" || p === "/index.html") {{
+      return new Response(HTML, {{ headers: {{ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }} }});
+    }}
+    if (p === "/manifest.json") {{
+      return jsonResp({{
+        name: "TEAM 4 · 무전해·은도금 관리",
+        short_name: "TEAM 4",
+        start_url: "/",
+        display: "standalone",
+        background_color: "#09141a",
+        theme_color: "#09141a",
+        icons: [
+          {{ src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }},
+          {{ src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }}
+        ]
+      }});
+    }}
+    if (p === "/apple-touch-icon.png") {{
+      return new Response(b64ToBytes(APPLE_ICON_B64), {{ headers: {{ "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }} }});
+    }}
+    if (p === "/icon-512.png") {{
+      return new Response(b64ToBytes(ICON_512_B64), {{ headers: {{ "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }} }});
+    }}
+
+    if (p === "/api/data") {{
+      const [electroless, silver] = await Promise.all([getEl(env), getAg(env)]);
+      return jsonResp({{ ok: true, electroless, silver }});
+    }}
+
+    if (p === "/api/electroless" && request.method === "POST") {{
+      const body = await request.json().catch(() => ({{}}));
+      const dateStr = String(body.date || "").trim();
+      const hasAny = body.bath_reset || body.a1_add !== null || body.a2_add !== null || body.a3_add !== null || body.daily_add !== null || body.um_10min !== null;
+      if (!dateStr || !hasAny) return jsonResp({{ ok: false, message: "입력값이 없습니다." }}, 400);
+
+      const el = await getEl(env);
+      const recs = el.records || [];
+      const turnL = el.turn_L || 180;
+
+      // Determine current bath stats
+      let curBath = 1, curCum = 0, curCnt = 0;
+      for (const r of recs) {{
+        if (r.type === "bath_reset") {{
+          curBath = r.bath || (curBath + 1);
+          curCum = 0; curCnt = 0;
+        }} else if (r.type === "entry") {{
+          if (r.cum_add !== null && r.cum_add !== undefined) curCum = Number(r.cum_add);
+          else if (r.daily_add) curCum += Number(r.daily_add);
+          if (r.count !== null && r.count !== undefined) curCnt = Number(r.count);
+          else curCnt += 1;
+        }}
+      }}
+
+      if (body.bath_reset) {{
+        curBath += 1;
+        curCum = 0;
+        curCnt = 0;
+        recs.push({{ type: "bath_reset", bath: curBath, date: dateStr, label: "건욕" }});
+      }}
+
+      const daily = Number(body.daily_add || 0);
+      if (daily > 0 || body.um_10min !== null) {{
+        curCum += daily;
+        curCnt += 1;
+        const mmdd = dateStr.slice(5);
+        recs.push({{
+          type: "entry",
+          bath: curBath,
+          date: mmdd,
+          full_date: dateStr,
+          month: Number(dateStr.slice(5, 7)),
+          day: Number(dateStr.slice(8, 10)),
+          a1_add: body.a1_add,
+          a2_add: body.a2_add,
+          a3_add: body.a3_add,
+          daily_add: daily || null,
+          cum_add: curCum,
+          turns: Math.round((curCum / turnL) * 100) / 100,
+          count: curCnt,
+          um_10min: body.um_10min
+        }});
+      }}
+      el.records = recs;
+      if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
+      return jsonResp({{ ok: true, electroless: el }});
+    }}
+
+    if (p === "/api/silver" && request.method === "POST") {{
+      const body = await request.json().catch(() => ({{}}));
+      const dateStr = String(body.date || "").trim();
+      const a = Number(body.a), m = Number(body.m);
+      if (!dateStr || !a || !m || a <= 0 || m <= 0) {{
+        return jsonResp({{ ok: false, message: "날짜, A, h 값을 모두 입력해 주세요." }}, 400);
+      }}
+      const qty = (body.qty !== null && body.qty !== undefined && body.qty !== "") ? Number(body.qty) : null;
+      const ah = Math.round((a * m / 60) * 10000) / 10000;
+      const dm2 = Math.round((a / 1.2) * 100) / 100;
+
+      const ag = await getAg(env);
+      const days = ag.days || [];
+      let dayObj = days.find(d => d.date === dateStr);
+      if (!dayObj) {{
+        const yr = Number(dateStr.slice(0, 4));
+        const mm = Number(dateStr.slice(5, 7));
+        const dd = Number(dateStr.slice(8, 10));
+        dayObj = {{ date: dateStr, label: `${{mm}}/${{dd}}`, year: yr, month: mm, bars: 0, total_ah: 0, total_dm2: 0, total_qty: 0, items: [] }};
+        days.push(dayObj);
+        days.sort((x, y) => x.date.localeCompare(y.date));
+      }}
+      dayObj.items.push({{ a, m, ah, dm2, qty }});
+      dayObj.bars = dayObj.items.length;
+      dayObj.total_ah = Math.round(dayObj.items.reduce((s, it) => s + it.ah, 0) * 1000) / 1000;
+      dayObj.total_dm2 = Math.round(dayObj.items.reduce((s, it) => s + it.dm2, 0) * 100) / 100;
+      dayObj.total_qty = dayObj.items.reduce((s, it) => s + (it.qty || 0), 0);
+
+      ag.days = days;
+      if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
+      return jsonResp({{ ok: true, silver: ag }});
+    }}
+
+    return new Response("Not Found", {{ status: 404 }});
+  }}
+}};
+'''
+
+out_path = os.path.join(DIR, "worker.js")
+with open(out_path, "w", encoding="utf-8") as f:
+    f.write(worker_js)
+print(f"Built {{out_path}} ({{len(worker_js)}} bytes)")
