@@ -85,8 +85,24 @@ export default {{
     }}
 
     if (p === "/api/data") {{
-      const [electroless, silver] = await Promise.all([getEl(env), getAg(env)]);
-      return jsonResp({{ ok: true, electroless, silver }});
+      const [electroless, silver, settingsRaw] = await Promise.all([
+        getEl(env),
+        getAg(env),
+        env.CMTS_DATA ? env.CMTS_DATA.get("settings") : null
+      ]);
+      const settings = settingsRaw ? JSON.parse(settingsRaw) : {{ silver_default_m: 12, silver_dm2_divisor: 1.2, silver_default_rows: 10 }};
+      return jsonResp({{ ok: true, electroless, silver, settings }});
+    }}
+
+    if (p === "/api/settings" && request.method === "POST") {{
+      const body = await request.json().catch(() => ({{}}));
+      const settings = {{
+        silver_default_m: Math.max(1, Number(body.silver_default_m) || 12),
+        silver_dm2_divisor: Math.max(0.1, Number(body.silver_dm2_divisor) || 1.2),
+        silver_default_rows: Math.min(50, Math.max(1, Math.round(Number(body.silver_default_rows) || 10)))
+      }};
+      if (env.CMTS_DATA) await env.CMTS_DATA.put("settings", JSON.stringify(settings));
+      return jsonResp({{ ok: true, settings }});
     }}
 
     if (p === "/api/electroless" && request.method === "POST") {{
@@ -150,15 +166,20 @@ export default {{
     if (p === "/api/silver" && request.method === "POST") {{
       const body = await request.json().catch(() => ({{}}));
       const dateStr = String(body.date || "").trim();
+      const settingsRaw = env.CMTS_DATA ? await env.CMTS_DATA.get("settings") : null;
+      const settings = settingsRaw ? JSON.parse(settingsRaw) : {{ silver_default_m: 12, silver_dm2_divisor: 1.2, silver_default_rows: 10 }};
+      const defM = Number(settings.silver_default_m) || 12;
+      const dmDiv = Number(settings.silver_dm2_divisor) || 1.2;
+
       const rawItems = Array.isArray(body.items) ? body.items : [{{ a: body.a, m: body.m, qty: body.qty }}];
       const validItems = [];
       for (const it of rawItems) {{
         const a = Number(it.a);
-        const m = (it.m === null || it.m === undefined || it.m === "") ? 12 : Number(it.m);
+        const m = (it.m === null || it.m === undefined || it.m === "") ? defM : Number(it.m);
         if (!a || a <= 0 || !m || m <= 0) continue;
         const qty = (it.qty !== null && it.qty !== undefined && it.qty !== "") ? Number(it.qty) : null;
         const ah = Math.round((a * m / 60) * 10000) / 10000;
-        const dm2 = Math.round((a / 1.2) * 100) / 100;
+        const dm2 = Math.round((a / dmDiv) * 100) / 100;
         validItems.push({{ a, m, ah, dm2, qty }});
       }}
       if (!dateStr || validItems.length === 0) {{

@@ -47,15 +47,20 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom));}
 .field input[type="date"]{
   -webkit-appearance:none;appearance:none;display:block;font-size:14px;line-height:42px;
 }
-.ag-hdr{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:5px;font-size:11.5px;color:var(--muted);font-weight:700;text-align:center;}
-.ag-row{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;margin-bottom:6px;}
-.ag-num{font-size:12.5px;font-weight:800;color:var(--accent);text-align:right;padding-right:2px;white-space:nowrap;}
+.ag-hdr{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,.82fr) minmax(0,.88fr) minmax(0,.95fr);gap:5px;margin-bottom:5px;font-size:11px;color:var(--muted);font-weight:700;text-align:center;}
+.ag-row{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(0,.82fr) minmax(0,.88fr) minmax(0,.95fr);gap:5px;align-items:center;margin-bottom:6px;}
+.ag-num{font-size:12px;font-weight:800;color:var(--accent);text-align:right;padding-right:1px;white-space:nowrap;}
 .ag-row input{
-  width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:40px;padding:0 8px;border-radius:9px;
-  border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;outline:none;text-align:center;
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:40px;padding:0 5px;border-radius:9px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13.5px;font-weight:600;outline:none;text-align:center;
 }
 .ag-row input:focus{border-color:var(--accent);}
 .ag-row input::placeholder{color:#64748b;font-weight:500;}
+.ag-dm-out{
+  width:100%;min-width:0;box-sizing:border-box;height:40px;line-height:38px;padding:0 4px;border-radius:9px;
+  border:1px dashed rgba(45,212,191,.35);background:rgba(45,212,191,.07);color:var(--accent);
+  font-size:13px;font-weight:800;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
 .field input:focus,.field select:focus{border-color:var(--accent);}
 .calc-preview{
   display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
@@ -147,6 +152,10 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom));}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
     <span>은도금 Ah</span>
   </button>
+  <button class="tabbtn" data-tab="options">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>옵션</span>
+  </button>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -175,11 +184,16 @@ const state = {
   silverYear: '2026',
   electroless: { tank_L: 3000, turn_L: 180, records: [] },
   silver: { days: [] },
+  settings: { silver_default_m: 12, silver_dm2_divisor: 1.2, silver_default_rows: 10 },
   apiMode: false
 };
 
 async function loadData(){
   const pill = $('#syncPill');
+  try {
+    const savedLocal = localStorage.getItem('team4_settings');
+    if (savedLocal) Object.assign(state.settings, JSON.parse(savedLocal));
+  } catch(e){}
   try {
     // Try shared API first (Cloudflare Worker synced with GitHub), fallback to static ./data/*.json
     let r1 = await fetch('/api/data');
@@ -187,6 +201,8 @@ async function loadData(){
       const j = await r1.json();
       state.electroless = j.electroless;
       state.silver = j.silver;
+      if (j.settings) state.settings = Object.assign({}, state.settings, j.settings);
+      state.agRowsCount = state.settings.silver_default_rows || 10;
       state.apiMode = true;
       pill.textContent = '실시간 공유중';
       pill.classList.add('ok');
@@ -241,7 +257,8 @@ function render(){
   $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
   if (state.tab === 'electroless') renderElectroless();
   else if (state.tab === 'bath') renderBathStats();
-  else renderSilver();
+  else if (state.tab === 'silver') renderSilver();
+  else renderOptions();
 }
 
 /* ============================================================
@@ -445,36 +462,40 @@ function renderSilver(){
 
   let body = '';
   if (state.silverSub === 'input'){
-    if (!state.agRowsCount || state.agRowsCount < 10) state.agRowsCount = 10;
+    const defRows = Number(state.settings.silver_default_rows) || 10;
+    const defM = Number(state.settings.silver_default_m) || 12;
+    const dmDiv = Number(state.settings.silver_dm2_divisor) || 1.2;
+    if (!state.agRowsCount || state.agRowsCount < defRows) state.agRowsCount = defRows;
     const recent = [...days].reverse().slice(0, 8);
     const makeRowHTML = (idx) => `
       <div class="ag-row" data-row="${idx}">
         <div class="ag-num">${idx} -</div>
         <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A">
-        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="12">
+        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}">
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA">
+        <div class="ag-dm-out">—</div>
       </div>
     `;
     let rowsHTML = '';
     for (let i = 1; i <= state.agRowsCount; i++) rowsHTML += makeRowHTML(i);
     body = `
       <div class="card">
-        <div class="card-title">
+        <div class="card-title" style="gap:6px;">
           <span>은도금 Ah · 표면적 입력</span>
-          <button type="button" class="btn-sm" id="agAddRowTopBtn" style="font-weight:800;color:var(--accent);border-color:rgba(45,212,191,.45);padding:0 12px;">+</button>
+          <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
+            <span style="font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;">Ah=A×h/60 · dm²=A/${dmDiv}</span>
+            <button type="button" class="btn-sm" id="agAddRowTopBtn" style="height:28px;font-weight:800;color:var(--accent);border-color:rgba(45,212,191,.45);padding:0 10px;">+</button>
+          </div>
         </div>
         <div class="field">
           <label>날짜 (오늘 자동 입력)</label>
           <input type="date" id="agDate" value="${todayStr()}">
         </div>
         <div class="ag-hdr">
-          <div></div><div>A (암페어)</div><div>h (분, 기본 12)</div><div>EA (수량)</div>
+          <div></div><div>A</div><div>h(기본${defM})</div><div>EA</div><div>dm2</div>
         </div>
         <div id="agRowsWrap">${rowsHTML}</div>
-        <div style="display:flex;justify-content:flex-end;margin:6px 0 10px;">
-          <button type="button" class="btn-sm" id="agAddRowBottomBtn" style="color:var(--accent);border-color:rgba(45,212,191,.35);">+ 입력칸 추가</button>
-        </div>
-        <div class="calc-preview">
+        <div class="calc-preview" style="margin-top:10px;">
           <div><div class="cp-lbl">산출 총 Ah (<span id="agPvBars">0</span>바)</div><div class="cp-val" id="agPvAh">0.00</div></div>
           <div><div class="cp-lbl">역산 총 dm²</div><div class="cp-val" id="agPvDm">0.00</div></div>
           <div><div class="cp-lbl">총 작업수량</div><div class="cp-val" id="agPvQty">—</div></div>
@@ -555,19 +576,32 @@ function renderSilver(){
   if ($('#agYearSel')) $('#agYearSel').addEventListener('change', e => { state.silverYear = e.target.value; render(); });
 
   if (state.silverSub === 'input'){
+    const defM = Number(state.settings.silver_default_m) || 12;
+    const dmDiv = Number(state.settings.silver_dm2_divisor) || 1.2;
+    const defRows = Number(state.settings.silver_default_rows) || 10;
+
     const collectRows = () => {
       const items = [];
       $$('#agRowsWrap .ag-row').forEach(row => {
         const aStr = row.querySelector('.ag-a').value.trim();
-        if (aStr === '') return;
+        const dmBox = row.querySelector('.ag-dm-out');
+        if (aStr === ''){
+          if (dmBox) dmBox.textContent = '—';
+          return;
+        }
         const a = Number(aStr);
-        if (!a || a <= 0) return;
+        if (!a || a <= 0){
+          if (dmBox) dmBox.textContent = '—';
+          return;
+        }
+        const dmVal = a / dmDiv;
+        if (dmBox) dmBox.textContent = fmtNum(dmVal, 2);
         const mStr = row.querySelector('.ag-m').value.trim();
-        const m = mStr === '' ? 12 : Number(mStr);
+        const m = mStr === '' ? defM : Number(mStr);
         if (!m || m <= 0) return;
         const qStr = row.querySelector('.ag-q').value.trim();
         const qty = qStr !== '' ? Number(qStr) : null;
-        items.push({ a, m, qty });
+        items.push({ a, m, qty, dm2: dmVal });
       });
       return items;
     };
@@ -577,7 +611,7 @@ function renderSilver(){
       let sumAh = 0, sumDm = 0, sumQty = 0, hasQty = false;
       for (const it of items){
         sumAh += it.a * it.m / 60;
-        sumDm += it.a / 1.2;
+        sumDm += it.dm2;
         if (it.qty !== null){ sumQty += it.qty; hasQty = true; }
       }
       $('#agPvBars').textContent = items.length;
@@ -592,7 +626,7 @@ function renderSilver(){
     bindRowInputs($('#agRowsWrap'));
 
     const addRow = () => {
-      state.agRowsCount = (state.agRowsCount || 10) + 1;
+      state.agRowsCount = (state.agRowsCount || defRows) + 1;
       const idx = state.agRowsCount;
       const div = document.createElement('div');
       div.className = 'ag-row';
@@ -600,14 +634,14 @@ function renderSilver(){
       div.innerHTML = `
         <div class="ag-num">${idx} -</div>
         <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A">
-        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="12">
+        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}">
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA">
+        <div class="ag-dm-out">—</div>
       `;
       $('#agRowsWrap').appendChild(div);
       bindRowInputs(div);
     };
     $('#agAddRowTopBtn').addEventListener('click', addRow);
-    $('#agAddRowBottomBtn').addEventListener('click', addRow);
 
     $('#agSaveBtn').addEventListener('click', async () => {
       const date = $('#agDate').value;
@@ -622,12 +656,12 @@ function renderSilver(){
         const res = await fetch('/api/silver', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date, items })
+          body: JSON.stringify({ date, items: items.map(({a, m, qty}) => ({a, m, qty})) })
         });
         const j = await res.json();
         if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
         state.silver = j.silver;
-        state.agRowsCount = 10;
+        state.agRowsCount = defRows;
         toast(`${j.added || items.length}개 로딩바 저장 완료!`);
         render();
       } catch(e){
@@ -636,6 +670,70 @@ function renderSilver(){
       }
     });
   }
+}
+
+/* ============================================================
+   4. 옵션 탭
+   ============================================================ */
+function renderOptions(){
+  const s = state.settings;
+  $('#app').innerHTML = `
+    <div class="card">
+      <div class="card-title"><span>은도금 Ah 기본값 설정</span></div>
+      <div class="field">
+        <label>기본 작업시간 h (분) — 공란일 때 자동 적용</label>
+        <input type="number" inputmode="decimal" step="1" id="optDefM" value="${esc(s.silver_default_m)}">
+      </div>
+      <div class="field">
+        <label>표면적 역산 계수 (dm² = A / 계수)</label>
+        <input type="number" inputmode="decimal" step="0.1" id="optDmDiv" value="${esc(s.silver_dm2_divisor)}">
+      </div>
+      <div class="field">
+        <label>은도금 기본 입력칸 수</label>
+        <input type="number" inputmode="numeric" step="1" id="optDefRows" value="${esc(s.silver_default_rows)}">
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-sm" id="optResetBtn" style="height:46px;flex:1;">기본값 복원</button>
+        <button type="button" class="btn btn-primary" id="optSaveBtn" style="flex:2;">저장</button>
+      </div>
+    </div>
+  `;
+
+  $('#optResetBtn').addEventListener('click', () => {
+    $('#optDefM').value = 12;
+    $('#optDmDiv').value = 1.2;
+    $('#optDefRows').value = 10;
+  });
+
+  $('#optSaveBtn').addEventListener('click', async () => {
+    const defM = Number($('#optDefM').value) || 12;
+    const dmDiv = Number($('#optDmDiv').value) || 1.2;
+    const defRows = Math.min(50, Math.max(1, Math.round(Number($('#optDefRows').value) || 10)));
+    const next = { silver_default_m: defM, silver_dm2_divisor: dmDiv, silver_default_rows: defRows };
+    const btn = $('#optSaveBtn');
+    btn.disabled = true; btn.textContent = '저장 중…';
+    try {
+      localStorage.setItem('team4_settings', JSON.stringify(next));
+      if (state.apiMode){
+        const res = await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(next)
+        });
+        const j = await res.json();
+        if (res.ok && j.ok) state.settings = j.settings;
+        else state.settings = next;
+      } else {
+        state.settings = next;
+      }
+      state.agRowsCount = state.settings.silver_default_rows;
+      toast('옵션이 저장됐어요!');
+      render();
+    } catch(e){
+      toast('저장 오류: ' + e.message);
+      btn.disabled = false; btn.textContent = '저장';
+    }
+  });
 }
 
 function dayCardHTML(d){
