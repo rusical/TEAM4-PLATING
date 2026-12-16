@@ -58,6 +58,29 @@ async function getAg(env) {{
   return JSON.parse(raw);
 }}
 
+function recalcEl(el) {{
+  const recs = el.records || [];
+  const turnL = el.turn_L || 180;
+  let curBath = 1, curCum = 0, curCnt = 0;
+  for (const r of recs) {{
+    if (r.type === "bath_reset") {{
+      curBath = r.bath || (curBath + 1);
+      r.bath = curBath;
+      curCum = 0; curCnt = 0;
+    }} else if (r.type === "entry") {{
+      const d = Number(r.daily_add || 0);
+      curCum += d;
+      curCnt += 1;
+      r.bath = curBath;
+      r.cum_add = curCum;
+      r.turns = Math.round((curCum / turnL) * 100) / 100;
+      r.count = curCnt;
+    }}
+  }}
+  el.records = recs;
+  return el;
+}}
+
 export default {{
   async fetch(request, env) {{
     const url = new URL(request.url);
@@ -111,7 +134,7 @@ export default {{
       return jsonResp({{ ok: true, settings }});
     }}
 
-    if (p === "/api/electroless" && request.method === "POST") {{
+    if (p === "/api/electroless" && (request.method === "POST" || request.method === "PUT")) {{
       const body = await request.json().catch(() => ({{}}));
       const dateStr = String(body.date || "").trim();
       const hasAny = body.bath_reset || body.a1_add !== null || body.a2_add !== null || body.a3_add !== null || body.daily_add !== null || body.um_10min !== null;
@@ -119,57 +142,71 @@ export default {{
 
       const el = await getEl(env);
       const recs = el.records || [];
-      const turnL = el.turn_L || 180;
+      const mmdd = dateStr.slice(5);
+      const isEdit = request.method === "PUT" && Number.isInteger(body.edit_index) && recs[body.edit_index] && recs[body.edit_index].type === "entry";
 
-      // Determine current bath stats
-      let curBath = 1, curCum = 0, curCnt = 0;
-      for (const r of recs) {{
-        if (r.type === "bath_reset") {{
-          curBath = r.bath || (curBath + 1);
-          curCum = 0; curCnt = 0;
-        }} else if (r.type === "entry") {{
-          if (r.cum_add !== null && r.cum_add !== undefined) curCum = Number(r.cum_add);
-          else if (r.daily_add) curCum += Number(r.daily_add);
-          if (r.count !== null && r.count !== undefined) curCnt = Number(r.count);
-          else curCnt += 1;
+      if (isEdit) {{
+        const r = recs[body.edit_index];
+        r.date = mmdd;
+        r.full_date = dateStr;
+        r.month = Number(dateStr.slice(5, 7));
+        r.day = Number(dateStr.slice(8, 10));
+        r.a1_add = body.a1_add;
+        r.a2_add = body.a2_add;
+        r.a3_add = body.a3_add;
+        const daily = Number(body.daily_add || 0);
+        r.daily_add = daily || null;
+        r.um_10min = body.um_10min;
+      }} else {{
+        if (body.bath_reset) {{
+          let maxBath = 1;
+          for (const r of recs) if (r.type === "bath_reset") maxBath = Math.max(maxBath, r.bath || 1);
+          recs.push({{ type: "bath_reset", bath: maxBath + 1, date: dateStr, full_date: dateStr, label: "건욕" }});
+        }}
+        const daily = Number(body.daily_add || 0);
+        if (daily > 0 || body.um_10min !== null || body.a1_add !== null || body.a2_add !== null || body.a3_add !== null) {{
+          // 건욕 직후가 아니면 같은 날짜 마지막 entry에 누적
+          const last = recs[recs.length - 1];
+          const sameDayIdx = (!body.bath_reset && last && last.type !== "bath_reset")
+            ? recs.findLastIndex(r => r.type === "entry" && (r.full_date === dateStr || (!r.full_date && r.date === mmdd && Number(dateStr.slice(0,4)) === 2026)))
+            : -1;
+          const resetAfter = sameDayIdx >= 0 ? recs.slice(sameDayIdx + 1).some(r => r.type === "bath_reset") : false;
+          if (sameDayIdx >= 0 && !resetAfter) {{
+            const cur = recs[sameDayIdx];
+            const addVal = (a, b) => (a === null && b === null) ? null : (Number(a || 0) + Number(b || 0));
+            cur.a1_add = addVal(cur.a1_add, body.a1_add);
+            cur.a2_add = addVal(cur.a2_add, body.a2_add);
+            cur.a3_add = addVal(cur.a3_add, body.a3_add);
+            const sumDaily = Number(cur.daily_add || 0) + daily;
+            cur.daily_add = sumDaily || null;
+            if (body.um_10min !== null && body.um_10min !== undefined) cur.um_10min = body.um_10min;
+          }} else {{
+            recs.push({{
+              type: "entry",
+              bath: 1,
+              date: mmdd,
+              full_date: dateStr,
+              month: Number(dateStr.slice(5, 7)),
+              day: Number(dateStr.slice(8, 10)),
+              a1_add: body.a1_add,
+              a2_add: body.a2_add,
+              a3_add: body.a3_add,
+              daily_add: daily || null,
+              cum_add: 0,
+              turns: 0,
+              count: 0,
+              um_10min: body.um_10min
+            }});
+          }}
         }}
       }}
-
-      if (body.bath_reset) {{
-        curBath += 1;
-        curCum = 0;
-        curCnt = 0;
-        recs.push({{ type: "bath_reset", bath: curBath, date: dateStr, label: "건욕" }});
-      }}
-
-      const daily = Number(body.daily_add || 0);
-      if (daily > 0 || body.um_10min !== null) {{
-        curCum += daily;
-        curCnt += 1;
-        const mmdd = dateStr.slice(5);
-        recs.push({{
-          type: "entry",
-          bath: curBath,
-          date: mmdd,
-          full_date: dateStr,
-          month: Number(dateStr.slice(5, 7)),
-          day: Number(dateStr.slice(8, 10)),
-          a1_add: body.a1_add,
-          a2_add: body.a2_add,
-          a3_add: body.a3_add,
-          daily_add: daily || null,
-          cum_add: curCum,
-          turns: Math.round((curCum / turnL) * 100) / 100,
-          count: curCnt,
-          um_10min: body.um_10min
-        }});
-      }}
       el.records = recs;
+      recalcEl(el);
       if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
       return jsonResp({{ ok: true, electroless: el }});
     }}
 
-    if (p === "/api/silver" && request.method === "POST") {{
+    if (p === "/api/silver" && (request.method === "POST" || request.method === "PUT")) {{
       const body = await request.json().catch(() => ({{}}));
       const dateStr = String(body.date || "").trim();
       const settingsRaw = env.CMTS_DATA ? await env.CMTS_DATA.get("settings") : null;
@@ -188,13 +225,18 @@ export default {{
         const dm2 = Math.round((a / dmDiv) * 100) / 100;
         validItems.push({{ a, m, ah, dm2, qty }});
       }}
-      if (!dateStr || validItems.length === 0) {{
+      if (!dateStr || (request.method === "POST" && validItems.length === 0)) {{
         return jsonResp({{ ok: false, message: "날짜와 A(암페어) 값을 최소 1개 이상 입력해 주세요." }}, 400);
       }}
 
       const ag = await getAg(env);
       const days = ag.days || [];
       let dayObj = days.find(d => d.date === dateStr);
+      if (request.method === "PUT" && validItems.length === 0) {{
+        ag.days = days.filter(d => d.date !== dateStr);
+        if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
+        return jsonResp({{ ok: true, silver: ag, added: 0 }});
+      }}
       if (!dayObj) {{
         const yr = Number(dateStr.slice(0, 4));
         const mm = Number(dateStr.slice(5, 7));
@@ -203,7 +245,8 @@ export default {{
         days.push(dayObj);
         days.sort((x, y) => x.date.localeCompare(y.date));
       }}
-      dayObj.items.push(...validItems);
+      if (request.method === "PUT") dayObj.items = validItems;
+      else dayObj.items.push(...validItems);
       dayObj.bars = dayObj.items.length;
       dayObj.total_ah = Math.round(dayObj.items.reduce((s, it) => s + it.ah, 0) * 1000) / 1000;
       dayObj.total_dm2 = Math.round(dayObj.items.reduce((s, it) => s + it.dm2, 0) * 100) / 100;
