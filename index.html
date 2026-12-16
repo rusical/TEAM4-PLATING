@@ -47,6 +47,15 @@ body{padding-bottom:calc(74px + env(safe-area-inset-bottom));}
 .field input[type="date"]{
   -webkit-appearance:none;appearance:none;display:block;font-size:14px;line-height:42px;
 }
+.ag-hdr{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:5px;font-size:11.5px;color:var(--muted);font-weight:700;text-align:center;}
+.ag-row{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;margin-bottom:6px;}
+.ag-num{font-size:12.5px;font-weight:800;color:var(--accent);text-align:right;padding-right:2px;white-space:nowrap;}
+.ag-row input{
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:40px;padding:0 8px;border-radius:9px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:14px;font-weight:600;outline:none;text-align:center;
+}
+.ag-row input:focus{border-color:var(--accent);}
+.ag-row input::placeholder{color:#64748b;font-weight:500;}
 .field input:focus,.field select:focus{border-color:var(--accent);}
 .calc-preview{
   display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
@@ -279,7 +288,7 @@ function renderElectroless(){
         <div><div class="cp-lbl">예상 누적</div><div class="cp-val" id="pvCum">${fmtNum(curBath.totalAdd,0)} L</div></div>
         <div><div class="cp-lbl">예상 턴수</div><div class="cp-val" id="pvTurn">${fmtNum(curBath.turns,2)} T</div></div>
       </div>
-      <button class="btn btn-primary" id="elSaveBtn">저장 (GitHub 공유)</button>
+      <button class="btn btn-primary" id="elSaveBtn">저장</button>
     </div>
 
     <div class="card">
@@ -334,7 +343,7 @@ function renderElectroless(){
     }
     const daily = manual !== '' ? Number(manual) : ((Number(a1)||0) + (Number(a2)||0) + (Number(a3)||0));
     const btn = $('#elSaveBtn');
-    btn.disabled = true; btn.textContent = 'GitHub에 저장 중…';
+    btn.disabled = true; btn.textContent = '저장 중…';
     try {
       const res = await fetch('/api/electroless', {
         method: 'POST',
@@ -356,7 +365,7 @@ function renderElectroless(){
       render();
     } catch(e){
       toast('저장 오류: ' + e.message);
-      btn.disabled = false; btn.textContent = '저장 (GitHub 공유)';
+      btn.disabled = false; btn.textContent = '저장';
     }
   });
 }
@@ -436,25 +445,41 @@ function renderSilver(){
 
   let body = '';
   if (state.silverSub === 'input'){
+    if (!state.agRowsCount || state.agRowsCount < 10) state.agRowsCount = 10;
     const recent = [...days].reverse().slice(0, 8);
+    const makeRowHTML = (idx) => `
+      <div class="ag-row" data-row="${idx}">
+        <div class="ag-num">${idx} -</div>
+        <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A">
+        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="12">
+        <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA">
+      </div>
+    `;
+    let rowsHTML = '';
+    for (let i = 1; i <= state.agRowsCount; i++) rowsHTML += makeRowHTML(i);
     body = `
       <div class="card">
-        <div class="card-title"><span>은도금 Ah · 표면적 입력</span><span style="font-size:11.5px;color:var(--muted)">Ah=A×h/60 · dm²=A/1.2</span></div>
+        <div class="card-title">
+          <span>은도금 Ah · 표면적 입력</span>
+          <button type="button" class="btn-sm" id="agAddRowTopBtn" style="font-weight:800;color:var(--accent);border-color:rgba(45,212,191,.45);padding:0 12px;">+</button>
+        </div>
         <div class="field">
           <label>날짜 (오늘 자동 입력)</label>
           <input type="date" id="agDate" value="${todayStr()}">
         </div>
-        <div class="grid3">
-          <div class="field"><label>A (암페어)</label><input type="number" inputmode="decimal" step="0.1" id="agA" placeholder="예: 57"></div>
-          <div class="field"><label>h (분)</label><input type="number" inputmode="decimal" step="1" id="agM" placeholder="예: 16"></div>
-          <div class="field"><label>EA (작업수량)</label><input type="number" inputmode="numeric" step="1" id="agQty" placeholder="선택"></div>
+        <div class="ag-hdr">
+          <div></div><div>A (암페어)</div><div>h (분, 기본 12)</div><div>EA (수량)</div>
+        </div>
+        <div id="agRowsWrap">${rowsHTML}</div>
+        <div style="display:flex;justify-content:flex-end;margin:6px 0 10px;">
+          <button type="button" class="btn-sm" id="agAddRowBottomBtn" style="color:var(--accent);border-color:rgba(45,212,191,.35);">+ 입력칸 추가</button>
         </div>
         <div class="calc-preview">
-          <div><div class="cp-lbl">산출 Ah</div><div class="cp-val" id="agPvAh">0.00</div></div>
-          <div><div class="cp-lbl">역산 dm² (A/1.2)</div><div class="cp-val" id="agPvDm">0.00</div></div>
-          <div><div class="cp-lbl">작업수량</div><div class="cp-val" id="agPvQty">—</div></div>
+          <div><div class="cp-lbl">산출 총 Ah (<span id="agPvBars">0</span>바)</div><div class="cp-val" id="agPvAh">0.00</div></div>
+          <div><div class="cp-lbl">역산 총 dm²</div><div class="cp-val" id="agPvDm">0.00</div></div>
+          <div><div class="cp-lbl">총 작업수량</div><div class="cp-val" id="agPvQty">—</div></div>
         </div>
-        <button class="btn btn-primary" id="agSaveBtn">로딩바 추가 (GitHub 공유)</button>
+        <button class="btn btn-primary" id="agSaveBtn">저장</button>
       </div>
       <div class="card">
         <div class="card-title"><span>최근 일자별 요약</span></div>
@@ -530,43 +555,84 @@ function renderSilver(){
   if ($('#agYearSel')) $('#agYearSel').addEventListener('change', e => { state.silverYear = e.target.value; render(); });
 
   if (state.silverSub === 'input'){
-    const updAg = () => {
-      const a = parseFloat($('#agA').value) || 0;
-      const m = parseFloat($('#agM').value) || 0;
-      const q = $('#agQty').value.trim();
-      $('#agPvAh').textContent = fmtNum(a * m / 60, 2);
-      $('#agPvDm').textContent = fmtNum(a / 1.2, 2);
-      $('#agPvQty').textContent = q !== '' ? (fmtNum(Number(q), 0) + ' EA') : '—';
+    const collectRows = () => {
+      const items = [];
+      $$('#agRowsWrap .ag-row').forEach(row => {
+        const aStr = row.querySelector('.ag-a').value.trim();
+        if (aStr === '') return;
+        const a = Number(aStr);
+        if (!a || a <= 0) return;
+        const mStr = row.querySelector('.ag-m').value.trim();
+        const m = mStr === '' ? 12 : Number(mStr);
+        if (!m || m <= 0) return;
+        const qStr = row.querySelector('.ag-q').value.trim();
+        const qty = qStr !== '' ? Number(qStr) : null;
+        items.push({ a, m, qty });
+      });
+      return items;
     };
-    ['#agA','#agM','#agQty'].forEach(s => $(s).addEventListener('input', updAg));
+
+    const updAg = () => {
+      const items = collectRows();
+      let sumAh = 0, sumDm = 0, sumQty = 0, hasQty = false;
+      for (const it of items){
+        sumAh += it.a * it.m / 60;
+        sumDm += it.a / 1.2;
+        if (it.qty !== null){ sumQty += it.qty; hasQty = true; }
+      }
+      $('#agPvBars').textContent = items.length;
+      $('#agPvAh').textContent = fmtNum(sumAh, 2);
+      $('#agPvDm').textContent = fmtNum(sumDm, 2);
+      $('#agPvQty').textContent = hasQty ? (fmtNum(sumQty, 0) + ' EA') : '—';
+    };
+
+    const bindRowInputs = (root) => {
+      root.querySelectorAll('input').forEach(inp => inp.addEventListener('input', updAg));
+    };
+    bindRowInputs($('#agRowsWrap'));
+
+    const addRow = () => {
+      state.agRowsCount = (state.agRowsCount || 10) + 1;
+      const idx = state.agRowsCount;
+      const div = document.createElement('div');
+      div.className = 'ag-row';
+      div.dataset.row = idx;
+      div.innerHTML = `
+        <div class="ag-num">${idx} -</div>
+        <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A">
+        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="12">
+        <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA">
+      `;
+      $('#agRowsWrap').appendChild(div);
+      bindRowInputs(div);
+    };
+    $('#agAddRowTopBtn').addEventListener('click', addRow);
+    $('#agAddRowBottomBtn').addEventListener('click', addRow);
 
     $('#agSaveBtn').addEventListener('click', async () => {
       const date = $('#agDate').value;
-      const aStr = $('#agA').value.trim();
-      const mStr = $('#agM').value.trim();
-      const qStr = $('#agQty').value.trim();
-      if (!date || aStr === '' || mStr === ''){
-        toast('A(암페어)와 h(분) 입력값이 없으면 저장되지 않아요');
+      const items = collectRows();
+      if (!date || items.length === 0){
+        toast('A(암페어)가 입력된 칸이 없으면 저장되지 않아요');
         return;
       }
-      const a = Number(aStr), m = Number(mStr);
-      if (a <= 0 || m <= 0){ toast('A와 h는 0보다 커야 해요'); return; }
       const btn = $('#agSaveBtn');
-      btn.disabled = true; btn.textContent = 'GitHub에 저장 중…';
+      btn.disabled = true; btn.textContent = '저장 중…';
       try {
         const res = await fetch('/api/silver', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date, a, m, qty: qStr !== '' ? Number(qStr) : null })
+          body: JSON.stringify({ date, items })
         });
         const j = await res.json();
         if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
         state.silver = j.silver;
-        toast('은도금 로딩바 저장 완료!');
+        state.agRowsCount = 10;
+        toast(`${j.added || items.length}개 로딩바 저장 완료!`);
         render();
       } catch(e){
         toast('저장 오류: ' + e.message);
-        btn.disabled = false; btn.textContent = '로딩바 추가 (GitHub 공유)';
+        btn.disabled = false; btn.textContent = '저장';
       }
     });
   }

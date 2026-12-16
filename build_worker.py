@@ -150,13 +150,20 @@ export default {{
     if (p === "/api/silver" && request.method === "POST") {{
       const body = await request.json().catch(() => ({{}}));
       const dateStr = String(body.date || "").trim();
-      const a = Number(body.a), m = Number(body.m);
-      if (!dateStr || !a || !m || a <= 0 || m <= 0) {{
-        return jsonResp({{ ok: false, message: "날짜, A, h 값을 모두 입력해 주세요." }}, 400);
+      const rawItems = Array.isArray(body.items) ? body.items : [{{ a: body.a, m: body.m, qty: body.qty }}];
+      const validItems = [];
+      for (const it of rawItems) {{
+        const a = Number(it.a);
+        const m = (it.m === null || it.m === undefined || it.m === "") ? 12 : Number(it.m);
+        if (!a || a <= 0 || !m || m <= 0) continue;
+        const qty = (it.qty !== null && it.qty !== undefined && it.qty !== "") ? Number(it.qty) : null;
+        const ah = Math.round((a * m / 60) * 10000) / 10000;
+        const dm2 = Math.round((a / 1.2) * 100) / 100;
+        validItems.push({{ a, m, ah, dm2, qty }});
       }}
-      const qty = (body.qty !== null && body.qty !== undefined && body.qty !== "") ? Number(body.qty) : null;
-      const ah = Math.round((a * m / 60) * 10000) / 10000;
-      const dm2 = Math.round((a / 1.2) * 100) / 100;
+      if (!dateStr || validItems.length === 0) {{
+        return jsonResp({{ ok: false, message: "날짜와 A(암페어) 값을 최소 1개 이상 입력해 주세요." }}, 400);
+      }}
 
       const ag = await getAg(env);
       const days = ag.days || [];
@@ -169,7 +176,7 @@ export default {{
         days.push(dayObj);
         days.sort((x, y) => x.date.localeCompare(y.date));
       }}
-      dayObj.items.push({{ a, m, ah, dm2, qty }});
+      dayObj.items.push(...validItems);
       dayObj.bars = dayObj.items.length;
       dayObj.total_ah = Math.round(dayObj.items.reduce((s, it) => s + it.ah, 0) * 1000) / 1000;
       dayObj.total_dm2 = Math.round(dayObj.items.reduce((s, it) => s + it.dm2, 0) * 100) / 100;
@@ -177,7 +184,7 @@ export default {{
 
       ag.days = days;
       if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
-      return jsonResp({{ ok: true, silver: ag }});
+      return jsonResp({{ ok: true, silver: ag, added: validItems.length }});
     }}
 
     return new Response("Not Found", {{ status: 404 }});
