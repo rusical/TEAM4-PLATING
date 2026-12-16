@@ -283,7 +283,7 @@ function render(){
 }
 
 function renderSarc(){
-  $('#app').innerHTML = `<iframe src="/sarc" title="S.A.R.C 표면적 & 보충량 계산기" style="width:100%;height:calc(100dvh - 122px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:none;display:block;background:#e8efee;"></iframe>`;
+  $('#app').innerHTML = `<iframe src="/sarc" title="S.A.R.C 표면적 & 보충량 계산기" style="width:100%;height:calc(100dvh - 118px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:none;display:block;background:#09141a;"></iframe>`;
 }
 
 /* ============================================================
@@ -710,10 +710,30 @@ function renderSilver(){
 }
 
 /* ============================================================
-   4. 옵션 탭
+   4. 옵션 탭 (은도금 Ah + SARC 프리셋 통합)
    ============================================================ */
+const SARC_CURRENT_KEY = 'sarcCurrentDensityPresets';
+const SARC_AREA_KEY = 'sarcSurfaceAreaPresets';
+const SARC_DEFAULT_KEY = 'sarcSurfaceDensityDefault';
+const SARC_SHAPES = {
+  circle: { name: '원', fields: [['radius', '반지름']] },
+  side: { name: '측면', fields: [['diameter', '지름'], ['height', '높이']] },
+  cylinder: { name: '원기둥', fields: [['diameter', '지름'], ['height', '높이']] },
+  box: { name: '직육면체', fields: [['width', '가로'], ['depth', '세로'], ['height', '높이']] }
+};
+function readSarcStore(key, fb){ try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fb; }catch{ return fb; } }
+function saveSarcStore(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch{} }
+
 function renderOptions(){
   const s = state.settings;
+  let densityPresets = readSarcStore(SARC_CURRENT_KEY, []);
+  if (!Array.isArray(densityPresets)) densityPresets = [];
+  let defaultDensityId = readSarcStore(SARC_DEFAULT_KEY, null);
+  let areaPresets = readSarcStore(SARC_AREA_KEY, []);
+  if (!Array.isArray(areaPresets)) areaPresets = [];
+  let editDensityId = null;
+  let editAreaId = null;
+
   $('#app').innerHTML = `
     <div class="card">
       <div class="card-title"><span>은도금 Ah 기본값 설정</span></div>
@@ -734,7 +754,225 @@ function renderOptions(){
         <button type="button" class="btn btn-primary" id="optSaveBtn" style="flex:2;">저장</button>
       </div>
     </div>
+
+    <div class="card">
+      <div class="card-title"><span>SARC · 전류 밀도 프리셋</span></div>
+      <div class="grid2">
+        <div class="field"><label>항목명</label><input id="sarcDenName" type="text" placeholder="예: 은도금 일반"></div>
+        <div class="field"><label>전류밀도 (A/dm²)</label><input id="sarcDenVal" type="number" step="any" inputmode="decimal" placeholder="0.5"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="btn btn-sm hidden" id="sarcDenCancelBtn" style="height:44px;flex:1;">수정 취소</button>
+        <button type="button" class="btn btn-primary" id="sarcDenSaveBtn" style="flex:2;">전류밀도 저장</button>
+      </div>
+      <div id="sarcDenList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>SARC · 기본 표면적 프리셋</span></div>
+      <div class="grid2">
+        <div class="field">
+          <label>형상</label>
+          <select id="sarcAreaShape">
+            <option value="circle">원</option>
+            <option value="side">측면</option>
+            <option value="cylinder">원기둥</option>
+            <option value="box">직육면체</option>
+          </select>
+        </div>
+        <div class="field"><label>저장 이름</label><input id="sarcAreaName" type="text" placeholder="예: 100파이"></div>
+      </div>
+      <div class="grid3" id="sarcAreaDims"></div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="btn btn-sm hidden" id="sarcAreaCancelBtn" style="height:44px;flex:1;">수정 취소</button>
+        <button type="button" class="btn btn-primary" id="sarcAreaSaveBtn" style="flex:2;">기본 표면적 저장</button>
+      </div>
+      <div id="sarcAreaList"></div>
+    </div>
   `;
+
+  function drawDenList(){
+    const box = $('#sarcDenList');
+    if (!densityPresets.length){
+      box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:10px;border:1px dashed var(--line);border-radius:10px;">저장된 전류 밀도가 없습니다.</div>`;
+      return;
+    }
+    box.innerHTML = densityPresets.map(p => `
+      <div class="list-item" style="margin-bottom:6px;">
+        <div class="li-top">
+          <span class="li-date" style="font-size:14px;">${esc(p.name)} ${p.id === defaultDensityId ? '<span class="li-badge" style="margin-left:4px;">기본값</span>' : ''}</span>
+          <span style="font-weight:800;color:var(--accent);">${fmtNum(p.value, 2)} A/dm²</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button type="button" class="btn-sm" data-sarc-den-act="default" data-id="${esc(p.id)}" style="flex:1;">기본 선택</button>
+          <button type="button" class="btn-sm" data-sarc-den-act="edit" data-id="${esc(p.id)}">수정</button>
+          <button type="button" class="btn-sm btn-danger" data-sarc-den-act="delete" data-id="${esc(p.id)}">삭제</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function drawAreaDims(){
+    const shape = $('#sarcAreaShape').value;
+    const fields = SARC_SHAPES[shape].fields;
+    const box = $('#sarcAreaDims');
+    box.className = fields.length === 1 ? 'field' : (fields.length === 2 ? 'grid2' : 'grid3');
+    box.innerHTML = fields.map(([k, lbl]) => `
+      <div class="field">
+        <label>${lbl} (mm)</label>
+        <input type="number" step="any" inputmode="decimal" data-sarc-dim="${k}" placeholder="${k === 'height' && shape === 'box' ? '한 면' : '0'}">
+      </div>`).join('');
+  }
+
+  function describeArea(p){
+    const fields = SARC_SHAPES[p.shape]?.fields || [];
+    const vals = fields.filter(([k]) => k !== 'height' || (p.dims.height != null && String(p.dims.height).trim() !== '')).map(([k]) => Number(p.dims[k]));
+    return vals.join('×') + (p.shape === 'box' && (p.dims.height == null || String(p.dims.height).trim() === '') ? '·한면' : '');
+  }
+
+  function drawAreaList(){
+    const box = $('#sarcAreaList');
+    if (!areaPresets.length){
+      box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:10px;border:1px dashed var(--line);border-radius:10px;">저장된 기본 표면적 항목이 없습니다.</div>`;
+      return;
+    }
+    box.innerHTML = areaPresets.map(p => `
+      <div class="list-item" style="margin-bottom:6px;">
+        <div class="li-top">
+          <span class="li-date" style="font-size:14px;">${esc(p.name)} <small style="color:var(--muted);font-weight:600;">(${esc(describeArea(p))})</small></span>
+          <span class="li-badge">${esc(SARC_SHAPES[p.shape]?.name || p.shape)}</span>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button type="button" class="btn-sm" data-sarc-area-act="edit" data-id="${esc(p.id)}" style="flex:1;">수정</button>
+          <button type="button" class="btn-sm btn-danger" data-sarc-area-act="delete" data-id="${esc(p.id)}" style="flex:1;">삭제</button>
+        </div>
+      </div>`).join('');
+  }
+
+  drawDenList();
+  drawAreaDims();
+  drawAreaList();
+
+  $('#sarcDenSaveBtn').addEventListener('click', () => {
+    const name = $('#sarcDenName').value.trim();
+    const valStr = $('#sarcDenVal').value.trim();
+    const val = Number(valStr);
+    if (!name || valStr === '' || !Number.isFinite(val) || val < 0){
+      toast('항목명과 0 이상의 전류밀도를 입력해 주세요');
+      return;
+    }
+    if (editDensityId){
+      const p = densityPresets.find(x => x.id === editDensityId);
+      if (p){ p.name = name; p.value = val; }
+    } else {
+      const id = 'density' + Date.now() + Math.random().toString(36).slice(2,6);
+      densityPresets.push({ id, name, value: val });
+      if (!defaultDensityId) defaultDensityId = id;
+    }
+    editDensityId = null;
+    $('#sarcDenName').value = ''; $('#sarcDenVal').value = '';
+    $('#sarcDenSaveBtn').textContent = '전류밀도 저장';
+    $('#sarcDenCancelBtn').classList.add('hidden');
+    saveSarcStore(SARC_CURRENT_KEY, densityPresets);
+    saveSarcStore(SARC_DEFAULT_KEY, defaultDensityId);
+    drawDenList();
+    toast('전류밀도 프리셋을 저장했어요');
+  });
+
+  $('#sarcDenCancelBtn').addEventListener('click', () => {
+    editDensityId = null;
+    $('#sarcDenName').value = ''; $('#sarcDenVal').value = '';
+    $('#sarcDenSaveBtn').textContent = '전류밀도 저장';
+    $('#sarcDenCancelBtn').classList.add('hidden');
+  });
+
+  $('#sarcDenList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-sarc-den-act]');
+    if (!btn) return;
+    const id = btn.dataset.id, act = btn.dataset.sarcDenAct;
+    const p = densityPresets.find(x => x.id === id);
+    if (!p) return;
+    if (act === 'default'){
+      defaultDensityId = id;
+      saveSarcStore(SARC_DEFAULT_KEY, defaultDensityId);
+      drawDenList();
+      toast('기본 전류밀도로 선택했어요');
+    } else if (act === 'edit'){
+      editDensityId = id;
+      $('#sarcDenName').value = p.name; $('#sarcDenVal').value = p.value;
+      $('#sarcDenSaveBtn').textContent = '수정 저장';
+      $('#sarcDenCancelBtn').classList.remove('hidden');
+    } else if (act === 'delete'){
+      densityPresets = densityPresets.filter(x => x.id !== id);
+      if (defaultDensityId === id) defaultDensityId = densityPresets[0]?.id || null;
+      saveSarcStore(SARC_CURRENT_KEY, densityPresets);
+      saveSarcStore(SARC_DEFAULT_KEY, defaultDensityId);
+      drawDenList();
+      toast('삭제했어요');
+    }
+  });
+
+  $('#sarcAreaShape').addEventListener('change', drawAreaDims);
+  $('#sarcAreaSaveBtn').addEventListener('click', () => {
+    const shape = $('#sarcAreaShape').value;
+    const name = $('#sarcAreaName').value.trim();
+    const dims = {};
+    let valid = !!name;
+    $$('[data-sarc-dim]').forEach(inp => {
+      if (shape === 'box' && inp.dataset.sarcDim === 'height' && inp.value.trim() === ''){ dims.height = ''; return; }
+      const n = Number(inp.value);
+      if (inp.value.trim() === '' || !Number.isFinite(n) || n < 0) valid = false;
+      dims[inp.dataset.sarcDim] = n;
+    });
+    if (!valid){
+      toast('이름과 치수를 입력해 주세요 (직육면체만 높이 공란 시 한 면)');
+      return;
+    }
+    if (editAreaId){
+      const p = areaPresets.find(x => x.id === editAreaId);
+      if (p){ p.shape = shape; p.name = name; p.dims = dims; }
+    } else {
+      areaPresets.push({ id: 'area' + Date.now() + Math.random().toString(36).slice(2,6), shape, name, dims });
+    }
+    editAreaId = null;
+    $('#sarcAreaName').value = '';
+    $('#sarcAreaSaveBtn').textContent = '기본 표면적 저장';
+    $('#sarcAreaCancelBtn').classList.add('hidden');
+    drawAreaDims();
+    saveSarcStore(SARC_AREA_KEY, areaPresets);
+    saveSarcStore('sarcAreaShapesSplitV1053', true);
+    drawAreaList();
+    toast('기본 표면적 프리셋을 저장했어요');
+  });
+
+  $('#sarcAreaCancelBtn').addEventListener('click', () => {
+    editAreaId = null;
+    $('#sarcAreaName').value = '';
+    $('#sarcAreaSaveBtn').textContent = '기본 표면적 저장';
+    $('#sarcAreaCancelBtn').classList.add('hidden');
+    drawAreaDims();
+  });
+
+  $('#sarcAreaList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-sarc-area-act]');
+    if (!btn) return;
+    const id = btn.dataset.id, act = btn.dataset.sarcAreaAct;
+    const p = areaPresets.find(x => x.id === id);
+    if (!p) return;
+    if (act === 'edit'){
+      editAreaId = id;
+      $('#sarcAreaShape').value = p.shape;
+      $('#sarcAreaName').value = p.name;
+      drawAreaDims();
+      $$('[data-sarc-dim]').forEach(el => { el.value = p.dims[el.dataset.sarcDim] ?? ''; });
+      $('#sarcAreaSaveBtn').textContent = '수정 저장';
+      $('#sarcAreaCancelBtn').classList.remove('hidden');
+    } else if (act === 'delete'){
+      areaPresets = areaPresets.filter(x => x.id !== id);
+      saveSarcStore(SARC_AREA_KEY, areaPresets);
+      drawAreaList();
+      toast('삭제했어요');
+    }
+  });
 
   $('#optResetBtn').addEventListener('click', () => {
     $('#optDefM').value = 12;
