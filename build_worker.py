@@ -98,8 +98,8 @@ export default {{
         short_name: "TEAM 4",
         start_url: "/",
         display: "standalone",
-        background_color: "#09141a",
-        theme_color: "#09141a",
+        background_color: "#f2f4f7",
+        theme_color: "#f2f4f7",
         icons: [
           {{ src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }},
           {{ src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }}

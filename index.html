@@ -3,19 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f7">
+<script>try{if(localStorage.getItem('team4_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <title>TEAM 4 · 무전해·은도금 관리</title>
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <style>
 :root{
+  color-scheme:light;
+  --bg:#f2f4f7; --panel:#ffffff; --panel2:#f8fafc; --line:#dbe2ea;
+  --text:#0f172a; --muted:#475569; --accent:#0f766e; --accent2:#0d9488;
+  --warn:#b45309; --danger:#dc2626; --radius:14px;
+  --input:#f8fafc; --input-line:#cbd5e1;
+  --shadow:0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.04);
+  --line-soft:#e2e8f0;
+  --topbar-bg:rgba(255,255,255,.94);
+  --tabbar-bg:rgba(255,255,255,.97);
+  --btn-bg:#f1f5f9; --btn-text:#1e293b; --btn-line:#cbd5e1;
+  --list-bg:#f8fafc; --kpi-bg:#f8fafc;
+  --placeholder:#64748b;
+  --focus:#0d9488; --focus-ring:rgba(13,148,136,.12);
+  --accent-grad:linear-gradient(135deg,#0f766e,#115e59);
+  --on-accent:#ffffff;
+  --ok-bg:#e6f4f1; --ok-line:rgba(15,118,110,.35);
+  --tint-soft:rgba(15,118,110,.06);
+  --tint-mid:rgba(15,118,110,.08);
+  --tint-10:rgba(15,118,110,.1);
+  --tint-12:rgba(15,118,110,.12);
+  --tint-line:rgba(15,118,110,.22);
+  --tint-line-25:rgba(15,118,110,.25);
+  --tint-line-35:rgba(15,118,110,.35);
+  --tint-line-40:rgba(15,118,110,.4);
+  --tint-line-45:rgba(15,118,110,.45);
+  --danger-bg:#fef2f2; --danger-line:#fecaca; --danger-ink:#b91c1c;
+  --warn-bg:#fffbeb; --warn-line:#d97706;
+  --toast-bg:#1e293b; --toast-ink:#ffffff;
+  --note-ink:#1e293b;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
   --bg:#09141a; --panel:#10212a; --panel2:#152b36; --line:#1f3d4c;
   --text:#eef6f8; --muted:#8eb0bd; --accent:#2dd4bf; --accent2:#0d9488;
-  --warn:#f59e0b; --danger:#ef4444; --radius:14px;
+  --warn:#f59e0b; --danger:#ef4444;
+  --input:#152b36; --input-line:#1f3d4c;
+  --shadow:none;
+  --line-soft:#1f3d4c;
+  --topbar-bg:rgba(9,20,26,.92);
+  --tabbar-bg:rgba(16,33,42,.96);
+  --btn-bg:#152b36; --btn-text:#eef6f8; --btn-line:#1f3d4c;
+  --list-bg:#10212a; --kpi-bg:#152b36;
+  --placeholder:#64748b;
+  --focus:#2dd4bf; --focus-ring:rgba(45,212,191,.16);
+  --accent-grad:linear-gradient(135deg,#14b8a6,#0d9488);
+  --on-accent:#042220;
+  --ok-bg:#152b36; --ok-line:rgba(45,212,191,.4);
+  --tint-soft:rgba(45,212,191,.08);
+  --tint-mid:rgba(45,212,191,.08);
+  --tint-10:rgba(45,212,191,.15);
+  --tint-12:rgba(45,212,191,.12);
+  --tint-line:rgba(45,212,191,.25);
+  --tint-line-25:rgba(45,212,191,.25);
+  --tint-line-35:rgba(45,212,191,.35);
+  --tint-line-40:rgba(45,212,191,.4);
+  --tint-line-45:rgba(45,212,191,.45);
+  --danger-bg:rgba(239,68,68,.15); --danger-line:rgba(239,68,68,.35); --danger-ink:#fca5a5;
+  --warn-bg:rgba(245,158,11,.08); --warn-line:#f59e0b;
+  --toast-bg:#0f2933; --toast-ink:#ffffff;
+  --note-ink:#eef6f8;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{margin:0;padding:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.45;}
@@ -23,17 +82,17 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
 .topbar{
   position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
   padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
-  background:rgba(9,20,26,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  background:var(--topbar-bg);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft);
 }
 .brand{display:flex;align-items:center;gap:10px;}
 .brand img{width:32px;height:32px;border-radius:8px;}
 .brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.03em;}
 .brand span{font-size:11px;color:var(--accent);display:block;font-weight:600;}
 .sync-pill{font-size:11px;padding:4px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);}
-.sync-pill.ok{color:var(--accent);border-color:rgba(45,212,191,.4);}
+.sync-pill.ok{color:var(--accent);border-color:var(--ok-line);background:var(--ok-bg);}
 
 .wrap{flex:1 0 auto;width:100%;max-width:640px;margin:0 auto;padding:12px 14px;}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;overflow:hidden;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow);}
 .card-title{font-size:14px;font-weight:800;color:var(--accent);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;}
 
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;}
@@ -41,8 +100,8 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
 .field{margin-bottom:10px;min-width:0;}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600;}
 .field input,.field select{
-  width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);
-  background:var(--panel2);color:var(--text);font-size:15px;font-weight:600;outline:none;
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--input-line);
+  background:var(--input);color:var(--text);font-size:15px;font-weight:600;outline:none;
 }
 .field input[type="date"]{
   -webkit-appearance:none;appearance:none;display:block;font-size:14px;line-height:42px;
@@ -52,13 +111,13 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
 .ag-num{font-size:11.5px;font-weight:800;color:var(--accent);text-align:right;padding-right:1px;white-space:nowrap;}
 .ag-row input{
   width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:38px;padding:0 3px;border-radius:8px;
-  border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px;font-weight:600;outline:none;text-align:center;
+  border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:600;outline:none;text-align:center;
 }
-.ag-row input:focus{border-color:var(--accent);}
-.ag-row input::placeholder{color:#64748b;font-weight:500;}
+.ag-row input:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.ag-row input::placeholder{color:var(--placeholder);font-weight:500;}
 .ag-ah-out,.ag-dm-out{
   width:100%;min-width:0;box-sizing:border-box;height:38px;line-height:36px;padding:0 2px;border-radius:8px;
-  border:1px dashed rgba(45,212,191,.32);background:rgba(45,212,191,.07);color:var(--accent);
+  border:1px dashed var(--tint-line-35);background:var(--tint-soft);color:var(--accent);
   font-size:12px;font-weight:800;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .day-card{cursor:pointer;-webkit-tap-highlight-color:transparent;}
@@ -66,12 +125,12 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
 .day-card.open .day-detail{display:block;}
 .dd-table{width:100%;border-collapse:collapse;font-size:11.5px;}
 .dd-table th{color:var(--muted);font-weight:700;padding:4px 2px;border-bottom:1px solid var(--line);text-align:center;}
-.dd-table td{padding:5px 2px;border-bottom:1px solid rgba(33,57,71,.45);text-align:center;color:var(--text);}
+.dd-table td{padding:5px 2px;border-bottom:1px solid var(--line-soft);text-align:center;color:var(--text);}
 .dd-table tr:last-child td{border-bottom:none;}
-.field input:focus,.field select:focus{border-color:var(--accent);}
+.field input:focus,.field select:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring);}
 .calc-preview{
   display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
-  background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.28);
+  background:var(--tint-soft);border:1px solid var(--tint-line);
   border-radius:11px;padding:10px;margin-bottom:12px;text-align:center;
 }
 .calc-preview .cp-lbl{font-size:11px;color:var(--muted);}
@@ -81,37 +140,37 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   height:46px;padding:0 16px;border-radius:11px;border:none;font-size:15px;font-weight:700;cursor:pointer;
 }
-.btn-primary{background:linear-gradient(135deg,#14b8a6,#0d9488);color:#042220;width:100%;}
+.btn-primary{background:var(--accent-grad);color:var(--on-accent);width:100%;}
 .btn-primary:disabled{opacity:.45;cursor:not-allowed;}
-.btn-sm{height:34px;padding:0 10px;font-size:12.5px;border-radius:8px;background:var(--panel2);color:var(--text);border:1px solid var(--line);}
-.btn-danger{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.35);}
+.btn-sm{height:34px;padding:0 10px;font-size:12.5px;border-radius:8px;background:var(--btn-bg);color:var(--btn-text);border:1px solid var(--btn-line);}
+.btn-danger{background:var(--danger-bg);color:var(--danger-ink);border:1px solid var(--danger-line);}
 
 .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--shadow);}
 .kpi .k-lbl{font-size:11.5px;color:var(--muted);}
 .kpi .k-val{font-size:20px;font-weight:800;color:var(--text);margin-top:2px;}
 .kpi .k-sub{font-size:11px;color:var(--accent);margin-top:2px;}
 
 .subtabs{display:flex;gap:6px;margin-bottom:12px;}
 .subtab{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;font-weight:700;}
-.subtab.active{background:rgba(45,212,191,.15);color:var(--accent);border-color:var(--accent);}
+.subtab.active{background:var(--tint-10);color:var(--accent);border-color:var(--accent);}
 
 .list-item{
-  background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);
+  background:var(--list-bg);border:1px solid var(--line-soft);border-left:3px solid var(--accent);
   border-radius:12px;padding:11px 13px;margin-bottom:8px;
 }
-.list-item.bath-reset{border-left-color:var(--warn);background:rgba(245,158,11,.08);text-align:center;font-weight:800;color:var(--warn);padding:8px;}
+.list-item.bath-reset{border-left-color:var(--warn-line);background:var(--warn-bg);text-align:center;font-weight:800;color:var(--warn);padding:8px;}
 .li-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
 .li-date{font-weight:800;font-size:15px;}
-.li-badge{font-size:11.5px;padding:2px 8px;border-radius:999px;background:rgba(45,212,191,.15);color:var(--accent);font-weight:700;}
+.li-badge{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--tint-10);color:var(--accent);font-weight:700;}
 .li-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted);}
 .li-meta b{color:var(--text);}
 
 .tabbar{
   position:fixed;left:0;right:0;bottom:0;width:100%;z-index:99;display:flex;
   -webkit-transform:translateZ(0);transform:translateZ(0);
-  background:rgba(16,33,42,.96);backdrop-filter:blur(10px);
-  border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);
+  background:var(--tabbar-bg);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line-soft);padding-bottom:env(safe-area-inset-bottom);
 }
 .tabbtn{
   flex:1;height:56px;border:none;background:transparent;color:var(--muted);
@@ -124,7 +183,7 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
 .chk-row input{width:18px;height:18px;accent-color:var(--warn);}
 .toast{
   position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);
-  background:#0f2933;color:#fff;border:1px solid var(--accent);padding:8px 16px;border-radius:999px;
+  background:var(--toast-bg);color:var(--toast-ink);border:1px solid var(--accent);padding:8px 16px;border-radius:999px;
   font-size:13px;font-weight:600;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;
 }
 .toast.show{opacity:1;}
@@ -140,7 +199,7 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:6px;">
-    <button class="btn-sm" id="excelBtn" style="font-weight:700;color:var(--accent);border-color:rgba(45,212,191,.4);">📥 엑셀</button>
+    <button class="btn-sm" id="excelBtn" style="font-weight:700;color:var(--accent);border-color:var(--tint-line-40);">📥 엑셀</button>
     <div class="sync-pill" id="syncPill">불러오는 중…</div>
   </div>
 </header>
@@ -199,6 +258,19 @@ const state = {
   settings: { silver_default_m: 12, silver_dm2_divisor: 1.2, silver_default_rows: 10 },
   apiMode: false
 };
+
+const THEME_KEY = 'team4_theme';
+function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
+function applyTheme(theme, persist){
+  theme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#09141a' : '#f2f4f7');
+  if (persist){ try{ localStorage.setItem(THEME_KEY, theme); }catch(e){} }
+  const fr = document.querySelector('#app iframe');
+  if (fr && fr.contentWindow){ try{ fr.contentWindow.postMessage({ type: 'team4-theme', theme }, '*'); }catch(e){} }
+}
+applyTheme(getTheme(), false);
 
 async function loadData(){
   const pill = $('#syncPill');
@@ -283,7 +355,9 @@ function render(){
 }
 
 function renderSarc(){
-  $('#app').innerHTML = `<iframe src="/sarc" title="S.A.R.C 표면적 & 보충량 계산기" style="width:100%;height:calc(100dvh - 118px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:none;display:block;background:#09141a;"></iframe>`;
+  $('#app').innerHTML = `<iframe id="sarcFrame" src="/sarc" title="S.A.R.C 표면적 & 보충량 계산기" style="width:100%;height:calc(100dvh - 118px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:none;display:block;background:var(--bg);"></iframe>`;
+  const fr = $('#sarcFrame');
+  if (fr) fr.addEventListener('load', () => { try{ fr.contentWindow.postMessage({ type: 'team4-theme', theme: getTheme() }, '*'); }catch(e){} });
 }
 
 /* ============================================================
@@ -317,10 +391,10 @@ function renderElectroless(){
 
     <div class="card">
       <div class="card-title"><span>${editRec ? '무전해 기록 수정' : '무전해 보충량 · 턴수 기입'}</span><span style="font-size:11.5px;color:var(--muted)">1Turn = ${turnL}L</span></div>
-      ${editRec ? `<div style="display:flex;align-items:center;justify-content:space-between;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.35);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12px;">
+      ${editRec ? `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--tint-12);border:1px solid var(--tint-line-35);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:12px;">
         <span>✏️ <b>${esc(selDate)}</b> 기록 수정 중</span>
         <button type="button" class="btn-sm" id="elCancelEditBtn" style="height:26px;padding:0 8px;">취소</button>
-      </div>` : (existingDayRec ? `<div style="background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.25);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:11.5px;color:var(--muted);">
+      </div>` : (existingDayRec ? `<div style="background:var(--tint-mid);border:1px solid var(--tint-line-25);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:11.5px;color:var(--muted);">
         📌 <b>${esc(selDate)}</b> 기존 저장: 보충 <b>${fmtNum(existingDayRec.daily_add,1)}L</b> (08:30 ${fmtNum(existingDayRec.a1_add,1)} / 13:30 ${fmtNum(existingDayRec.a2_add,1)} / 15:30 ${fmtNum(existingDayRec.a3_add,1)}) — 새 입력 시 당일 합산 누적됩니다.
       </div>` : '')}
       <div class="field">
@@ -541,10 +615,10 @@ function renderSilver(){
           <span>은도금 Ah · 표면적 입력</span>
           <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
             <span style="font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;">Ah=A×h/60 · dm²=A/${dmDiv}</span>
-            <button type="button" class="btn-sm" id="agAddRowTopBtn" style="height:28px;font-weight:800;color:var(--accent);border-color:rgba(45,212,191,.45);padding:0 10px;">+</button>
+            <button type="button" class="btn-sm" id="agAddRowTopBtn" style="height:28px;font-weight:800;color:var(--accent);border-color:var(--tint-line-45);padding:0 10px;">+</button>
           </div>
         </div>
-        ${existingItems.length ? `<div style="background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.25);border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11.5px;color:var(--muted);">
+        ${existingItems.length ? `<div style="background:var(--tint-mid);border:1px solid var(--tint-line-25);border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11.5px;color:var(--muted);">
           📌 <b>${esc(state.agDate)}</b> 기존 <b>${existingItems.length}건</b>이 불러와져 있어요. 기존 값을 수정하거나 아래 빈 칸에 추가 후 저장하세요.
         </div>` : ''}
         <div class="field">
@@ -789,7 +863,17 @@ function renderOptions(){
   let editDensityId = null;
   let editAreaId = null;
 
+  const curTheme = getTheme();
   $('#app').innerHTML = `
+    <div class="card">
+      <div class="card-title"><span>화면 테마</span><span style="font-size:11.5px;color:var(--muted);font-weight:600;">이 기기에 저장</span></div>
+      <div class="subtabs" style="margin-bottom:8px;">
+        <button type="button" class="subtab theme-opt ${curTheme==='light'?'active':''}" data-theme-opt="light">☀️ 라이트 모드</button>
+        <button type="button" class="subtab theme-opt ${curTheme==='dark'?'active':''}" data-theme-opt="dark">🌙 다크 모드</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.5;">라이트 모드는 눈부심을 줄인 밝은 테마, 다크 모드는 기존의 어두운 테마입니다. 선택 즉시 SARC 탭에도 함께 적용돼요.</div>
+    </div>
+
     <div class="card">
       <div class="card-title"><span>은도금 Ah 기본값 설정</span></div>
       <div class="field">
@@ -1028,6 +1112,13 @@ function renderOptions(){
       toast('삭제했어요');
     }
   });
+
+  $$('.theme-opt').forEach(b => b.addEventListener('click', () => {
+    const picked = b.dataset.themeOpt === 'dark' ? 'dark' : 'light';
+    applyTheme(picked, true);
+    $$('.theme-opt').forEach(x => x.classList.toggle('active', x.dataset.themeOpt === picked));
+    toast(picked === 'dark' ? '🌙 다크 모드로 전환했어요' : '☀️ 라이트 모드로 전환했어요');
+  }));
 
   $('#optResetBtn').addEventListener('click', () => {
     $('#optDefM').value = 12;
