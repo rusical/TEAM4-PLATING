@@ -2026,7 +2026,7 @@ function pushCardInnerHTML(){
     </div>
     ${standalone ? '' : `<div class="push-note" style="margin:0 0 8px;">📱 아이폰은 <b>Safari 공유 → 홈 화면에 추가</b>로 연 TEAM 4 앱에서만 알림을 받을 수 있어요.</div>`}
     <div class="push-actions">
-      <button type="button" class="btn btn-primary" id="pushOnBtn" style="flex:1.5;width:auto;padding:0 8px;">🔔 이 아이폰에서 알림 켜기</button>
+      <button type="button" class="btn btn-primary" id="pushOnBtn" style="flex:1.5;width:auto;padding:0 8px;">알림 켜기</button>
       <button type="button" class="btn btn-sm btn-danger" id="pushOffBtn" style="flex:1;height:44px;" ${sub ? '' : 'disabled'}>알림 끄기</button>
     </div>
     <div style="font-size:12px;font-weight:800;color:var(--text);margin:12px 0 6px;">발송 방식</div>
@@ -2133,7 +2133,7 @@ function initPushCard(){
       btn.disabled = true; btn.textContent = '권한 요청 중…';
       try {
         const perm = await Notification.requestPermission();
-        if (perm !== 'granted'){ setMsg('알림 권한이 허용되지 않았어요. 아이폰 설정 → 알림 → TEAM 4에서 허용해 주세요.', true); btn.disabled = false; btn.textContent = '🔔 이 아이폰에서 알림 켜기'; return; }
+        if (perm !== 'granted'){ setMsg('알림 권한이 허용되지 않았어요. 아이폰 설정 → 알림 → TEAM 4에서 허용해 주세요.', true); btn.disabled = false; btn.textContent = '알림 켜기'; return; }
         const reg = await navigator.serviceWorker.ready;
         let sub = await reg.pushManager.getSubscription();
         if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) });

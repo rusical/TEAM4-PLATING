@@ -892,7 +892,7 @@ export default {
       const body = await request.json().catch(() => ({}));
       if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       const subRaw = env.CMTS_DATA ? await env.CMTS_DATA.get("push:admin_sub") : null;
-      if (!subRaw) return jsonResp({ ok: false, message: "먼저 '이 아이폰에서 알림 켜기'로 구독을 등록해 주세요" }, 400);
+      if (!subRaw) return jsonResp({ ok: false, message: "먼저 '알림 켜기'로 구독을 등록해 주세요" }, 400);
       const today = kstDateStr();
       const payload = await buildBriefingPayload(env, today, { offDay: isKoreanOffDay(today), test: true });
       const res = await sendWebPush(env, JSON.parse(subRaw), payload);
