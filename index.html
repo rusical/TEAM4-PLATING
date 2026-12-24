@@ -280,6 +280,15 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .lb-rev{width:13px;height:13px;border-radius:50%;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:8.5px;font-weight:900;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
 .lb-legend{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.4;display:flex;flex-wrap:wrap;gap:3px 10px;}
 .lb-legend .lg-man{color:var(--warn);font-weight:900;}
+.lb-legend .lg-man-txt{color:var(--warn);font-weight:800;}
+.lb-stat-table .lb-man-row th,.lb-stat-table .lb-man-row td{color:var(--warn);}
+.lb-stat-table .lb-man-row th{font-weight:800;}
+.lb-stat-table .lb-man-row td.na{color:var(--muted);}
+.lb-man-title{color:var(--warn);display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.lb-man-badge{font-size:9px;font-weight:800;color:var(--warn);border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:6px;padding:1px 5px;line-height:1.2;}
+.lb-man-table{border:1px solid var(--warn-line);border-radius:8px;background:var(--warn-bg);overflow:hidden;}
+.lb-man-table tbody th,.lb-man-table td{color:var(--warn);}
+.lb-stat-table.lb-man-table td.na{color:var(--muted);}
 </style>
 </head>
 <body>
@@ -463,7 +472,7 @@ function computeElectrolessSummary(){
     const dates = [...new Set(b.entries.map(e => e.full_date || (e.date ? `2026-${e.date}` : '')).filter(Boolean))];
     let lbSum = 0, lbAny = false;
     for (const dt of dates){
-      const v = elValueFor(dt);
+      const v = elTotalFor(dt);
       if (v.recorded){ lbSum += v.value; lbAny = true; }
     }
     b.loadingBars = lbAny ? lbSum : (b.loadingBars !== null ? b.loadingBars : null);
@@ -509,7 +518,7 @@ function renderElectroless(){
   const selDate = editRec ? (editRec.full_date || (editRec.date ? `2026-${editRec.date}` : state.elDate)) : state.elDate;
   const mmdd = selDate.slice(5);
   const existingDayRec = !editRec ? rawRecs.slice().reverse().find(r => r.type === 'entry' && (r.full_date === selDate || (!r.full_date && r.date === mmdd && selDate.startsWith('2026-')))) : null;
-  const existingLBv = elValueFor(selDate);
+  const existingLBv = elTotalFor(selDate);
   const existingLB = existingLBv.recorded ? existingLBv.value : null;
 
   $('#app').innerHTML = `
@@ -574,7 +583,7 @@ function renderElectroless(){
             <span>일일보충 <b>${fmtNum(r.daily_add,1)}L</b></span>
             <span>누적 <b>${fmtNum(r.cum_add,0)}L</b></span>
             <span>um/10min <b>${fmtNum(r.um_10min,1)}</b></span>
-            <span>로딩바 <b>${(() => { const v = elValueFor(r.full_date || (r.date ? '2026-' + r.date : '')); return v.recorded ? fmtNum(v.value, 0)+'개' : '—'; })()}</b></span>
+            <span>로딩바 <b>${(() => { const v = elTotalFor(r.full_date || (r.date ? '2026-' + r.date : '')); return v.recorded ? fmtNum(v.value, 0)+'개' : '—'; })()}</b></span>
           </div>
         </div>`;
       }).join('')}
@@ -1031,17 +1040,19 @@ const EL_PARTS = ['am', 'pm', 'ot', 'manual'];
 const LB_PART_LABELS = { am: '오전', pm: '오후', ot: '잔업', manual: '수작업' };
 // 저장값 정규화: {am,pm,ot[,manual]} 객체면 구분값, 숫자면 기존 일 합계(레거시)
 // 수작업은 API 필드명 manual로 저장되고 내부 정규화 객체에서는 man으로 다룬다(manual 플래그와 충돌 방지)
+// base = 오전+오후+잔업(평균용 무전해 합계), sum = base + 수작업(일일 총 로딩바 수)
 function lbParts(v){
   if (v && typeof v === 'object' && !Array.isArray(v)){
     const am = Math.max(0, Math.round(Number(v.am) || 0));
     const pm = Math.max(0, Math.round(Number(v.pm) || 0));
     const ot = Math.max(0, Math.round(Number(v.ot) || 0));
     const man = Math.max(0, Math.round(Number(v.manual) || 0));
-    return { isParts: true, am, pm, ot, man, sum: am + pm + ot + man };
+    const base = am + pm + ot;
+    return { isParts: true, am, pm, ot, man, base, sum: base + man };
   }
-  if (v === null || v === undefined || String(v).trim() === '') return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, sum: 0, empty: true };
+  if (v === null || v === undefined || String(v).trim() === '') return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, base: 0, sum: 0, empty: true };
   const n = Math.max(0, Math.round(Number(v) || 0));
-  return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, sum: n };
+  return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, base: n, sum: n };
 }
 
 // 은도금: 날짜별 {isParts, am, pm, ot, legacy, auto, manual, sum, recorded}
@@ -1083,21 +1094,28 @@ function elEntrySum(date){
   }
   return any ? sum : null;
 }
-// 무전해: 날짜별 {isParts, am, pm, ot, man, legacy, manual, sum, recorded}
+// 무전해: 날짜별 {isParts, am, pm, ot, man, legacy, manual, base, sum, recorded}
+// base = 오전+오후+잔업(평균용) · sum = 오전+오후+잔업+수작업(일일 총 로딩바 수)
 function elPartsFor(date){
   const map = (state.electroless.loadingBars && typeof state.electroless.loadingBars === 'object' && !Array.isArray(state.electroless.loadingBars)) ? state.electroless.loadingBars : {};
   if (hasKey(map, date)){
     const raw = map[date];
-    if (raw === null || raw === undefined || String(raw).trim() === '') return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: null, manual: true, sum: 0, recorded: false };
+    if (raw === null || raw === undefined || String(raw).trim() === '') return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: null, manual: true, base: 0, sum: 0, recorded: false };
     const q = lbParts(raw);
-    if (q.isParts) return { isParts: true, am: q.am, pm: q.pm, ot: q.ot, man: q.man, legacy: null, manual: true, sum: q.sum, recorded: q.sum > 0 };
-    return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: q.sum, manual: true, sum: q.sum, recorded: q.sum > 0 };
+    if (q.isParts) return { isParts: true, am: q.am, pm: q.pm, ot: q.ot, man: q.man, legacy: null, manual: true, base: q.base, sum: q.sum, recorded: q.sum > 0 };
+    return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: q.sum, manual: true, base: q.sum, sum: q.sum, recorded: q.sum > 0 };
   }
   const s = elEntrySum(date);
-  if (s === null) return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: null, manual: false, sum: 0, recorded: false };
-  return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: s, manual: true, sum: s, recorded: s > 0 };
+  if (s === null) return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: null, manual: false, base: 0, sum: 0, recorded: false };
+  return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: s, manual: true, base: s, sum: s, recorded: s > 0 };
 }
+// 평균용 무전해 일일 합계 = 오전+오후+잔업 (수작업 제외! 수작업은 avgRangePart('electroless','manual')로 별도 집계)
 function elValueFor(date){
+  const p = elPartsFor(date);
+  return { value: p.manual ? p.base : null, recorded: p.recorded };
+}
+// 표시·엑셀용 무전해 일일 총 로딩바 수 = 오전+오후+잔업+수작업
+function elTotalFor(date){
   const p = elPartsFor(date);
   return { value: p.manual ? p.sum : null, recorded: p.recorded };
 }
@@ -1115,6 +1133,7 @@ function lbPartOf(p, part, kind){
 }
 
 // 기간 평균 (기록이 있는 날 기준 · 0은 제외 · 합계 · 2027-01-01 이전은 제외)
+// 은도금 = 오전+오후+잔업, 무전해 = 오전+오후+잔업만(수작업 제외)
 function avgRange(kind, start, end){
   if (start < LB_AVG_START) start = LB_AVG_START;
   if (end < start) return { avg: null, days: 0 };
@@ -1159,7 +1178,7 @@ function renderLoadingBars(){
 
   // 월 내 1~5주차 구간과 선택 주차: 현재 월은 오늘이 속한 주차, 다른 월은 기록이 있는 마지막 주차(없으면 1주차)
   const weeks = monthWeeks(y, m);
-  const hasRecordIn = (wk) => avgRange('silver', wk.start, wk.end).avg !== null || avgRange('electroless', wk.start, wk.end).avg !== null;
+  const hasRecordIn = (wk) => avgRange('silver', wk.start, wk.end).avg !== null || avgRange('electroless', wk.start, wk.end).avg !== null || avgRangePart('electroless', 'manual', wk.start, wk.end).avg !== null;
   if (!state.lbWeek || !weeks.some(wk => wk.week === state.lbWeek)){
     let pick = null;
     if (y === tY && m === tM) pick = weeks.find(wk => today >= wk.start && today <= wk.end) || null;
@@ -1171,6 +1190,8 @@ function renderLoadingBars(){
 
   const sWeek = avgRange('silver', w.start, w.end), sMonth = avgRange('silver', monthStart, monthEnd), sYear = avgRange('silver', yStart, yEnd);
   const eWeek = avgRange('electroless', w.start, w.end), eMonth = avgRange('electroless', monthStart, monthEnd), eYear = avgRange('electroless', yStart, yEnd);
+  // 무전해 수작업: manual > 0 인 날만 별도 평균
+  const mWeek = avgRangePart('electroless', 'manual', w.start, w.end), mMonth = avgRangePart('electroless', 'manual', monthStart, monthEnd), mYear = avgRangePart('electroless', 'manual', yStart, yEnd);
   const cell = (r) => r.avg === null ? '<td class="na">—</td>' : `<td>${fmtNum(r.avg, 1)}</td>`;
   const sub = (r) => r.avg === null ? '기록 없음' : `기록 ${r.days}일`;
 
@@ -1241,8 +1262,15 @@ function renderLoadingBars(){
         <tbody>${rowsHTML}</tbody>
       </table>`;
   };
+  // 무전해 수작업: 오전/오후/잔업 합계(무전해 평균)와 섞지 않고 별도 지표로 표시
+  const manualTable = () => `
+    <div class="lb-part-title lb-man-title"><span>무전해 수작업</span><span class="lb-man-badge">별도 집계 · 무전해 합계 제외</span></div>
+    <table class="lb-stat-table lb-part-table lb-man-table">
+      <thead><tr><th style="width:26%"></th><th>주간 평균</th><th>월간 평균</th><th>연간 평균</th></tr></thead>
+      <tbody><tr><th>수작업</th>${cell(mWeek)}${cell(mMonth)}${cell(mYear)}</tr></tbody>
+    </table>`;
   const expanded = state.lbExpanded === true;
-  const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균', LB_PARTS) + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 / 수작업 평균', EL_PARTS)) : '';
+  const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균', LB_PARTS) + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 평균 (수작업 제외)', LB_PARTS) + manualTable()) : '';
 
   $('#app').innerHTML = `
     <div class="card lb-stats" id="lbStatsCard" role="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="로딩바 평균 카드 ${expanded ? '접기' : '펼치기'}">
@@ -1258,12 +1286,15 @@ function renderLoadingBars(){
         <tbody>
           <tr><th>은도금</th>${cell(sWeek)}${cell(sMonth)}${cell(sYear)}</tr>
           <tr><th>무전해</th>${cell(eWeek)}${cell(eMonth)}${cell(eYear)}</tr>
+          <tr class="lb-man-row"><th>무전해 수작업</th>${cell(mWeek)}${cell(mMonth)}${cell(mYear)}</tr>
         </tbody>
       </table>
       ${expandedHTML}
       <div class="lb-legend">
         <span>2027년 1월부터 집계(0 제외)</span>
-        ${w.end < LB_AVG_START ? '' : `<span>은도금 ${sub(sWeek)}</span><span>무전해 ${sub(eWeek)}</span>`}
+        <span>무전해 평균 = 오전+오후+잔업</span>
+        <span class="lg-man-txt">무전해 수작업 = 별도 평균</span>
+        ${w.end < LB_AVG_START ? '' : `<span>은도금 ${sub(sWeek)}</span><span>무전해 ${sub(eWeek)}</span><span>수작업 ${sub(mWeek)}</span>`}
       </div>
     </div>
 
@@ -1874,7 +1905,7 @@ function exportExcel(){
     if (r.type === 'bath_reset'){
       elRows.push([r.bath, '건욕', r.date || '', '', '', '', '', '', '', '', '', '']);
     } else if (r.type === 'entry'){
-      const lbv = elValueFor(r.full_date || (r.date ? '2026-' + r.date : ''));
+      const lbv = elTotalFor(r.full_date || (r.date ? '2026-' + r.date : ''));
       elRows.push([r.bath, '작업', r.full_date || r.date, r.a1_add ?? '', r.a2_add ?? '', r.a3_add ?? '', r.daily_add ?? '', r.cum_add ?? '', r.turns ?? '', r.count ?? '', r.um_10min ?? '', lbv.recorded ? lbv.value : '']);
     }
   }
@@ -1910,15 +1941,16 @@ function exportExcel(){
   const lbDateSet = new Set();
   for (const d of days){ if (silverValueFor(d.date).recorded) lbDateSet.add(d.date); }
   for (const d of Object.keys((state.silver.loadingBarsByDate && typeof state.silver.loadingBarsByDate === 'object') ? state.silver.loadingBarsByDate : {})){ lbDateSet.add(d); }
-  for (const r of (state.electroless.records || [])){ if (r.type === 'entry' && r.full_date && elValueFor(r.full_date).recorded) lbDateSet.add(r.full_date); }
+  for (const r of (state.electroless.records || [])){ if (r.type === 'entry' && r.full_date && elTotalFor(r.full_date).recorded) lbDateSet.add(r.full_date); }
   for (const d of Object.keys((state.electroless.loadingBars && typeof state.electroless.loadingBars === 'object') ? state.electroless.loadingBars : {})){ lbDateSet.add(d); }
-  const lbRows = [['일자','은도금 오전','은도금 오후','은도금 잔업','은도금 합계','무전해 오전','무전해 오후','무전해 잔업','무전해 수작업','무전해 합계','요일']];
+  const lbRows = [['일자','은도금 오전','은도금 오후','은도금 잔업','은도금 합계','무전해 오전','무전해 오후','무전해 잔업','무전해 합계(오전+오후+잔업)','무전해 수작업(별도)','요일']];
   [...lbDateSet].filter(Boolean).sort().forEach(ds => {
     const sp = silverPartsFor(ds), ep = elPartsFor(ds);
     const dow = new Date(ds + 'T00:00:00').getDay();
     const sParts = sp.recorded ? LB_PARTS.map(pt => lbPartOf(sp, pt, 'silver')) : ['', '', ''];
-    const eParts = ep.recorded ? EL_PARTS.map(pt => lbPartOf(ep, pt, 'electroless')) : ['', '', '', ''];
-    lbRows.push([ds, ...sParts, sp.recorded ? sp.sum : '', ...eParts, ep.recorded ? ep.sum : '', DOW_KO[dow] || '']);
+    const eParts = ep.recorded ? LB_PARTS.map(pt => lbPartOf(ep, pt, 'electroless')) : ['', '', ''];
+    const eMan = ep.recorded ? (ep.man || '') : '';
+    lbRows.push([ds, ...sParts, sp.recorded ? sp.sum : '', ...eParts, ep.recorded ? ep.base : '', eMan, DOW_KO[dow] || '']);
   });
 
   const agSumRows = [['구분','기간','작업일수','총Ah','총dm2','총작업수량(EA)','총로딩바 수']];

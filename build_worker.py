@@ -136,19 +136,20 @@ export default {{
 
     if (p === "/api/loading-bars" && request.method === "PUT") {{
       // 로딩바 전용 탭 일괄 저장: 로딩바 수만 갱신(보충량·Ah·건욕 데이터는 그대로)
-      // 신규 형식: parts {{am, pm, ot}} (합계 = 오전+오후+잔업) · 레거시 숫자(value)·revert 도 호환
+      // 신규 형식: 은도금 parts {{am, pm, ot}} · 무전해 parts {{am, pm, ot, manual(수작업)}} (합계 = 오전+오후+잔업+수작업)
+      // 레거시 숫자(value)·revert·manual 없는 기존 무전해 parts 도 호환(manual 없음 → 0)
       const body = await request.json().catch(() => ({{}}));
       const clampLb = v => Math.max(0, Math.round(Number(v) || 0));
       const hasVal = v => !(v === null || v === undefined || String(v).trim() === "");
       const dateOk = d => /^\d{{4}}-\d{{2}}-\d{{2}}$/.test(d);
       const partsOf = v => {{
         if (v && typeof v === "object" && !Array.isArray(v)) {{
-          const am = clampLb(v.am), pm = clampLb(v.pm), ot = clampLb(v.ot);
-          return {{ isParts: true, am, pm, ot, sum: am + pm + ot }};
+          const am = clampLb(v.am), pm = clampLb(v.pm), ot = clampLb(v.ot), manual = clampLb(v.manual);
+          return {{ isParts: true, am, pm, ot, manual, sum: am + pm + ot + manual }};
         }}
-        if (!hasVal(v)) return {{ isParts: false, am: 0, pm: 0, ot: 0, sum: 0 }};
+        if (!hasVal(v)) return {{ isParts: false, am: 0, pm: 0, ot: 0, manual: 0, sum: 0 }};
         const n = clampLb(v);
-        return {{ isParts: false, am: 0, pm: 0, ot: 0, sum: n }};
+        return {{ isParts: false, am: 0, pm: 0, ot: 0, manual: 0, sum: n }};
       }};
       const [el, ag] = await Promise.all([getEl(env), getAg(env)]);
       const silverList = Array.isArray(body.silver) ? body.silver : [];
@@ -163,9 +164,9 @@ export default {{
         if (item.parts && typeof item.parts === "object" && !Array.isArray(item.parts)) {{
           const p = partsOf(item.parts);
           if (day) {{
-            if (p.am || p.pm || p.ot) {{
+            if (p.am || p.pm || p.ot || p.manual) {{
               day.loadingBarsParts = {{ am: p.am, pm: p.pm, ot: p.ot }};
-              day.loadingBars = p.sum;
+              day.loadingBars = p.am + p.pm + p.ot;
               day.loadingBarsManual = true;
             }} else {{
               delete day.loadingBarsParts;
@@ -175,7 +176,7 @@ export default {{
             if (ag.loadingBarsByDate && Object.prototype.hasOwnProperty.call(ag.loadingBarsByDate, date)) delete ag.loadingBarsByDate[date];
           }} else {{
             if (!ag.loadingBarsByDate || typeof ag.loadingBarsByDate !== "object") ag.loadingBarsByDate = {{}};
-            if (p.am || p.pm || p.ot) ag.loadingBarsByDate[date] = {{ am: p.am, pm: p.pm, ot: p.ot }};
+            if (p.am || p.pm || p.ot || p.manual) ag.loadingBarsByDate[date] = {{ am: p.am, pm: p.pm, ot: p.ot }};
             else delete ag.loadingBarsByDate[date];
           }}
         }} else if (item.revert === true || !manual) {{
@@ -206,7 +207,7 @@ export default {{
         if (!el.loadingBars || typeof el.loadingBars !== "object" || Array.isArray(el.loadingBars)) el.loadingBars = {{}};
         if (item.parts && typeof item.parts === "object" && !Array.isArray(item.parts)) {{
           const p = partsOf(item.parts);
-          el.loadingBars[date] = (p.am || p.pm || p.ot) ? {{ am: p.am, pm: p.pm, ot: p.ot }} : null;
+          el.loadingBars[date] = (p.am || p.pm || p.ot || p.manual) ? {{ am: p.am, pm: p.pm, ot: p.ot, manual: p.manual }} : null;
         }} else {{
           el.loadingBars[date] = hasVal(item.value) ? clampLb(item.value) : null;
         }}
