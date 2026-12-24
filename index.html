@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#f2f4f7">
 <script>try{if(localStorage.getItem('team4_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 <title>TEAM 4 · 무전해·은도금 관리</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -47,6 +49,7 @@
   --warn-bg:#fffbeb; --warn-line:#d97706;
   --toast-bg:#1e293b; --toast-ink:#ffffff;
   --note-ink:#1e293b;
+  --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
@@ -82,7 +85,10 @@
   --note-ink:#eef6f8;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{margin:0;padding:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:15px;line-height:1.45;}
+html,body{margin:0;padding:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.45;}
+*,*::before,*::after{font-family:var(--font);}
+button,input,select,textarea{font-family:var(--font);font-variant-numeric:inherit;}
+input[type="date"],input[type="number"],input[type="time"],select,table,.lb-inp,.ag-row input,.ag-ah-out,.ag-dm-out{font-variant-numeric:tabular-nums;}
 body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-pad));}
 .topbar{
   position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
