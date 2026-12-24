@@ -135,8 +135,20 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .ag-date-center input[type="date"]::-webkit-datetime-edit{text-align:center;}
 .ag-date-center input[type="date"]::-webkit-datetime-edit-fields-wrapper{justify-content:center;}
 .ag-date-center input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.85;}
-.ag-hdr{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.78fr) minmax(0,.86fr) minmax(0,.82fr) minmax(0,.9fr);gap:4px;margin-bottom:5px;font-size:10.5px;color:var(--muted);font-weight:700;text-align:center;}
-.ag-row{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.78fr) minmax(0,.86fr) minmax(0,.82fr) minmax(0,.9fr);gap:4px;align-items:center;margin-bottom:6px;}
+.ag-hdr{display:grid;grid-template-columns:20px minmax(0,.92fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.62fr) minmax(0,.78fr) 58px;gap:3px;margin-bottom:5px;font-size:10px;color:var(--muted);font-weight:700;text-align:center;}
+.ag-row{display:grid;grid-template-columns:20px minmax(0,.92fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.62fr) minmax(0,.78fr) 58px;gap:3px;align-items:center;margin-bottom:6px;}
+.ag-slot-wrap{position:relative;min-width:0;}
+.ag-slot-wrap::after{content:"\25BE";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:8px;line-height:1;color:var(--muted);pointer-events:none;font-weight:800;}
+.ag-row select.ag-slot{
+  width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:38px;padding:0 10px 0 2px;border-radius:8px;
+  border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:11.5px;font-weight:800;
+  text-align:center;text-align-last:center;outline:none;-webkit-appearance:none;appearance:none;
+}
+.ag-row select.ag-slot:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.ag-row select.ag-slot[data-slot="pm"]{background:var(--tint-mid);color:var(--accent);border-color:var(--tint-line-40);}
+.ag-row select.ag-slot[data-slot="ot"]{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);}
+.ag-slot-banner{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;background:var(--tint-soft);border:1px solid var(--tint-line);border-radius:9px;padding:6px 8px;margin-bottom:9px;font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.35;text-align:center;}
+.ag-slot-banner b{color:var(--accent);font-weight:800;}
 .ag-num{font-size:11.5px;font-weight:800;color:var(--accent);text-align:right;padding-right:1px;white-space:nowrap;}
 .ag-row input{
   width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:38px;padding:0 3px;border-radius:8px;
@@ -381,6 +393,30 @@ function silverLoadingBars(d){
 }
 function silverLoadingBarsManual(d){
   return !!(d && ((d.loadingBarsParts && typeof d.loadingBarsParts === 'object') || (d.loadingBarsManual === true && d.loadingBars !== null && d.loadingBars !== undefined)));
+}
+// 은도금 Ah 입력 줄 구분: 오전(am) / 오후(pm) / 잔업(ot). 기존 데이터에 slot이 없으면 오전으로 처리
+const AG_SLOTS = ['am', 'pm', 'ot'];
+const AG_SLOT_LABELS = { am: '오전', pm: '오후', ot: '잔업' };
+function normSlot(s){ return (s === 'pm' || s === 'ot') ? s : 'am'; }
+function agSlotOptionsHTML(slot){
+  const cur = normSlot(slot);
+  return AG_SLOTS.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${AG_SLOT_LABELS[k]}</option>`).join('');
+}
+// 은도금 일자 기록의 A 입력 줄 수를 slot별로 카운트 (slot 없음 → 오전)
+function silverAutoParts(d){
+  const c = { am: 0, pm: 0, ot: 0 };
+  for (const it of ((d && d.items) || [])){ const s = normSlot(it && it.slot); c[s]++; }
+  return c;
+}
+function silverLBText(d){
+  const tot = silverLoadingBars(d);
+  if (silverLoadingBarsManual(d)){
+    const p = d && d.loadingBarsParts;
+    if (p && typeof p === 'object') return `${tot}개 (수동 · 오전 ${Number(p.am)||0} / 오후 ${Number(p.pm)||0} / 잔업 ${Number(p.ot)||0})`;
+    return `${tot}개 (수동)`;
+  }
+  const ap = silverAutoParts(d);
+  return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
 const THEME_KEY = 'team4_theme';
@@ -745,11 +781,11 @@ function renderSilver(){
     if (!state.agDate) state.agDate = todayStr();
     const existingDay = days.find(d => d.date === state.agDate);
     const existingItems = existingDay ? (existingDay.items || []) : [];
-    const existingLBText = existingDay ? `${silverLoadingBars(existingDay)}개${silverLoadingBarsManual(existingDay) ? ' (수동)' : ' (자동)'}` : '';
+    const existingLBText = existingDay ? silverLBText(existingDay) : '';
     const minRows = Math.max(defRows, existingItems.length + 5);
     if (!state.agRowsCount || state.agRowsCount < minRows) state.agRowsCount = minRows;
     const recent = [...days].reverse().slice(0, 8);
-    const makeRowHTML = (idx, it) => `
+    const makeRowHTML = (idx, it, slot) => `
       <div class="ag-row" data-row="${idx}">
         <div class="ag-num">${idx}-</div>
         <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A" value="${it && it.a !== undefined ? it.a : ''}">
@@ -757,10 +793,17 @@ function renderSilver(){
         <div class="ag-ah-out">${it && it.ah !== undefined ? fmtNum(it.ah, 2) : '—'}</div>
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" value="${it && it.qty !== null && it.qty !== undefined ? it.qty : ''}">
         <div class="ag-dm-out">${it && it.dm2 !== undefined ? fmtNum(it.dm2, 2) : '—'}</div>
+        <div class="ag-slot-wrap"><select class="ag-slot" data-slot="${normSlot(slot)}" aria-label="${idx}번 구분">${agSlotOptionsHTML(slot)}</select></div>
       </div>
     `;
     let rowsHTML = '';
-    for (let i = 1; i <= state.agRowsCount; i++) rowsHTML += makeRowHTML(i, existingItems[i - 1] || null);
+    let prevSlot = 'am';
+    for (let i = 1; i <= state.agRowsCount; i++){
+      const it = existingItems[i - 1] || null;
+      const slot = it ? normSlot(it.slot) : prevSlot; // 빈 줄은 직전 줄의 구분을 물려받고, 줄이 없으면 오전
+      prevSlot = slot;
+      rowsHTML += makeRowHTML(i, it, slot);
+    }
     body = `
       <div class="card">
         <div class="card-title" style="gap:6px;">
@@ -783,8 +826,9 @@ function renderSilver(){
             <button type="button" class="lb-nav-btn" id="agNextDate" aria-label="다음 날짜" title="다음 날짜 (+1일)">▶</button>
           </div>
         </div>
+        <div class="ag-slot-banner" id="agSlotBanner" aria-live="polite">자동 로딩바: 오전 0 · 오후 0 · 잔업 0 (합 0)</div>
         <div class="ag-hdr">
-          <div></div><div>A</div><div>h(${defM})</div><div>Ah</div><div>EA</div><div>dm2</div>
+          <div></div><div>A</div><div>h(${defM})</div><div>Ah</div><div>EA</div><div>dm2</div><div>구분</div>
         </div>
         <div id="agRowsWrap">${rowsHTML}</div>
         <div class="calc-preview" style="margin-top:10px;">
@@ -915,9 +959,20 @@ function renderSilver(){
         if (dmBox) dmBox.textContent = fmtNum(dmVal, 2);
         const qStr = row.querySelector('.ag-q').value.trim();
         const qty = qStr !== '' ? Number(qStr) : null;
-        items.push({ a, m, qty, ah: ahVal, dm2: dmVal });
+        const slotSel = row.querySelector('.ag-slot');
+        const slot = normSlot(slotSel ? slotSel.value : 'am');
+        items.push({ a, m, qty, ah: ahVal, dm2: dmVal, slot });
       });
       return items;
+    };
+    const slotCounts = (items) => {
+      const c = { am: 0, pm: 0, ot: 0 };
+      for (const it of items) c[normSlot(it.slot)]++;
+      return c;
+    };
+    const refreshSlotBanner = (c) => {
+      const el = $('#agSlotBanner');
+      if (el) el.innerHTML = `자동 로딩바: <b>오전 ${c.am}</b> · <b>오후 ${c.pm}</b> · <b>잔업 ${c.ot}</b> (합 ${c.am + c.pm + c.ot})`;
     };
 
     const updAg = () => {
@@ -932,12 +987,29 @@ function renderSilver(){
       $('#agPvAh').textContent = fmtNum(sumAh, 2);
       $('#agPvDm').textContent = fmtNum(sumDm, 2);
       $('#agPvQty').textContent = hasQty ? (fmtNum(sumQty, 0) + ' EA') : '—';
+      refreshSlotBanner(slotCounts(items));
     };
 
     const bindRowInputs = (root) => {
       root.querySelectorAll('input').forEach(inp => inp.addEventListener('input', updAg));
     };
     bindRowInputs($('#agRowsWrap'));
+    // 구분 드롭다운 변경 → 해당 줄부터 마지막 줄까지 연쇄 변경 (앞 줄은 유지)
+    $('#agRowsWrap').addEventListener('change', (e) => {
+      const sel = e.target && e.target.closest ? e.target.closest('.ag-slot') : null;
+      if (!sel) return;
+      const val = normSlot(sel.value);
+      const rows = $$('#agRowsWrap .ag-row');
+      const idx = rows.indexOf(sel.closest('.ag-row'));
+      if (idx < 0) return;
+      for (let j = idx; j < rows.length; j++){
+        const s = rows[j].querySelector('.ag-slot');
+        if (!s) continue;
+        s.value = val;
+        s.dataset.slot = val;
+      }
+      updAg();
+    });
     updAg();
     $('#agDate').addEventListener('change', (e) => {
       state.agDate = e.target.value;
@@ -958,6 +1030,9 @@ function renderSilver(){
     const addRow = () => {
       state.agRowsCount = (state.agRowsCount || defRows) + 1;
       const idx = state.agRowsCount;
+      const prevRows = $$('#agRowsWrap .ag-row');
+      const prevSel = prevRows.length ? prevRows[prevRows.length - 1].querySelector('.ag-slot') : null;
+      const slot = normSlot(prevSel ? prevSel.value : 'am'); // 직전 줄의 구분(없으면 오전)을 물려받음
       const div = document.createElement('div');
       div.className = 'ag-row';
       div.dataset.row = idx;
@@ -968,6 +1043,7 @@ function renderSilver(){
         <div class="ag-ah-out">—</div>
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA">
         <div class="ag-dm-out">—</div>
+        <div class="ag-slot-wrap"><select class="ag-slot" data-slot="${slot}" aria-label="${idx}번 구분">${agSlotOptionsHTML(slot)}</select></div>
       `;
       $('#agRowsWrap').appendChild(div);
       bindRowInputs(div);
@@ -991,14 +1067,14 @@ function renderSilver(){
         const res = await fetch('/api/silver', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date, items: items.map(({a, m, qty}) => ({a, m, qty})) })
+          body: JSON.stringify({ date, items: items.map(({a, m, qty, slot}) => ({a, m, qty, slot})) })
         });
         const j = await res.json();
         if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
         state.silver = j.silver;
         state.agRowsCount = null;
-        const savedDay = (j.silver.days || []).find(d => d.date === date);
-        toast(`${items.length}개 로딩바 저장 완료! (로딩바 수 ${savedDay ? silverLoadingBars(savedDay) : items.length}개)`);
+        const sc = slotCounts(items);
+        toast(`${items.length}개 저장 완료 · 오전 ${sc.am} / 오후 ${sc.pm} / 잔업 ${sc.ot}`);
         render();
       } catch(e){
         toast('저장 오류: ' + e.message);
@@ -1055,28 +1131,30 @@ function lbParts(v){
   return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, base: n, sum: n };
 }
 
-// 은도금: 날짜별 {isParts, am, pm, ot, legacy, auto, manual, sum, recorded}
+// 은도금: 날짜별 {isParts, am, pm, ot, legacy, auto, autoParts, manual, sum, recorded}
+// 자동(A 입력 줄 수)은 줄별 slot(오전/오후/잔업) 카운트로 계산한다.
 function silverPartsFor(date){
   const day = (state.silver.days || []).find(d => d.date === date);
   if (day){
     const auto = Number(day.bars !== undefined && day.bars !== null ? day.bars : (day.items || []).length) || 0;
+    const autoParts = silverAutoParts(day);
     if (day.loadingBarsParts && typeof day.loadingBarsParts === 'object' && !Array.isArray(day.loadingBarsParts)){
       const q = lbParts(day.loadingBarsParts);
-      return { isParts: true, am: q.am, pm: q.pm, ot: q.ot, legacy: null, auto, manual: true, sum: q.sum, recorded: q.sum > 0 };
+      return { isParts: true, am: q.am, pm: q.pm, ot: q.ot, legacy: null, auto, autoParts, manual: true, sum: q.sum, recorded: q.sum > 0 };
     }
     if (silverLoadingBarsManual(day)){
       const v = Math.max(0, Math.round(Number(day.loadingBars) || 0));
-      return { isParts: false, am: 0, pm: 0, ot: 0, legacy: v, auto, manual: true, sum: v, recorded: v > 0 };
+      return { isParts: false, am: 0, pm: 0, ot: 0, legacy: v, auto, autoParts, manual: true, sum: v, recorded: v > 0 };
     }
-    return { isParts: false, am: 0, pm: 0, ot: 0, legacy: null, auto, manual: false, sum: auto, recorded: auto > 0 };
+    return { isParts: false, am: 0, pm: 0, ot: 0, legacy: null, auto, autoParts, manual: false, sum: auto, recorded: auto > 0 };
   }
   const map = (state.silver.loadingBarsByDate && typeof state.silver.loadingBarsByDate === 'object') ? state.silver.loadingBarsByDate : {};
   if (hasKey(map, date)){
     const q = lbParts(map[date]);
-    if (q.isParts) return { isParts: true, am: q.am, pm: q.pm, ot: q.ot, legacy: null, auto: 0, manual: true, sum: q.sum, recorded: q.sum > 0 };
-    if (q.sum > 0) return { isParts: false, am: 0, pm: 0, ot: 0, legacy: q.sum, auto: 0, manual: true, sum: q.sum, recorded: true };
+    if (q.isParts) return { isParts: true, am: q.am, pm: q.pm, ot: q.ot, legacy: null, auto: 0, autoParts: { am: 0, pm: 0, ot: 0 }, manual: true, sum: q.sum, recorded: q.sum > 0 };
+    if (q.sum > 0) return { isParts: false, am: 0, pm: 0, ot: 0, legacy: q.sum, auto: 0, autoParts: { am: 0, pm: 0, ot: 0 }, manual: true, sum: q.sum, recorded: true };
   }
-  return { isParts: false, am: 0, pm: 0, ot: 0, legacy: null, auto: 0, manual: false, sum: 0, recorded: false };
+  return { isParts: false, am: 0, pm: 0, ot: 0, legacy: null, auto: 0, autoParts: { am: 0, pm: 0, ot: 0 }, manual: false, sum: 0, recorded: false };
 }
 // 은도금: 날짜별 {값(합계), 수동여부, 자동값, 기록유무}
 function silverValueFor(date){
@@ -1123,9 +1201,11 @@ function elTotalFor(date){
 function elPartVal(p, part){ return part === 'manual' ? (p.man || 0) : (p[part] || 0); }
 
 // 구분별 값: 새 형식은 am/pm/ot[/manual], 레거시 단일 합계는 오전 칸으로 호환
+// 은도금 자동 모드(autoParts)는 slot별 카운트를 그대로 구분별로 보여준다.
 function lbPartOf(p, part, kind){
   if (part === 'manual') return (kind === 'electroless' && p.isParts) ? (p.man || 0) : 0;
   if (p.isParts) return p[part] || 0;
+  if (kind === 'silver' && p.autoParts) return p.autoParts[part] || 0;
   if (part !== 'am') return 0;
   if (p.legacy !== null && p.legacy !== undefined) return p.legacy || 0;
   if (kind === 'silver' && !p.manual) return p.auto || 0;
@@ -1198,16 +1278,20 @@ function renderLoadingBars(){
   const dirtyS = state.lbDirty.silver, dirtyE = state.lbDirty.electroless;
   const dirtyCount = Object.keys(dirtyS).length + Object.keys(dirtyE).length;
 
-  // 행별 표시값: 신규(오전/오후/잔업) → 레거시 단일값은 오전 칸 → 자동(A 줄 수)은 오전 칸 점선
+  // 행별 표시값: 신규(오전/오후/잔업) → 레거시 단일값은 오전 칸 → 자동(A 줄 수, slot별)은 각 칸에 점선
+  const silverAutoVals = (p) => {
+    const ap = p.autoParts || { am: p.auto || 0, pm: 0, ot: 0 };
+    return LB_PARTS.map(k => ap[k] > 0 ? String(ap[k]) : '');
+  };
   const silverRow = (ds) => {
     const p = silverPartsFor(ds);
     const d = hasKey(dirtyS, ds) ? dirtyS[ds] : null;
     if (d && d.parts) return { v: LB_PARTS.map(k => String(d.parts[k] ?? '')), c: LB_PARTS.map(k => String(d.parts[k] ?? '').trim() === '' ? 'manual' : 'manual dirty'), rev: true };
-    if (d && d.revert){ const a = p.auto > 0 ? String(p.auto) : ''; return { v: [a, '', ''], c: [a ? 'auto dirty' : '', '', ''], rev: false }; }
+    if (d && d.revert){ const av = silverAutoVals(p); return { v: av, c: av.map(x => x ? 'auto dirty' : ''), rev: false }; }
     if (p.isParts) return { v: LB_PARTS.map(k => p[k] > 0 ? String(p[k]) : ''), c: LB_PARTS.map(k => p[k] > 0 ? 'manual' : ''), rev: true };
     if (p.manual){ const a = p.legacy > 0 ? String(p.legacy) : ''; return { v: [a, '', ''], c: [a ? 'manual' : '', '', ''], rev: true, legacy: true }; }
-    const a = p.auto > 0 ? String(p.auto) : '';
-    return { v: [a, '', ''], c: [a ? 'auto' : '', '', ''], rev: false, auto: true };
+    const av = silverAutoVals(p);
+    return { v: av, c: av.map(x => x ? 'auto' : ''), rev: false, auto: true };
   };
   const elRow = (ds) => {
     const p = elPartsFor(ds);
@@ -1323,7 +1407,7 @@ function renderLoadingBars(){
         <span>오전 + 오후 + 잔업 + 수작업 = 일일 로딩바 수</span>
         <span>과거 일 합계는 오전 칸에 표시</span>
         <span><span class="lg-man">↺</span> 은도금 수동값 → 자동(A 줄 수) 복귀</span>
-        <span>은도금 점선 = A 줄 수 자동 합계</span>
+        <span>은도금 점선 = A 줄 수 자동 합계(오전/오후/잔업 구분)</span>
         <span>토·일 빨간 날짜</span>
       </div>
     </div>
@@ -1375,11 +1459,10 @@ function renderLoadingBars(){
   };
   const seedSilverParts = (date) => {
     const p = silverPartsFor(date);
-    let am = '', pm = '', ot = '';
-    if (p.isParts){ am = p.am > 0 ? String(p.am) : ''; pm = p.pm > 0 ? String(p.pm) : ''; ot = p.ot > 0 ? String(p.ot) : ''; }
-    else if (p.manual && p.legacy > 0) am = String(p.legacy);
-    else if (!p.manual && p.auto > 0) am = String(p.auto);
-    return { parts: { am, pm, ot } };
+    if (p.isParts) return { parts: { am: p.am > 0 ? String(p.am) : '', pm: p.pm > 0 ? String(p.pm) : '', ot: p.ot > 0 ? String(p.ot) : '' } };
+    if (p.manual && p.legacy > 0) return { parts: { am: String(p.legacy), pm: '', ot: '' } };
+    const ap = p.autoParts || { am: p.auto || 0, pm: 0, ot: 0 };
+    return { parts: { am: ap.am > 0 ? String(ap.am) : '', pm: ap.pm > 0 ? String(ap.pm) : '', ot: ap.ot > 0 ? String(ap.ot) : '' } };
   };
   const seedElParts = (date) => {
     const p = elPartsFor(date);
@@ -1399,11 +1482,13 @@ function renderLoadingBars(){
     rowsOf(date).forEach(row => { const rv = row.querySelector('.lb-rev'); if (rv) rv.remove(); });
   };
   const setSilverInputs = (date, vals, autoCls) => {
+    const arr = Array.isArray(vals) ? vals : [vals, '', ''];
     inpsOf(date, 'silver').forEach(el => {
       const i = LB_PARTS.indexOf(el.dataset.part);
-      el.value = i === 0 ? vals[0] : '';
+      const v = arr[i] ?? '';
+      el.value = v;
       el.classList.remove('manual', 'dirty', 'auto');
-      if (i === 0 && autoCls) el.classList.add('auto');
+      if (String(v) !== '' && autoCls) el.classList.add('auto');
     });
   };
 
@@ -1460,7 +1545,8 @@ function renderLoadingBars(){
       const empty = LB_PARTS.every(pt => String(d.parts[pt] ?? '').trim() === '');
       if (!empty) return;
       const p = silverPartsFor(date);
-      const a = p.auto > 0 ? String(p.auto) : '';
+      const ap = p.autoParts || { am: p.auto || 0, pm: 0, ot: 0 };
+      const av = [ap.am > 0 ? String(ap.am) : '', ap.pm > 0 ? String(ap.pm) : '', ap.ot > 0 ? String(ap.ot) : ''];
       if (!p.manual){
         // 자동 상태에서 포커스만 했다가 나온 경우 → 변경 없음
         delete state.lbDirty.silver[date];
@@ -1468,7 +1554,7 @@ function renderLoadingBars(){
         // 수동값을 모두 비움 → 자동 복귀(저장 필요)
         state.lbDirty.silver[date] = { revert: true };
       }
-      setSilverInputs(date, [a], p.auto > 0);
+      setSilverInputs(date, av, p.auto > 0);
       resetRevBtns(date);
       refreshLbSaveCount();
     } else if (kind === 'electroless'){
@@ -1486,13 +1572,14 @@ function renderLoadingBars(){
     const date = btn.dataset.revert;
     const p = silverPartsFor(date);
     state.lbDirty.silver[date] = { revert: true };
+    const ap = p.autoParts || { am: p.auto || 0, pm: 0, ot: 0 };
     if (rowsOf(date).length){
-      const a = p.auto > 0 ? String(p.auto) : '';
-      setSilverInputs(date, [a], p.auto > 0);
+      const av = [ap.am > 0 ? String(ap.am) : '', ap.pm > 0 ? String(ap.pm) : '', ap.ot > 0 ? String(ap.ot) : ''];
+      setSilverInputs(date, av, p.auto > 0);
       resetRevBtns(date);
     }
     refreshLbSaveCount();
-    toast(p.auto > 0 ? `${date.slice(5)} → 자동 ${p.auto}개로 되돌림 (저장 필요)` : `${date.slice(5)} → 자동으로 되돌림 (저장 필요)`);
+    toast(p.auto > 0 ? `${date.slice(5)} → 자동 오전 ${ap.am} · 오후 ${ap.pm} · 잔업 ${ap.ot}로 되돌림 (저장 필요)` : `${date.slice(5)} → 자동으로 되돌림 (저장 필요)`);
   });
 
   $('#lbSaveAll').addEventListener('click', saveLoadingBars);
@@ -1852,6 +1939,7 @@ function renderOptions(){
 function dayCardHTML(d){
   const items = d.items || [];
   const lbManual = silverLoadingBarsManual(d);
+  const ap = silverAutoParts(d);
   return `<div class="list-item day-card">
     <div class="li-top">
       <span class="li-date">${esc(d.date)} <small style="color:var(--muted);font-weight:500;">▾</small></span>
@@ -1860,14 +1948,15 @@ function dayCardHTML(d){
     <div class="li-meta">
       <span>dm² <b>${fmtNum(d.total_dm2, 1)}</b></span>
       <span>작업수량 <b>${d.total_qty ? fmtNum(d.total_qty, 0) + ' EA' : '미기입'}</b></span>
-      ${lbManual ? `<span>입력줄 <b>${items.length}줄</b></span>` : ''}
+      ${lbManual ? `<span>입력줄 <b>${items.length}줄</b></span>` : `<span>오전 <b>${ap.am}</b> · 오후 <b>${ap.pm}</b> · 잔업 <b>${ap.ot}</b></span>`}
     </div>
     <div class="day-detail">
       ${items.length ? `<table class="dd-table">
-        <thead><tr><th>#</th><th>A</th><th>h(분)</th><th>Ah</th><th>EA</th><th>dm²</th></tr></thead>
+        <thead><tr><th>#</th><th>구분</th><th>A</th><th>h(분)</th><th>Ah</th><th>EA</th><th>dm²</th></tr></thead>
         <tbody>
           ${items.map((it, idx) => `<tr>
             <td style="color:var(--accent);font-weight:700;">${idx+1}</td>
+            <td style="font-weight:700;">${AG_SLOT_LABELS[normSlot(it.slot)]}</td>
             <td>${fmtNum(it.a, 1)}</td>
             <td>${fmtNum(it.m, 0)}</td>
             <td style="color:var(--accent);font-weight:700;">${fmtNum(it.ah, 2)}</td>
@@ -1917,14 +2006,14 @@ function exportExcel(){
 
   const days = state.silver.days || [];
   const agDayRows = [['날짜','로딩바 수','총Ah','총dm2(A/1.2)','총작업수량(EA)']];
-  const agItemRows = [['날짜','A(암페어)','h(분)','Ah','dm2(A/1.2)','작업수량(EA)']];
+  const agItemRows = [['날짜','구분(오전/오후/잔업)','A(암페어)','h(분)','Ah','dm2(A/1.2)','작업수량(EA)']];
   const mMap = {};
   const yMap = {};
   for (const d of days){
     const lb = silverLoadingBars(d);
     agDayRows.push([d.date, lb, d.total_ah, d.total_dm2, d.total_qty || '']);
     for (const it of (d.items || [])){
-      agItemRows.push([d.date, it.a, it.m, it.ah, it.dm2, it.qty ?? '']);
+      agItemRows.push([d.date, AG_SLOT_LABELS[normSlot(it.slot)], it.a, it.m, it.ah, it.dm2, it.qty ?? '']);
     }
     const ym = (d.date || '').slice(0, 7);
     const yr = String(d.year || (d.date || '').slice(0, 4));

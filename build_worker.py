@@ -302,16 +302,18 @@ export default {{
       const defM = Number(settings.silver_default_m) || 12;
       const dmDiv = Number(settings.silver_dm2_divisor) || 1.2;
 
-      const rawItems = Array.isArray(body.items) ? body.items : [{{ a: body.a, m: body.m, qty: body.qty }}];
+      const rawItems = Array.isArray(body.items) ? body.items : [{{ a: body.a, m: body.m, qty: body.qty, slot: body.slot }}];
       const validItems = [];
       for (const it of rawItems) {{
         const a = Number(it.a);
         const m = (it.m === null || it.m === undefined || it.m === "") ? defM : Number(it.m);
         if (!a || a <= 0 || !m || m <= 0) continue;
         const qty = (it.qty !== null && it.qty !== undefined && it.qty !== "") ? Number(it.qty) : null;
+        // 구분(오전/오후/잔업) 보존, 없으면 오전
         const ah = Math.round((a * m / 60) * 10000) / 10000;
         const dm2 = Math.round((a / dmDiv) * 100) / 100;
-        validItems.push({{ a, m, ah, dm2, qty }});
+        const slot = (it.slot === "pm" || it.slot === "ot") ? it.slot : "am";
+        validItems.push({{ a, m, ah, dm2, qty, slot }});
       }}
       if (!dateStr || (request.method === "POST" && validItems.length === 0)) {{
         return jsonResp({{ ok: false, message: "날짜와 A(암페어) 값을 최소 1개 이상 입력해 주세요." }}, 400);
