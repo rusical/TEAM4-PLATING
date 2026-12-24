@@ -206,6 +206,18 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .subtab{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;font-weight:700;}
 .subtab.active{background:var(--tint-10);color:var(--accent);border-color:var(--accent);}
 
+/* 무전해 입력 카드: 최근 무전해 기록 ↔ 건욕 통계 클러치 전환 */
+.el-card-head{gap:8px;}
+.el-head-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;}
+.el-count{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;}
+.el-view-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:9px;background:var(--btn-bg);border:1px solid var(--btn-line);}
+.el-view-btn{height:25px;padding:0 9px;border:none;border-radius:7px;background:transparent;color:var(--muted);font-size:11px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;}
+.el-view-btn.active{background:var(--accent-grad);color:var(--on-accent);}
+.el-stats-body .kpi-grid{margin-bottom:10px;}
+.el-stats-body .kpi{background:var(--kpi-bg);box-shadow:none;}
+.el-stats-body .el-stats-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:800;color:var(--accent);margin:2px 0 9px;}
+.el-stats-body .el-stats-sub span{font-size:11.5px;color:var(--muted);font-weight:600;}
+
 .list-item{
   background:var(--list-bg);border:1px solid var(--line-soft);border-left:3px solid var(--accent);
   border-radius:12px;padding:11px 13px;margin-bottom:8px;
@@ -481,10 +493,6 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8h14M7 14h10"/></svg>
     <span>무전해 입력</span>
   </button>
-  <button class="tabbtn" data-tab="bath">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M6 16V9M12 16V5M18 16v-4"/></svg>
-    <span>건욕 통계</span>
-  </button>
   <button class="tabbtn" data-tab="silver">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
     <span>은도금 Ah</span>
@@ -530,6 +538,7 @@ function toast(msg){
 
 const state = {
   tab: 'electroless',
+  elView: 'records', // records | stats (무전해 입력 카드 내부 전환)
   silverSub: 'input', // input | daily | monthly | yearly
   silverYear: '2026',
   electroless: { tank_L: 3000, turn_L: 180, records: [] },
@@ -703,7 +712,6 @@ function render(){
   wrap.style.padding = '12px 14px';
   wrap.style.maxWidth = state.tab === 'defects' ? '900px' : '640px';
   if (state.tab === 'electroless') renderElectroless();
-  else if (state.tab === 'bath') renderBathStats();
   else if (state.tab === 'silver') renderSilver();
   else if (state.tab === 'loading') renderLoadingBars();
   else if (state.tab === 'defects') renderDefects();
@@ -785,9 +793,18 @@ function renderElectroless(){
       <button class="btn btn-primary" id="elSaveBtn">${editRec ? '수정 저장' : '저장'}</button>
     </div>
 
-    <div class="card">
-      <div class="card-title"><span>최근 무전해 기록</span><span style="font-size:11.5px;color:var(--muted)">총 ${recs.length}건</span></div>
-      ${recs.slice(0, 30).map(r => {
+    <div class="card" id="elRecordsCard">
+      <div class="card-title el-card-head">
+        <span>${state.elView === 'stats' ? '건욕 통계' : '최근 무전해 기록'}</span>
+        <div class="el-head-right">
+          ${state.elView === 'stats' ? '' : `<span class="el-count">총 ${recs.length}건</span>`}
+          <div class="el-view-seg" role="tablist" aria-label="최근 무전해 기록 · 건욕 통계 전환">
+            <button type="button" class="el-view-btn ${state.elView === 'stats' ? '' : 'active'}" data-elview="records" role="tab" aria-selected="${state.elView === 'stats' ? 'false' : 'true'}">기록</button>
+            <button type="button" class="el-view-btn ${state.elView === 'stats' ? 'active' : ''}" data-elview="stats" role="tab" aria-selected="${state.elView === 'stats' ? 'true' : 'false'}">건욕 통계</button>
+          </div>
+        </div>
+      </div>
+      ${state.elView === 'stats' ? `<div class="el-stats-body">${bathStatsHTML()}</div>` : recs.slice(0, 30).map(r => {
         if (r.type === 'bath_reset'){
           return `<div class="list-item bath-reset">🔄 ${r.bath}차 건욕 시작 ${r.date ? '('+esc(r.date)+')' : ''}</div>`;
         }
@@ -810,6 +827,12 @@ function renderElectroless(){
     </div>
   `;
 
+  $$('.el-view-btn').forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.elview;
+    // 활성화된 '건욕 통계'를 한 번 더 누르면 최근 무전해 기록으로 복귀
+    state.elView = (v === 'stats' && state.elView === 'stats') ? 'records' : v;
+    render();
+  }));
   if ($('#elCancelEditBtn')) $('#elCancelEditBtn').addEventListener('click', () => { state.elEditIdx = null; render(); });
   if (!editRec) $('#elDate').addEventListener('change', (e) => { state.elDate = e.target.value; render(); });
   $$('.el-edit-btn').forEach(b => b.addEventListener('click', () => {
@@ -882,9 +905,9 @@ function renderElectroless(){
 }
 
 /* ============================================================
-   2. 건욕 통계 탭
+   2. 건욕 통계 (무전해 입력 카드 내부 전환 · 기록 ↔ 건욕 통계)
    ============================================================ */
-function renderBathStats(){
+function bathStatsHTML(){
   const baths = computeElectrolessSummary();
   const completed = baths.length;
   const avgTurns = completed ? baths.reduce((s,b) => s + b.turns, 0) / completed : 0;
@@ -895,7 +918,7 @@ function renderBathStats(){
   const totalLB = baths.reduce((s,b) => s + (b.loadingBars || 0), 0);
   const hasLB = baths.some(b => b.loadingBars !== null);
 
-  $('#app').innerHTML = `
+  return `
     <div class="kpi-grid">
       <div class="kpi">
         <div class="k-lbl">전체 건욕 평균 턴수</div>
@@ -919,8 +942,7 @@ function renderBathStats(){
       </div>
     </div>
 
-    <div class="card">
-      <div class="card-title"><span>건욕별 상세 현황</span><span style="font-size:11.5px;color:var(--muted)">로딩바 합계 ${hasLB ? fmtNum(totalLB,0)+'개' : '—'}</span></div>
+    <div class="el-stats-sub"><span>건욕별 상세 현황</span><span>로딩바 합계 ${hasLB ? fmtNum(totalLB,0)+'개' : '—'}</span></div>
       ${[...baths].reverse().map(b => `
         <div class="list-item">
           <div class="li-top">
@@ -936,7 +958,6 @@ function renderBathStats(){
           </div>
         </div>
       `).join('')}
-    </div>
   `;
 }
 
@@ -3357,6 +3378,7 @@ function dayCardHTML(d){
 
 $$('.tabbtn').forEach(b => b.addEventListener('click', () => {
   state.tab = b.dataset.tab;
+  if (b.dataset.tab === 'electroless') state.elView = 'records';
   render();
   window.scrollTo(0, 0);
 }));
@@ -3465,8 +3487,9 @@ if ('serviceWorker' in navigator){
 try {
   const sp = new URLSearchParams(location.search);
   const qtab = sp.get('tab');
-  const allowed = ['electroless','bath','silver','sarc','loading','defects','edu','options'];
-  if (qtab && allowed.includes(qtab)) state.tab = qtab;
+  const allowed = ['electroless','silver','sarc','loading','defects','edu','options'];
+  if (qtab === 'bath'){ state.tab = 'electroless'; state.elView = 'stats'; }
+  else if (qtab && allowed.includes(qtab)) state.tab = qtab;
   const did = sp.get('defect');
   if (did && /^\d+$/.test(did)){ DF.pendingOpenId = Number(did); if (!qtab) state.tab = 'defects'; }
 } catch(e){}
