@@ -197,6 +197,9 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
 .lb-stats-hd{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;margin-bottom:5px;}
 .lb-stats-hd b{font-size:12px;font-weight:800;color:var(--accent);}
 .lb-stats-hd span{font-size:10px;color:var(--muted);font-weight:600;line-height:1.3;}
+.lb-week-btns{display:flex;gap:4px;margin-bottom:6px;}
+.lb-week-btn{flex:1 1 0;min-width:0;height:24px;padding:0;border-radius:7px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:10.5px;font-weight:800;line-height:1;white-space:nowrap;}
+.lb-week-btn.active{background:var(--accent-grad);border-color:transparent;color:var(--on-accent);}
 .lb-stat-table{width:100%;border-collapse:collapse;table-layout:fixed;}
 .lb-stat-table th,.lb-stat-table td{text-align:center;padding:3px 2px;font-size:11px;border-bottom:1px solid var(--line-soft);}
 .lb-stat-table tr:last-child th,.lb-stat-table tr:last-child td{border-bottom:none;}
@@ -307,6 +310,7 @@ const state = {
   // 로딩바 전용 탭 상태
   lbYear: null,
   lbMonth: null,
+  lbWeek: null,
   lbDirty: { silver: {}, electroless: {} },
   lbDirtyInit: false
 };
@@ -928,6 +932,20 @@ const DOW_KO = ['일','월','화','수','목','금','토'];
 function pad2(n){ return String(n).padStart(2,'0'); }
 function dayStr(y,m,d){ return y + '-' + pad2(m) + '-' + pad2(d); }
 function daysInMonth(y,m){ return new Date(y, m, 0).getDate(); }
+// 해당 월을 월~일 주차로 나눔(그 달 날짜만 포함). 예: 2026-12 → 1주 12/01~12/06, 2주 12/07~12/13, 3주 12/14~12/20, 4주 12/21~12/27, 5주 12/28~12/31
+function monthWeeks(y, m){
+  const dim = daysInMonth(y, m);
+  const weeks = [];
+  let day = 1;
+  while (day <= dim){
+    const dow = new Date(y, m - 1, day).getDay(); // 0=일 ~ 6=토
+    let end = day === 1 ? day + ((7 - dow) % 7) : day + 6;
+    if (end > dim) end = dim;
+    weeks.push({ week: weeks.length + 1, start: dayStr(y, m, day), end: dayStr(y, m, end) });
+    day = end + 1;
+  }
+  return weeks;
+}
 const hasKey = (o,k) => !!o && Object.prototype.hasOwnProperty.call(o,k);
 
 // 은도금: 날짜별 {값, 수동여부, 자동값, 기록유무}
@@ -990,11 +1008,21 @@ function renderLoadingBars(){
   const y = state.lbYear, m = state.lbMonth;
   const dim = daysInMonth(y, m);
   const yStart = dayStr(y,1,1), yEnd = dayStr(y,12,31), monthStart = dayStr(y,m,1), monthEnd = dayStr(y,m,dim);
-  const wFrom = new Date(today + 'T00:00:00'); wFrom.setDate(wFrom.getDate() - 6);
-  const wFromStr = dayStr(wFrom.getFullYear(), wFrom.getMonth() + 1, wFrom.getDate());
 
-  const sWeek = avgRange('silver', wFromStr, today), sMonth = avgRange('silver', monthStart, monthEnd), sYear = avgRange('silver', yStart, yEnd);
-  const eWeek = avgRange('electroless', wFromStr, today), eMonth = avgRange('electroless', monthStart, monthEnd), eYear = avgRange('electroless', yStart, yEnd);
+  // 월 내 1~5주차 구간과 선택 주차: 현재 월은 오늘이 속한 주차, 다른 월은 기록이 있는 마지막 주차(없으면 1주차)
+  const weeks = monthWeeks(y, m);
+  const hasRecordIn = (wk) => avgRange('silver', wk.start, wk.end).avg !== null || avgRange('electroless', wk.start, wk.end).avg !== null;
+  if (!state.lbWeek || !weeks.some(wk => wk.week === state.lbWeek)){
+    let pick = null;
+    if (y === tY && m === tM) pick = weeks.find(wk => today >= wk.start && today <= wk.end) || null;
+    if (!pick){ for (let i = weeks.length - 1; i >= 0; i--){ if (hasRecordIn(weeks[i])){ pick = weeks[i]; break; } } }
+    state.lbWeek = (pick || weeks[0]).week;
+  }
+  const w = weeks.find(wk => wk.week === state.lbWeek) || weeks[0];
+  const wkShort = (ds) => `${Number(ds.slice(5,7))}/${ds.slice(8,10)}`;
+
+  const sWeek = avgRange('silver', w.start, w.end), sMonth = avgRange('silver', monthStart, monthEnd), sYear = avgRange('silver', yStart, yEnd);
+  const eWeek = avgRange('electroless', w.start, w.end), eMonth = avgRange('electroless', monthStart, monthEnd), eYear = avgRange('electroless', yStart, yEnd);
   const cell = (r) => r.avg === null ? '<td class="na">—</td>' : `<td>${fmtNum(r.avg, 1)}</td>`;
   const sub = (r) => r.avg === null ? '기록 없음' : `기록 ${r.days}일`;
 
@@ -1034,7 +1062,10 @@ function renderLoadingBars(){
     <div class="card lb-stats">
       <div class="lb-stats-hd">
         <b>로딩바 평균 · ${y}년 ${m}월</b>
-        <span>주간 최근 7일 · 월간 ${m}월 · 연간 ${y}년 · 기록일 기준(0 제외)</span>
+        <span>주간 ${w.week}주차(${wkShort(w.start)}~${wkShort(w.end)}) · 월간 ${m}월 · 연간 ${y}년 · 기록일 기준(0 제외)</span>
+      </div>
+      <div class="lb-week-btns">
+        ${weeks.map(wk => `<button type="button" class="lb-week-btn${wk.week === w.week ? ' active' : ''}" data-lb-week="${wk.week}">${wk.week}주</button>`).join('')}
       </div>
       <table class="lb-stat-table">
         <thead><tr><th style="width:26%"></th><th>주간 평균</th><th>월간 평균</th><th>연간 평균</th></tr></thead>
@@ -1044,8 +1075,8 @@ function renderLoadingBars(){
         </tbody>
       </table>
       <div class="lb-legend">
-        <span>은도금 ${sub(sMonth)}</span>
-        <span>무전해 ${sub(eMonth)}</span>
+        <span>은도금 ${sub(sWeek)}</span>
+        <span>무전해 ${sub(eWeek)}</span>
       </div>
     </div>
 
@@ -1069,12 +1100,16 @@ function renderLoadingBars(){
   const goMonth = (delta) => {
     const t = new Date(y, m - 1 + delta, 1);
     state.lbYear = t.getFullYear(); state.lbMonth = t.getMonth() + 1;
+    state.lbWeek = null;
     render();
     window.scrollTo(0, 0);
   };
   $('#lbPrevMonth').addEventListener('click', () => goMonth(-1));
   $('#lbNextMonth').addEventListener('click', () => goMonth(1));
-  $('#lbTodayMonth').addEventListener('click', () => { state.lbYear = tY; state.lbMonth = tM; render(); });
+  $('#lbTodayMonth').addEventListener('click', () => { state.lbYear = tY; state.lbMonth = tM; state.lbWeek = null; render(); });
+  $('#app').querySelectorAll('.lb-week-btn').forEach(btn => {
+    btn.addEventListener('click', () => { state.lbWeek = Number(btn.dataset.lbWeek); renderLoadingBars(); });
+  });
 
   const table = $('#lbTable');
   const markDirty = (inp, kind, date, manual) => {
