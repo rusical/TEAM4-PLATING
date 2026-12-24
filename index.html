@@ -308,6 +308,25 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .lb-man-table{border:1px solid var(--warn-line);border-radius:8px;background:var(--warn-bg);overflow:hidden;}
 .lb-man-table tbody th,.lb-man-table td{color:var(--warn);}
 .lb-stat-table.lb-man-table td.na{color:var(--muted);}
+/* 🔔 라인별 브리핑 알림 (관리자 전용) */
+.push-note{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:6px;}
+.push-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);margin-bottom:8px;font-size:13px;font-weight:600;}
+.push-status{font-weight:800;color:var(--muted);}
+.push-status.on{color:var(--accent);}
+.push-actions{display:flex;gap:8px;margin-bottom:4px;}
+.push-actions .btn{height:44px;}
+.push-radio{display:block;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--panel);cursor:pointer;}
+.push-radio.active{border-color:var(--accent);background:var(--tint-soft);}
+.push-radio input[type="radio"]{margin-right:6px;accent-color:var(--accent);}
+.push-radio b{font-size:13px;}
+.push-radio .push-note{margin-top:4px;margin-left:22px;}
+.push-sched{margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.push-sched select{height:38px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 8px;font-size:13px;font-weight:700;}
+.push-check{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text);font-weight:600;}
+.push-check input{accent-color:var(--accent);}
+.push-result{font-size:12px;color:var(--accent);font-weight:700;margin-top:8px;white-space:pre-wrap;line-height:1.45;}
+.push-result.err{color:var(--danger);}
+.push-result:empty{display:none;}
 </style>
 </head>
 <body>
@@ -1661,6 +1680,11 @@ function renderOptions(){
       <div style="font-size:11.5px;color:var(--muted);line-height:1.5;">라이트 모드는 눈부심을 줄인 밝은 테마, 다크 모드는 기존의 어두운 테마입니다. 선택 즉시 SARC 탭에도 함께 적용돼요.</div>
     </div>
 
+    <div class="card" id="pushCard">
+      <div class="card-title"><span>🔔 라인별 브리핑 알림</span><span class="li-badge">관리자 전용</span></div>
+      <div id="pushBody"></div>
+    </div>
+
     <div class="card">
       <div class="card-title"><span>은도금 Ah 기본값 설정</span></div>
       <div class="field">
@@ -1942,6 +1966,246 @@ function renderOptions(){
       btn.disabled = false; btn.textContent = '저장';
     }
   });
+
+  initPushCard();
+}
+
+/* ============================================================
+   4-5. 🔔 라인별 브리핑 알림 (관리자 전용 자체 Web Push)
+   ============================================================ */
+const PUSH_PIN_KEY = 'team4_push_pin_hash';
+const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false };
+try { pushState.hash = sessionStorage.getItem(PUSH_PIN_KEY) || ''; } catch(e){}
+
+function isStandaloneMode(){
+  return (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+}
+function urlBase64ToUint8Array(base64String){
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+async function sha256HexClient(str){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function pushHeaders(){
+  const h = { 'Content-Type': 'application/json' };
+  if (pushState.hash) h['X-Admin-Pin-Hash'] = pushState.hash;
+  return h;
+}
+function pushTimeStr(h, m){ return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0'); }
+
+function pushCardInnerHTML(){
+  if (!pushState.hash){
+    return `
+      <div class="field">
+        <label>관리자 PIN (4자리)</label>
+        <input type="password" inputmode="numeric" maxlength="4" id="pushPin" placeholder="••••" autocomplete="off" style="letter-spacing:8px;font-weight:800;text-align:center;font-size:18px;">
+      </div>
+      <button type="button" class="btn btn-primary" id="pushUnlockBtn" style="height:46px;">🔓 잠금 해제</button>
+      <div class="push-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
+      <div class="push-note">관리자 아이폰 1대 전용 구독입니다. 해제 상태는 이 탭을 닫으면 사라져요.</div>`;
+  }
+  const c = pushState.config;
+  if (!c) return `<div class="push-note">알림 설정을 불러오는 중…</div>`;
+  const standalone = isStandaloneMode();
+  const sub = !!c.subscribed;
+  const mode = c.mode === 'schedule' ? 'schedule' : 'both_ready';
+  const curT = pushTimeStr(Number(c.hour) || 0, Number(c.minute) || 0);
+  const times = ['07:00','08:00','09:00','12:00','17:00','18:00','20:00'];
+  if (!times.includes(curT)) times.push(curT);
+  const lastTxt = (c.lastSent && c.lastSent.date) ? `마지막 발송: ${c.lastSent.date}${(c.lastSent.lines || []).length ? ' (' + c.lastSent.lines.join(', ') + ')' : ''}` : '';
+  return `
+    <div class="push-row">
+      <span>구독 상태</span>
+      <span class="push-status ${sub ? 'on' : ''}" id="pushSubStatus">${sub ? '🔔 구독됨 (이 아이폰)' : '미구독'}</span>
+    </div>
+    ${standalone ? '' : `<div class="push-note" style="margin:0 0 8px;">📱 아이폰은 <b>Safari 공유 → 홈 화면에 추가</b>로 연 TEAM 4 앱에서만 알림을 받을 수 있어요.</div>`}
+    <div class="push-actions">
+      <button type="button" class="btn btn-primary" id="pushOnBtn" style="flex:1.5;width:auto;padding:0 8px;">🔔 이 아이폰에서 알림 켜기</button>
+      <button type="button" class="btn btn-sm btn-danger" id="pushOffBtn" style="flex:1;height:44px;" ${sub ? '' : 'disabled'}>알림 끄기</button>
+    </div>
+    <div style="font-size:12px;font-weight:800;color:var(--text);margin:12px 0 6px;">발송 방식</div>
+    <label class="push-radio ${mode === 'both_ready' ? 'active' : ''}" data-push-mode="both_ready">
+      <input type="radio" name="pushMode" value="both_ready" ${mode === 'both_ready' ? 'checked' : ''}>
+      <b>둘 다 입력 완료 시 즉시 (기본)</b>
+      <div class="push-note">평일: 무전해+은도금 둘 다 입력 시 · 주말/공휴일: 하나만 입력돼도 즉시</div>
+    </label>
+    <label class="push-radio ${mode === 'schedule' ? 'active' : ''}" data-push-mode="schedule">
+      <input type="radio" name="pushMode" value="schedule" ${mode === 'schedule' ? 'checked' : ''}>
+      <b>지정 시간 알림</b>
+      <div class="push-sched" id="pushSchedBox" style="${mode === 'schedule' ? '' : 'display:none;'}">
+        <select id="pushHourSel" aria-label="알림 시각">${times.map(t => `<option value="${t}"${t === curT ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        <label class="push-check"><input type="checkbox" id="pushWeekdaysChk" ${c.weekdaysOnly ? 'checked' : ''}>평일만</label>
+      </div>
+    </label>
+    <div style="display:flex;gap:8px;margin:10px 0 0;">
+      <button type="button" class="btn btn-sm" id="pushResetBtn" style="flex:1;height:40px;">오늘 알림 다시 받기(초기화)</button>
+      <button type="button" class="btn btn-primary" id="pushSaveBtn" style="flex:1;width:auto;height:40px;font-size:12.5px;padding:0 10px;">설정 저장</button>
+    </div>
+    <button type="button" class="btn btn-sm" id="pushTestBtn" style="width:100%;height:40px;margin-top:8px;">🔔 지금 테스트 알림 보내기</button>
+    <div class="push-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
+    <div class="push-note">${lastTxt ? esc(lastTxt) + ' · ' : ''}구독은 1대(이 아이폰)만 유지돼요.</div>
+  `;
+}
+
+async function refreshPushConfig(){
+  try {
+    const res = await fetch('/api/push/config', { headers: pushHeaders() });
+    if (res.status === 401){
+      pushState.hash = ''; pushState.unlocked = false; pushState.config = null;
+      try { sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
+      return false;
+    }
+    if (!res.ok) return false;
+    const j = await res.json();
+    pushState.config = j; pushState.unlocked = true;
+    return true;
+  } catch(e){ return false; }
+}
+
+function initPushCard(){
+  const card = $('#pushCard');
+  if (!card) return;
+  const drawBody = () => { const b = $('#pushBody'); if (b) b.innerHTML = pushCardInnerHTML(); };
+  const setMsg = (text, isErr) => {
+    pushState.msg = text || ''; pushState.msgErr = !!isErr;
+    const m = $('#pushMsg');
+    if (m){ m.textContent = pushState.msg; m.classList.toggle('err', !!isErr); }
+  };
+  drawBody();
+  if (pushState.hash){
+    refreshPushConfig().then(() => drawBody());
+  }
+
+  card.addEventListener('click', async (e) => {
+    const t = e.target;
+    const radioLabel = t.closest && t.closest('[data-push-mode]');
+    if (radioLabel){
+      const m = radioLabel.dataset.pushMode;
+      $$('.push-radio', card).forEach(el => el.classList.toggle('active', el === radioLabel));
+      const r = radioLabel.querySelector('input[type="radio"]'); if (r) r.checked = true;
+      const sb = $('#pushSchedBox'); if (sb) sb.style.display = m === 'schedule' ? 'flex' : 'none';
+      return;
+    }
+    const btn = t.closest && t.closest('button');
+    if (!btn) return;
+    if (btn.id === 'pushUnlockBtn'){
+      const pin = ($('#pushPin') ? $('#pushPin').value : '').replace(/\D/g, '').slice(0, 4);
+      if (pin.length !== 4){ pushState.msg = '4자리 PIN을 입력해 주세요'; pushState.msgErr = true; drawBody(); return; }
+      try { pushState.hash = await sha256HexClient(pin); }
+      catch(err){ setMsg('PIN 확인 실패: ' + err.message, true); return; }
+      const ok = await refreshPushConfig();
+      if (!ok){ pushState.hash = ''; pushState.config = null; pushState.msg = 'PIN이 맞지 않아요'; pushState.msgErr = true; drawBody(); return; }
+      try { sessionStorage.setItem(PUSH_PIN_KEY, pushState.hash); } catch(err){}
+      pushState.msg = ''; pushState.msgErr = false;
+      drawBody();
+      toast('알림 설정 잠금을 해제했어요');
+      return;
+    }
+    if (btn.id === 'pushSaveBtn'){
+      const picked = card.querySelector('input[name="pushMode"]:checked');
+      const mode = picked && picked.value === 'schedule' ? 'schedule' : 'both_ready';
+      const tsel = ($('#pushHourSel') ? $('#pushHourSel').value : '17:00').split(':');
+      const weekdaysOnly = $('#pushWeekdaysChk') ? $('#pushWeekdaysChk').checked : true;
+      btn.disabled = true; btn.textContent = '저장 중…';
+      try {
+        const res = await fetch('/api/push/settings', { method: 'PUT', headers: pushHeaders(), body: JSON.stringify({ mode, hour: Number(tsel[0]) || 0, minute: Number(tsel[1]) || 0, weekdaysOnly }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error(j.message || '설정 저장 실패');
+        await refreshPushConfig();
+        pushState.msg = mode === 'schedule' ? `지정 시간 알림으로 저장했어요 (${tsel[0]}:${tsel[1]}${weekdaysOnly ? ' · 평일만' : ''})` : '둘 다 입력 완료 시 즉시 알림으로 저장했어요';
+        pushState.msgErr = false;
+        drawBody();
+        toast('알림 설정을 저장했어요');
+      } catch(err){ setMsg('저장 오류: ' + err.message, true); btn.disabled = false; btn.textContent = '설정 저장'; }
+      return;
+    }
+    if (btn.id === 'pushOnBtn'){
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)){ setMsg('이 브라우저는 웹 알림을 지원하지 않아요. 아이폰은 홈 화면 앱에서만 가능해요.', true); return; }
+      if (!isStandaloneMode()){ setMsg('📱 아이폰 Safari는 [공유 → 홈 화면에 추가]로 연 TEAM 4 앱에서만 알림을 받을 수 있어요.', true); return; }
+      const cfg = pushState.config || {};
+      if (!cfg.publicKey){ setMsg('서버에 VAPID 공개키가 설정되지 않았어요.', true); return; }
+      btn.disabled = true; btn.textContent = '권한 요청 중…';
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== 'granted'){ setMsg('알림 권한이 허용되지 않았어요. 아이폰 설정 → 알림 → TEAM 4에서 허용해 주세요.', true); btn.disabled = false; btn.textContent = '🔔 이 아이폰에서 알림 켜기'; return; }
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) });
+        const sj = sub.toJSON();
+        const res = await fetch('/api/push/subscribe', { method: 'POST', headers: pushHeaders(), body: JSON.stringify({ subscription: { endpoint: sj.endpoint, keys: sj.keys } }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error(j.message || '구독 저장 실패');
+        await refreshPushConfig();
+        pushState.msg = '이 아이폰에 알림을 켰어요. [테스트 알림 보내기]로 확인해 보세요.';
+        pushState.msgErr = false;
+        drawBody();
+        toast('이 아이폰에 알림을 켰어요');
+      } catch(err){ setMsg('알림 켜기 실패: ' + err.message, true); }
+      return;
+    }
+    if (btn.id === 'pushOffBtn'){
+      btn.disabled = true; btn.textContent = '끄는 중…';
+      try {
+        try {
+          if ('serviceWorker' in navigator){
+            const reg = await navigator.serviceWorker.ready;
+            const sub = await reg.pushManager.getSubscription();
+            if (sub) await sub.unsubscribe();
+          }
+        } catch(err){}
+        const res = await fetch('/api/push/subscribe', { method: 'DELETE', headers: pushHeaders() });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error(j.message || '해제 실패');
+        await refreshPushConfig();
+        pushState.msg = '알림을 껐어요.';
+        pushState.msgErr = false;
+        drawBody();
+        toast('알림을 껐어요');
+      } catch(err){ setMsg('알림 끄기 실패: ' + err.message, true); btn.disabled = false; btn.textContent = '알림 끄기'; }
+      return;
+    }
+    if (btn.id === 'pushResetBtn'){
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/push/last-sent', { method: 'DELETE', headers: pushHeaders() });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error(j.message || '초기화 실패');
+        await refreshPushConfig();
+        pushState.msg = '오늘 알림 발송 기록을 초기화했어요. 다시 저장하면 알림이 발송돼요.';
+        pushState.msgErr = false;
+        drawBody();
+        toast('오늘 알림 상태를 초기화했어요');
+      } catch(err){ setMsg('초기화 실패: ' + err.message, true); btn.disabled = false; }
+      return;
+    }
+    if (btn.id === 'pushTestBtn'){
+      btn.disabled = true; btn.textContent = '보내는 중…';
+      try {
+        const res = await fetch('/api/push/test', { method: 'POST', headers: pushHeaders(), body: JSON.stringify({}) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error(j.message || '발송 실패');
+        await refreshPushConfig();
+        pushState.msg = `테스트 발송 완료 (HTTP ${j.status})\n${j.title}\n${j.body}`;
+        pushState.msgErr = false;
+        drawBody();
+        toast('테스트 알림을 보냈어요');
+      } catch(err){ setMsg('테스트 발송 실패: ' + err.message, true); btn.disabled = false; btn.textContent = '🔔 지금 테스트 알림 보내기'; }
+      return;
+    }
+  });
+
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target && e.target.id === 'pushPin'){
+      e.preventDefault();
+      const b = $('#pushUnlockBtn'); if (b) b.click();
+    }
+  });
 }
 
 function dayCardHTML(d){
@@ -2075,6 +2339,13 @@ function exportExcel(){
 
 $('#excelBtn').addEventListener('click', exportExcel);
 
+if ('serviceWorker' in navigator){
+  navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+}
+try {
+  const qtab = new URLSearchParams(location.search).get('tab');
+  if (qtab && document.querySelector('.tabbtn[data-tab="' + qtab + '"]')) state.tab = qtab;
+} catch(e){}
 loadData();
 })();
 </script>
