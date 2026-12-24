@@ -134,6 +134,47 @@ export default {{
       return jsonResp({{ ok: true, settings }});
     }}
 
+    if (p === "/api/loading-bars" && request.method === "PUT") {{
+      // 로딩바 전용 탭 일괄 저장: 로딩바 수만 갱신(보충량·Ah·건욕 데이터는 그대로)
+      const body = await request.json().catch(() => ({{}}));
+      const clampLb = v => Math.max(0, Math.round(Number(v) || 0));
+      const hasVal = v => !(v === null || v === undefined || String(v).trim() === "");
+      const dateOk = d => /^\d{{4}}-\d{{2}}-\d{{2}}$/.test(d);
+      const [el, ag] = await Promise.all([getEl(env), getAg(env)]);
+      const silverList = Array.isArray(body.silver) ? body.silver : [];
+      const elList = Array.isArray(body.electroless) ? body.electroless : [];
+      if (!ag.days) ag.days = [];
+      for (const item of silverList) {{
+        const date = String((item && item.date) || "").trim();
+        if (!dateOk(date)) continue;
+        const manual = item.manual === true;
+        const day = ag.days.find(d => d.date === date);
+        if (day) {{
+          if (manual && hasVal(item.value)) {{
+            day.loadingBars = clampLb(item.value);
+            day.loadingBarsManual = true;
+          }} else {{
+            day.loadingBars = Number(day.bars !== undefined && day.bars !== null ? day.bars : (day.items || []).length) || 0;
+            day.loadingBarsManual = false;
+          }}
+          if (ag.loadingBarsByDate && Object.prototype.hasOwnProperty.call(ag.loadingBarsByDate, date)) delete ag.loadingBarsByDate[date];
+        }} else {{
+          if (!ag.loadingBarsByDate || typeof ag.loadingBarsByDate !== "object") ag.loadingBarsByDate = {{}};
+          if (manual && hasVal(item.value) && clampLb(item.value) > 0) ag.loadingBarsByDate[date] = clampLb(item.value);
+          else delete ag.loadingBarsByDate[date];
+        }}
+      }}
+      for (const item of elList) {{
+        const date = String((item && item.date) || "").trim();
+        if (!dateOk(date)) continue;
+        if (!el.loadingBars || typeof el.loadingBars !== "object" || Array.isArray(el.loadingBars)) el.loadingBars = {{}};
+        el.loadingBars[date] = hasVal(item.value) ? clampLb(item.value) : null;
+      }}
+      if (env.CMTS_DATA && silverList.length) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
+      if (env.CMTS_DATA && elList.length) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
+      return jsonResp({{ ok: true, silver: ag, electroless: el, saved: {{ silver: silverList.length, electroless: elList.length }} }});
+    }}
+
     if (p === "/api/electroless" && (request.method === "POST" || request.method === "PUT")) {{
       const body = await request.json().catch(() => ({{}}));
       const dateStr = String(body.date || "").trim();
@@ -259,6 +300,7 @@ export default {{
       // 로딩바 수: 수동 입력(loadingBarsManual=true)이면 그 값, 아니면 A 입력 줄 수로 자동 계산
       const hasLB = ("loadingBars" in body) && body.loadingBars !== null && body.loadingBars !== undefined && body.loadingBars !== "";
       const lbManual = body.loadingBarsManual === true;
+      const mapLB = (ag.loadingBarsByDate && Object.prototype.hasOwnProperty.call(ag.loadingBarsByDate, dateStr)) ? ag.loadingBarsByDate[dateStr] : undefined;
       if (lbManual && hasLB) {{
         dayObj.loadingBars = Math.max(0, Math.round(Number(body.loadingBars) || 0));
         dayObj.loadingBarsManual = true;
@@ -267,6 +309,11 @@ export default {{
         dayObj.loadingBarsManual = false;
       }} else if (dayObj.loadingBarsManual && dayObj.loadingBars !== null && dayObj.loadingBars !== undefined) {{
         // 구버전 클라이언트: 기존 수동값 유지
+      }} else if (mapLB !== undefined && mapLB !== null) {{
+        // 로딩바 탭에서 먼저 입력해 둔 수동값을 날짜 기록으로 옮김
+        dayObj.loadingBars = Math.max(0, Math.round(Number(mapLB) || 0));
+        dayObj.loadingBarsManual = true;
+        delete ag.loadingBarsByDate[dateStr];
       }} else {{
         dayObj.loadingBars = dayObj.bars;
         dayObj.loadingBarsManual = false;

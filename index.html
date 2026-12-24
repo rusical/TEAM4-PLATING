@@ -18,7 +18,7 @@
   color-scheme:light;
   --bg:#f2f4f7; --panel:#ffffff; --panel2:#f8fafc; --line:#dbe2ea;
   --text:#0f172a; --muted:#475569; --accent:#0f766e; --accent2:#0d9488;
-  --warn:#b45309; --danger:#dc2626; --radius:14px;
+  --warn:#b45309; --danger:#dc2626; --weekend:#dc2626; --radius:14px;
   --input:#f8fafc; --input-line:#cbd5e1;
   --shadow:0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.04);
   --line-soft:#e2e8f0;
@@ -49,7 +49,7 @@
   color-scheme:dark;
   --bg:#09141a; --panel:#10212a; --panel2:#152b36; --line:#1f3d4c;
   --text:#eef6f8; --muted:#8eb0bd; --accent:#2dd4bf; --accent2:#0d9488;
-  --warn:#f59e0b; --danger:#ef4444;
+  --warn:#f59e0b; --danger:#ef4444; --weekend:#f87171;
   --input:#152b36; --input-line:#1f3d4c;
   --shadow:none;
   --line-soft:#1f3d4c;
@@ -173,11 +173,13 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
   border-top:1px solid var(--line-soft);padding-bottom:env(safe-area-inset-bottom);
 }
 .tabbtn{
-  flex:1;height:56px;border:none;background:transparent;color:var(--muted);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:700;
+  flex:1 1 0;min-width:0;height:56px;border:none;background:transparent;color:var(--muted);padding:0 1px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700;letter-spacing:-.02em;
 }
+.tabbtn span{white-space:nowrap;line-height:1.15;}
 .tabbtn.active{color:var(--accent);}
-.tabbtn svg{width:21px;height:21px;}
+.tabbtn svg{width:20px;height:20px;flex:0 0 auto;}
+@media (max-width:360px){ .tabbtn{font-size:9px;} .tabbtn svg{width:18px;height:18px;} }
 
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px;font-weight:600;color:var(--warn);}
 .chk-row input{width:18px;height:18px;accent-color:var(--warn);}
@@ -188,31 +190,46 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
 }
 .toast.show{opacity:1;}
 
-/* 로딩바 수 하단 바 (탭바 바로 위 고정) */
-.lb-bar{
-  position:fixed;left:0;right:0;width:100%;z-index:98;display:none;
-  bottom:calc(56px + env(safe-area-inset-bottom));
-  background:var(--panel);border-top:1px solid var(--tint-line-35);
-  box-shadow:0 -2px 12px rgba(15,23,42,.08);
-  padding:8px 12px 7px;
-}
-.lb-bar.show{display:block;}
-body.lb-open{padding-bottom:calc(148px + env(safe-area-inset-bottom));}
-body.lb-open .toast{bottom:calc(146px + env(safe-area-inset-bottom));}
-.lb-row{display:flex;align-items:center;gap:5px;max-width:640px;margin:0 auto;}
-.lb-tag{font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px;background:var(--tint-12);color:var(--accent);border:1px solid var(--tint-line-40);white-space:nowrap;}
-.lb-lbl{font-size:12.5px;font-weight:800;color:var(--text);white-space:nowrap;}
-.lb-step{width:29px;height:34px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:17px;font-weight:800;line-height:1;padding:0;flex:0 0 auto;}
-.lb-step:active{opacity:.7;}
-.lb-input{width:52px;height:34px;text-align:center;font-size:16px;font-weight:800;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 2px;flex:0 1 52px;min-width:44px;}
-.lb-input:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
-.lb-mode{font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--panel2);white-space:nowrap;flex:0 0 auto;}
-.lb-mode.auto{color:var(--accent);border-color:var(--ok-line);background:var(--ok-bg);}
-.lb-mode.manual{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg);}
-.lb-save{height:34px;padding:0 11px;border-radius:9px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:13px;font-weight:800;margin-left:auto;flex:0 0 auto;}
-.lb-save:disabled{opacity:.5;}
-.lb-sub{max-width:640px;margin:4px auto 0;font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:6px;justify-content:space-between;line-height:1.3;}
-.lb-revert{background:none;border:none;padding:0;color:var(--accent);font-size:10.5px;font-weight:800;text-decoration:underline;cursor:pointer;white-space:nowrap;flex:0 0 auto;}
+.hidden{display:none!important;}
+
+/* 로딩바 전용 탭 */
+.lb-stats{padding:9px 11px 8px;margin-bottom:10px;}
+.lb-stats-hd{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;margin-bottom:5px;}
+.lb-stats-hd b{font-size:12px;font-weight:800;color:var(--accent);}
+.lb-stats-hd span{font-size:10px;color:var(--muted);font-weight:600;line-height:1.3;}
+.lb-stat-table{width:100%;border-collapse:collapse;table-layout:fixed;}
+.lb-stat-table th,.lb-stat-table td{text-align:center;padding:3px 2px;font-size:11px;border-bottom:1px solid var(--line-soft);}
+.lb-stat-table tr:last-child th,.lb-stat-table tr:last-child td{border-bottom:none;}
+.lb-stat-table thead th{font-size:9.5px;color:var(--muted);font-weight:700;padding-bottom:2px;letter-spacing:-.02em;}
+.lb-stat-table tbody th{text-align:left;font-weight:800;color:var(--text);font-size:11.5px;padding-left:2px;width:26%;}
+.lb-stat-table td{font-weight:800;font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums;}
+.lb-stat-table td.na{color:var(--muted);font-weight:600;}
+.lb-month-nav{display:flex;align-items:center;gap:6px;margin-bottom:9px;}
+.lb-nav-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:14px;font-weight:800;line-height:1;padding:0;flex:0 0 auto;}
+.lb-month-lbl{flex:1 1 auto;min-width:0;text-align:center;font-size:15px;font-weight:800;background:none;border:none;color:var(--text);padding:0;line-height:1.2;white-space:nowrap;}
+.lb-save-btn{height:36px;padding:0 11px;border-radius:10px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:12.5px;font-weight:800;flex:0 0 auto;min-width:56px;}
+.lb-save-btn:disabled{opacity:.4;}
+.lb-table-hdr,.lb-grid-row{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center;}
+.lb-table-hdr{font-size:11px;color:var(--muted);font-weight:800;text-align:center;padding-bottom:5px;border-bottom:1px solid var(--line);margin-bottom:2px;}
+.lb-table-hdr div:first-child{text-align:left;padding-left:3px;}
+.lb-grid-row{padding:2px 0;border-bottom:1px solid var(--line-soft);}
+.lb-grid-row:last-child{border-bottom:none;}
+.lb-grid-row.today{background:var(--tint-soft);border-radius:8px;}
+.lb-date{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:3px;}
+.lb-date .dow{font-size:11px;}
+.lb-date.weekend,.lb-date.weekend .dow{color:var(--weekend);}
+.lb-grid-row.today .lb-date{font-weight:800;}
+.lb-cell{display:flex;align-items:center;gap:3px;min-width:0;}
+.lb-cell input{width:100%;min-width:0;height:32px;padding:0 4px;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:700;text-align:center;outline:none;font-variant-numeric:tabular-nums;}
+.lb-cell input:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.lb-cell input.auto{color:var(--muted);font-weight:600;border-style:dashed;}
+.lb-cell input.manual{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg);font-weight:800;}
+.lb-cell input.dirty{box-shadow:inset 0 0 0 1px var(--focus);}
+.lb-cell input::placeholder{color:var(--placeholder);font-weight:500;}
+.lb-dot{width:18px;height:18px;border-radius:50%;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:11px;font-weight:900;line-height:1;padding:0;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;}
+.lb-dot.lb-dot-off{visibility:hidden;pointer-events:none;border-color:transparent;background:transparent;}
+.lb-legend{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.4;display:flex;flex-wrap:wrap;gap:3px 10px;}
+.lb-legend .lg-man{color:var(--warn);font-weight:900;}
 </style>
 </head>
 <body>
@@ -249,27 +266,15 @@ body.lb-open .toast{bottom:calc(146px + env(safe-area-inset-bottom));}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
     <span>SARC</span>
   </button>
+  <button class="tabbtn" data-tab="loading">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 20V11M12 20V4M17 20v-6"/></svg>
+    <span>로딩바</span>
+  </button>
   <button class="tabbtn" data-tab="options">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     <span>옵션</span>
   </button>
 </nav>
-
-<div class="lb-bar" id="lbBar" aria-label="로딩바 수 입력">
-  <div class="lb-row">
-    <span class="lb-tag" id="lbTag">무전해</span>
-    <span class="lb-lbl">로딩바 수</span>
-    <button type="button" class="lb-step" id="lbMinus" aria-label="로딩바 수 감소">−</button>
-    <input type="number" class="lb-input" id="lbBarInput" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="로딩바 수">
-    <button type="button" class="lb-step" id="lbPlus" aria-label="로딩바 수 증가">+</button>
-    <span class="lb-mode" id="lbMode">자동</span>
-    <button type="button" class="lb-save" id="lbBarSave">저장</button>
-  </div>
-  <div class="lb-sub">
-    <span id="lbSubTxt">작업한 로딩바 수를 직접 입력하세요</span>
-    <button type="button" class="lb-revert" id="lbRevert" style="display:none;">↺ 자동으로 되돌리기</button>
-  </div>
-</div>
 
 <div class="toast" id="toast"></div>
 
@@ -299,15 +304,11 @@ const state = {
   silver: { days: [] },
   settings: { silver_default_m: 12, silver_dm2_divisor: 1.2, silver_default_rows: 10 },
   apiMode: false,
-  // 로딩바 수 하단 입력 바 상태
-  elLB: '',
-  elLBSub: '',
-  agLBDate: null,
-  agLBManual: false,
-  agLBValue: '',
-  agAutoCount: 0,
-  lbMode: null, // 'el' | 'ag' | null
-  lbSave: null
+  // 로딩바 전용 탭 상태
+  lbYear: null,
+  lbMonth: null,
+  lbDirty: { silver: {}, electroless: {} },
+  lbDirtyInit: false
 };
 
 // 은도금 일자별 유효 로딩바 수: 수동 입력값이 있으면 그 값, 없으면 A 입력 줄 수(bars)
@@ -395,6 +396,14 @@ function computeElectrolessSummary(){
     const days = b.entries.length || 1;
     b.avgDailyAdd = b.totalAdd / days;
     b.avgUm = b.umCnt ? (b.umSum / b.umCnt) : null;
+    // 로딩바는 일자 단위 값(로딩바 탭 입력 > 기존 기록)으로 합산
+    const dates = [...new Set(b.entries.map(e => e.full_date || (e.date ? `2026-${e.date}` : '')).filter(Boolean))];
+    let lbSum = 0, lbAny = false;
+    for (const dt of dates){
+      const v = elValueFor(dt);
+      if (v.recorded){ lbSum += v.value; lbAny = true; }
+    }
+    b.loadingBars = lbAny ? lbSum : (b.loadingBars !== null ? b.loadingBars : null);
   });
   return baths;
 }
@@ -402,13 +411,10 @@ function computeElectrolessSummary(){
 function render(){
   $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
   const wrap = $('#app');
-  state.lbMode = null;
-  state.lbSave = null;
   if (state.tab === 'sarc'){
     wrap.style.padding = '0';
     wrap.style.maxWidth = '100%';
     renderSarc();
-    refreshLbBar();
     return;
   }
   wrap.style.padding = '12px 14px';
@@ -416,41 +422,8 @@ function render(){
   if (state.tab === 'electroless') renderElectroless();
   else if (state.tab === 'bath') renderBathStats();
   else if (state.tab === 'silver') renderSilver();
+  else if (state.tab === 'loading') renderLoadingBars();
   else renderOptions();
-  refreshLbBar();
-}
-
-/* 하단 로딩바 수 바 렌더 */
-function refreshLbBar(){
-  const bar = $('#lbBar');
-  if (!bar) return;
-  if (!state.lbMode){
-    bar.classList.remove('show');
-    document.body.classList.remove('lb-open');
-    return;
-  }
-  bar.classList.add('show');
-  document.body.classList.add('lb-open');
-  const isAg = state.lbMode === 'ag';
-  const inp = $('#lbBarInput');
-  $('#lbTag').textContent = isAg ? '은도금' : '무전해';
-  $('#lbMode').style.display = isAg ? '' : 'none';
-  const man = isAg && state.agLBManual && String(state.agLBValue).trim() !== '';
-  if (isAg){
-    $('#lbMode').textContent = man ? '수동' : '자동';
-    $('#lbMode').classList.toggle('manual', man);
-    $('#lbMode').classList.toggle('auto', !man);
-    $('#lbRevert').style.display = man ? '' : 'none';
-    $('#lbSubTxt').textContent = man ? '수동 입력 중 · 직접 고친 값으로 저장됩니다' : 'A 입력된 줄 수로 자동 계산 · 고치면 수동 전환';
-  } else {
-    $('#lbRevert').style.display = 'none';
-    $('#lbMode').classList.remove('manual', 'auto');
-    $('#lbSubTxt').textContent = state.elLBSub || '작업한 로딩바 수를 직접 입력하세요';
-  }
-  if (document.activeElement !== inp){
-    inp.value = isAg ? (man ? state.agLBValue : String(state.agAutoCount || 0)) : (state.elLB || '');
-  }
-  inp.placeholder = '0';
 }
 
 function renderSarc(){
@@ -473,11 +446,8 @@ function renderElectroless(){
   const selDate = editRec ? (editRec.full_date || (editRec.date ? `2026-${editRec.date}` : state.elDate)) : state.elDate;
   const mmdd = selDate.slice(5);
   const existingDayRec = !editRec ? rawRecs.slice().reverse().find(r => r.type === 'entry' && (r.full_date === selDate || (!r.full_date && r.date === mmdd && selDate.startsWith('2026-')))) : null;
-  const existingLB = existingDayRec && existingDayRec.loadingBars !== null && existingDayRec.loadingBars !== undefined ? Number(existingDayRec.loadingBars) : null;
-  const editLB = editRec && editRec.loadingBars !== null && editRec.loadingBars !== undefined ? String(editRec.loadingBars) : '';
-  if (editRec) state.elLB = editLB;
-  state.elLBSub = editRec ? '수정 중인 기록의 로딩바 수를 고치세요'
-    : (existingLB !== null ? `기존 ${existingLB}개에 합산 · 직접 입력` : '작업한 로딩바 수를 직접 입력하세요');
+  const existingLBv = elValueFor(selDate);
+  const existingLB = existingLBv.recorded ? existingLBv.value : null;
 
   $('#app').innerHTML = `
     <div class="kpi-grid">
@@ -541,24 +511,20 @@ function renderElectroless(){
             <span>일일보충 <b>${fmtNum(r.daily_add,1)}L</b></span>
             <span>누적 <b>${fmtNum(r.cum_add,0)}L</b></span>
             <span>um/10min <b>${fmtNum(r.um_10min,1)}</b></span>
-            <span>로딩바 <b>${r.loadingBars !== null && r.loadingBars !== undefined ? fmtNum(r.loadingBars, 0)+'개' : '—'}</b></span>
+            <span>로딩바 <b>${(() => { const v = elValueFor(r.full_date || (r.date ? '2026-' + r.date : '')); return v.recorded ? fmtNum(v.value, 0)+'개' : '—'; })()}</b></span>
           </div>
         </div>`;
       }).join('')}
     </div>
   `;
 
-  if ($('#elCancelEditBtn')) $('#elCancelEditBtn').addEventListener('click', () => { state.elEditIdx = null; state.elLB = ''; render(); });
-  if (!editRec) $('#elDate').addEventListener('change', (e) => { state.elDate = e.target.value; state.elLB = ''; render(); });
+  if ($('#elCancelEditBtn')) $('#elCancelEditBtn').addEventListener('click', () => { state.elEditIdx = null; render(); });
+  if (!editRec) $('#elDate').addEventListener('change', (e) => { state.elDate = e.target.value; render(); });
   $$('.el-edit-btn').forEach(b => b.addEventListener('click', () => {
     state.elEditIdx = Number(b.dataset.idx);
-    const rec = rawRecs[state.elEditIdx];
-    state.elLB = rec && rec.loadingBars !== null && rec.loadingBars !== undefined ? String(rec.loadingBars) : '';
     render();
     window.scrollTo(0, 0);
   }));
-  state.lbMode = 'el';
-  state.lbSave = saveElectroless;
 
   const updatePreview = () => {
     const resetEl = $('#elBathReset');
@@ -586,14 +552,12 @@ function renderElectroless(){
     const a3 = $('#elAdd3').value.trim();
     const manual = $('#elDailyAdd').value.trim();
     const um = $('#elUm').value.trim();
-    const lbStr = String(state.elLB ?? '').trim();
-    const hasAnyInput = reset || a1 !== '' || a2 !== '' || a3 !== '' || manual !== '' || um !== '' || lbStr !== '';
+    const hasAnyInput = reset || a1 !== '' || a2 !== '' || a3 !== '' || manual !== '' || um !== '';
     if (!date || !hasAnyInput){
       toast('입력값이 없어서 저장하지 않았어요');
       return;
     }
     const daily = manual !== '' ? Number(manual) : ((Number(a1)||0) + (Number(a2)||0) + (Number(a3)||0));
-    const loadingBars = lbStr !== '' ? Math.max(0, Math.round(Number(lbStr) || 0)) : null;
     const btn = $('#elSaveBtn');
     btn.disabled = true; btn.textContent = '저장 중…';
     try {
@@ -608,15 +572,13 @@ function renderElectroless(){
           a2_add: a2 !== '' ? Number(a2) : null,
           a3_add: a3 !== '' ? Number(a3) : null,
           daily_add: daily || null,
-          um_10min: um !== '' ? Number(um) : null,
-          loadingBars
+          um_10min: um !== '' ? Number(um) : null
         })
       });
       const j = await res.json();
       if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
       state.electroless = j.electroless;
       state.elEditIdx = null;
-      state.elLB = '';
       toast(editRec ? '수정 완료!' : '저장 완료! 당일 기록에 누적되었습니다');
       render();
     } catch(e){
@@ -711,13 +673,6 @@ function renderSilver(){
     if (!state.agDate) state.agDate = todayStr();
     const existingDay = days.find(d => d.date === state.agDate);
     const existingItems = existingDay ? (existingDay.items || []) : [];
-    if (state.agLBDate !== state.agDate){
-      state.agLBDate = state.agDate;
-      const exMan = silverLoadingBarsManual(existingDay);
-      state.agLBManual = exMan;
-      state.agLBValue = exMan ? String(existingDay.loadingBars) : '';
-    }
-    state.agAutoCount = existingItems.length;
     const existingLBText = existingDay ? `${silverLoadingBars(existingDay)}개${silverLoadingBarsManual(existingDay) ? ' (수동)' : ' (자동)'}` : '';
     const minRows = Math.max(defRows, existingItems.length + 5);
     if (!state.agRowsCount || state.agRowsCount < minRows) state.agRowsCount = minRows;
@@ -843,7 +798,6 @@ function renderSilver(){
     state.agDate = btn.dataset.date;
     state.silverSub = 'input';
     state.agRowsCount = null;
-    state.agLBDate = null;
     render();
     window.scrollTo(0, 0);
   }));
@@ -896,12 +850,10 @@ function renderSilver(){
         sumDm += it.dm2;
         if (it.qty !== null){ sumQty += it.qty; hasQty = true; }
       }
-      state.agAutoCount = items.length;
       $('#agPvBars').textContent = items.length;
       $('#agPvAh').textContent = fmtNum(sumAh, 2);
       $('#agPvDm').textContent = fmtNum(sumDm, 2);
       $('#agPvQty').textContent = hasQty ? (fmtNum(sumQty, 0) + ' EA') : '—';
-      if (state.lbMode === 'ag') refreshLbBar();
     };
 
     const bindRowInputs = (root) => {
@@ -909,12 +861,9 @@ function renderSilver(){
     };
     bindRowInputs($('#agRowsWrap'));
     updAg();
-    state.lbMode = 'ag';
-    state.lbSave = saveSilver;
     $('#agDate').addEventListener('change', (e) => {
       state.agDate = e.target.value;
       state.agRowsCount = null;
-      state.agLBDate = null;
       render();
     });
 
@@ -948,22 +897,20 @@ function renderSilver(){
         toast('A(암페어)가 입력된 칸이 없으면 저장되지 않아요');
         return;
       }
-      const lbManual = state.agLBManual && String(state.agLBValue).trim() !== '';
-      const lbVal = lbManual ? Math.max(0, Math.round(Number(state.agLBValue) || 0)) : items.length;
       const btn = $('#agSaveBtn');
       btn.disabled = true; btn.textContent = '저장 중…';
       try {
         const res = await fetch('/api/silver', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date, items: items.map(({a, m, qty}) => ({a, m, qty})), loadingBars: lbVal, loadingBarsManual: lbManual })
+          body: JSON.stringify({ date, items: items.map(({a, m, qty}) => ({a, m, qty})) })
         });
         const j = await res.json();
         if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
         state.silver = j.silver;
         state.agRowsCount = null;
-        state.agLBDate = null;
-        toast(`${items.length}개 로딩바 저장 완료! (로딩바 수 ${lbVal}개)`);
+        const savedDay = (j.silver.days || []).find(d => d.date === date);
+        toast(`${items.length}개 로딩바 저장 완료! (로딩바 수 ${savedDay ? silverLoadingBars(savedDay) : items.length}개)`);
         render();
       } catch(e){
         toast('저장 오류: ' + e.message);
@@ -971,6 +918,275 @@ function renderSilver(){
       }
     }
     $('#agSaveBtn').addEventListener('click', saveSilver);
+  }
+}
+
+/* ============================================================
+   4. 로딩바 전용 탭 (일자 · 은도금 · 무전해)
+   ============================================================ */
+const DOW_KO = ['일','월','화','수','목','금','토'];
+function pad2(n){ return String(n).padStart(2,'0'); }
+function dayStr(y,m,d){ return y + '-' + pad2(m) + '-' + pad2(d); }
+function daysInMonth(y,m){ return new Date(y, m, 0).getDate(); }
+const hasKey = (o,k) => !!o && Object.prototype.hasOwnProperty.call(o,k);
+
+// 은도금: 날짜별 {값, 수동여부, 자동값, 기록유무}
+function silverValueFor(date){
+  const day = (state.silver.days || []).find(d => d.date === date);
+  if (day){
+    const auto = Number(day.bars !== undefined && day.bars !== null ? day.bars : (day.items || []).length) || 0;
+    const manual = silverLoadingBarsManual(day);
+    return { value: manual ? (Number(day.loadingBars) || 0) : auto, manual, auto, recorded: manual || auto > 0 };
+  }
+  const map = (state.silver.loadingBarsByDate && typeof state.silver.loadingBarsByDate === 'object') ? state.silver.loadingBarsByDate : {};
+  if (hasKey(map, date)){
+    const v = Number(map[date]);
+    if (isFinite(v) && v > 0) return { value: v, manual: true, auto: 0, recorded: true };
+  }
+  return { value: 0, manual: false, auto: 0, recorded: false };
+}
+
+// 무전해: 로딩바 탭에서 입력한 값(없으면 기존 기록의 로딩바 합계)
+function elEntrySum(date){
+  let sum = 0, any = false;
+  for (const r of (state.electroless.records || [])){
+    if (r.type === 'entry' && r.full_date === date && r.loadingBars !== null && r.loadingBars !== undefined){
+      sum += Number(r.loadingBars) || 0; any = true;
+    }
+  }
+  return any ? sum : null;
+}
+function elValueFor(date){
+  const map = (state.electroless.loadingBars && typeof state.electroless.loadingBars === 'object' && !Array.isArray(state.electroless.loadingBars)) ? state.electroless.loadingBars : {};
+  if (hasKey(map, date)){
+    const v = map[date];
+    if (v === null || v === undefined || v === '') return { value: null, recorded: false };
+    return { value: Number(v) || 0, recorded: true };
+  }
+  const s = elEntrySum(date);
+  if (s === null) return { value: null, recorded: false };
+  return { value: s, recorded: s > 0 };
+}
+
+// 기간 평균 (기록이 있는 날 기준 · 0은 제외)
+function avgRange(kind, start, end){
+  let sum = 0, cnt = 0;
+  const cur = new Date(start + 'T00:00:00');
+  const fin = new Date(end + 'T00:00:00');
+  let guard = 0;
+  while (cur <= fin && guard++ < 800){
+    const ds = dayStr(cur.getFullYear(), cur.getMonth() + 1, cur.getDate());
+    const v = kind === 'silver' ? silverValueFor(ds) : elValueFor(ds);
+    if (v.recorded && v.value > 0){ sum += v.value; cnt++; }
+    cur.setDate(cur.getDate() + 1);
+  }
+  return { avg: cnt ? sum / cnt : null, days: cnt };
+}
+
+function renderLoadingBars(){
+  const today = todayStr();
+  const tY = Number(today.slice(0,4)), tM = Number(today.slice(5,7));
+  if (!state.lbYear || !state.lbMonth){ state.lbYear = tY; state.lbMonth = tM; }
+  const y = state.lbYear, m = state.lbMonth;
+  const dim = daysInMonth(y, m);
+  const yStart = dayStr(y,1,1), yEnd = dayStr(y,12,31), monthStart = dayStr(y,m,1), monthEnd = dayStr(y,m,dim);
+  const wFrom = new Date(today + 'T00:00:00'); wFrom.setDate(wFrom.getDate() - 6);
+  const wFromStr = dayStr(wFrom.getFullYear(), wFrom.getMonth() + 1, wFrom.getDate());
+
+  const sWeek = avgRange('silver', wFromStr, today), sMonth = avgRange('silver', monthStart, monthEnd), sYear = avgRange('silver', yStart, yEnd);
+  const eWeek = avgRange('electroless', wFromStr, today), eMonth = avgRange('electroless', monthStart, monthEnd), eYear = avgRange('electroless', yStart, yEnd);
+  const cell = (r) => r.avg === null ? '<td class="na">—</td>' : `<td>${fmtNum(r.avg, 1)}</td>`;
+  const sub = (r) => r.avg === null ? '기록 없음' : `기록 ${r.days}일`;
+
+  const dirtyS = state.lbDirty.silver, dirtyE = state.lbDirty.electroless;
+  const dirtyCount = Object.keys(dirtyS).length + Object.keys(dirtyE).length;
+
+  let rows = '';
+  for (let d = 1; d <= dim; d++){
+    const ds = dayStr(y, m, d);
+    const dow = new Date(y, m - 1, d).getDay();
+    const weekend = dow === 0 || dow === 6;
+    const sv = silverValueFor(ds), ev = elValueFor(ds);
+    const dS = hasKey(dirtyS, ds) ? dirtyS[ds] : null;
+    const dE = hasKey(dirtyE, ds) ? dirtyE[ds] : null;
+    let sVal, sManual, sDirty;
+    if (dS){ sVal = dS.value; sManual = dS.manual; sDirty = true; }
+    else if (sv.manual){ sVal = String(sv.value); sManual = true; sDirty = false; }
+    else { sVal = sv.auto > 0 ? String(sv.auto) : ''; sManual = false; sDirty = false; }
+    const eVal = dE ? dE.value : (ev.value === null ? '' : String(ev.value));
+    const eDirty = !!dE;
+    rows += `<div class="lb-grid-row${ds === today ? ' today' : ''}" data-date="${ds}">
+      <div class="lb-date${weekend ? ' weekend' : ''}">${m}/${pad2(d)} <span class="dow">(${DOW_KO[dow]})</span></div>
+      <div class="lb-cell">
+        <input type="number" inputmode="numeric" min="0" step="1" data-kind="silver" data-date="${ds}" data-manual="${sManual ? 1 : 0}"
+          class="${sDirty && sManual ? 'manual dirty' : (sManual ? 'manual' : 'auto')}${sDirty ? ' dirty' : ''}"
+          value="${esc(sVal)}" placeholder="0" title="${sManual ? '직접 입력한 값' : 'A 입력 줄 수 자동 계산 · 고치면 수동 전환'}" aria-label="${ds} 은도금 로딩바">
+        <button type="button" class="lb-dot${sManual ? '' : ' lb-dot-off'}" data-revert="${ds}" title="자동(A 입력 줄 수)으로 되돌리기" aria-label="${ds} 은도금 자동 되돌리기">↺</button>
+      </div>
+      <div class="lb-cell">
+        <input type="number" inputmode="numeric" min="0" step="1" data-kind="electroless" data-date="${ds}"
+          class="${eVal === '' ? '' : 'manual'}${eDirty ? ' dirty' : ''}" value="${esc(eVal)}" placeholder="0" title="무전해 로딩바 수 직접 입력" aria-label="${ds} 무전해 로딩바">
+      </div>
+    </div>`;
+  }
+
+  $('#app').innerHTML = `
+    <div class="card lb-stats">
+      <div class="lb-stats-hd">
+        <b>로딩바 평균 · ${y}년 ${m}월</b>
+        <span>주간 최근 7일 · 월간 ${m}월 · 연간 ${y}년 · 기록일 기준(0 제외)</span>
+      </div>
+      <table class="lb-stat-table">
+        <thead><tr><th style="width:26%"></th><th>주간 평균</th><th>월간 평균</th><th>연간 평균</th></tr></thead>
+        <tbody>
+          <tr><th>은도금</th>${cell(sWeek)}${cell(sMonth)}${cell(sYear)}</tr>
+          <tr><th>무전해</th>${cell(eWeek)}${cell(eMonth)}${cell(eYear)}</tr>
+        </tbody>
+      </table>
+      <div class="lb-legend">
+        <span>은도금 ${sub(sMonth)}</span>
+        <span>무전해 ${sub(eMonth)}</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lb-month-nav">
+        <button type="button" class="lb-nav-btn" id="lbPrevMonth" aria-label="이전 달">◀</button>
+        <button type="button" class="lb-month-lbl" id="lbTodayMonth" title="이번 달로 이동">${y}년 ${m}월</button>
+        <button type="button" class="lb-nav-btn" id="lbNextMonth" aria-label="다음 달">▶</button>
+        <button type="button" class="lb-save-btn" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
+      </div>
+      <div class="lb-table-hdr"><div>일자</div><div>은도금</div><div>무전해</div></div>
+      <div id="lbTable">${rows}</div>
+      <div class="lb-legend">
+        <span><span class="lg-man">↺</span> 은도금 수동값 · 눌러서 자동 복귀</span>
+        <span>은도금 점선 = A 줄 수 자동</span>
+        <span>토·일 빨간 날짜</span>
+      </div>
+    </div>
+  `;
+
+  const goMonth = (delta) => {
+    const t = new Date(y, m - 1 + delta, 1);
+    state.lbYear = t.getFullYear(); state.lbMonth = t.getMonth() + 1;
+    render();
+    window.scrollTo(0, 0);
+  };
+  $('#lbPrevMonth').addEventListener('click', () => goMonth(-1));
+  $('#lbNextMonth').addEventListener('click', () => goMonth(1));
+  $('#lbTodayMonth').addEventListener('click', () => { state.lbYear = tY; state.lbMonth = tM; render(); });
+
+  const table = $('#lbTable');
+  const markDirty = (inp, kind, date, manual) => {
+    inp.classList.add('dirty');
+    if (kind === 'silver'){
+      inp.classList.toggle('manual', !!manual);
+      inp.classList.toggle('auto', !manual);
+      inp.dataset.manual = manual ? '1' : '0';
+      const dot = inp.parentElement.querySelector('.lb-dot');
+      if (dot) dot.classList.toggle('lb-dot-off', !manual);
+    } else {
+      inp.classList.toggle('manual', String(inp.value).trim() !== '');
+    }
+    refreshLbSaveCount();
+  };
+  const refreshLbSaveCount = () => {
+    const n = Object.keys(state.lbDirty.silver).length + Object.keys(state.lbDirty.electroless).length;
+    const btn = $('#lbSaveAll');
+    if (btn) btn.textContent = n ? '저장 ' + n : '저장';
+  };
+
+  table.addEventListener('focusin', (e) => {
+    const inp = e.target.closest('input[data-kind]');
+    if (!inp) return;
+    if (inp.dataset.kind === 'silver' && inp.dataset.manual !== '1'){
+      inp.value = '';
+      const date = inp.dataset.date;
+      state.lbDirty.silver[date] = { value: '', manual: false };
+      markDirty(inp, 'silver', date, false);
+    } else {
+      try { inp.select(); } catch(err){}
+    }
+  });
+  table.addEventListener('input', (e) => {
+    const inp = e.target.closest('input[data-kind]');
+    if (!inp) return;
+    const date = inp.dataset.date, kind = inp.dataset.kind;
+    let raw = String(inp.value).trim();
+    if (raw !== ''){
+      const n = Math.max(0, Math.round(Number(raw) || 0));
+      if (String(n) !== raw && Number(raw) >= 0) raw = String(n);
+    }
+    if (kind === 'silver'){
+      if (raw === ''){
+        state.lbDirty.silver[date] = { value: '', manual: false };
+        markDirty(inp, kind, date, false);
+      } else {
+        state.lbDirty.silver[date] = { value: raw, manual: true };
+        markDirty(inp, kind, date, true);
+      }
+    } else {
+      state.lbDirty.electroless[date] = { value: raw };
+      markDirty(inp, kind, date, raw !== '');
+    }
+  });
+  table.addEventListener('focusout', (e) => {
+    const inp = e.target.closest('input[data-kind]');
+    if (!inp || inp.dataset.kind !== 'silver') return;
+    if (String(inp.value).trim() === ''){
+      const date = inp.dataset.date;
+      const sv = silverValueFor(date);
+      const dirty = state.lbDirty.silver[date];
+      if (dirty || sv.manual){
+        if (dirty && dirty.manual === true && inp._lbKeepManual === true){
+          // 빈 값 = 수동 비어 있음 그대로 저장 대상 (포커스 아웃 직전 명시적 지시)
+        } else {
+          state.lbDirty.silver[date] = { value: '', manual: false };
+          markDirty(inp, 'silver', date, false);
+        }
+      }
+      if (sv.auto > 0) inp.value = String(sv.auto);
+    }
+    inp._lbKeepManual = false;
+  });
+  table.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-revert]');
+    if (!btn) return;
+    const date = btn.dataset.revert;
+    const row = btn.closest('.lb-grid-row');
+    const inp = row.querySelector('input[data-kind="silver"]');
+    const sv = silverValueFor(date);
+    state.lbDirty.silver[date] = { value: '', manual: false };
+    inp.value = sv.auto > 0 ? String(sv.auto) : '';
+    markDirty(inp, 'silver', date, false);
+    toast(sv.auto > 0 ? `${date.slice(5)} → 자동 ${sv.auto}개로 되돌림 (저장 필요)` : `${date.slice(5)} → 자동으로 되돌림 (저장 필요)`);
+  });
+
+  $('#lbSaveAll').addEventListener('click', saveLoadingBars);
+
+  async function saveLoadingBars(){
+    const silver = Object.keys(state.lbDirty.silver).map(d => ({ date: d, value: state.lbDirty.silver[d].value, manual: state.lbDirty.silver[d].manual === true }));
+    const electroless = Object.keys(state.lbDirty.electroless).map(d => ({ date: d, value: state.lbDirty.electroless[d].value }));
+    if (!silver.length && !electroless.length){ toast('변경된 값이 없어요'); return; }
+    const btn = $('#lbSaveAll');
+    btn.disabled = true; btn.textContent = '저장 중…';
+    try {
+      const res = await fetch('/api/loading-bars', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ silver, electroless })
+      });
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
+      if (j.silver) state.silver = j.silver;
+      if (j.electroless) state.electroless = j.electroless;
+      state.lbDirty = { silver: {}, electroless: {} };
+      toast(`로딩바 ${silver.length + electroless.length}건 저장 완료`);
+      render();
+    } catch(err){
+      toast('저장 오류: ' + err.message);
+      btn.disabled = false; btn.textContent = '저장';
+    }
   }
 }
 
@@ -1349,7 +1565,8 @@ function exportExcel(){
     if (r.type === 'bath_reset'){
       elRows.push([r.bath, '건욕', r.date || '', '', '', '', '', '', '', '', '', '']);
     } else if (r.type === 'entry'){
-      elRows.push([r.bath, '작업', r.full_date || r.date, r.a1_add ?? '', r.a2_add ?? '', r.a3_add ?? '', r.daily_add ?? '', r.cum_add ?? '', r.turns ?? '', r.count ?? '', r.um_10min ?? '', r.loadingBars ?? '']);
+      const lbv = elValueFor(r.full_date || (r.date ? '2026-' + r.date : ''));
+      elRows.push([r.bath, '작업', r.full_date || r.date, r.a1_add ?? '', r.a2_add ?? '', r.a3_add ?? '', r.daily_add ?? '', r.cum_add ?? '', r.turns ?? '', r.count ?? '', r.um_10min ?? '', lbv.recorded ? lbv.value : '']);
     }
   }
 
@@ -1380,6 +1597,19 @@ function exportExcel(){
       yMap[yr].days++; yMap[yr].ah += d.total_ah||0; yMap[yr].dm2 += d.total_dm2||0; yMap[yr].qty += d.total_qty||0; yMap[yr].bars += lb;
     }
   }
+  // 로딩바 요약 시트 (일자 · 은도금 · 무전해 · 요일) — 값이 기록된 일자 전체
+  const lbDateSet = new Set();
+  for (const d of days){ if (silverValueFor(d.date).recorded) lbDateSet.add(d.date); }
+  for (const d of Object.keys((state.silver.loadingBarsByDate && typeof state.silver.loadingBarsByDate === 'object') ? state.silver.loadingBarsByDate : {})){ lbDateSet.add(d); }
+  for (const r of (state.electroless.records || [])){ if (r.type === 'entry' && r.full_date && elValueFor(r.full_date).recorded) lbDateSet.add(r.full_date); }
+  for (const d of Object.keys((state.electroless.loadingBars && typeof state.electroless.loadingBars === 'object') ? state.electroless.loadingBars : {})){ lbDateSet.add(d); }
+  const lbRows = [['일자','은도금','무전해','요일']];
+  [...lbDateSet].filter(Boolean).sort().forEach(ds => {
+    const sv = silverValueFor(ds), ev = elValueFor(ds);
+    const dow = new Date(ds + 'T00:00:00').getDay();
+    lbRows.push([ds, sv.recorded ? sv.value : '', ev.recorded ? ev.value : '', DOW_KO[dow] || '']);
+  });
+
   const agSumRows = [['구분','기간','작업일수','총Ah','총dm2','총작업수량(EA)','총로딩바 수']];
   Object.values(yMap).sort((a,b)=>a.period.localeCompare(b.period)).forEach(v => agSumRows.push(['연간', v.period, v.days, Math.round(v.ah*100)/100, Math.round(v.dm2*100)/100, v.qty, v.bars]));
   Object.values(mMap).sort((a,b)=>a.period.localeCompare(b.period)).forEach(v => agSumRows.push(['월별', v.period, v.days, Math.round(v.ah*100)/100, Math.round(v.dm2*100)/100, v.qty, v.bars]));
@@ -1392,59 +1622,18 @@ function exportExcel(){
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agDayRows), '은도금_일별');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agItemRows), '은도금_상세');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agSumRows), '은도금_월별연간');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lbRows), '로딩바');
     XLSX.writeFile(wb, fname + '.xlsx');
     toast('엑셀(.xlsx) 파일을 다운로드했어요');
   } else {
     downloadCSVFallback(fname + '_무전해.csv', elRows);
     setTimeout(() => downloadCSVFallback(fname + '_은도금상세.csv', agItemRows), 350);
+    setTimeout(() => downloadCSVFallback(fname + '_로딩바.csv', lbRows), 700);
     toast('CSV 파일을 다운로드했어요');
   }
 }
 
 $('#excelBtn').addEventListener('click', exportExcel);
-
-/* 로딩바 수 하단 바 이벤트 */
-function lbStep(delta){
-  const inp = $('#lbBarInput');
-  const cur = parseInt(inp.value, 10);
-  const next = Math.max(0, (isNaN(cur) ? 0 : cur) + delta);
-  if (state.lbMode === 'ag'){
-    state.agLBManual = true;
-    state.agLBValue = String(next);
-  } else if (state.lbMode === 'el'){
-    state.elLB = String(next);
-  }
-  inp.value = String(next);
-  refreshLbBar();
-}
-$('#lbMinus').addEventListener('click', () => lbStep(-1));
-$('#lbPlus').addEventListener('click', () => lbStep(1));
-$('#lbBarInput').addEventListener('input', (e) => {
-  const v = e.target.value;
-  if (state.lbMode === 'ag'){
-    state.agLBManual = true;
-    state.agLBValue = v;
-    refreshLbBar();
-  } else if (state.lbMode === 'el'){
-    state.elLB = v;
-  }
-});
-$('#lbBarInput').addEventListener('blur', (e) => {
-  if (state.lbMode === 'ag' && String(state.agLBValue).trim() === ''){
-    state.agLBManual = false;
-    state.agLBValue = '';
-    e.target.value = String(state.agAutoCount || 0);
-    refreshLbBar();
-  }
-});
-$('#lbRevert').addEventListener('click', () => {
-  if (state.lbMode !== 'ag') return;
-  state.agLBManual = false;
-  state.agLBValue = '';
-  $('#lbBarInput').value = String(state.agAutoCount || 0);
-  refreshLbBar();
-});
-$('#lbBarSave').addEventListener('click', () => { if (state.lbSave) state.lbSave(); });
 
 loadData();
 })();
