@@ -92,9 +92,16 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .brand{display:flex;align-items:center;gap:10px;}
 .brand img{width:32px;height:32px;border-radius:8px;}
 .brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.03em;}
-.brand span{font-size:11px;color:var(--accent);display:block;font-weight:600;}
-.sync-pill{font-size:11px;padding:4px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);}
-.sync-pill.ok{color:var(--accent);border-color:var(--ok-line);background:var(--ok-bg);}
+.brand-sub{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--accent);font-weight:600;line-height:1.3;}
+.brand-sub-txt{display:block;}
+.sync-dot{position:relative;display:inline-block;flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 2.5px rgba(148,163,184,.16);transition:background .25s ease, box-shadow .25s ease;}
+.sync-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%);}
+.sync-dot.ok{background:#16a34a;box-shadow:0 0 0 2.5px rgba(22,163,74,.18);}
+.sync-dot.err{background:#dc2626;box-shadow:0 0 0 2.5px rgba(220,38,38,.18);}
+:root[data-theme="dark"] .sync-dot.ok{background:#22c55e;box-shadow:0 0 0 2.5px rgba(34,197,94,.22);}
+:root[data-theme="dark"] .sync-dot.err{background:#ef4444;box-shadow:0 0 0 2.5px rgba(239,68,68,.22);}
+.sync-dot.loading{animation:syncPulse 1.1s ease-in-out infinite;}
+@keyframes syncPulse{0%,100%{opacity:.45;}50%{opacity:1;}}
 
 .wrap{flex:1 0 auto;width:100%;max-width:640px;margin:0 auto;padding:12px 14px;}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow);}
@@ -159,6 +166,9 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .btn-primary{background:var(--accent-grad);color:var(--on-accent);width:100%;}
 .btn-primary:disabled{opacity:.45;cursor:not-allowed;}
 .btn-sm{height:34px;padding:0 10px;font-size:12.5px;border-radius:8px;background:var(--btn-bg);color:var(--btn-text);border:1px solid var(--btn-line);}
+.excel-btn{display:inline-flex;align-items:center;gap:4px;height:29px;padding:0 10px 0 8px;font-size:11.5px;font-weight:700;line-height:1;color:var(--accent);background:var(--btn-bg);border:1px solid var(--tint-line-40);border-radius:8px;white-space:nowrap;transition:transform .1s ease;}
+.excel-btn .ico{font-size:11.5px;line-height:1;}
+.excel-btn:active{transform:scale(.96);}
 .btn-danger{background:var(--danger-bg);color:var(--danger-ink);border:1px solid var(--danger-line);}
 
 .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
@@ -271,13 +281,10 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
     <img src="apple-touch-icon.png" alt="TEAM 4">
     <div>
       <h1>TEAM 4</h1>
-      <span>무전해 · 은도금 공정관리</span>
+      <span class="brand-sub"><span class="sync-dot loading" id="syncDot" role="status" aria-label="불러오는 중" title="불러오는 중"></span><span class="brand-sub-txt">무전해 · 은도금 공정관리</span></span>
     </div>
   </div>
-  <div style="display:flex;align-items:center;gap:6px;">
-    <button class="btn-sm" id="excelBtn" style="font-weight:700;color:var(--accent);border-color:var(--tint-line-40);">📥 엑셀</button>
-    <div class="sync-pill" id="syncPill">불러오는 중…</div>
-  </div>
+  <button class="excel-btn" id="excelBtn"><span class="ico" aria-hidden="true">📥</span>엑셀</button>
 </header>
 
 <main class="wrap" id="app"></main>
@@ -373,8 +380,19 @@ function applyTheme(theme, persist){
 }
 applyTheme(getTheme(), false);
 
+function setSyncState(mode){
+  const dot = $('#syncDot');
+  if (!dot) return;
+  dot.classList.toggle('ok', mode === 'ok');
+  dot.classList.toggle('err', mode === 'err');
+  dot.classList.toggle('loading', mode === 'loading');
+  const label = mode === 'ok' ? '실시간 공유중' : (mode === 'loading' ? '불러오는 중' : '공유 연결 끊김');
+  dot.title = label;
+  dot.setAttribute('aria-label', label);
+}
+
 async function loadData(){
-  const pill = $('#syncPill');
+  setSyncState('loading');
   try {
     const savedLocal = localStorage.getItem('team4_settings');
     if (savedLocal) Object.assign(state.settings, JSON.parse(savedLocal));
@@ -389,8 +407,7 @@ async function loadData(){
       if (j.settings) state.settings = Object.assign({}, state.settings, j.settings);
       state.agRowsCount = state.settings.silver_default_rows || 10;
       state.apiMode = true;
-      pill.textContent = '실시간 공유중';
-      pill.classList.add('ok');
+      setSyncState('ok');
       render();
       return;
     }
@@ -403,9 +420,9 @@ async function loadData(){
     ]);
     state.electroless = re;
     state.silver = rs;
-    pill.textContent = '정적 데이터 (읽기전용)';
+    setSyncState('err');
   } catch(e){
-    pill.textContent = '오프라인';
+    setSyncState('err');
   }
   render();
 }
