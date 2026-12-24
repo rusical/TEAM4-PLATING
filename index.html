@@ -12,9 +12,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261224">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261224">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
 <style>
 :root{
   color-scheme:light;
@@ -93,15 +94,19 @@ button,input,select,textarea{font-family:var(--font);font-variant-numeric:inheri
 input[type="date"],input[type="number"],input[type="time"],select,table,.lb-inp,.ag-row input,.ag-ah-out,.ag-dm-out{font-variant-numeric:tabular-nums;}
 body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-pad));}
 .topbar{
-  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
   background:var(--topbar-bg);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--line-soft);
 }
-.brand{display:flex;align-items:center;gap:10px;}
-.brand img{width:32px;height:32px;border-radius:8px;}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto;}
+.brand > div{min-width:0;}
+.brand img{width:34px;height:34px;border-radius:8px;flex:0 0 auto;}
 .brand h1{margin:0;font-size:17px;font-weight:800;letter-spacing:.03em;}
-.brand-sub{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--accent);font-weight:600;line-height:1.3;}
-.brand-sub-txt{display:block;}
+.brand-sub{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--accent);font-weight:600;line-height:1.3;min-width:0;}
+.brand-sub-txt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.header-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
+.header-actions .excel-btn{height:29px;padding:0 9px 0 7px;font-size:11.5px;font-weight:700;border-radius:8px;white-space:nowrap;}
+.excel-btn.active{background:var(--tint-10);color:var(--accent);border-color:var(--accent);}
 .sync-dot{position:relative;display:inline-block;flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 2.5px rgba(148,163,184,.16);transition:background .25s ease, box-shadow .25s ease;}
 .sync-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%);}
 .sync-dot.ok{background:#16a34a;box-shadow:0 0 0 2.5px rgba(22,163,74,.18);}
@@ -219,13 +224,14 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
   border-top:1px solid var(--line-soft);padding-bottom:var(--tabbar-pad);
 }
 .tabbtn{
-  flex:1 1 0;min-width:0;height:56px;border:none;background:transparent;color:var(--muted);padding:0 1px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9.5px;font-weight:700;letter-spacing:-.03em;
+  flex:1 1 0;min-width:0;height:56px;border:none;background:transparent;color:var(--muted);padding:0 0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:8.8px;font-weight:700;letter-spacing:-.045em;
 }
 .tabbtn span{white-space:nowrap;line-height:1.15;}
 .tabbtn.active{color:var(--accent);}
-.tabbtn svg{width:20px;height:20px;flex:0 0 auto;}
-@media (max-width:360px){ .tabbtn{font-size:9px;} .tabbtn svg{width:18px;height:18px;} }
+.tabbtn svg{width:19px;height:19px;flex:0 0 auto;}
+@media (max-width:420px){ .tabbtn{font-size:8.3px;} .tabbtn svg{width:18px;height:18px;} }
+@media (max-width:360px){ .tabbtn{font-size:8px;} .tabbtn svg{width:17px;height:17px;} }
 
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px;font-weight:600;color:var(--warn);}
 .chk-row input{width:18px;height:18px;accent-color:var(--warn);}
@@ -327,18 +333,145 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .push-result{font-size:12px;color:var(--accent);font-weight:700;margin-top:8px;white-space:pre-wrap;line-height:1.45;}
 .push-result.err{color:var(--danger);}
 .push-result:empty{display:none;}
+.push-role-box{margin-bottom:2px;}
+.push-admin-sep{border-top:1px dashed var(--line);margin:12px 0 10px;}
+.push-admin-title{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:var(--text);margin-bottom:6px;}
+
+/* EDU 탭 (TEAM 4 EDU iframe) */
+.edu-wrap{position:relative;width:100%;height:calc(100dvh - 118px - env(safe-area-inset-top) - env(safe-area-inset-bottom));background:var(--bg);display:flex;flex-direction:column;}
+.edu-bar{flex:0 0 auto;height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line-soft);font-size:11px;font-weight:700;color:var(--muted);}
+.edu-bar b{color:var(--accent);font-weight:800;}
+.edu-bar a{color:var(--accent);text-decoration:none;font-weight:800;}
+.edu-wrap iframe{width:100%;flex:1 1 auto;min-height:0;border:none;display:block;background:var(--bg);}
+
+/* 로딩바 당일 공표/작표 */
+.lb-doc-row{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr)) repeat(4,minmax(0,1fr));gap:3px 1.5px;align-items:center;padding:4px 0 2px;margin-top:3px;border-top:1px dashed var(--line);}
+.lb-doc-side{display:flex;align-items:center;gap:2px;min-width:0;}
+.lb-doc-side.lb-doc-ag{grid-column:2 / span 3;}
+.lb-doc-side.lb-doc-el{grid-column:5 / span 4;}
+.lb-doc-lbl{font-size:9px;font-weight:800;color:var(--muted);white-space:nowrap;flex:0 0 auto;letter-spacing:-.03em;}
+.lb-doc-inp{flex:1 1 0;min-width:0;width:auto;height:27px;padding:0 1px;font-size:12px;border-radius:6px;}
+.lb-doc-sep{font-size:10px;color:var(--muted);font-weight:800;flex:0 0 auto;}
+
+/* 불량 공유 탭 */
+.df-head{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;margin-bottom:10px;box-shadow:var(--shadow);}
+.df-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.df-title{font-size:15px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;}
+.df-count{font-size:11.5px;font-weight:700;color:var(--accent);background:var(--tint-10);border-radius:999px;padding:1px 8px;}
+.df-head-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.df-new-btn{width:auto;height:34px;padding:0 12px;border-radius:9px;font-size:12.5px;font-weight:800;}
+.df-xlsx-btn{height:34px;padding:0 10px;font-size:12px;border-radius:9px;font-weight:800;}
+.df-xlsx-btn:disabled{opacity:.45;cursor:not-allowed;}
+.df-admin-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--muted);flex-wrap:wrap;}
+.df-admin-on{color:var(--accent);font-weight:800;}
+.df-admin-off{font-weight:600;}
+.df-admin-unlock{display:flex;gap:5px;align-items:center;}
+.df-admin-unlock input{width:74px;height:30px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);text-align:center;font-size:14px;font-weight:800;letter-spacing:4px;padding:0;}
+.df-notready{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:11px 12px;margin-bottom:10px;font-size:12px;color:var(--warn);line-height:1.5;}
+.df-notready b{display:block;font-size:13px;margin-bottom:2px;}
+.df-note{font-size:11px;color:var(--muted);margin-top:3px;}
+.df-filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px;}
+.df-search{grid-column:1 / -1;position:relative;}
+.df-search input{width:100%;height:38px;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 10px 0 32px;font-size:13.5px;font-weight:600;outline:none;}
+.df-search::before{content:"🔎";position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.75;}
+.df-select{width:100%;height:36px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 6px;font-size:12px;font-weight:700;}
+.df-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+@media (min-width:560px){ .df-gallery{grid-template-columns:repeat(3,minmax(0,1fr));} }
+@media (min-width:860px){ .df-gallery{grid-template-columns:repeat(4,minmax(0,1fr));} }
+.df-card{display:flex;flex-direction:column;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;cursor:pointer;box-shadow:var(--shadow);color:var(--text);}
+.df-thumb-wrap{position:relative;width:100%;aspect-ratio:4 / 3;background:var(--tint-soft);overflow:hidden;}
+.df-thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
+.df-badge{position:absolute;top:6px;font-size:9.5px;font-weight:800;line-height:1;padding:4px 6px;border-radius:6px;backdrop-filter:blur(4px);}
+.df-badge-line{left:6px;background:rgba(15,23,42,.72);color:#fff;}
+.df-badge-line.은도금{background:rgba(37,99,235,.85);}
+.df-badge-line.무전해{background:rgba(13,148,136,.9);}
+.df-badge-status{right:6px;}
+.df-badge-status.approved{background:rgba(22,163,74,.92);color:#fff;}
+.df-badge-status.pending{background:rgba(217,119,6,.92);color:#fff;}
+.df-card-body{padding:8px 9px 9px;display:flex;flex-direction:column;gap:4px;min-width:0;}
+.df-card-title{font-size:13px;font-weight:800;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;}
+.df-card-meta{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:10.5px;color:var(--muted);font-weight:600;}
+.df-chip{display:inline-flex;align-items:center;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;background:var(--tint-10);color:var(--accent);border:1px solid var(--tint-line);white-space:nowrap;}
+.df-chip.est{background:var(--panel2);color:var(--muted);border-color:var(--line);}
+.df-card-cause{font-size:10.5px;color:var(--text);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%;word-break:keep-all;overflow-wrap:anywhere;}
+.df-card-cause.est{color:var(--muted);}
+.df-card-cmt{font-size:10.5px;color:var(--muted);font-weight:700;}
+.df-empty{grid-column:1 / -1;text-align:center;padding:30px 10px;color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:12px;}
+.df-loading{grid-column:1 / -1;text-align:center;padding:24px 10px;color:var(--muted);font-size:12.5px;}
+.df-modal-host{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.58);}
+.df-modal{width:100%;max-width:620px;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);color:var(--text);border-radius:18px 18px 0 0;padding:14px 15px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);}
+@media (min-width:700px){ .df-modal-host{align-items:center;padding:16px;} .df-modal{border-radius:16px;max-height:88vh;} }
+.df-modal-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;position:sticky;top:-14px;background:var(--panel);padding:6px 0 8px;z-index:2;border-bottom:1px solid var(--line-soft);}
+.df-modal-title{font-size:15.5px;font-weight:800;}
+.df-close{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--btn-bg);color:var(--text);font-size:18px;font-weight:800;line-height:1;flex:0 0 auto;}
+.df-field{margin-bottom:9px;}
+.df-field label{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:4px;}
+.df-field input[type="text"],.df-field input[type="password"],.df-field select,.df-field textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:14px;font-weight:600;outline:none;}
+.df-field input,.df-field select{height:42px;padding:0 10px;}
+.df-field textarea{min-height:66px;padding:8px 10px;resize:vertical;line-height:1.45;}
+.df-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.df-photo-btns{display:flex;gap:6px;margin-bottom:6px;}
+.df-photo-btns .btn-sm{flex:1;height:38px;font-size:12.5px;font-weight:800;}
+.df-photo-preview{border:1.5px dashed var(--line);border-radius:11px;min-height:82px;display:flex;align-items:center;justify-content:center;padding:8px;background:var(--panel2);color:var(--muted);font-size:12px;text-align:center;}
+.df-photo-preview img{max-width:100%;max-height:210px;border-radius:8px;display:block;}
+.df-photo-meta{font-size:11px;color:var(--accent);font-weight:700;margin-top:5px;text-align:center;}
+.df-form-msg{font-size:12px;font-weight:700;color:var(--accent);margin:8px 0;white-space:pre-wrap;}
+.df-form-msg.err{color:var(--danger);}
+.df-modal-actions{display:flex;gap:8px;margin-top:10px;}
+.df-modal-actions .btn{height:44px;}
+.df-detail-img{width:100%;max-height:52vh;object-fit:contain;border-radius:12px;background:var(--tint-soft);display:block;margin-bottom:10px;}
+.df-detail-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;}
+.df-pill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;}
+.df-pill.line-은도금{background:rgba(37,99,235,.14);color:#1d4ed8;}
+.df-pill.line-무전해{background:var(--tint-12);color:var(--accent);}
+.df-pill.approved{background:rgba(22,163,74,.16);color:#15803d;}
+.df-pill.pending{background:var(--warn-bg);color:var(--warn);}
+:root[data-theme="dark"] .df-pill.line-은도금{color:#93c5fd;}
+:root[data-theme="dark"] .df-pill.approved{color:#86efac;}
+.df-official{background:var(--tint-soft);border:1.5px solid var(--tint-line-40);border-radius:12px;padding:11px 12px;margin-bottom:10px;}
+.df-official-hd{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:800;color:var(--accent);margin-bottom:6px;}
+.df-official-lbl{font-size:10.5px;font-weight:800;color:var(--muted);margin-top:6px;}
+.df-official-val{font-size:13.5px;font-weight:700;white-space:pre-wrap;line-height:1.45;margin-top:2px;}
+.df-pending-box{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:11px;padding:9px 11px;font-size:12px;color:var(--warn);font-weight:700;margin-bottom:10px;}
+.df-info-block{background:var(--panel2);border:1px solid var(--line-soft);border-radius:11px;padding:10px 11px;margin-bottom:10px;}
+.df-info-row{display:flex;gap:6px 10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:5px;}
+.df-info-row b{color:var(--text);}
+.df-info-lbl{font-size:10.5px;font-weight:800;color:var(--muted);margin-top:6px;}
+.df-info-val{font-size:12.5px;color:var(--text);white-space:pre-wrap;line-height:1.45;font-weight:600;}
+.df-section-title{font-size:13px;font-weight:800;color:var(--text);margin:12px 0 7px;display:flex;align-items:center;justify-content:space-between;}
+.df-comment{background:var(--panel2);border:1px solid var(--line-soft);border-left:3px solid var(--accent);border-radius:11px;padding:9px 10px;margin-bottom:7px;}
+.df-comment.adopted{border-left-color:#16a34a;background:var(--ok-bg);}
+.df-comment-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;}
+.df-comment-author{font-size:12px;font-weight:800;color:var(--text);}
+.df-comment-time{font-size:10px;color:var(--muted);font-weight:600;}
+.df-comment-piece{font-size:11.5px;color:var(--text);white-space:pre-wrap;line-height:1.4;margin-top:3px;}
+.df-comment-piece b{color:var(--accent);font-weight:800;}
+.df-comment-actions{margin-top:6px;display:flex;justify-content:flex-end;}
+.df-approve-btn{height:30px;padding:0 9px;border-radius:8px;border:1px solid var(--tint-line-40);background:var(--accent-grad);color:var(--on-accent);font-size:11px;font-weight:800;}
+.df-adopted-badge{font-size:10px;font-weight:800;color:#15803d;background:rgba(22,163,74,.16);border-radius:999px;padding:2px 7px;}
+.df-approve-panel{border:1.5px solid var(--accent);border-radius:12px;padding:11px;margin:10px 0;background:var(--tint-soft);}
+.df-approve-panel h4{margin:0 0 8px;font-size:12.5px;font-weight:800;color:var(--accent);}
+.df-comment-form{border:1px solid var(--line);border-radius:12px;padding:11px;margin-top:10px;background:var(--panel);}
+.df-comment-form h4{margin:0 0 8px;font-size:12.5px;font-weight:800;color:var(--text);}
+.df-admin-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px;}
+.df-admin-tools .btn-sm{height:36px;flex:1;min-width:84px;font-weight:800;}
+.df-edit-panel{border:1.5px solid var(--warn-line);border-radius:12px;padding:11px;margin:10px 0;background:var(--warn-bg);}
+.df-edit-panel h4{margin:0 0 8px;font-size:12.5px;font-weight:800;color:var(--warn);}
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="brand">
-    <img src="apple-touch-icon.png" alt="TEAM 4">
+    <img src="/apple-touch-icon.png?v=20261224" alt="TEAM 4" width="34" height="34">
     <div>
       <h1>TEAM 4</h1>
       <span class="brand-sub"><span class="sync-dot loading" id="syncDot" role="status" aria-label="불러오는 중" title="불러오는 중"></span><span class="brand-sub-txt">무전해 · 은도금 공정관리</span></span>
     </div>
   </div>
-  <button class="excel-btn" id="excelBtn"><span class="ico" aria-hidden="true">📥</span>엑셀</button>
+  <div class="header-actions">
+    <button class="excel-btn" id="excelBtn"><span class="ico" aria-hidden="true">📥</span>엑셀</button>
+    <button class="excel-btn" id="optionsBtn"><span class="ico" aria-hidden="true">⚙️</span>옵션</button>
+  </div>
 </header>
 
 <main class="wrap" id="app"></main>
@@ -361,16 +494,21 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
     <span>Calc</span>
   </button>
   <button class="tabbtn" data-tab="loading">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 20V11M12 20V4M17 20v-6"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>
     <span>로딩바</span>
   </button>
-  <button class="tabbtn" data-tab="options">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    <span>옵션</span>
+  <button class="tabbtn" data-tab="defects">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2L12 3z"/><path d="M12 9v5M12 17.5v.5"/></svg>
+    <span>불량공유</span>
+  </button>
+  <button class="tabbtn" data-tab="edu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5V18c0 1.1 2.7 2.5 6 2.5s6-1.4 6-2.5v-5.5"/></svg>
+    <span>EDU</span>
   </button>
 </nav>
 
 <div class="toast" id="toast"></div>
+<div id="dfModalHost"></div>
 
 <script>
 (function(){
@@ -404,7 +542,10 @@ const state = {
   lbWeek: null,
   lbExpanded: false,
   lbDirty: { silver: {}, electroless: {} },
-  lbDirtyInit: false
+  lbDirtyInit: false,
+  // 로딩바 당일 공표/작표 (은도금/무전해)
+  lbDocDirty: false,
+  lbTodayDoc: null
 };
 
 // 은도금 일자별 유효 로딩바 수: 오전/오후/잔업 합계 → 수동값 → A 입력 줄 수(bars) 순
@@ -544,6 +685,8 @@ function computeElectrolessSummary(){
 
 function render(){
   $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  const optBtn = $('#optionsBtn');
+  if (optBtn) optBtn.classList.toggle('active', state.tab === 'options');
   const wrap = $('#app');
   if (state.tab === 'sarc'){
     wrap.style.padding = '0';
@@ -551,13 +694,28 @@ function render(){
     renderSarc();
     return;
   }
+  if (state.tab === 'edu'){
+    wrap.style.padding = '0';
+    wrap.style.maxWidth = '100%';
+    renderEdu();
+    return;
+  }
   wrap.style.padding = '12px 14px';
-  wrap.style.maxWidth = '640px';
+  wrap.style.maxWidth = state.tab === 'defects' ? '900px' : '640px';
   if (state.tab === 'electroless') renderElectroless();
   else if (state.tab === 'bath') renderBathStats();
   else if (state.tab === 'silver') renderSilver();
   else if (state.tab === 'loading') renderLoadingBars();
+  else if (state.tab === 'defects') renderDefects();
   else renderOptions();
+}
+
+function renderEdu(){
+  const EDU_URL = 'https://rusical.github.io/COTEC-PLATING-EDU/';
+  $('#app').innerHTML = `<div class="edu-wrap">
+    <div class="edu-bar"><span><b>TEAM 4 EDU</b> · 도금 기초교육</span><a href="${EDU_URL}" target="_blank" rel="noopener">↗ 새 창으로 열기</a></div>
+    <iframe id="eduFrame" src="${EDU_URL}" title="TEAM 4 EDU" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+  </div>`;
 }
 
 function renderSarc(){
@@ -1274,6 +1432,16 @@ function avgRangePart(kind, part, start, end){
   return { avg: cnt ? sum / cnt : null, days: cnt };
 }
 
+// 당일 공표/작표: 은도금 silver.loadingBarsDoc[date], 무전해 electroless.loadingBarsDoc[date] = {gongpyo, jakpyo}
+function lbDocFor(date){
+  const normV = (v) => (v === null || v === undefined || String(v).trim() === '') ? '' : String(v);
+  const agMap = (state.silver && state.silver.loadingBarsDoc && typeof state.silver.loadingBarsDoc === 'object' && !Array.isArray(state.silver.loadingBarsDoc)) ? state.silver.loadingBarsDoc : {};
+  const elMap = (state.electroless && state.electroless.loadingBarsDoc && typeof state.electroless.loadingBarsDoc === 'object' && !Array.isArray(state.electroless.loadingBarsDoc)) ? state.electroless.loadingBarsDoc : {};
+  const ag = agMap[date] && typeof agMap[date] === 'object' ? agMap[date] : {};
+  const el = elMap[date] && typeof elMap[date] === 'object' ? elMap[date] : {};
+  return { ag: { gongpyo: normV(ag.gongpyo), jakpyo: normV(ag.jakpyo) }, el: { gongpyo: normV(el.gongpyo), jakpyo: normV(el.jakpyo) } };
+}
+
 function renderLoadingBars(){
   const today = todayStr();
   const tY = Number(today.slice(0,4)), tM = Number(today.slice(5,7));
@@ -1302,7 +1470,9 @@ function renderLoadingBars(){
   const sub = (r) => r.avg === null ? '기록 없음' : `기록 ${r.days}일`;
 
   const dirtyS = state.lbDirty.silver, dirtyE = state.lbDirty.electroless;
-  const dirtyCount = Object.keys(dirtyS).length + Object.keys(dirtyE).length;
+  const dirtyCount = Object.keys(dirtyS).length + Object.keys(dirtyE).length + (state.lbDocDirty ? 1 : 0);
+  if (!state.lbDocDirty || !state.lbTodayDoc) state.lbTodayDoc = lbDocFor(today);
+  const todayDoc = state.lbTodayDoc;
 
   // 행별 표시값: 신규(오전/오후/잔업) → 레거시 단일값은 오전 칸 → 자동(A 줄 수, slot별)은 각 칸에 점선
   const silverAutoVals = (p) => {
@@ -1359,6 +1529,17 @@ function renderLoadingBars(){
   let rows = '';
   for (let d = 1; d <= dim; d++) rows += rowHTML(dayStr(y, m, d), false);
   const todayRowHTML = rowHTML(today, true);
+  const docInput = (kind, part, label) => `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-doc-inp ${kind === 'ag' ? 'lb-s' : 'lb-e'}${state.lbDocDirty ? ' dirty' : ''}" data-doc-kind="${kind}" data-doc-part="${part}" data-doc-date="${today}" value="${esc(todayDoc[kind][part])}" placeholder="0" title="${today} ${kind === 'ag' ? '은도금' : '무전해'} ${label}" aria-label="${today} ${kind === 'ag' ? '은도금' : '무전해'} ${label}">`;
+  const docRowHTML = `<div class="lb-doc-row" data-doc-date="${today}">
+    <div class="lb-doc-side lb-doc-ag">
+      <span class="lb-doc-lbl">공표/작표</span>
+      ${docInput('ag', 'gongpyo', '공표')}<span class="lb-doc-sep">/</span>${docInput('ag', 'jakpyo', '작표')}
+    </div>
+    <div class="lb-doc-side lb-doc-el">
+      <span class="lb-doc-lbl">공표/작표</span>
+      ${docInput('el', 'gongpyo', '공표')}<span class="lb-doc-sep">/</span>${docInput('el', 'jakpyo', '작표')}
+    </div>
+  </div>`;
 
   // 확장 시 오전/오후/잔업(/수작업) 구분별 평균 표
   const partTable = (kind, title, parts) => {
@@ -1418,7 +1599,7 @@ function renderLoadingBars(){
         <div>오전</div><div>오후</div><div>잔업</div><div class="lb-m-hd">수작업</div>
       </div>
       <div id="lbTable">
-        <div class="lb-today-zone">${todayRowHTML}</div>
+        <div class="lb-today-zone">${todayRowHTML}${docRowHTML}</div>
         <div class="lb-today-gap"></div>
         <div class="lb-month-list">${rows}</div>
       </div>
@@ -1429,6 +1610,7 @@ function renderLoadingBars(){
         <span><span class="lg-man">↺</span> 은도금 수동값 → 자동(A 줄 수) 복귀</span>
         <span>은도금 점선 = A 줄 수 자동 합계(오전/오후/잔업 구분)</span>
         <span>토·일 빨간 날짜</span>
+        <span>공표/작표 = 당일 박스 입력 (은도금 파랑 · 무전해 민트)</span>
       </div>
     </div>
   `;
@@ -1473,7 +1655,7 @@ function renderLoadingBars(){
     });
   };
   const refreshLbSaveCount = () => {
-    const n = Object.keys(state.lbDirty.silver).length + Object.keys(state.lbDirty.electroless).length;
+    const n = Object.keys(state.lbDirty.silver).length + Object.keys(state.lbDirty.electroless).length + (state.lbDocDirty ? 1 : 0);
     const btn = $('#lbSaveAll');
     if (btn) btn.textContent = n ? '저장 ' + n : '저장';
   };
@@ -1514,7 +1696,7 @@ function renderLoadingBars(){
 
   table.addEventListener('focusin', (e) => {
     const inp = e.target.closest('input.lb-inp');
-    if (!inp) return;
+    if (!inp || inp.dataset.docKind) return;
     const date = inp.dataset.date, kind = inp.dataset.kind;
     if (kind === 'silver'){
       const p = silverPartsFor(date);
@@ -1535,7 +1717,7 @@ function renderLoadingBars(){
 
   table.addEventListener('input', (e) => {
     const inp = e.target.closest('input.lb-inp');
-    if (!inp) return;
+    if (!inp || inp.dataset.docKind) return;
     const date = inp.dataset.date, kind = inp.dataset.kind, part = inp.dataset.part;
     let raw = String(inp.value).trim();
     if (raw !== ''){ const n = Math.max(0, Math.round(Number(raw) || 0)); if (String(n) !== raw && Number(raw) >= 0) raw = String(n); }
@@ -1554,9 +1736,24 @@ function renderLoadingBars(){
     refreshLbSaveCount();
   });
 
+  // 당일 공표/작표 입력
+  table.addEventListener('input', (e) => {
+    const inp = e.target.closest('input.lb-doc-inp');
+    if (!inp) return;
+    const kind = inp.dataset.docKind === 'el' ? 'el' : 'ag';
+    const part = inp.dataset.docPart === 'jakpyo' ? 'jakpyo' : 'gongpyo';
+    let raw = String(inp.value).trim();
+    if (raw !== ''){ const n = Math.max(0, Math.round(Number(raw) || 0)); if (Number.isNaN(Number(raw)) === false) raw = String(n); }
+    if (!state.lbTodayDoc) state.lbTodayDoc = lbDocFor(today);
+    state.lbTodayDoc[kind][part] = raw;
+    state.lbDocDirty = true;
+    inp.classList.add('dirty');
+    refreshLbSaveCount();
+  });
+
   table.addEventListener('focusout', (e) => {
     const inp = e.target.closest('input.lb-inp');
-    if (!inp) return;
+    if (!inp || inp.dataset.docKind) return;
     const date = inp.dataset.date, kind = inp.dataset.kind;
     if (!rowsOf(date).length) return;
     if (kind === 'silver'){
@@ -1615,21 +1812,30 @@ function renderLoadingBars(){
       const e = state.lbDirty.electroless[d];
       return { date: d, parts: { am: numOrEmpty(e.parts.am), pm: numOrEmpty(e.parts.pm), ot: numOrEmpty(e.parts.ot), manual: numOrEmpty(e.parts.manual) } };
     });
-    if (!silver.length && !electroless.length){ toast('변경된 값이 없어요'); return; }
+    const doc = state.lbDocDirty ? {
+      date: today,
+      ag: { gongpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.ag && state.lbTodayDoc.ag.gongpyo), jakpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.ag && state.lbTodayDoc.ag.jakpyo) },
+      el: { gongpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.el && state.lbTodayDoc.el.gongpyo), jakpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.el && state.lbTodayDoc.el.jakpyo) }
+    } : null;
+    if (!silver.length && !electroless.length && !doc){ toast('변경된 값이 없어요'); return; }
     const btn = $('#lbSaveAll');
     btn.disabled = true; btn.textContent = '저장 중…';
     try {
+      const payload = { silver, electroless };
+      if (doc) payload.doc = doc;
       const res = await fetch('/api/loading-bars', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ silver, electroless })
+        body: JSON.stringify(payload)
       });
       const j = await res.json();
       if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
       if (j.silver) state.silver = j.silver;
       if (j.electroless) state.electroless = j.electroless;
       state.lbDirty = { silver: {}, electroless: {} };
-      toast(`로딩바 ${silver.length + electroless.length}건 저장 완료`);
+      state.lbDocDirty = false;
+      state.lbTodayDoc = lbDocFor(today);
+      toast(`로딩바 ${silver.length + electroless.length + (doc ? 1 : 0)}건 저장 완료`);
       render();
     } catch(err){
       toast('저장 오류: ' + err.message);
@@ -1674,7 +1880,7 @@ function renderOptions(){
     </div>
 
     <div class="card" id="pushCard">
-      <div class="card-title"><span>🔔 라인별 브리핑 알림</span><span class="li-badge">관리자 전용</span></div>
+      <div class="card-title"><span>🔔 불량 · 브리핑 알림</span><span class="li-badge">일반 · 관리자</span></div>
       <div id="pushBody"></div>
     </div>
 
@@ -1967,7 +2173,7 @@ function renderOptions(){
    4-5. 🔔 라인별 브리핑 알림 (관리자 전용 자체 Web Push)
    ============================================================ */
 const PUSH_PIN_KEY = 'team4_push_pin_hash';
-const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false };
+const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false, endpoint: '' };
 try { pushState.hash = sessionStorage.getItem(PUSH_PIN_KEY) || ''; } catch(e){}
 
 function isStandaloneMode(){
@@ -1993,36 +2199,56 @@ function pushHeaders(){
 function pushTimeStr(h, m){ return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0'); }
 
 function pushCardInnerHTML(){
+  const c = pushState.config;
+  const deviceRole = c && c.deviceRole ? c.deviceRole : null;
+  const standalone = isStandaloneMode();
+  let html = `
+    <div class="push-role-box">
+      <div class="push-row">
+        <span>내 기기 알림</span>
+        <span class="push-status ${deviceRole ? 'on' : ''}" id="pushSubStatus">${deviceRole === 'admin' ? '🔔 구독됨 · 관리자(모든 알림)' : (deviceRole === 'member' ? '🔔 구독됨 · 일반(불량 알림만)' : '미구독')}</span>
+      </div>
+      ${standalone ? '' : `<div class="push-note" style="margin:0 0 8px;">📱 아이폰은 <b>Safari 공유 → 홈 화면에 추가</b>로 연 TEAM 4 앱에서만 알림을 받을 수 있어요.</div>`}
+      <div class="push-actions">
+        <button type="button" class="btn btn-primary" id="pushMemberOnBtn" style="flex:1.6;width:auto;padding:0 8px;height:44px;">🔔 일반 사용자로 알림 켜기</button>
+        <button type="button" class="btn btn-sm btn-danger" id="pushOffBtn" style="flex:1;height:44px;" ${deviceRole ? '' : 'disabled'}>알림 끄기</button>
+      </div>
+      <div class="push-note">일반 사용자(<b>PIN 불필요</b>)는 <b>새 불량 · 댓글 · 관리자 승인</b> 알림만 받아요. (로딩바 브리핑 제외)</div>
+    </div>`;
   if (!pushState.hash){
-    return `
+    html += `
+      <div class="push-admin-sep"></div>
+      <div class="push-admin-title"><span>🔐 관리자 설정</span><span class="li-badge">PIN 필요</span></div>
+      <div class="push-note" style="margin:0 0 8px;">관리자는 <b>불량 알림 + 라인별 브리핑 알림(공표/작표 포함)</b>을 모두 받고, 불량 승인·수정·삭제·엑셀 출력을 할 수 있어요.</div>
       <div class="field">
         <label>관리자 PIN (4자리)</label>
         <input type="password" inputmode="numeric" maxlength="4" id="pushPin" placeholder="••••" autocomplete="off" style="letter-spacing:8px;font-weight:800;text-align:center;font-size:18px;">
       </div>
       <button type="button" class="btn btn-primary" id="pushUnlockBtn" style="height:46px;">🔓 잠금 해제</button>
       <div class="push-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
-      <div class="push-note">관리자 아이폰 1대 전용 구독입니다. 해제 상태는 이 탭을 닫으면 사라져요.</div>`;
+      <div class="push-note">해제 상태는 이 탭을 닫으면 사라져요.</div>`;
+    return html;
   }
-  const c = pushState.config;
-  if (!c) return `<div class="push-note">알림 설정을 불러오는 중…</div>`;
-  const standalone = isStandaloneMode();
+  if (!c) return html + `<div class="push-admin-sep"></div><div class="push-note">관리자 설정을 불러오는 중…</div>`;
   const sub = !!c.subscribed;
   const mode = c.mode === 'schedule' ? 'schedule' : 'both_ready';
   const curT = pushTimeStr(Number(c.hour) || 0, Number(c.minute) || 0);
   const times = ['07:00','08:00','09:00','12:00','17:00','18:00','20:00'];
   if (!times.includes(curT)) times.push(curT);
   const lastTxt = (c.lastSent && c.lastSent.date) ? `마지막 발송: ${c.lastSent.date}${(c.lastSent.lines || []).length ? ' (' + c.lastSent.lines.join(', ') + ')' : ''}` : '';
-  return `
+  html += `
+    <div class="push-admin-sep"></div>
+    <div class="push-admin-title"><span>🔐 관리자 설정</span><span class="push-status on">해제됨</span></div>
     <div class="push-row">
-      <span>구독 상태</span>
-      <span class="push-status ${sub ? 'on' : ''}" id="pushSubStatus">${sub ? '🔔 구독됨 (이 아이폰)' : '미구독'}</span>
+      <span>관리자 구독</span>
+      <span class="push-status ${sub ? 'on' : ''}">${sub ? '🔔 구독됨' : '미구독'} · 관리자 ${Number(c.adminCount) || 0}대 · 일반 ${Number(c.memberCount) || 0}대</span>
     </div>
-    ${standalone ? '' : `<div class="push-note" style="margin:0 0 8px;">📱 아이폰은 <b>Safari 공유 → 홈 화면에 추가</b>로 연 TEAM 4 앱에서만 알림을 받을 수 있어요.</div>`}
     <div class="push-actions">
-      <button type="button" class="btn btn-primary" id="pushOnBtn" style="flex:1.5;width:auto;padding:0 8px;">알림 켜기</button>
-      <button type="button" class="btn btn-sm btn-danger" id="pushOffBtn" style="flex:1;height:44px;" ${sub ? '' : 'disabled'}>알림 끄기</button>
+      <button type="button" class="btn btn-primary" id="pushAdminOnBtn" style="flex:1.5;width:auto;padding:0 8px;height:44px;">🔔 관리자로 알림 켜기</button>
+      <button type="button" class="btn btn-sm" id="pushOffBtnAdmin" style="flex:1;height:44px;" ${deviceRole ? '' : 'disabled'}>이 기기 끄기</button>
     </div>
-    <div style="font-size:12px;font-weight:800;color:var(--text);margin:12px 0 6px;">발송 방식</div>
+    <div class="push-note" style="margin:0 0 8px;">관리자 구독은 <b>모든 알림</b>(불량 + 라인별 브리핑)을 받아요.</div>
+    <div style="font-size:12px;font-weight:800;color:var(--text);margin:12px 0 6px;">브리핑 발송 방식</div>
     <label class="push-radio ${mode === 'both_ready' ? 'active' : ''}" data-push-mode="both_ready">
       <input type="radio" name="pushMode" value="both_ready" ${mode === 'both_ready' ? 'checked' : ''}>
       <b>둘 다 입력 완료 시 즉시 (기본)</b>
@@ -2042,13 +2268,26 @@ function pushCardInnerHTML(){
     </div>
     <button type="button" class="btn btn-sm" id="pushTestBtn" style="width:100%;height:40px;margin-top:8px;">🔔 지금 테스트 알림 보내기</button>
     <div class="push-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
-    <div class="push-note">${lastTxt ? esc(lastTxt) + ' · ' : ''}구독은 1대(이 아이폰)만 유지돼요.</div>
+    <div class="push-note">${lastTxt ? esc(lastTxt) + ' · ' : ''}구독은 기기별로 저장돼요.</div>
   `;
+  return html;
+}
+
+async function getDevicePushEndpoint(){
+  try {
+    if (!('serviceWorker' in navigator)) return '';
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg || !reg.pushManager) return '';
+    const s = await reg.pushManager.getSubscription();
+    return s ? s.endpoint : '';
+  } catch(e){ return ''; }
 }
 
 async function refreshPushConfig(){
   try {
-    const res = await fetch('/api/push/config', { headers: pushHeaders() });
+    pushState.endpoint = await getDevicePushEndpoint();
+    const q = pushState.endpoint ? ('?endpoint=' + encodeURIComponent(pushState.endpoint)) : '';
+    const res = await fetch('/api/push/config' + q, { headers: pushHeaders() });
     if (res.status === 401){
       pushState.hash = ''; pushState.unlocked = false; pushState.config = null;
       try { sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
@@ -2056,7 +2295,7 @@ async function refreshPushConfig(){
     }
     if (!res.ok) return false;
     const j = await res.json();
-    pushState.config = j; pushState.unlocked = true;
+    pushState.config = j; pushState.unlocked = !!pushState.hash;
     return true;
   } catch(e){ return false; }
 }
@@ -2071,8 +2310,56 @@ function initPushCard(){
     if (m){ m.textContent = pushState.msg; m.classList.toggle('err', !!isErr); }
   };
   drawBody();
-  if (pushState.hash){
-    refreshPushConfig().then(() => drawBody());
+  refreshPushConfig().then(() => drawBody());
+
+  async function doSubscribe(role, btn){
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)){ setMsg('이 브라우저는 웹 알림을 지원하지 않아요. 아이폰은 홈 화면 앱에서만 가능해요.', true); return; }
+    if (!isStandaloneMode()){ setMsg('📱 아이폰 Safari는 [공유 → 홈 화면에 추가]로 연 TEAM 4 앱에서만 알림을 받을 수 있어요.', true); return; }
+    const cfg = pushState.config || {};
+    if (!cfg.publicKey){ setMsg('서버에 VAPID 공개키가 설정되지 않았어요.', true); return; }
+    const oldTxt = btn ? btn.textContent : '';
+    if (btn){ btn.disabled = true; btn.textContent = '권한 요청 중…'; }
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted'){ setMsg('알림 권한이 허용되지 않았어요. 아이폰 설정 → 알림 → TEAM 4에서 허용해 주세요.', true); if (btn){ btn.disabled = false; btn.textContent = oldTxt; } return; }
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) });
+      const sj = sub.toJSON();
+      const res = await fetch('/api/push/subscribe', { method: 'POST', headers: pushHeaders(), body: JSON.stringify({ role, subscription: { endpoint: sj.endpoint, keys: sj.keys } }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.ok) throw new Error(j.message || '구독 저장 실패');
+      pushState.endpoint = sj.endpoint;
+      await refreshPushConfig();
+      pushState.msg = role === 'admin' ? '이 아이폰을 관리자 알림(모든 알림)으로 켰어요.' : '이 아이폰에 불량 알림을 켰어요. (일반 사용자)';
+      pushState.msgErr = false;
+      drawBody();
+      toast(role === 'admin' ? '관리자 알림을 켰어요' : '불량 알림을 켰어요');
+    } catch(err){ setMsg('알림 켜기 실패: ' + err.message, true); if (btn){ btn.disabled = false; btn.textContent = oldTxt; } }
+  }
+
+  async function doUnsubscribe(btn){
+    const oldTxt = btn ? btn.textContent : '';
+    if (btn){ btn.disabled = true; btn.textContent = '끄는 중…'; }
+    try {
+      let endpoint = pushState.endpoint || '';
+      try {
+        if ('serviceWorker' in navigator){
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub){ endpoint = endpoint || sub.endpoint; await sub.unsubscribe(); }
+        }
+      } catch(err){}
+      const res = await fetch('/api/push/subscribe', { method: 'DELETE', headers: pushHeaders(), body: JSON.stringify(endpoint ? { endpoint } : {}) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.ok) throw new Error(j.message || '해제 실패');
+      pushState.endpoint = '';
+      await refreshPushConfig();
+      pushState.msg = '이 기기의 알림을 껐어요.';
+      pushState.msgErr = false;
+      drawBody();
+      toast('알림을 껐어요');
+    } catch(err){ setMsg('알림 끄기 실패: ' + err.message, true); if (btn){ btn.disabled = false; btn.textContent = oldTxt; } }
   }
 
   card.addEventListener('click', async (e) => {
@@ -2118,51 +2405,9 @@ function initPushCard(){
       } catch(err){ setMsg('저장 오류: ' + err.message, true); btn.disabled = false; btn.textContent = '설정 저장'; }
       return;
     }
-    if (btn.id === 'pushOnBtn'){
-      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)){ setMsg('이 브라우저는 웹 알림을 지원하지 않아요. 아이폰은 홈 화면 앱에서만 가능해요.', true); return; }
-      if (!isStandaloneMode()){ setMsg('📱 아이폰 Safari는 [공유 → 홈 화면에 추가]로 연 TEAM 4 앱에서만 알림을 받을 수 있어요.', true); return; }
-      const cfg = pushState.config || {};
-      if (!cfg.publicKey){ setMsg('서버에 VAPID 공개키가 설정되지 않았어요.', true); return; }
-      btn.disabled = true; btn.textContent = '권한 요청 중…';
-      try {
-        const perm = await Notification.requestPermission();
-        if (perm !== 'granted'){ setMsg('알림 권한이 허용되지 않았어요. 아이폰 설정 → 알림 → TEAM 4에서 허용해 주세요.', true); btn.disabled = false; btn.textContent = '알림 켜기'; return; }
-        const reg = await navigator.serviceWorker.ready;
-        let sub = await reg.pushManager.getSubscription();
-        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) });
-        const sj = sub.toJSON();
-        const res = await fetch('/api/push/subscribe', { method: 'POST', headers: pushHeaders(), body: JSON.stringify({ subscription: { endpoint: sj.endpoint, keys: sj.keys } }) });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok || !j.ok) throw new Error(j.message || '구독 저장 실패');
-        await refreshPushConfig();
-        pushState.msg = '이 아이폰에 알림을 켰어요. [테스트 알림 보내기]로 확인해 보세요.';
-        pushState.msgErr = false;
-        drawBody();
-        toast('이 아이폰에 알림을 켰어요');
-      } catch(err){ setMsg('알림 켜기 실패: ' + err.message, true); }
-      return;
-    }
-    if (btn.id === 'pushOffBtn'){
-      btn.disabled = true; btn.textContent = '끄는 중…';
-      try {
-        try {
-          if ('serviceWorker' in navigator){
-            const reg = await navigator.serviceWorker.ready;
-            const sub = await reg.pushManager.getSubscription();
-            if (sub) await sub.unsubscribe();
-          }
-        } catch(err){}
-        const res = await fetch('/api/push/subscribe', { method: 'DELETE', headers: pushHeaders() });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok || !j.ok) throw new Error(j.message || '해제 실패');
-        await refreshPushConfig();
-        pushState.msg = '알림을 껐어요.';
-        pushState.msgErr = false;
-        drawBody();
-        toast('알림을 껐어요');
-      } catch(err){ setMsg('알림 끄기 실패: ' + err.message, true); btn.disabled = false; btn.textContent = '알림 끄기'; }
-      return;
-    }
+    if (btn.id === 'pushMemberOnBtn'){ await doSubscribe('member', btn); return; }
+    if (btn.id === 'pushAdminOnBtn'){ await doSubscribe('admin', btn); return; }
+    if (btn.id === 'pushOffBtn' || btn.id === 'pushOffBtnAdmin'){ await doUnsubscribe(btn); return; }
     if (btn.id === 'pushResetBtn'){
       btn.disabled = true;
       try {
@@ -2200,6 +2445,879 @@ function initPushCard(){
     }
   });
 }
+
+/* ============================================================
+   4-6. 불량 공유 탭 (D1 메타 · R2 사진 · 관리자 PIN 승인 · 엑셀 임베드)
+   ============================================================ */
+const DF_AUTHORS_KEY = 'team4_df_authors';
+const DF = {
+  loaded: false, loading: false, ready: null, notReadyMsg: '', error: '',
+  items: [], keywords: { seeds: [], list: [] },
+  filters: { q: '', keyword: '', line: '', status: '' },
+  adminOpen: false, adminMsg: '', adminErr: false,
+  modal: null, detailId: null, detail: null, detailLoading: false, detailErr: '',
+  regPhoto: null, regBusy: false, regMsg: '', regErr: false, regAuthorSel: '', regKeywordSel: '',
+  approval: null, approveMsg: '', approveErr: false,
+  edit: null, editMsg: '', editErr: false, editKeywordCustom: '',
+  cmtMsg: '', cmtErr: false,
+  busy: false, exporting: false, pendingOpenId: null, searchTimer: null
+};
+
+function dfAdminHash(){
+  let h = '';
+  try { h = sessionStorage.getItem(PUSH_PIN_KEY) || ''; } catch(e){}
+  if (!h && typeof pushState === 'object' && pushState && pushState.hash) h = pushState.hash;
+  return h;
+}
+function dfSetAdminHash(h){
+  try { if (h) sessionStorage.setItem(PUSH_PIN_KEY, h); else sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
+  if (typeof pushState === 'object' && pushState) pushState.hash = h || '';
+}
+function dfPinHeaders(){
+  const h = { 'Content-Type': 'application/json' };
+  const hash = dfAdminHash();
+  if (hash) h['X-Admin-Pin-Hash'] = hash;
+  return h;
+}
+function dfAuthorList(){
+  try { const a = JSON.parse(localStorage.getItem(DF_AUTHORS_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.trim()).slice(0, 12) : []; } catch(e){ return []; }
+}
+function dfSaveAuthor(name){
+  const n = String(name || '').trim();
+  if (!n) return;
+  try { const list = dfAuthorList().filter(x => x !== n); list.unshift(n); localStorage.setItem(DF_AUTHORS_KEY, JSON.stringify(list.slice(0, 12))); } catch(e){}
+}
+function dfFmtDate(iso){
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 10);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function dfFmtDateTime(iso){
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso);
+  return dfFmtDate(iso) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function dfTrunc(s, n){ const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function dfQueryString(){
+  const p = new URLSearchParams();
+  if (DF.filters.q) p.set('q', DF.filters.q);
+  if (DF.filters.keyword) p.set('keyword', DF.filters.keyword);
+  if (DF.filters.line) p.set('line', DF.filters.line);
+  if (DF.filters.status) p.set('status', DF.filters.status);
+  const s = p.toString();
+  return s ? '?' + s : '';
+}
+function dfKeywordSelectHtml(id, selected, mode){
+  const list = DF.keywords.list || [];
+  const seen = new Set();
+  let opts = '';
+  if (mode === 'filter'){
+    opts += `<option value="">전체 원인</option>`;
+    const used = list.filter(k => (k.count || 0) > 0).slice().sort((a, b) => (b.count || 0) - (a.count || 0));
+    for (const k of used){ const kw = String(k.keyword || ''); if (!kw || seen.has(kw)) continue; seen.add(kw); opts += `<option value="${esc(kw)}"${selected === kw ? ' selected' : ''}>${esc(kw)} (${k.count})</option>`; }
+    if (selected && !seen.has(selected)) opts += `<option value="${esc(selected)}" selected>${esc(selected)}</option>`;
+    return opts;
+  }
+  const seeds = (DF.keywords.seeds && DF.keywords.seeds.length) ? DF.keywords.seeds : ['밀착불량','핀홀','얼룩','변색','두께불량','전처리','박리','이물','치수불량','기타'];
+  opts += `<option value="">선택</option>`;
+  for (const s of seeds){ if (seen.has(s)) continue; seen.add(s); opts += `<option value="${esc(s)}"${selected === s ? ' selected' : ''}>${esc(s)}</option>`; }
+  for (const k of list){ const kw = String(k.keyword || ''); if (!kw || seen.has(kw)) continue; seen.add(kw); opts += `<option value="${esc(kw)}"${selected === kw ? ' selected' : ''}>${esc(kw)}</option>`; }
+  opts += `<option value="__custom"${selected === '__custom' ? ' selected' : ''}>➕ 직접 입력…</option>`;
+  return opts;
+}
+
+async function refreshDfKeywords(){
+  try {
+    const res = await fetch('/api/defects/keywords');
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok) DF.keywords = { seeds: j.seeds || DF.keywords.seeds || [], list: j.keywords || [] };
+  } catch(e){}
+}
+
+async function loadDefectsPage(){
+  DF.loading = true; DF.error = '';
+  try {
+    const [kwRes, listRes] = await Promise.all([fetch('/api/defects/keywords'), fetch('/api/defects' + dfQueryString())]);
+    const kwJ = await kwRes.json().catch(() => ({}));
+    const listJ = await listRes.json().catch(() => ({}));
+    if (listRes.status === 503 || kwRes.status === 503 || listJ.code === 'STORAGE_NOT_READY' || kwJ.code === 'STORAGE_NOT_READY'){
+      DF.ready = false; DF.notReadyMsg = listJ.message || kwJ.message || 'D1·R2 저장소가 아직 연결되지 않았습니다.';
+      DF.items = []; DF.loaded = true;
+    } else if (!listRes.ok || !listJ.ok || !kwRes.ok || !kwJ.ok){
+      throw new Error(listJ.message || kwJ.message || '불러오기 실패');
+    } else {
+      DF.ready = true; DF.notReadyMsg = '';
+      DF.keywords = { seeds: kwJ.seeds || [], list: kwJ.keywords || [] };
+      DF.items = listJ.defects || [];
+      DF.loaded = true;
+    }
+  } catch(e){ DF.error = e.message || '불러오기 실패'; DF.loaded = true; }
+  DF.loading = false;
+  if (state.tab === 'defects'){
+    if (DF.error) toast('불량 목록 오류: ' + DF.error);
+    renderDefects();
+    if (DF.pendingOpenId && DF.ready){ const id = DF.pendingOpenId; DF.pendingOpenId = null; openDfDetail(id); }
+  }
+}
+
+async function loadDfList(){
+  if (DF.ready === false){ drawDfList(); return; }
+  DF.loading = true;
+  const gal = $('#dfGallery');
+  if (gal && !DF.items.length) gal.innerHTML = '<div class="df-loading">불러오는 중…</div>';
+  try {
+    const res = await fetch('/api/defects' + dfQueryString());
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 503 || j.code === 'STORAGE_NOT_READY'){ DF.ready = false; DF.notReadyMsg = j.message || DF.notReadyMsg; DF.items = []; }
+    else if (!res.ok || !j.ok) throw new Error(j.message || '불러오기 실패');
+    else { DF.ready = true; DF.items = j.defects || []; }
+  } catch(e){ toast('목록 오류: ' + e.message); }
+  DF.loading = false;
+  drawDfList();
+}
+
+async function refreshDefectsAfterChange(){
+  await refreshDfKeywords();
+  try {
+    const res = await fetch('/api/defects' + dfQueryString());
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok){ DF.items = j.defects || []; DF.ready = true; }
+  } catch(e){}
+  if (state.tab === 'defects') renderDefects();
+}
+
+function dfCardHtml(d){
+  const approved = d.status === 'approved';
+  const thumb = d.thumb_url || d.image_url || '';
+  const cause = approved && d.final_cause ? d.final_cause : d.est_cause;
+  return `<button type="button" class="df-card" data-id="${d.id}">
+    <div class="df-thumb-wrap">
+      ${thumb ? `<img src="${esc(thumb)}" alt="${esc(d.title)}" loading="lazy">` : ''}
+      <span class="df-badge df-badge-line ${esc(d.line)}">${esc(d.line)}</span>
+      <span class="df-badge df-badge-status ${approved ? 'approved' : 'pending'}">${approved ? '승인완료' : '검토중'}</span>
+    </div>
+    <div class="df-card-body">
+      <div class="df-card-title">${esc(d.title)}</div>
+      <div class="df-card-meta">
+        ${d.keyword ? `<span class="df-chip${approved ? '' : ' est'}">${esc(d.keyword)}</span>` : ''}
+        <span>${esc(d.author || '익명')} · ${esc(dfFmtDate(d.created_at))}</span>
+        ${d.comment_count ? `<span class="df-card-cmt">💬 ${d.comment_count}</span>` : ''}
+      </div>
+      ${cause ? `<div class="df-card-cause${approved ? '' : ' est'}">${approved ? '원인: ' : '예상: '}${esc(dfTrunc(cause, 46))}</div>` : ''}
+    </div>
+  </button>`;
+}
+
+function drawDfList(){
+  const gal = $('#dfGallery');
+  if (!gal) return;
+  const cnt = $('#dfCount'); if (cnt) cnt.textContent = DF.items.length + '건';
+  if (DF.loading && !DF.items.length){ gal.innerHTML = '<div class="df-loading">불러오는 중…</div>'; return; }
+  if (DF.ready === false){ gal.innerHTML = '<div class="df-empty">저장소 연결을 기다리는 중입니다.</div>'; return; }
+  if (!DF.items.length){
+    const filtered = DF.filters.q || DF.filters.keyword || DF.filters.line || DF.filters.status;
+    gal.innerHTML = `<div class="df-empty">${filtered ? '조건에 맞는 불량이 없습니다.' : '아직 등록된 불량이 없습니다.<br>＋ 불량 등록으로 첫 사진을 올려 보세요.'}</div>`;
+    return;
+  }
+  gal.innerHTML = DF.items.map(dfCardHtml).join('');
+}
+
+function renderDefects(){
+  const wrap = $('#app');
+  wrap.style.padding = '12px 14px';
+  wrap.style.maxWidth = '900px';
+  const admin = !!dfAdminHash();
+  const notReady = DF.ready === false;
+  const canWrite = !notReady;
+  const f = DF.filters;
+  $('#app').innerHTML = `
+    <div class="df-head">
+      <div class="df-head-row">
+        <div class="df-title">🚨 불량 공유 <span class="df-count" id="dfCount">${DF.items.length}건</span></div>
+        <div class="df-head-btns">
+          <button type="button" class="btn btn-primary df-new-btn" id="dfNewBtn" ${canWrite ? '' : 'disabled'}>＋ 불량 등록</button>
+          <button type="button" class="btn-sm df-xlsx-btn" id="dfExportBtn" ${(admin && canWrite && !DF.exporting) ? '' : 'disabled'} title="${admin ? '현재 필터 기준 .xlsx (사진 임베드)' : '관리자 PIN 잠금 후 사용 가능'}">📥 엑셀(.xlsx)${admin ? '' : ' 🔒'}</button>
+        </div>
+      </div>
+      <div class="df-admin-row">
+        ${admin
+          ? `<span class="df-admin-on">🔓 관리자 모드 · 승인·수정·삭제·엑셀 가능</span><button type="button" class="btn-sm" id="dfAdminLockBtn">잠금</button>`
+          : `<span class="df-admin-off">🔒 관리자 전용: 승인·수정·삭제·엑셀 출력</span>
+             <div class="df-admin-unlock">
+               ${DF.adminOpen ? `<input type="password" inputmode="numeric" maxlength="4" id="dfAdminPin" placeholder="PIN" autocomplete="off" aria-label="관리자 PIN 4자리"><button type="button" class="btn-sm" id="dfAdminCheckBtn">확인</button>` : `<button type="button" class="btn-sm" id="dfAdminUnlockBtn">PIN 입력</button>`}
+             </div>`}
+      </div>
+      ${DF.adminMsg ? `<div class="df-form-msg ${DF.adminErr ? 'err' : ''}" style="margin:6px 0 0;">${esc(DF.adminMsg)}</div>` : ''}
+    </div>
+    ${notReady ? `<div class="df-notready"><b>⚠️ 불량 저장소 준비 중</b><div>${esc(DF.notReadyMsg || 'D1·R2 저장소 연결을 기다리는 중입니다.')}</div><div class="df-note">D1(데이터)·R2(사진) 바인딩이 연결되면 이 탭에서 바로 등록·승인·엑셀 출력이 됩니다.</div></div>` : ''}
+    <div class="df-filters">
+      <div class="df-search"><input type="search" id="dfSearch" value="${esc(f.q)}" placeholder="불량명 · 원인 · 대안 · 키워드 · 댓글 · 작성자 검색" autocomplete="off"></div>
+      <select class="df-select" id="dfKeywordSel" aria-label="원인 핵심 키워드">${dfKeywordSelectHtml('dfKeywordSel', f.keyword, 'filter')}</select>
+      <select class="df-select" id="dfLineSel" aria-label="라인">
+        <option value="">전체 라인</option><option value="은도금"${f.line === '은도금' ? ' selected' : ''}>은도금</option><option value="무전해"${f.line === '무전해' ? ' selected' : ''}>무전해</option>
+      </select>
+      <select class="df-select" id="dfStatusSel" aria-label="상태">
+        <option value="">전체 상태</option><option value="approved"${f.status === 'approved' ? ' selected' : ''}>승인완료</option><option value="pending"${f.status === 'pending' ? ' selected' : ''}>검토중</option>
+      </select>
+    </div>
+    <div class="df-gallery" id="dfGallery"><div class="df-loading">불러오는 중…</div></div>
+  `;
+  bindDefectsShell();
+  if (!DF.loaded && !DF.loading) loadDefectsPage();
+  else drawDfList();
+}
+
+function bindDefectsShell(){
+  const newBtn = $('#dfNewBtn'); if (newBtn) newBtn.addEventListener('click', openDfRegister);
+  const exp = $('#dfExportBtn'); if (exp) exp.addEventListener('click', exportDefectsXlsx);
+  const unlock = $('#dfAdminUnlockBtn');
+  if (unlock) unlock.addEventListener('click', () => { DF.adminOpen = true; DF.adminMsg = ''; renderDefects(); setTimeout(() => { const i = $('#dfAdminPin'); if (i) i.focus(); }, 30); });
+  const check = $('#dfAdminCheckBtn'); if (check) check.addEventListener('click', dfAdminUnlockSubmit);
+  const pinInp = $('#dfAdminPin');
+  if (pinInp) pinInp.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); dfAdminUnlockSubmit(); } });
+  const lock = $('#dfAdminLockBtn');
+  if (lock) lock.addEventListener('click', () => { dfSetAdminHash(''); DF.adminMsg = ''; toast('관리자 잠금을 걸었어요'); renderDefects(); });
+  const search = $('#dfSearch');
+  if (search) search.addEventListener('input', () => {
+    DF.filters.q = search.value.trim();
+    clearTimeout(DF.searchTimer);
+    DF.searchTimer = setTimeout(() => loadDfList(), 260);
+  });
+  const kw = $('#dfKeywordSel'); if (kw) kw.addEventListener('change', () => { DF.filters.keyword = kw.value; loadDfList(); });
+  const ln = $('#dfLineSel'); if (ln) ln.addEventListener('change', () => { DF.filters.line = ln.value; loadDfList(); });
+  const st = $('#dfStatusSel'); if (st) st.addEventListener('change', () => { DF.filters.status = st.value; loadDfList(); });
+  const gal = $('#dfGallery');
+  if (gal) gal.addEventListener('click', (e) => {
+    const card = e.target.closest('.df-card');
+    if (!card) return;
+    const id = Number(card.dataset.id);
+    if (id) openDfDetail(id);
+  });
+}
+
+async function dfAdminUnlockSubmit(){
+  const inp = $('#dfAdminPin');
+  const pin = inp ? inp.value.replace(/\D/g, '').slice(0, 4) : '';
+  if (pin.length !== 4){ DF.adminMsg = '4자리 PIN을 입력해 주세요'; DF.adminErr = true; DF.adminOpen = true; renderDefects(); return; }
+  let hash = '';
+  try { hash = await sha256HexClient(pin); } catch(e){ DF.adminMsg = 'PIN 확인 실패: ' + e.message; DF.adminErr = true; renderDefects(); return; }
+  try {
+    const res = await fetch('/api/push/config', { headers: { 'X-Admin-Pin-Hash': hash } });
+    if (res.status === 401){ DF.adminMsg = 'PIN이 맞지 않아요'; DF.adminErr = true; DF.adminOpen = true; renderDefects(); return; }
+    if (!res.ok) throw new Error('확인 실패');
+    dfSetAdminHash(hash);
+    DF.adminOpen = false; DF.adminMsg = ''; DF.adminErr = false;
+    toast('관리자 잠금을 해제했어요');
+    renderDefects();
+  } catch(e){ DF.adminMsg = 'PIN 확인 오류: ' + e.message; DF.adminErr = true; renderDefects(); }
+}
+
+function closeDfModal(){
+  DF.modal = null; DF.detailId = null; DF.detail = null; DF.detailErr = ''; DF.detailLoading = false;
+  DF.approval = null; DF.edit = null; DF.regPhoto = null; DF.regBusy = false;
+  DF.approveMsg = ''; DF.approveErr = false; DF.editMsg = ''; DF.editErr = false; DF.cmtMsg = ''; DF.cmtErr = false;
+  const host = $('#dfModalHost'); if (host) host.innerHTML = '';
+}
+
+/* ---------- 불량 등록 모달 ---------- */
+function openDfRegister(){
+  if (DF.ready === false){ toast(DF.notReadyMsg || '저장소 준비 중입니다.'); return; }
+  DF.modal = 'register'; DF.regPhoto = null; DF.regMsg = ''; DF.regErr = false; DF.regBusy = false;
+  const authors = dfAuthorList();
+  DF.regAuthorSel = authors.length ? authors[0] : '__custom';
+  DF.regKeywordSel = '';
+  drawDfRegisterModal();
+}
+
+function resizeImageFile(file){
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error('사진 파일이 없어요'));
+    if (file.type && !file.type.startsWith('image/')) return reject(new Error('이미지 파일만 선택할 수 있어요'));
+    if (file.size > 30 * 1024 * 1024) return reject(new Error('사진이 너무 커요 (30MB 이하)'));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = async () => {
+      URL.revokeObjectURL(url);
+      try {
+        const makeBlob = (maxDim, q) => {
+          let w = img.naturalWidth || img.width || 1, h = img.naturalHeight || img.height || 1;
+          const scale = Math.min(1, maxDim / Math.max(w, h));
+          w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          return new Promise(res => c.toBlob(b => res({ blob: b, width: w, height: h }), 'image/jpeg', q));
+        };
+        let maxDim = 1280, q = 0.78;
+        let main = await makeBlob(maxDim, q);
+        let guard = 0;
+        while (main.blob && main.blob.size > 350 * 1024 && guard++ < 12 && (q > 0.5 || maxDim > 800)){
+          if (q > 0.52) q = Math.max(0.5, Math.round((q - 0.08) * 100) / 100);
+          else maxDim = Math.max(800, Math.round(maxDim * 0.85));
+          main = await makeBlob(maxDim, q);
+        }
+        if (!main || !main.blob) throw new Error('사진 변환에 실패했어요');
+        const th = await makeBlob(400, 0.72);
+        if (!th || !th.blob) throw new Error('썸네일 변환에 실패했어요');
+        const toDataUrl = (b) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error('사진 읽기 실패')); fr.readAsDataURL(b); });
+        const dataUrl = await toDataUrl(main.blob);
+        const thumbUrl = await toDataUrl(th.blob);
+        resolve({ dataUrl, thumbUrl, width: main.width, height: main.height, bytes: main.blob.size, thumbBytes: th.blob.size });
+      } catch(err){ reject(err); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('사진을 불러올 수 없어요. 다른 사진으로 시도해 주세요.')); };
+    img.src = url;
+  });
+}
+
+async function handleDfPhoto(file){
+  if (!file) return;
+  const prev = $('#dfPhotoPreview');
+  if (prev) prev.innerHTML = '<div>사진 변환 중…</div>';
+  try {
+    const photo = await resizeImageFile(file);
+    DF.regPhoto = photo;
+    if (prev) prev.innerHTML = `<div><img src="${photo.thumbUrl}" alt="선택한 불량 사진 미리보기"><div class="df-photo-meta">${photo.width}×${photo.height} · ${Math.round(photo.bytes / 1024)}KB (자동 리사이즈 · 썸네일 ${Math.round(photo.thumbBytes / 1024)}KB)</div></div>`;
+    DF.regMsg = ''; DF.regErr = false; const m = $('#dfRegMsg'); if (m){ m.textContent = ''; m.classList.remove('err'); }
+  } catch(e){
+    DF.regPhoto = null;
+    if (prev) prev.textContent = '사진을 다시 선택해 주세요.';
+    DF.regMsg = e.message || '사진 처리 실패'; DF.regErr = true;
+    const m = $('#dfRegMsg'); if (m){ m.textContent = DF.regMsg; m.classList.add('err'); }
+  }
+}
+
+function drawDfRegisterModal(){
+  const host = $('#dfModalHost');
+  if (!host) return;
+  const authors = dfAuthorList();
+  const authorSel = DF.regAuthorSel || (authors.length ? authors[0] : '__custom');
+  const customAuthor = authorSel === '__custom';
+  const keywordSel = DF.regKeywordSel || '';
+  const customKw = keywordSel === '__custom';
+  host.innerHTML = `<div class="df-modal-host" id="dfRegHost">
+    <div class="df-modal" role="dialog" aria-modal="true" aria-label="불량 등록">
+      <div class="df-modal-hd">
+        <div class="df-modal-title">🚨 불량 사진 등록</div>
+        <button type="button" class="df-close" id="dfRegClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="df-field">
+        <label>불량 사진 (카메라 촬영 또는 앨범) *</label>
+        <div class="df-photo-btns">
+          <button type="button" class="btn-sm" id="dfCameraBtn">📷 사진 촬영</button>
+          <button type="button" class="btn-sm" id="dfAlbumBtn">🖼️ 앨범에서 선택</button>
+        </div>
+        <input type="file" id="dfCameraInput" accept="image/*" capture="environment" style="display:none;">
+        <input type="file" id="dfAlbumInput" accept="image/*" style="display:none;">
+        <div class="df-photo-preview" id="dfPhotoPreview">사진을 촬영하거나 앨범에서 선택하세요 (최대 1280px · JPEG 자동 변환)</div>
+      </div>
+      <div class="df-field"><label>제목 (불량명) *</label><input type="text" id="dfTitle" maxlength="120" placeholder="예: 파이프 표면 핀홀 발생"></div>
+      <div class="df-grid2">
+        <div class="df-field"><label>라인 *</label><select id="dfLine"><option value="은도금" selected>은도금</option><option value="무전해">무전해</option></select></div>
+        <div class="df-field"><label>작성자 *</label>
+          <select id="dfAuthorSel">${authors.map(a => `<option value="${esc(a)}"${authorSel === a ? ' selected' : ''}>${esc(a)}</option>`).join('')}<option value="__custom"${customAuthor ? ' selected' : ''}>직접 입력…</option></select>
+        </div>
+      </div>
+      <div class="df-field" id="dfAuthorInputWrap" style="${customAuthor ? '' : 'display:none;'}"><label>작성자 직접 입력</label><input type="text" id="dfAuthorInput" maxlength="40" placeholder="이름" value="${esc(authors[0] || '')}"></div>
+      <div class="df-field"><label>핵심 키워드 *</label><select id="dfKeyword">${dfKeywordSelectHtml('dfKeyword', keywordSel, 'form')}</select></div>
+      <div class="df-field" id="dfKeywordCustomWrap" style="${customKw ? '' : 'display:none;'}"><label>키워드 직접 추가</label><input type="text" id="dfKeywordCustom" maxlength="30" placeholder="예: 산화얼룩"></div>
+      <div class="df-field"><label>예상 원인 *</label><textarea id="dfEstCause" maxlength="2000" placeholder="예상되는 원인을 적어 주세요"></textarea></div>
+      <div class="df-field"><label>예상 대안</label><textarea id="dfEstAction" maxlength="2000" placeholder="예상되는 대안/조치"></textarea></div>
+      <div class="df-form-msg ${DF.regErr ? 'err' : ''}" id="dfRegMsg">${esc(DF.regMsg || '')}</div>
+      <div class="df-modal-actions">
+        <button type="button" class="btn btn-sm" id="dfRegCancel" style="flex:1;height:44px;">취소</button>
+        <button type="button" class="btn btn-primary" id="dfRegSubmit" style="flex:2;">불량 등록</button>
+      </div>
+    </div>
+  </div>`;
+  const regHost = $('#dfRegHost');
+  if (regHost) regHost.addEventListener('click', (e) => { if (e.target === regHost) closeDfModal(); });
+  const closeBtn = $('#dfRegClose'); if (closeBtn) closeBtn.addEventListener('click', closeDfModal);
+  const cancelBtn = $('#dfRegCancel'); if (cancelBtn) cancelBtn.addEventListener('click', closeDfModal);
+  const camBtn = $('#dfCameraBtn'); const camInp = $('#dfCameraInput');
+  if (camBtn && camInp) camBtn.addEventListener('click', () => camInp.click());
+  const albBtn = $('#dfAlbumBtn'); const albInp = $('#dfAlbumInput');
+  if (albBtn && albInp) albBtn.addEventListener('click', () => albInp.click());
+  [camInp, albInp].forEach(inp => { if (inp) inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) handleDfPhoto(f); inp.value = ''; }); });
+  const aSel = $('#dfAuthorSel');
+  if (aSel) aSel.addEventListener('change', () => {
+    DF.regAuthorSel = aSel.value;
+    const wrap = $('#dfAuthorInputWrap'); if (wrap) wrap.style.display = aSel.value === '__custom' ? '' : 'none';
+    if (aSel.value === '__custom'){ const i = $('#dfAuthorInput'); if (i) i.focus(); }
+  });
+  const kSel = $('#dfKeyword');
+  if (kSel) kSel.addEventListener('change', () => {
+    DF.regKeywordSel = kSel.value;
+    const wrap = $('#dfKeywordCustomWrap'); if (wrap) wrap.style.display = kSel.value === '__custom' ? '' : 'none';
+    if (kSel.value === '__custom'){ const i = $('#dfKeywordCustom'); if (i) i.focus(); }
+  });
+  const submit = $('#dfRegSubmit'); if (submit) submit.addEventListener('click', () => submitDfDefect(submit));
+}
+
+async function submitDfDefect(btn){
+  if (DF.regBusy) return;
+  const setRegMsg = (t, err) => { DF.regMsg = t || ''; DF.regErr = !!err; const m = $('#dfRegMsg'); if (m){ m.textContent = DF.regMsg; m.classList.toggle('err', !!err); } };
+  if (DF.ready === false){ setRegMsg(DF.notReadyMsg || '저장소 준비 중입니다.', true); return; }
+  if (!DF.regPhoto){ setRegMsg('불량 사진을 촬영하거나 선택해 주세요.', true); return; }
+  const title = ($('#dfTitle') ? $('#dfTitle').value : '').trim();
+  if (!title){ setRegMsg('제목(불량명)을 입력해 주세요.', true); return; }
+  const line = $('#dfLine') ? $('#dfLine').value : '은도금';
+  const aSel = $('#dfAuthorSel') ? $('#dfAuthorSel').value : '__custom';
+  const author = (aSel === '__custom' ? ($('#dfAuthorInput') ? $('#dfAuthorInput').value : '') : aSel).trim();
+  if (!author){ setRegMsg('작성자를 선택하거나 입력해 주세요.', true); return; }
+  const kSel = $('#dfKeyword') ? $('#dfKeyword').value : '';
+  const keyword = (kSel === '__custom' ? ($('#dfKeywordCustom') ? $('#dfKeywordCustom').value : '') : kSel).trim();
+  if (!keyword){ setRegMsg('핵심 키워드를 선택하거나 직접 입력해 주세요.', true); return; }
+  const est_cause = ($('#dfEstCause') ? $('#dfEstCause').value : '').trim();
+  if (!est_cause){ setRegMsg('예상 원인을 입력해 주세요.', true); return; }
+  const est_action = ($('#dfEstAction') ? $('#dfEstAction').value : '').trim();
+  DF.regBusy = true;
+  if (btn){ btn.disabled = true; btn.textContent = '등록 중…'; }
+  setRegMsg('', false);
+  try {
+    const res = await fetch('/api/defects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, line, author, keyword, est_cause, est_action, image: DF.regPhoto.dataUrl, thumb: DF.regPhoto.thumbUrl }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('등록 실패 (HTTP ' + res.status + ')'));
+    dfSaveAuthor(author);
+    DF.regBusy = false;
+    const newId = j.id;
+    closeDfModal();
+    toast('불량을 등록했어요' + (newId ? ' (#' + newId + ')' : ''));
+    await refreshDefectsAfterChange();
+    if (newId) openDfDetail(newId);
+  } catch(e){
+    DF.regBusy = false;
+    if (btn){ btn.disabled = false; btn.textContent = '불량 등록'; }
+    setRegMsg(e.message || '등록 실패', true);
+  }
+}
+
+/* ---------- 불량 상세 모달 ---------- */
+function openDfDetail(id){
+  DF.modal = 'detail'; DF.detailId = id; DF.detail = null; DF.detailLoading = true; DF.detailErr = '';
+  DF.approval = null; DF.approveMsg = ''; DF.approveErr = false; DF.edit = null; DF.editMsg = ''; DF.editErr = false;
+  DF.cmtMsg = ''; DF.cmtErr = false;
+  drawDfDetailModal();
+  (async () => {
+    try {
+      const res = await fetch('/api/defects/' + id);
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 503 || j.code === 'STORAGE_NOT_READY') throw new Error(j.message || '저장소 준비 중');
+      if (!res.ok || !j.ok) throw new Error(j.message || '불러오기 실패');
+      if (DF.modal !== 'detail' || DF.detailId !== id) return;
+      DF.detail = { defect: j.defect, comments: j.comments || [] };
+    } catch(e){ DF.detailErr = e.message || '불러오기 실패'; }
+    DF.detailLoading = false;
+    if (DF.modal === 'detail' && DF.detailId === id) drawDfDetailModal();
+  })();
+}
+
+function bindDetailCommon(){
+  const dh = $('#dfDetailHost');
+  if (dh) dh.addEventListener('click', (e) => { if (e.target === dh) closeDfModal(); });
+  const close = $('#dfDetailClose'); if (close) close.addEventListener('click', closeDfModal);
+}
+
+function drawDfDetailModal(){
+  const host = $('#dfModalHost');
+  if (!host) return;
+  if (DF.modal !== 'detail'){ host.innerHTML = ''; return; }
+  if (DF.detailLoading){
+    host.innerHTML = `<div class="df-modal-host" id="dfDetailHost"><div class="df-modal" role="dialog" aria-modal="true"><div class="df-modal-hd"><div class="df-modal-title">불량 상세</div><button type="button" class="df-close" id="dfDetailClose" aria-label="닫기">✕</button></div><div class="df-loading">불러오는 중…</div></div></div>`;
+    bindDetailCommon();
+    return;
+  }
+  if (DF.detailErr || !DF.detail || !DF.detail.defect){
+    host.innerHTML = `<div class="df-modal-host" id="dfDetailHost"><div class="df-modal" role="dialog" aria-modal="true"><div class="df-modal-hd"><div class="df-modal-title">불량 상세</div><button type="button" class="df-close" id="dfDetailClose" aria-label="닫기">✕</button></div><div class="df-form-msg err">${esc(DF.detailErr || '불량 정보를 불러올 수 없어요')}</div></div></div>`;
+    bindDetailCommon();
+    return;
+  }
+  const d = DF.detail.defect;
+  const comments = DF.detail.comments || [];
+  const admin = !!dfAdminHash();
+  const approved = d.status === 'approved';
+  const keywordSel = (DF.approval && DF.approval.keyword) || d.keyword || '';
+  const keywordOpts = dfKeywordSelectHtml('dfApproveKeyword', keywordSel, 'form');
+
+  const verdict = approved
+    ? `<div class="df-official">
+        <div class="df-official-hd"><span>✅ 공식 원인 · 대안</span><span style="font-size:11px;font-weight:700;color:var(--muted);">승인 ${esc(dfFmtDateTime(d.approved_at))}</span></div>
+        ${d.keyword ? `<div style="margin-bottom:2px;"><span class="df-chip">${esc(d.keyword)}</span></div>` : ''}
+        <div class="df-official-lbl">공식 원인</div>
+        <div class="df-official-val">${esc(d.final_cause || '—')}</div>
+        <div class="df-official-lbl">공식 대안</div>
+        <div class="df-official-val">${esc(d.final_action || '—')}</div>
+      </div>`
+    : `<div class="df-pending-box">⏳ 검토중 — 아직 공식 원인·대안이 확정되지 않았어요.${admin ? ' 댓글의 [승인] 또는 [직접 승인]으로 확정할 수 있어요.' : ' 관리자가 댓글을 보고 승인하면 공식 원인·대안이 확정됩니다.'}</div>`;
+
+  let approveHtml = '';
+  if (admin && DF.approval){
+    const ap = DF.approval;
+    approveHtml = `<div class="df-approve-panel" id="dfApprovePanel">
+      <h4>${ap.commentId ? '✅ 댓글 채택 — 공식 원인·대안 확정' : '✅ 직접 승인 — 공식 원인·대안 입력'}</h4>
+      <div class="df-field"><label>공식 원인 *</label><textarea id="dfApproveCause" maxlength="2000">${esc(ap.cause || '')}</textarea></div>
+      <div class="df-field"><label>공식 대안</label><textarea id="dfApproveAction" maxlength="2000">${esc(ap.action || '')}</textarea></div>
+      <div class="df-field"><label>핵심 키워드 *</label><select id="dfApproveKeyword">${keywordOpts}</select></div>
+      <div class="df-form-msg ${DF.approveErr ? 'err' : ''}" id="dfApproveMsg">${esc(DF.approveMsg || '')}</div>
+      <div class="df-modal-actions" style="margin-top:6px;">
+        <button type="button" class="btn btn-sm" id="dfApproveCancel" style="flex:1;height:40px;">취소</button>
+        <button type="button" class="btn btn-primary" id="dfApproveSave" style="flex:2;height:40px;">승인 저장</button>
+      </div>
+    </div>`;
+  }
+
+  let editHtml = '';
+  if (admin && DF.edit){
+    const e = DF.edit;
+    editHtml = `<div class="df-edit-panel" id="dfEditPanel">
+      <h4>✏️ 불량 정보 수정</h4>
+      <div class="df-field"><label>제목(불량명) *</label><input type="text" id="dfEditTitle" maxlength="120" value="${esc(e.title || '')}"></div>
+      <div class="df-grid2">
+        <div class="df-field"><label>라인</label><select id="dfEditLine"><option value="은도금"${e.line === '은도금' ? ' selected' : ''}>은도금</option><option value="무전해"${e.line === '무전해' ? ' selected' : ''}>무전해</option></select></div>
+        <div class="df-field"><label>작성자</label><input type="text" id="dfEditAuthor" maxlength="40" value="${esc(e.author || '')}"></div>
+      </div>
+      <div class="df-field"><label>핵심 키워드</label><select id="dfEditKeyword">${dfKeywordSelectHtml('dfEditKeyword', e.keyword || '', 'form')}</select></div>
+      <div class="df-field" id="dfEditKeywordCustomWrap" style="display:none;"><label>키워드 직접 입력</label><input type="text" id="dfEditKeywordCustom" maxlength="30" value="${esc(DF.editKeywordCustom || '')}"></div>
+      <div class="df-field"><label>예상 원인</label><textarea id="dfEditEstCause" maxlength="2000">${esc(e.est_cause || '')}</textarea></div>
+      <div class="df-field"><label>예상 대안</label><textarea id="dfEditEstAction" maxlength="2000">${esc(e.est_action || '')}</textarea></div>
+      <div class="df-form-msg ${DF.editErr ? 'err' : ''}" id="dfEditMsg">${esc(DF.editMsg || '')}</div>
+      <div class="df-modal-actions" style="margin-top:6px;">
+        <button type="button" class="btn btn-sm" id="dfEditCancel" style="flex:1;height:40px;">취소</button>
+        <button type="button" class="btn btn-primary" id="dfEditSave" style="flex:2;height:40px;">수정 저장</button>
+      </div>
+    </div>`;
+  }
+
+  const tools = admin ? `<div class="df-admin-tools">
+    <button type="button" class="btn-sm ${approved ? '' : 'btn-primary'}" id="dfDirectApproveBtn" style="${approved ? '' : 'width:auto;'}height:36px;">${approved ? '✏️ 공식 원인·대안 수정' : '✅ 직접 승인'}</button>
+    <button type="button" class="btn-sm" id="dfEditBtn">✏️ 정보 수정</button>
+    ${approved ? `<button type="button" class="btn-sm" id="dfUnapproveBtn">↩ 승인 해제</button>` : ''}
+    <button type="button" class="btn-sm btn-danger" id="dfDeleteBtn">🗑 삭제</button>
+  </div>` : '';
+
+  const adoptedId = d.approved_comment_id;
+  const commentsHtml = comments.length ? comments.map(c => {
+    const adopted = adoptedId !== null && adoptedId !== undefined && Number(adoptedId) === Number(c.id);
+    const pieces = [];
+    if (c.cause_text) pieces.push(`<div class="df-comment-piece"><b>원인</b> ${esc(c.cause_text)}</div>`);
+    if (c.action_text) pieces.push(`<div class="df-comment-piece"><b>대안</b> ${esc(c.action_text)}</div>`);
+    if (c.body) pieces.push(`<div class="df-comment-piece">${esc(c.body)}</div>`);
+    return `<div class="df-comment${adopted ? ' adopted' : ''}">
+      <div class="df-comment-hd">
+        <span class="df-comment-author">${esc(c.author || '익명')} ${adopted ? '<span class="df-adopted-badge">채택됨</span>' : ''}</span>
+        <span class="df-comment-time">${esc(dfFmtDateTime(c.created_at))}</span>
+      </div>
+      ${pieces.join('')}
+      ${admin ? `<div class="df-comment-actions"><button type="button" class="df-approve-btn" data-df-approve-comment="${c.id}">✅ 승인 (원인·대안 채택)</button></div>` : ''}
+    </div>`;
+  }).join('') : `<div style="font-size:12px;color:var(--muted);padding:8px 2px;">아직 댓글이 없습니다. 첫 의견을 남겨 보세요.</div>`;
+
+  const lastAuthor = dfAuthorList()[0] || '';
+  host.innerHTML = `<div class="df-modal-host" id="dfDetailHost">
+    <div class="df-modal" role="dialog" aria-modal="true" aria-label="불량 상세">
+      <div class="df-modal-hd">
+        <div class="df-modal-title">${esc(d.title)}</div>
+        <button type="button" class="df-close" id="dfDetailClose" aria-label="닫기">✕</button>
+      </div>
+      ${d.image_url ? `<img class="df-detail-img" src="${esc(d.image_url)}" alt="${esc(d.title)}">` : ''}
+      <div class="df-detail-badges">
+        <span class="df-pill line-${esc(d.line)}">${esc(d.line)}</span>
+        <span class="df-pill ${approved ? 'approved' : 'pending'}">${approved ? '승인완료' : '검토중'}</span>
+        ${d.keyword ? `<span class="df-chip${approved ? '' : ' est'}">${esc(d.keyword)}</span>` : ''}
+        <span style="font-size:11px;color:var(--muted);font-weight:600;">#${d.id} · ${esc(dfFmtDateTime(d.created_at))}</span>
+      </div>
+      ${verdict}
+      ${approveHtml}
+      ${editHtml}
+      ${tools}
+      <div class="df-info-block">
+        <div class="df-info-row"><span>작성자 <b>${esc(d.author || '익명')}</b></span><span>등록 <b>${esc(dfFmtDateTime(d.created_at))}</b></span><span>댓글 <b>${comments.length}</b></span></div>
+        <div class="df-info-lbl">예상 원인</div><div class="df-info-val">${esc(d.est_cause || '—')}</div>
+        <div class="df-info-lbl">예상 대안</div><div class="df-info-val">${esc(d.est_action || '—')}</div>
+      </div>
+      <div class="df-section-title"><span>💬 댓글 · 의견 ${comments.length}</span>${admin ? '' : '<span style="font-size:10.5px;color:var(--muted);font-weight:600;">관리자 PIN 잠금 후 승인 가능</span>'}</div>
+      <div id="dfComments">${commentsHtml}</div>
+      <div class="df-comment-form" id="dfCommentForm">
+        <h4>댓글 작성 (누구나)</h4>
+        <div class="df-field"><label>작성자 *</label><input type="text" id="dfCmtAuthor" maxlength="40" placeholder="이름" value="${esc(lastAuthor)}"></div>
+        <div class="df-field"><label>예상 원인</label><textarea id="dfCmtCause" maxlength="2000" placeholder="이 불량의 원인이라고 생각하는 내용"></textarea></div>
+        <div class="df-field"><label>제안 대안</label><textarea id="dfCmtAction" maxlength="2000" placeholder="대안/조치 제안"></textarea></div>
+        <div class="df-field"><label>일반 메모</label><textarea id="dfCmtBody" maxlength="4000" placeholder="자유 메모 (원인·대안 없이 메모만도 등록 가능)"></textarea></div>
+        <div class="df-form-msg ${DF.cmtErr ? 'err' : ''}" id="dfCmtMsg">${esc(DF.cmtMsg || '')}</div>
+        <button type="button" class="btn btn-primary" id="dfCmtSubmit" style="height:44px;">댓글 등록</button>
+      </div>
+    </div>
+  </div>`;
+  bindDetailEvents();
+}
+
+function bindDetailEvents(){
+  bindDetailCommon();
+  const admin = !!dfAdminHash();
+  const d = DF.detail && DF.detail.defect;
+  if (!d) return;
+  const comments = DF.detail.comments || [];
+
+  $$('[data-df-approve-comment]').forEach(btn => btn.addEventListener('click', () => {
+    const cid = Number(btn.dataset.dfApproveComment);
+    const c = comments.find(x => Number(x.id) === cid);
+    if (!c) return;
+    DF.approval = { commentId: cid, cause: c.cause_text || '', action: c.action_text || '', keyword: d.keyword || '' };
+    DF.approveMsg = ''; DF.approveErr = false; DF.edit = null;
+    drawDfDetailModal();
+    setTimeout(() => { const p = $('#dfApprovePanel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 40);
+  }));
+
+  const directBtn = $('#dfDirectApproveBtn');
+  if (directBtn) directBtn.addEventListener('click', () => {
+    DF.approval = { commentId: null, cause: d.final_cause || d.est_cause || '', action: d.final_action || d.est_action || '', keyword: d.keyword || '' };
+    DF.approveMsg = ''; DF.approveErr = false; DF.edit = null;
+    drawDfDetailModal();
+    setTimeout(() => { const p = $('#dfApprovePanel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 40);
+  });
+
+  const apCancel = $('#dfApproveCancel');
+  if (apCancel) apCancel.addEventListener('click', () => { DF.approval = null; DF.approveMsg = ''; DF.approveErr = false; drawDfDetailModal(); });
+  const apSave = $('#dfApproveSave');
+  if (apSave) apSave.addEventListener('click', () => submitDfApprove(apSave));
+
+  const editBtn = $('#dfEditBtn');
+  if (editBtn) editBtn.addEventListener('click', () => {
+    DF.edit = { title: d.title || '', line: d.line || '은도금', author: d.author || '', keyword: d.keyword || '', est_cause: d.est_cause || '', est_action: d.est_action || '' };
+    DF.editKeywordCustom = ''; DF.editMsg = ''; DF.editErr = false; DF.approval = null;
+    drawDfDetailModal();
+    setTimeout(() => { const p = $('#dfEditPanel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 40);
+  });
+  const editKw = $('#dfEditKeyword');
+  if (editKw) editKw.addEventListener('change', () => { const w = $('#dfEditKeywordCustomWrap'); if (w) w.style.display = editKw.value === '__custom' ? '' : 'none'; });
+  const editCancel = $('#dfEditCancel');
+  if (editCancel) editCancel.addEventListener('click', () => { DF.edit = null; DF.editMsg = ''; DF.editErr = false; drawDfDetailModal(); });
+  const editSave = $('#dfEditSave');
+  if (editSave) editSave.addEventListener('click', () => submitDfEdit(editSave));
+
+  const unapproveBtn = $('#dfUnapproveBtn');
+  if (unapproveBtn) unapproveBtn.addEventListener('click', async () => {
+    if (!confirm('이 불량의 승인을 해제할까요? 공식 원인·대안이 비워지고 [검토중]으로 돌아갑니다.')) return;
+    unapproveBtn.disabled = true;
+    try {
+      const res = await fetch('/api/defects/' + d.id, { method: 'PATCH', headers: dfPinHeaders(), body: JSON.stringify({ status: 'pending' }) });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 401){ dfSetAdminHash(''); closeDfModal(); renderDefects(); throw new Error('관리자 PIN이 맞지 않아요'); }
+      if (!res.ok || !j.ok) throw new Error(j.message || '승인 해제 실패');
+      if (DF.detail) DF.detail.defect = j.defect;
+      DF.approval = null; DF.edit = null;
+      drawDfDetailModal();
+      toast('승인을 해제했어요 (검토중)');
+      refreshDefectsAfterChange();
+    } catch(e){ toast(e.message || '승인 해제 실패'); unapproveBtn.disabled = false; }
+  });
+
+  const delBtn = $('#dfDeleteBtn');
+  if (delBtn) delBtn.addEventListener('click', async () => {
+    if (!confirm('이 불량을 삭제할까요?\n사진(R2)과 댓글까지 함께 삭제되며 되돌릴 수 없습니다.')) return;
+    delBtn.disabled = true;
+    try {
+      const res = await fetch('/api/defects/' + d.id, { method: 'DELETE', headers: dfPinHeaders() });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 401){ dfSetAdminHash(''); closeDfModal(); renderDefects(); throw new Error('관리자 PIN이 맞지 않아요'); }
+      if (!res.ok || !j.ok) throw new Error(j.message || '삭제 실패');
+      closeDfModal();
+      toast('불량을 삭제했어요');
+      refreshDefectsAfterChange();
+    } catch(e){ toast(e.message || '삭제 실패'); delBtn.disabled = false; }
+  });
+
+  const cmtSubmit = $('#dfCmtSubmit');
+  if (cmtSubmit) cmtSubmit.addEventListener('click', () => submitDfComment(cmtSubmit));
+}
+
+async function submitDfApprove(btn){
+  if (!DF.approval) return;
+  const setMsg = (t, err) => { DF.approveMsg = t || ''; DF.approveErr = !!err; const m = $('#dfApproveMsg'); if (m){ m.textContent = DF.approveMsg; m.classList.toggle('err', !!err); } };
+  const cause = ($('#dfApproveCause') ? $('#dfApproveCause').value : '').trim();
+  const action = ($('#dfApproveAction') ? $('#dfApproveAction').value : '').trim();
+  const keyword = $('#dfApproveKeyword') ? $('#dfApproveKeyword').value : '';
+  if (!cause){ setMsg('공식 원인을 입력해 주세요.', true); return; }
+  if (!keyword || keyword === '__custom'){ setMsg('핵심 키워드를 선택해 주세요.', true); return; }
+  btn.disabled = true; btn.textContent = '저장 중…';
+  try {
+    const body = { cause, action, keyword };
+    if (DF.approval.commentId) body.comment_id = DF.approval.commentId;
+    const res = await fetch('/api/defects/' + DF.detailId + '/approve', { method: 'POST', headers: dfPinHeaders(), body: JSON.stringify(body) });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401){ dfSetAdminHash(''); closeDfModal(); renderDefects(); throw new Error('관리자 PIN이 맞지 않아요'); }
+    if (!res.ok || !j.ok) throw new Error(j.message || '승인 실패');
+    DF.detail = { defect: j.defect, comments: j.comments || (DF.detail ? DF.detail.comments : []) };
+    DF.approval = null; DF.approveMsg = ''; DF.approveErr = false;
+    drawDfDetailModal();
+    toast('공식 원인·대안으로 승인했어요');
+    refreshDefectsAfterChange();
+  } catch(e){ setMsg(e.message || '승인 실패', true); btn.disabled = false; btn.textContent = '승인 저장'; }
+}
+
+async function submitDfEdit(btn){
+  if (!DF.edit) return;
+  const setMsg = (t, err) => { DF.editMsg = t || ''; DF.editErr = !!err; const m = $('#dfEditMsg'); if (m){ m.textContent = DF.editMsg; m.classList.toggle('err', !!err); } };
+  const title = ($('#dfEditTitle') ? $('#dfEditTitle').value : '').trim();
+  if (!title){ setMsg('제목(불량명)을 입력해 주세요.', true); return; }
+  const line = $('#dfEditLine') ? $('#dfEditLine').value : '은도금';
+  const author = ($('#dfEditAuthor') ? $('#dfEditAuthor').value : '').trim() || '익명';
+  const kSel = $('#dfEditKeyword') ? $('#dfEditKeyword').value : '';
+  const keyword = (kSel === '__custom' ? ($('#dfEditKeywordCustom') ? $('#dfEditKeywordCustom').value : '') : kSel).trim();
+  if (!keyword){ setMsg('핵심 키워드를 선택해 주세요.', true); return; }
+  const est_cause = ($('#dfEditEstCause') ? $('#dfEditEstCause').value : '').trim();
+  const est_action = ($('#dfEditEstAction') ? $('#dfEditEstAction').value : '').trim();
+  btn.disabled = true; btn.textContent = '저장 중…';
+  try {
+    const res = await fetch('/api/defects/' + DF.detailId, { method: 'PATCH', headers: dfPinHeaders(), body: JSON.stringify({ title, line, author, keyword, est_cause, est_action }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401){ dfSetAdminHash(''); closeDfModal(); renderDefects(); throw new Error('관리자 PIN이 맞지 않아요'); }
+    if (!res.ok || !j.ok) throw new Error(j.message || '수정 실패');
+    if (DF.detail) DF.detail.defect = j.defect;
+    DF.edit = null; DF.editMsg = ''; DF.editErr = false;
+    drawDfDetailModal();
+    toast('불량 정보를 수정했어요');
+    refreshDefectsAfterChange();
+  } catch(e){ setMsg(e.message || '수정 실패', true); btn.disabled = false; btn.textContent = '수정 저장'; }
+}
+
+async function submitDfComment(btn){
+  if (!DF.detailId) return;
+  const setMsg = (t, err) => { DF.cmtMsg = t || ''; DF.cmtErr = !!err; const m = $('#dfCmtMsg'); if (m){ m.textContent = DF.cmtMsg; m.classList.toggle('err', !!err); } };
+  const author = ($('#dfCmtAuthor') ? $('#dfCmtAuthor').value : '').trim();
+  const cause_text = ($('#dfCmtCause') ? $('#dfCmtCause').value : '').trim();
+  const action_text = ($('#dfCmtAction') ? $('#dfCmtAction').value : '').trim();
+  const body = ($('#dfCmtBody') ? $('#dfCmtBody').value : '').trim();
+  if (!author){ setMsg('작성자를 입력해 주세요.', true); return; }
+  if (!cause_text && !action_text && !body){ setMsg('원인·대안 또는 메모 중 하나는 입력해 주세요.', true); return; }
+  btn.disabled = true; btn.textContent = '등록 중…';
+  try {
+    const res = await fetch('/api/defects/' + DF.detailId + '/comments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ author, cause_text, action_text, body }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || '댓글 등록 실패');
+    dfSaveAuthor(author);
+    const r2 = await fetch('/api/defects/' + DF.detailId);
+    const j2 = await r2.json().catch(() => ({}));
+    if (r2.ok && j2.ok) DF.detail = { defect: j2.defect, comments: j2.comments || [] };
+    DF.cmtMsg = ''; DF.cmtErr = false;
+    drawDfDetailModal();
+    toast('댓글을 등록했어요');
+    refreshDefectsAfterChange();
+  } catch(e){ setMsg(e.message || '댓글 등록 실패', true); btn.disabled = false; btn.textContent = '댓글 등록'; }
+}
+
+/* ---------- 엑셀(.xlsx) 출력 (관리자 PIN · 실제 사진 임베드) ---------- */
+async function ensureExcelJS(){
+  if (window.ExcelJS) return true;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('ExcelJS 라이브러리 로드 실패 (인터넷 연결 확인)'));
+    document.head.appendChild(s);
+  });
+  return !!window.ExcelJS;
+}
+
+async function exportDefectsXlsx(){
+  if (DF.exporting) return;
+  const hash = dfAdminHash();
+  if (!hash){ toast('관리자 PIN 잠금 후 엑셀을 출력할 수 있어요'); return; }
+  if (DF.ready === false){ toast(DF.notReadyMsg || '저장소 준비 중입니다.'); return; }
+  DF.exporting = true;
+  const btn = $('#dfExportBtn');
+  if (btn){ btn.disabled = true; btn.textContent = '📥 생성 중…'; }
+  try {
+    const res = await fetch('/api/defects/export-meta' + dfQueryString(), { headers: dfPinHeaders() });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401){ dfSetAdminHash(''); renderDefects(); throw new Error('관리자 PIN이 맞지 않아요'); }
+    if (res.status === 503 || j.code === 'STORAGE_NOT_READY') throw new Error(j.message || '저장소 준비 중입니다');
+    if (!res.ok || !j.ok) throw new Error(j.message || '내보내기 실패');
+    const defects = j.defects || [];
+    if (!defects.length) throw new Error('현재 조건에 해당하는 불량이 없어요');
+    await ensureExcelJS();
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'TEAM 4';
+    wb.created = new Date();
+    const ws = wb.addWorksheet('불량공유', { views: [{ state: 'frozen', ySplit: 1 }] });
+    ws.columns = [
+      { key: 'no', width: 6 }, { key: 'photo', width: 17 }, { key: 'date', width: 12 },
+      { key: 'line', width: 9 }, { key: 'status', width: 10 }, { key: 'title', width: 24 },
+      { key: 'keyword', width: 14 }, { key: 'cause', width: 40 }, { key: 'action', width: 40 },
+      { key: 'author', width: 12 }, { key: 'approved_at', width: 12 }
+    ];
+    const thin = { style: 'thin', color: { argb: 'FFD0D7E2' } };
+    const border = { top: thin, left: thin, bottom: thin, right: thin };
+    const header = ws.addRow(['번호', '사진', '등록일', '라인', '상태', '불량명', '핵심 키워드', '최종 원인', '최종 대안', '작성자', '승인일']);
+    header.height = 24;
+    header.eachCell(c => {
+      c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+      c.alignment = { horizontal: 'center', vertical: 'middle' };
+      c.border = border;
+    });
+    ws.autoFilter = { from: 'A1', to: 'K1' };
+    for (let i = 0; i < defects.length; i++){
+      const d = defects[i];
+      const rowIdx = i + 2;
+      const row = ws.addRow([
+        i + 1, '', dfFmtDate(d.created_at), d.line, d.status === 'approved' ? '승인완료' : '검토중',
+        d.title || '', d.keyword || '', d.final_cause || '', d.final_action || '', d.author || '',
+        d.approved_at ? dfFmtDate(d.approved_at) : ''
+      ]);
+      row.height = 62;
+      row.eachCell({ includeEmpty: true }, (c) => {
+        c.border = border;
+        c.alignment = { vertical: 'middle', wrapText: true, horizontal: (c.col === 1 || c.col === 3 || c.col === 4 || c.col === 5 || c.col === 11) ? 'center' : 'left' };
+        c.font = { size: 10 };
+      });
+      try {
+        const imgUrl = d.thumb_url || d.image_url;
+        if (imgUrl){
+          const imgRes = await fetch(imgUrl);
+          if (imgRes.ok){
+            const buf = await imgRes.arrayBuffer();
+            let iw = 104, ih = 72;
+            try {
+              const bmp = await createImageBitmap(new Blob([buf]));
+              const sc = Math.min(104 / bmp.width, 72 / bmp.height);
+              iw = Math.max(1, Math.round(bmp.width * sc)); ih = Math.max(1, Math.round(bmp.height * sc));
+              if (bmp.close) bmp.close();
+            } catch(e){}
+            const ext = /\.png(\?|$)/i.test(imgUrl) ? 'png' : 'jpeg';
+            const imgId = wb.addImage({ buffer: buf, extension: ext });
+            ws.addImage(imgId, {
+              tl: { col: 1.06, row: rowIdx - 1 + Math.max(0.04, (1 - ih / 85) / 2) },
+              ext: { width: iw, height: ih },
+              editAs: 'oneCell'
+            });
+          }
+        }
+      } catch(e){}
+    }
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'TEAM4_불량공유_' + todayStr() + '.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch(e){} }, 5000);
+    toast('엑셀(.xlsx) 파일을 다운로드했어요 (' + defects.length + '건 · 사진 임베드)');
+  } catch(e){
+    toast(e.message || '엑셀 출력 실패');
+  } finally {
+    DF.exporting = false;
+    const b2 = $('#dfExportBtn');
+    if (b2){ const admin = !!dfAdminHash(); b2.disabled = !(admin && DF.ready !== false); b2.textContent = '📥 엑셀(.xlsx)' + (admin ? '' : ' 🔒'); }
+  }
+}
+
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && DF.modal) closeDfModal(); });
 
 function dayCardHTML(d){
   const items = d.items || [];
@@ -2242,6 +3360,12 @@ $$('.tabbtn').forEach(b => b.addEventListener('click', () => {
   render();
   window.scrollTo(0, 0);
 }));
+const optHeaderBtn = $('#optionsBtn');
+if (optHeaderBtn) optHeaderBtn.addEventListener('click', () => {
+  state.tab = 'options';
+  render();
+  window.scrollTo(0, 0);
+});
 
 function downloadCSVFallback(filename, rows){
   const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(',')).join('\n');
@@ -2297,14 +3421,17 @@ function exportExcel(){
   for (const d of Object.keys((state.silver.loadingBarsByDate && typeof state.silver.loadingBarsByDate === 'object') ? state.silver.loadingBarsByDate : {})){ lbDateSet.add(d); }
   for (const r of (state.electroless.records || [])){ if (r.type === 'entry' && r.full_date && elTotalFor(r.full_date).recorded) lbDateSet.add(r.full_date); }
   for (const d of Object.keys((state.electroless.loadingBars && typeof state.electroless.loadingBars === 'object') ? state.electroless.loadingBars : {})){ lbDateSet.add(d); }
-  const lbRows = [['일자','은도금 오전','은도금 오후','은도금 잔업','은도금 합계','무전해 오전','무전해 오후','무전해 잔업','무전해 합계(오전+오후+잔업)','무전해 수작업(별도)','요일']];
+  for (const d of Object.keys((state.silver.loadingBarsDoc && typeof state.silver.loadingBarsDoc === 'object') ? state.silver.loadingBarsDoc : {})){ lbDateSet.add(d); }
+  for (const d of Object.keys((state.electroless.loadingBarsDoc && typeof state.electroless.loadingBarsDoc === 'object') ? state.electroless.loadingBarsDoc : {})){ lbDateSet.add(d); }
+  const lbRows = [['일자','은도금 오전','은도금 오후','은도금 잔업','은도금 합계','무전해 오전','무전해 오후','무전해 잔업','무전해 합계(오전+오후+잔업)','무전해 수작업(별도)','요일','은도금 공표','은도금 작표','무전해 공표','무전해 작표']];
   [...lbDateSet].filter(Boolean).sort().forEach(ds => {
     const sp = silverPartsFor(ds), ep = elPartsFor(ds);
     const dow = new Date(ds + 'T00:00:00').getDay();
     const sParts = sp.recorded ? LB_PARTS.map(pt => lbPartOf(sp, pt, 'silver')) : ['', '', ''];
     const eParts = ep.recorded ? LB_PARTS.map(pt => lbPartOf(ep, pt, 'electroless')) : ['', '', ''];
     const eMan = ep.recorded ? (ep.man || '') : '';
-    lbRows.push([ds, ...sParts, sp.recorded ? sp.sum : '', ...eParts, ep.recorded ? ep.base : '', eMan, DOW_KO[dow] || '']);
+    const doc = lbDocFor(ds);
+    lbRows.push([ds, ...sParts, sp.recorded ? sp.sum : '', ...eParts, ep.recorded ? ep.base : '', eMan, DOW_KO[dow] || '', doc.ag.gongpyo, doc.ag.jakpyo, doc.el.gongpyo, doc.el.jakpyo]);
   });
 
   const agSumRows = [['구분','기간','작업일수','총Ah','총dm2','총작업수량(EA)','총로딩바 수']];
@@ -2336,8 +3463,12 @@ if ('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
 }
 try {
-  const qtab = new URLSearchParams(location.search).get('tab');
-  if (qtab && document.querySelector('.tabbtn[data-tab="' + qtab + '"]')) state.tab = qtab;
+  const sp = new URLSearchParams(location.search);
+  const qtab = sp.get('tab');
+  const allowed = ['electroless','bath','silver','sarc','loading','defects','edu','options'];
+  if (qtab && allowed.includes(qtab)) state.tab = qtab;
+  const did = sp.get('defect');
+  if (did && /^\d+$/.test(did)){ DF.pendingOpenId = Number(did); if (!qtab) state.tab = 'defects'; }
 } catch(e){}
 loadData();
 })();

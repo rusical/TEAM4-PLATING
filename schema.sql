@@ -1,0 +1,53 @@
+-- TEAM 4 불량 공유 D1 스키마 (team4-defects)
+-- Worker 첫 요청 시 worker_template.js의 ensureDefectSchema()가 동일 문장을 자동 실행한다.
+-- 수동 적용: wrangler d1 execute team4-defects --file=schema.sql --remote (D1:Edit 권한 있는 토큰 필요)
+
+CREATE TABLE IF NOT EXISTS defects (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  line TEXT NOT NULL,
+  title TEXT NOT NULL,
+  author TEXT NOT NULL DEFAULT '',
+  keyword TEXT NOT NULL DEFAULT '',
+  est_cause TEXT NOT NULL DEFAULT '',
+  est_action TEXT NOT NULL DEFAULT '',
+  final_cause TEXT NOT NULL DEFAULT '',
+  final_action TEXT NOT NULL DEFAULT '',
+  approved_comment_id INTEGER,
+  status TEXT NOT NULL DEFAULT 'pending',
+  image_key TEXT NOT NULL,
+  thumb_key TEXT NOT NULL DEFAULT '',
+  approved_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_defects_created ON defects(created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_defects_line_status ON defects(line, status);
+CREATE INDEX IF NOT EXISTS idx_defects_keyword ON defects(keyword);
+
+CREATE TABLE IF NOT EXISTS defect_comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  defect_id INTEGER NOT NULL REFERENCES defects(id) ON DELETE CASCADE,
+  author TEXT NOT NULL DEFAULT '',
+  cause_text TEXT NOT NULL DEFAULT '',
+  action_text TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_defect_comments_defect ON defect_comments(defect_id, created_at);
+
+CREATE TABLE IF NOT EXISTS defect_keywords (
+  keyword TEXT PRIMARY KEY,
+  created_at TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES
+  ('밀착불량', '2026-12-01T00:00:00.000Z'),
+  ('핀홀', '2026-12-01T00:00:00.000Z'),
+  ('얼룩', '2026-12-01T00:00:00.000Z'),
+  ('변색', '2026-12-01T00:00:00.000Z'),
+  ('두께불량', '2026-12-01T00:00:00.000Z'),
+  ('전처리', '2026-12-01T00:00:00.000Z'),
+  ('박리', '2026-12-01T00:00:00.000Z'),
+  ('이물', '2026-12-01T00:00:00.000Z'),
+  ('치수불량', '2026-12-01T00:00:00.000Z'),
+  ('기타', '2026-12-01T00:00:00.000Z');

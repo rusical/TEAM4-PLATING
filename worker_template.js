@@ -101,6 +101,156 @@ const KR_HOLIDAYS = [
 ];
 const KR_HOLIDAY_SET = new Set(KR_HOLIDAYS);
 
+/* ============================================================
+   불량 공유 (D1 + R2) · 스키마 자동 초기화 · 푸시 역할 분리
+   ============================================================ */
+const DEFECT_KEYWORDS_SEED = ["밀착불량", "핀홀", "얼룩", "변색", "두께불량", "전처리", "박리", "이물", "치수불량", "기타"];
+const DEFECT_LINES = ["은도금", "무전해"];
+const PUSH_SUBS_KEY = "push:subs";
+const DEFECT_SCHEMA_STATEMENTS = [
+  "CREATE TABLE IF NOT EXISTS defects (id INTEGER PRIMARY KEY AUTOINCREMENT, line TEXT NOT NULL, title TEXT NOT NULL, author TEXT NOT NULL DEFAULT '', keyword TEXT NOT NULL DEFAULT '', est_cause TEXT NOT NULL DEFAULT '', est_action TEXT NOT NULL DEFAULT '', final_cause TEXT NOT NULL DEFAULT '', final_action TEXT NOT NULL DEFAULT '', approved_comment_id INTEGER, status TEXT NOT NULL DEFAULT 'pending', image_key TEXT NOT NULL, thumb_key TEXT NOT NULL DEFAULT '', approved_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_defects_created ON defects(created_at DESC, id DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_defects_line_status ON defects(line, status)",
+  "CREATE INDEX IF NOT EXISTS idx_defects_keyword ON defects(keyword)",
+  "CREATE TABLE IF NOT EXISTS defect_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, defect_id INTEGER NOT NULL REFERENCES defects(id) ON DELETE CASCADE, author TEXT NOT NULL DEFAULT '', cause_text TEXT NOT NULL DEFAULT '', action_text TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_defect_comments_defect ON defect_comments(defect_id, created_at)",
+  "CREATE TABLE IF NOT EXISTS defect_keywords (keyword TEXT PRIMARY KEY, created_at TEXT NOT NULL)",
+];
+let defectSchemaReady = false;
+let defectSchemaPromise = null;
+async function ensureDefectSchema(env) {
+  if (!env || !env.DB || typeof env.DB.prepare !== "function") return false;
+  if (defectSchemaReady) return true;
+  if (!defectSchemaPromise) {
+    defectSchemaPromise = (async () => {
+      for (const sql of DEFECT_SCHEMA_STATEMENTS) {
+        await env.DB.prepare(sql).run();
+      }
+      const cntRow = await env.DB.prepare("SELECT COUNT(*) AS c FROM defect_keywords").first();
+      const kwCount = Number((cntRow && cntRow.c) || 0);
+      if (kwCount === 0) {
+        const seedAt = "2026-12-01T00:00:00.000Z";
+        for (const kw of DEFECT_KEYWORDS_SEED) {
+          await env.DB.prepare("INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES (?, ?)").bind(kw, seedAt).run();
+        }
+      }
+      defectSchemaReady = true;
+      return true;
+    })().catch((e) => { defectSchemaPromise = null; throw e; });
+  }
+  return defectSchemaPromise;
+}
+function dbReady(env) { return !!(env && env.DB && typeof env.DB.prepare === "function"); }
+function r2Ready(env) { return !!(env && env.DEFECTS_R2 && typeof env.DEFECTS_R2.get === "function" && typeof env.DEFECTS_R2.put === "function"); }
+function storageNotReadyResp(env) {
+  const miss = [];
+  if (!dbReady(env)) miss.push("D1");
+  if (!r2Ready(env)) miss.push("R2");
+  return jsonResp({
+    ok: false, code: "STORAGE_NOT_READY", missing: miss,
+    message: miss.join("·") + " 저장소가 아직 연결되지 않았습니다. Cloudflare에서 D1·R2 바인딩이 연결되면 바로 사용할 수 있어요.",
+  }, 503);
+}
+function nowIso() { return new Date().toISOString(); }
+function cleanStr(v, max) {
+  return String(v === null || v === undefined ? "" : v).replace(/\u0000/g, "").trim().slice(0, max || 500);
+}
+function truncateText(s, n) {
+  const t = String(s === null || s === undefined ? "" : s).replace(/\s+/g, " ").trim();
+  return t.length > n ? t.slice(0, n - 1) + "…" : t;
+}
+function parseImageDataUrl(s) {
+  if (typeof s !== "string") return null;
+  const m = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i.exec(s.trim());
+  if (!m) return null;
+  let type = m[1].toLowerCase();
+  if (type === "jpg") type = "jpeg";
+  let bin;
+  try { bin = atob(m[2].replace(/\s+/g, "")); } catch (e) { return null; }
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  if (!bytes.length) return null;
+  const ext = type === "jpeg" ? "jpg" : type;
+  return { bytes, contentType: "image/" + type, ext };
+}
+function guessImageType(key) {
+  const k = String(key || "").toLowerCase();
+  if (k.endsWith(".png")) return "image/png";
+  if (k.endsWith(".webp")) return "image/webp";
+  return "image/jpeg";
+}
+function escapeLike(s) { return String(s).replace(/[\\%_]/g, (c) => "\\" + c); }
+function normalizeCommentId(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+function normalizeDefect(r) {
+  const imageKey = r.image_key || "";
+  const thumbKey = r.thumb_key || imageKey;
+  return {
+    id: r.id, line: r.line, title: r.title || "", author: r.author || "",
+    keyword: r.keyword || "", est_cause: r.est_cause || "", est_action: r.est_action || "",
+    final_cause: r.final_cause || "", final_action: r.final_action || "",
+    approved_comment_id: r.approved_comment_id === undefined ? null : r.approved_comment_id,
+    status: r.status === "approved" ? "approved" : "pending",
+    image_key: imageKey, thumb_key: thumbKey,
+    image_url: imageKey ? "/api/defects/image/" + imageKey : "",
+    thumb_url: thumbKey ? "/api/defects/image/" + thumbKey : "",
+    approved_at: r.approved_at || null,
+    created_at: r.created_at || "", updated_at: r.updated_at || "",
+    comment_count: Number(r.comment_count || 0),
+  };
+}
+function normalizeComment(r) {
+  return {
+    id: r.id, defect_id: r.defect_id, author: r.author || "",
+    cause_text: r.cause_text || "", action_text: r.action_text || "", body: r.body || "",
+    created_at: r.created_at || "",
+  };
+}
+function parseDefectFilter(url) {
+  const sp = url.searchParams;
+  const line = sp.get("line") || "";
+  const status = sp.get("status") || "";
+  return {
+    q: cleanStr(sp.get("q") || "", 100),
+    keyword: cleanStr(sp.get("keyword") || "", 30),
+    line: DEFECT_LINES.includes(line) ? line : "",
+    status: (status === "approved" || status === "pending") ? status : "",
+  };
+}
+async function listDefects(env, f, limit) {
+  const where = [];
+  const params = [];
+  if (f.line) { where.push("d.line = ?"); params.push(f.line); }
+  if (f.status) { where.push("d.status = ?"); params.push(f.status); }
+  if (f.keyword) { where.push("d.keyword = ?"); params.push(f.keyword); }
+  if (f.q) {
+    const like = "%" + escapeLike(f.q) + "%";
+    where.push("(d.title LIKE ? ESCAPE '\\' OR d.author LIKE ? ESCAPE '\\' OR d.keyword LIKE ? ESCAPE '\\' OR d.est_cause LIKE ? ESCAPE '\\' OR d.est_action LIKE ? ESCAPE '\\' OR d.final_cause LIKE ? ESCAPE '\\' OR d.final_action LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM defect_comments c WHERE c.defect_id = d.id AND (c.author LIKE ? ESCAPE '\\' OR c.cause_text LIKE ? ESCAPE '\\' OR c.action_text LIKE ? ESCAPE '\\' OR c.body LIKE ? ESCAPE '\\')))");
+    for (let i = 0; i < 11; i++) params.push(like);
+  }
+  let sql = "SELECT d.*, (SELECT COUNT(*) FROM defect_comments c WHERE c.defect_id = d.id) AS comment_count FROM defects d";
+  if (where.length) sql += " WHERE " + where.join(" AND ");
+  sql += " ORDER BY d.created_at DESC, d.id DESC LIMIT " + Math.max(1, Math.min(2000, Number(limit) || 1000));
+  const res = await env.DB.prepare(sql).bind(...params).all();
+  return ((res && res.results) || []).map(normalizeDefect);
+}
+async function getDefectById(env, id) {
+  const row = await env.DB.prepare("SELECT d.*, (SELECT COUNT(*) FROM defect_comments c WHERE c.defect_id = d.id) AS comment_count FROM defects d WHERE d.id = ?").bind(id).first();
+  return row ? normalizeDefect(row) : null;
+}
+async function getDefectComments(env, id) {
+  const res = await env.DB.prepare("SELECT * FROM defect_comments WHERE defect_id = ? ORDER BY created_at ASC, id ASC").bind(id).all();
+  return ((res && res.results) || []).map(normalizeComment);
+}
+function runPushInBackground(env, ctx, roles, payload) {
+  const p = sendPushToRole(env, roles, payload).catch(() => []);
+  if (ctx && typeof ctx.waitUntil === "function") { try { ctx.waitUntil(p); } catch (e) {} return p; }
+  return p;
+}
+
 function utf8(str) { return new TextEncoder().encode(str); }
 function concatBytes() {
   let len = 0;
@@ -153,6 +303,110 @@ function safeEqualStr(a, b) {
 async function isAdminPin(request, body) {
   const raw = (request && request.headers && request.headers.get("X-Admin-Pin-Hash")) || (body && body.pinHash) || "";
   return safeEqualStr(String(raw).trim().toLowerCase(), ADMIN_PIN_SHA256);
+}
+
+// ---------- 푸시 구독 저장·역할(member/admin) ----------
+// KV 고정 키(push:subs) 하나에 구독 배열을 저장 → .list() 금지 유지. 기존 push:admin_sub 는 admin 으로 하위 호환.
+function normalizePushSub(s) {
+  if (!s || typeof s !== "object") return null;
+  const endpoint = String(s.endpoint || "").trim();
+  const keys = s.keys || {};
+  const p256dh = String(keys.p256dh || "").trim();
+  const auth = String(keys.auth || "").trim();
+  if (!/^https:\/\//.test(endpoint) || endpoint.length > 2048 || !p256dh || !auth || p256dh.length > 256 || auth.length > 128) return null;
+  return {
+    endpoint, keys: { p256dh, auth },
+    role: s.role === "member" ? "member" : "admin",
+    ua: String(s.ua || "").slice(0, 120),
+    updatedAt: String(s.updatedAt || ""),
+  };
+}
+async function readPushSubs(env) {
+  if (!env || !env.CMTS_DATA) return [];
+  let arr = [];
+  try {
+    const raw = await env.CMTS_DATA.get(PUSH_SUBS_KEY);
+    if (raw) { const j = JSON.parse(raw); if (Array.isArray(j)) arr = j; }
+  } catch (e) { arr = []; }
+  const out = [];
+  const seen = new Set();
+  for (const s of arr) {
+    const n = normalizePushSub(s);
+    if (n && !seen.has(n.endpoint)) { seen.add(n.endpoint); out.push(n); }
+  }
+  try {
+    const legacyRaw = await env.CMTS_DATA.get("push:admin_sub");
+    if (legacyRaw) {
+      const legacy = JSON.parse(legacyRaw);
+      const n = normalizePushSub({ endpoint: legacy.endpoint, keys: legacy.keys, role: "admin", ua: legacy.ua, updatedAt: legacy.updatedAt });
+      if (n && !seen.has(n.endpoint)) { seen.add(n.endpoint); out.unshift(n); }
+    }
+  } catch (e) {}
+  return out;
+}
+async function writePushSubs(env, list) {
+  if (!env || !env.CMTS_DATA) return;
+  const clean = (list || []).map(normalizePushSub).filter(Boolean).map((s) => ({ endpoint: s.endpoint, keys: s.keys, role: s.role, ua: s.ua, updatedAt: s.updatedAt }));
+  await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(clean));
+}
+async function upsertPushSub(env, entry) {
+  if (!env || !env.CMTS_DATA) return;
+  let arr = [];
+  try {
+    const raw = await env.CMTS_DATA.get(PUSH_SUBS_KEY);
+    if (raw) { const j = JSON.parse(raw); if (Array.isArray(j)) arr = j; }
+  } catch (e) { arr = []; }
+  arr = arr.filter((s) => s && s.endpoint !== entry.endpoint);
+  arr.push({ endpoint: entry.endpoint, keys: entry.keys, role: entry.role, ua: entry.ua, updatedAt: entry.updatedAt });
+  if (arr.length > 50) arr = arr.slice(arr.length - 50);
+  await writePushSubs(env, arr);
+  let legacy = null;
+  try { const raw = await env.CMTS_DATA.get("push:admin_sub"); if (raw) legacy = JSON.parse(raw); } catch (e) { legacy = null; }
+  if (entry.role === "admin") {
+    await env.CMTS_DATA.put("push:admin_sub", JSON.stringify({ endpoint: entry.endpoint, keys: entry.keys, ua: entry.ua, updatedAt: entry.updatedAt, role: "admin" }));
+  } else if (legacy && legacy.endpoint === entry.endpoint) {
+    await env.CMTS_DATA.delete("push:admin_sub");
+  }
+}
+async function removePushSubByEndpoint(env, endpoint) {
+  if (!env || !env.CMTS_DATA || !endpoint) return;
+  try {
+    const raw = await env.CMTS_DATA.get(PUSH_SUBS_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        const next = arr.filter((s) => s && s.endpoint !== endpoint);
+        if (next.length !== arr.length) await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(next));
+      }
+    }
+  } catch (e) {}
+  try {
+    const legacyRaw = await env.CMTS_DATA.get("push:admin_sub");
+    if (legacyRaw) {
+      const s = JSON.parse(legacyRaw);
+      if (s && s.endpoint === endpoint) await env.CMTS_DATA.delete("push:admin_sub");
+    }
+  } catch (e) {}
+}
+async function getPushSubsByRole(env, role) {
+  const subs = await readPushSubs(env);
+  return subs.filter((s) => s.role === role);
+}
+async function sendPushToSubs(env, subs, payloadObj) {
+  const results = [];
+  for (const sub of (subs || [])) {
+    const res = await sendWebPush(env, sub, payloadObj);
+    results.push({ endpoint: sub.endpoint, role: sub.role, ok: res.ok, status: res.status, error: res.error || "" });
+    if (res.status === 404 || res.status === 410) {
+      try { await removePushSubByEndpoint(env, sub.endpoint); } catch (e) {}
+    }
+  }
+  return results;
+}
+async function sendPushToRole(env, roles, payloadObj) {
+  const rolesArr = Array.isArray(roles) ? roles : [roles];
+  const subs = (await readPushSubs(env)).filter((s) => rolesArr.includes(s.role));
+  return sendPushToSubs(env, subs, payloadObj);
 }
 
 async function getPushConfig(env) {
@@ -256,10 +510,7 @@ async function sendWebPush(env, subscription, payloadObj) {
   } catch (e) {
     return { ok: false, status: 0, error: "push 서버 연결 실패: " + String((e && e.message) || e) };
   }
-  if (!res.ok && (res.status === 404 || res.status === 410)) {
-    // 만료된 구독은 자동 정리(다음에 옵션에서 다시 켜면 됨)
-    try { if (env.CMTS_DATA) await env.CMTS_DATA.delete("push:admin_sub"); } catch (e) {}
-  }
+  // 만료(404/410) 구독 정리는 sendPushToSubs 에서 endpoint 기준으로 처리한다.
   let text = "";
   if (!res.ok) { try { text = (await res.text()).slice(0, 200); } catch (e) {} }
   return { ok: res.ok, status: res.status, error: res.ok ? "" : ("HTTP " + res.status + (text ? " " + text : "")) };
@@ -365,11 +616,24 @@ function agDayInfo(ag, dateStr) {
 }
 
 // ---------- 브리핑 알림 본문 ----------
+// 당일 공표/작표 (은도금/무전해 각각 loadingBarsDoc[date] = {gongpyo, jakpyo}) — 미입력이면 null
+function dayDocInfo(obj, dateStr) {
+  const map = (obj && obj.loadingBarsDoc && typeof obj.loadingBarsDoc === "object" && !Array.isArray(obj.loadingBarsDoc)) ? obj.loadingBarsDoc : {};
+  if (!Object.prototype.hasOwnProperty.call(map, dateStr)) return null;
+  const d = map[dateStr];
+  if (!d || typeof d !== "object") return null;
+  const g = Math.max(0, Math.round(Number(d.gongpyo) || 0));
+  const j = Math.max(0, Math.round(Number(d.jakpyo) || 0));
+  return (g || j) ? { gongpyo: g, jakpyo: j } : null;
+}
 async function buildBriefingPayload(env, dateStr, opts) {
   opts = opts || {};
   const [el, ag] = await Promise.all([getEl(env), getAg(env)]);
   const elInfo = elDayInfo(el, dateStr);
   const agInfo = agDayInfo(ag, dateStr);
+  const elDoc = dayDocInfo(el, dateStr);
+  const agDoc = dayDocInfo(ag, dateStr);
+  const docText = (d) => d ? ("공표 " + d.gongpyo + "/작표 " + d.jakpyo) : "";
   const mmdd = dateStr.slice(5, 7) + "/" + dateStr.slice(8, 10);
   const offDay = opts.offDay === true || isKoreanOffDay(dateStr);
   const elDone = elInfo.done, agDone = agInfo.done;
@@ -393,7 +657,10 @@ async function buildBriefingPayload(env, dateStr, opts) {
       bits.push("무전해 기록");
     }
     if (elInfo.lbHas) bits.push("바 " + elInfo.lbSum + (elInfo.lbManual > 0 ? "(수작업" + elInfo.lbManual + ")" : ""));
+    if (elDoc) bits.push(docText(elDoc));
     elLine = bits.join(" · ");
+  } else if (elDoc) {
+    elLine = "무전해 미입력 · " + docText(elDoc);
   } else {
     elLine = "무전해 미입력";
   }
@@ -409,7 +676,10 @@ async function buildBriefingPayload(env, dateStr, opts) {
     if (dateStr >= "2027-01-01" && agInfo.monthDays > 0) {
       bits.push("일평균 " + fmtAh(agInfo.monthAh / agInfo.monthDays) + "Ah");
     }
+    if (agDoc) bits.push(docText(agDoc));
     agLine = bits.join(" · ");
+  } else if (agDoc) {
+    agLine = "은도금 미입력 · " + docText(agDoc);
   } else {
     agLine = "은도금 미입력";
   }
@@ -448,11 +718,11 @@ async function maybeSendEntryPush(env, dateStr) {
     const cfg = await getPushConfig(env);
     if (cfg.enabled === false) return { sent: false, reason: "disabled" };
     if (cfg.mode === "schedule") return { sent: false, reason: "schedule_mode" };
-    const [subRaw, lastRaw] = await Promise.all([
-      env.CMTS_DATA.get("push:admin_sub"),
+    const [adminSubs, lastRaw] = await Promise.all([
+      getPushSubsByRole(env, "admin"),
       env.CMTS_DATA.get("push:last_sent_date"),
     ]);
-    if (!subRaw) return { sent: false, reason: "no_sub" };
+    if (!adminSubs.length) return { sent: false, reason: "no_sub" };
     const [el, ag] = await Promise.all([getEl(env), getAg(env)]);
     const elDone = elDayInfo(el, dateStr).done;
     const agDone = agDayInfo(ag, dateStr).done;
@@ -462,23 +732,25 @@ async function maybeSendEntryPush(env, dateStr) {
     const offDay = isKoreanOffDay(dateStr);
 
     if (!offDay) {
-      // 평일: 둘 다 입력 완료됐을 때 하루 1회
+      // 평일: 둘 다 입력 완료됐을 때 하루 1회 · 브리핑 알림은 admin 구독자에게만
       if (!(elDone && agDone)) return { sent: false, reason: "not_both_ready" };
       if (sameDay && lines.length > 0) return { sent: false, reason: "already_sent" };
       const payload = await buildBriefingPayload(env, dateStr, { offDay: false });
-      const res = await sendWebPush(env, JSON.parse(subRaw), payload);
+      const results = await sendPushToSubs(env, adminSubs, payload);
+      const res = results.find((r) => r.ok) || results[0] || { ok: false, status: 0, error: "no_sub" };
       if (res.ok) await env.CMTS_DATA.put("push:last_sent_date", JSON.stringify({ date: dateStr, lines: ["both"], at: new Date().toISOString() }));
       return { sent: res.ok, reason: res.ok ? "sent_both_ready" : "push_failed", status: res.status, error: res.error || "" };
     }
 
-    // 주말·공휴일: 하나만 입력돼도 즉시 · 같은 라인 재수정은 중복 발송 안 함
+    // 주말·공휴일: 하나만 입력돼도 즉시 · 같은 라인 재수정은 중복 발송 안 함 (admin 에게만)
     const newly = [];
     if (elDone && !lines.includes("el")) newly.push("el");
     if (agDone && !lines.includes("ag")) newly.push("ag");
     if (!newly.length) return { sent: false, reason: (elDone || agDone) ? "already_sent_line" : "not_ready" };
     const nextLines = lines.concat(newly);
     const payload = await buildBriefingPayload(env, dateStr, { offDay: true });
-    const res = await sendWebPush(env, JSON.parse(subRaw), payload);
+    const results = await sendPushToSubs(env, adminSubs, payload);
+    const res = results.find((r) => r.ok) || results[0] || { ok: false, status: 0, error: "no_sub" };
     if (res.ok) await env.CMTS_DATA.put("push:last_sent_date", JSON.stringify({ date: dateStr, lines: nextLines, at: new Date().toISOString() }));
     return { sent: res.ok, reason: res.ok ? ("sent_offday_" + newly.join("_")) : "push_failed", status: res.status, error: res.error || "", lines: nextLines };
   } catch (e) {
@@ -498,19 +770,285 @@ async function runScheduledPush(env, nowMs) {
     const dateStr = kstDateStr(at);
     const dow = dayOfWeek(dateStr);
     if (cfg.weekdaysOnly && (dow === 0 || dow === 6)) return { sent: false, reason: "weekend" };
-    const [subRaw, lastSched] = await Promise.all([
-      env.CMTS_DATA.get("push:admin_sub"),
+    const [adminSubs, lastSched] = await Promise.all([
+      getPushSubsByRole(env, "admin"),
       env.CMTS_DATA.get("push:last_sched_date"),
     ]);
     if (lastSched === dateStr) return { sent: false, reason: "already_sent" };
-    if (!subRaw) return { sent: false, reason: "no_sub" };
+    if (!adminSubs.length) return { sent: false, reason: "no_sub" };
     const payload = await buildBriefingPayload(env, dateStr, { offDay: isKoreanOffDay(dateStr) });
-    const res = await sendWebPush(env, JSON.parse(subRaw), payload);
+    const results = await sendPushToSubs(env, adminSubs, payload);
+    const res = results.find((r) => r.ok) || results[0] || { ok: false, status: 0, error: "no_sub" };
     if (res.ok) await env.CMTS_DATA.put("push:last_sched_date", dateStr);
     return { sent: res.ok, reason: res.ok ? "sent_schedule" : "push_failed", status: res.status, error: res.error || "" };
   } catch (e) {
     return { sent: false, reason: "error", error: String((e && e.message) || e) };
   }
+}
+
+/* ============================================================
+   불량 공유 API
+   - 공개: 목록·상세·키워드·이미지·등록·댓글
+   - 관리자(PIN 해시) 필수: 승인·수정·삭제·승인해제·export-meta·init
+   ============================================================ */
+async function handleDefectsApi(request, env, ctx, url, p) {
+  const method = request.method;
+  const ensure = async () => {
+    if (!dbReady(env)) return false;
+    await ensureDefectSchema(env);
+    return true;
+  };
+  const pinOk = async (body) => await isAdminPin(request, body);
+
+  // 스키마 초기화(관리자 PIN) — 첫 요청에서도 자동 실행됨
+  if (p === "/api/defects/init" && method === "POST") {
+    if (!(await pinOk())) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+    if (!dbReady(env)) return storageNotReadyResp(env);
+    await ensureDefectSchema(env);
+    return jsonResp({ ok: true, schema: true, keywords: DEFECT_KEYWORDS_SEED });
+  }
+
+  if (p === "/api/defects/keywords" && method === "GET") {
+    if (!(await ensure())) return storageNotReadyResp(env);
+    const rows = ((await env.DB.prepare("SELECT keyword FROM defect_keywords ORDER BY created_at ASC, keyword ASC").all()) || {}).results || [];
+    const cntRows = ((await env.DB.prepare("SELECT keyword, COUNT(*) AS cnt FROM defects WHERE keyword <> '' GROUP BY keyword").all()) || {}).results || [];
+    const countMap = new Map();
+    for (const r of cntRows) countMap.set(String(r.keyword || ""), Number(r.cnt) || 0);
+    const list = [];
+    const seen = new Set();
+    for (const r of rows) {
+      const k = String(r.keyword || "").trim();
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      list.push({ keyword: k, count: countMap.get(k) || 0 });
+    }
+    for (const [k, c] of countMap.entries()) {
+      if (k && !seen.has(k)) { seen.add(k); list.push({ keyword: k, count: c }); }
+    }
+    return jsonResp({ ok: true, seeds: DEFECT_KEYWORDS_SEED, keywords: list });
+  }
+
+  if (p === "/api/defects/export-meta" && method === "GET") {
+    if (!(await pinOk())) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+    if (!(await ensure())) return storageNotReadyResp(env);
+    const f = parseDefectFilter(url);
+    const defects = await listDefects(env, f, 2000);
+    return jsonResp({ ok: true, generated_at: nowIso(), filter: f, count: defects.length, defects });
+  }
+
+  if (p.startsWith("/api/defects/image/") && method === "GET") {
+    if (!r2Ready(env)) return jsonResp({ ok: false, code: "STORAGE_NOT_READY", missing: ["R2"], message: "R2 저장소가 아직 연결되지 않았습니다" }, 503);
+    let key = "";
+    try { key = decodeURIComponent(p.slice("/api/defects/image/".length)); } catch (e) { key = ""; }
+    if (!/^defects\/[A-Za-z0-9_\-.\/]+$/.test(key) || key.includes("..")) return jsonResp({ ok: false, message: "잘못된 이미지 경로" }, 400);
+    let obj = null;
+    try { obj = await env.DEFECTS_R2.get(key); } catch (e) { obj = null; }
+    if (!obj) return new Response("Not Found", { status: 404, headers: { "Cache-Control": "no-store" } });
+    const meta = obj.httpMetadata || {};
+    const headers = {
+      "Content-Type": meta.contentType || guessImageType(key),
+      "Cache-Control": meta.cacheControl || "public, max-age=31536000, immutable",
+    };
+    return new Response(obj.body, { headers });
+  }
+
+  if (p === "/api/defects" && method === "GET") {
+    if (!(await ensure())) return storageNotReadyResp(env);
+    const f = parseDefectFilter(url);
+    const defects = await listDefects(env, f, 1000);
+    return jsonResp({ ok: true, count: defects.length, defects });
+  }
+
+  if (p === "/api/defects" && method === "POST") {
+    if (!dbReady(env) || !r2Ready(env)) return storageNotReadyResp(env);
+    await ensure();
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    const line = cleanStr(body.line, 10);
+    if (!DEFECT_LINES.includes(line)) return jsonResp({ ok: false, message: "라인은 은도금 또는 무전해만 선택할 수 있어요" }, 400);
+    const title = cleanStr(body.title, 120);
+    if (!title) return jsonResp({ ok: false, message: "불량명(제목)을 입력해 주세요" }, 400);
+    const author = cleanStr(body.author, 40) || "익명";
+    const keyword = cleanStr(body.keyword, 30);
+    if (!keyword) return jsonResp({ ok: false, message: "핵심 키워드를 선택해 주세요" }, 400);
+    const est_cause = cleanStr(body.est_cause, 2000);
+    const est_action = cleanStr(body.est_action, 2000);
+    if (!est_cause) return jsonResp({ ok: false, message: "예상 원인을 입력해 주세요" }, 400);
+    const img = parseImageDataUrl(body.image);
+    if (!img) return jsonResp({ ok: false, message: "불량 사진을 선택해 주세요 (JPEG/PNG/WebP)" }, 400);
+    if (img.bytes.length > 2.5 * 1024 * 1024) return jsonResp({ ok: false, message: "사진 용량이 너무 큽니다 (2.5MB 이하)" }, 400);
+    let thumb = parseImageDataUrl(body.thumb);
+    if (!thumb || thumb.bytes.length > 1024 * 1024) thumb = img;
+    const now = nowIso();
+    const ymd = kstDateStr().split("-");
+    const uid = (typeof crypto.randomUUID === "function") ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+    const imageKey = "defects/" + ymd[0] + "/" + ymd[1] + "/" + uid + "." + img.ext;
+    const thumbKey = "defects/" + ymd[0] + "/" + ymd[1] + "/" + uid + "_t." + thumb.ext;
+    try {
+      await env.DEFECTS_R2.put(imageKey, img.bytes, { httpMetadata: { contentType: img.contentType, cacheControl: "public, max-age=31536000, immutable" } });
+      if (thumbKey !== imageKey) {
+        await env.DEFECTS_R2.put(thumbKey, thumb.bytes, { httpMetadata: { contentType: thumb.contentType, cacheControl: "public, max-age=31536000, immutable" } });
+      }
+    } catch (e) {
+      try { await env.DEFECTS_R2.delete([imageKey, thumbKey]); } catch (e2) {}
+      return jsonResp({ ok: false, message: "사진 저장(R2) 실패: " + String((e && e.message) || e) }, 502);
+    }
+    let inserted = null;
+    try {
+      await env.DB.prepare("INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES (?, ?)").bind(keyword, now).run();
+      const r = await env.DB.prepare("INSERT INTO defects (line,title,author,keyword,est_cause,est_action,final_cause,final_action,approved_comment_id,status,image_key,thumb_key,approved_at,created_at,updated_at) VALUES (?,?,?,?,?,?,'','',NULL,'pending',?,?,NULL,?,?)").bind(line, title, author, keyword, est_cause, est_action, imageKey, thumbKey, now, now).run();
+      const newId = (r && r.meta && (r.meta.last_row_id !== undefined && r.meta.last_row_id !== null)) ? Number(r.meta.last_row_id) : null;
+      if (!newId) throw new Error("등록 ID 확인 실패");
+      inserted = await getDefectById(env, newId);
+      if (!inserted) throw new Error("등록 후 조회 실패");
+    } catch (e) {
+      try { await env.DEFECTS_R2.delete([imageKey, thumbKey]); } catch (e2) {}
+      return jsonResp({ ok: false, message: "저장(D1) 실패: " + String((e && e.message) || e) }, 500);
+    }
+    runPushInBackground(env, ctx, ["member", "admin"], {
+      title: "🚨 불량 등록 · " + line,
+      body: inserted.title + (author ? " (" + author + ")" : "") + "\n" + truncateText(inserted.est_cause, 90),
+      url: "/?tab=defects&defect=" + inserted.id,
+      tag: "team4-defect-" + inserted.id,
+      icon: "/icon-512.png", badge: "/icon-512.png",
+      type: "defect_created", defectId: inserted.id,
+    });
+    return jsonResp({ ok: true, defect: inserted, id: inserted.id }, 201);
+  }
+
+  const mDetail = /^\/api\/defects\/(\d+)$/.exec(p);
+  if (mDetail) {
+    if (method === "GET") {
+      if (!(await ensure())) return storageNotReadyResp(env);
+      const id = Number(mDetail[1]);
+      const defect = await getDefectById(env, id);
+      if (!defect) return jsonResp({ ok: false, message: "불량을 찾을 수 없습니다" }, 404);
+      const comments = await getDefectComments(env, id);
+      return jsonResp({ ok: true, defect, comments });
+    }
+    if (method === "PATCH") {
+      let body;
+      try { body = await request.json(); } catch (e) { body = {}; }
+      if (!(await pinOk(body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await ensure())) return storageNotReadyResp(env);
+      const id = Number(mDetail[1]);
+      const cur = await getDefectById(env, id);
+      if (!cur) return jsonResp({ ok: false, message: "불량을 찾을 수 없습니다" }, 404);
+      const now = nowIso();
+      const title = body.title !== undefined ? cleanStr(body.title, 120) : cur.title;
+      if (!title) return jsonResp({ ok: false, message: "불량명을 입력해 주세요" }, 400);
+      const line = body.line !== undefined ? cleanStr(body.line, 10) : cur.line;
+      if (!DEFECT_LINES.includes(line)) return jsonResp({ ok: false, message: "라인은 은도금 또는 무전해만 선택할 수 있어요" }, 400);
+      const author = body.author !== undefined ? (cleanStr(body.author, 40) || "익명") : cur.author;
+      const keyword = body.keyword !== undefined ? cleanStr(body.keyword, 30) : cur.keyword;
+      const est_cause = body.est_cause !== undefined ? cleanStr(body.est_cause, 2000) : cur.est_cause;
+      const est_action = body.est_action !== undefined ? cleanStr(body.est_action, 2000) : cur.est_action;
+      let final_cause = body.final_cause !== undefined ? cleanStr(body.final_cause, 2000) : cur.final_cause;
+      let final_action = body.final_action !== undefined ? cleanStr(body.final_action, 2000) : cur.final_action;
+      const status = body.status !== undefined ? (body.status === "approved" ? "approved" : "pending") : cur.status;
+      let approved_comment_id = body.approved_comment_id !== undefined ? normalizeCommentId(body.approved_comment_id) : cur.approved_comment_id;
+      let approved_at = cur.approved_at;
+      if (status === "pending") {
+        // 승인 해제 → 공식 원인·대안/승인 정보 초기화
+        final_cause = ""; final_action = ""; approved_comment_id = null; approved_at = null;
+      } else {
+        if (!final_cause) return jsonResp({ ok: false, message: "공식 원인을 입력해 주세요" }, 400);
+        approved_at = (body.status === "approved" || !cur.approved_at) ? now : cur.approved_at;
+      }
+      if (keyword) await env.DB.prepare("INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES (?, ?)").bind(keyword, now).run();
+      await env.DB.prepare("UPDATE defects SET line=?, title=?, author=?, keyword=?, est_cause=?, est_action=?, final_cause=?, final_action=?, approved_comment_id=?, status=?, approved_at=?, updated_at=? WHERE id=?").bind(line, title, author, keyword, est_cause, est_action, final_cause, final_action, approved_comment_id, status, approved_at, now, id).run();
+      const updated = await getDefectById(env, id);
+      return jsonResp({ ok: true, defect: updated });
+    }
+    if (method === "DELETE") {
+      if (!(await pinOk())) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await ensure())) return storageNotReadyResp(env);
+      const id = Number(mDetail[1]);
+      const cur = await getDefectById(env, id);
+      if (!cur) return jsonResp({ ok: true, deleted: false, message: "이미 삭제된 불량입니다" });
+      await env.DB.prepare("DELETE FROM defect_comments WHERE defect_id = ?").bind(id).run();
+      await env.DB.prepare("DELETE FROM defects WHERE id = ?").bind(id).run();
+      if (r2Ready(env)) {
+        const keys = [...new Set([cur.image_key, cur.thumb_key].filter(Boolean))];
+        if (keys.length) { try { await env.DEFECTS_R2.delete(keys); } catch (e) {} }
+      }
+      return jsonResp({ ok: true, deleted: true });
+    }
+    return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
+  }
+
+  const mComments = /^\/api\/defects\/(\d+)\/comments$/.exec(p);
+  if (mComments && method === "POST") {
+    if (!(await ensure())) return storageNotReadyResp(env);
+    const id = Number(mComments[1]);
+    const defect = await getDefectById(env, id);
+    if (!defect) return jsonResp({ ok: false, message: "불량을 찾을 수 없습니다" }, 404);
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    const author = cleanStr(body.author, 40) || "익명";
+    const cause_text = cleanStr(body.cause_text, 2000);
+    const action_text = cleanStr(body.action_text, 2000);
+    const memo = cleanStr(body.body, 4000);
+    if (!cause_text && !action_text && !memo) return jsonResp({ ok: false, message: "댓글 내용(원인·대안 또는 메모)을 입력해 주세요" }, 400);
+    const now = nowIso();
+    const r = await env.DB.prepare("INSERT INTO defect_comments (defect_id, author, cause_text, action_text, body, created_at) VALUES (?,?,?,?,?,?)").bind(id, author, cause_text, action_text, memo, now).run();
+    const newId = (r && r.meta && r.meta.last_row_id !== undefined) ? Number(r.meta.last_row_id) : null;
+    const row = newId ? await env.DB.prepare("SELECT * FROM defect_comments WHERE id = ?").bind(newId).first() : null;
+    const comment = row ? normalizeComment(row) : { id: newId, defect_id: id, author, cause_text, action_text, body: memo, created_at: now };
+    const summaryBits = [];
+    if (cause_text) summaryBits.push("원인 " + truncateText(cause_text, 60));
+    if (action_text) summaryBits.push("대안 " + truncateText(action_text, 60));
+    if (!summaryBits.length && memo) summaryBits.push(truncateText(memo, 90));
+    runPushInBackground(env, ctx, ["member", "admin"], {
+      title: "💬 불량 댓글 · " + truncateText(defect.title, 40),
+      body: author + ": " + summaryBits.join(" / "),
+      url: "/?tab=defects&defect=" + id,
+      tag: "team4-defect-c-" + id,
+      icon: "/icon-512.png", badge: "/icon-512.png",
+      type: "defect_comment", defectId: id,
+    });
+    return jsonResp({ ok: true, comment, defect_id: id }, 201);
+  }
+
+  const mApprove = /^\/api\/defects\/(\d+)\/approve$/.exec(p);
+  if (mApprove && method === "POST") {
+    let body;
+    try { body = await request.json(); } catch (e) { body = {}; }
+    if (!(await pinOk(body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+    if (!(await ensure())) return storageNotReadyResp(env);
+    const id = Number(mApprove[1]);
+    const cur = await getDefectById(env, id);
+    if (!cur) return jsonResp({ ok: false, message: "불량을 찾을 수 없습니다" }, 404);
+    const commentId = normalizeCommentId(body.comment_id);
+    let comment = null;
+    if (commentId) {
+      comment = await env.DB.prepare("SELECT * FROM defect_comments WHERE id = ? AND defect_id = ?").bind(commentId, id).first();
+      if (!comment) return jsonResp({ ok: false, message: "선택한 댓글을 찾을 수 없습니다" }, 400);
+    }
+    const causeSrc = body.cause !== undefined ? body.cause : (body.final_cause !== undefined ? body.final_cause : (comment ? comment.cause_text : ""));
+    const actionSrc = body.action !== undefined ? body.action : (body.final_action !== undefined ? body.final_action : (comment ? comment.action_text : ""));
+    const final_cause = cleanStr(causeSrc, 2000);
+    const final_action = cleanStr(actionSrc, 2000);
+    if (!final_cause) return jsonResp({ ok: false, message: "공식 원인을 입력해 주세요" }, 400);
+    const keyword = body.keyword !== undefined ? cleanStr(body.keyword, 30) : cur.keyword;
+    if (!keyword) return jsonResp({ ok: false, message: "핵심 키워드를 선택해 주세요" }, 400);
+    const now = nowIso();
+    await env.DB.prepare("INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES (?, ?)").bind(keyword, now).run();
+    await env.DB.prepare("UPDATE defects SET final_cause=?, final_action=?, keyword=?, approved_comment_id=?, status='approved', approved_at=?, updated_at=? WHERE id=?").bind(final_cause, final_action, keyword, commentId, now, now, id).run();
+    const updated = await getDefectById(env, id);
+    const comments = await getDefectComments(env, id);
+    runPushInBackground(env, ctx, ["member", "admin"], {
+      title: "✅ 불량 승인 · " + truncateText(cur.title, 40),
+      body: "[원인] " + truncateText(final_cause, 80) + (final_action ? "\n[대안] " + truncateText(final_action, 80) : ""),
+      url: "/?tab=defects&defect=" + id,
+      tag: "team4-defect-a-" + id,
+      icon: "/icon-512.png", badge: "/icon-512.png",
+      type: "defect_approved", defectId: id,
+    });
+    return jsonResp({ ok: true, defect: updated, comments });
+  }
+
+  return jsonResp({ ok: false, message: "Not Found" }, 404);
 }
 
 export default {
@@ -589,6 +1127,18 @@ export default {
       const [el, ag] = await Promise.all([getEl(env), getAg(env)]);
       const silverList = Array.isArray(body.silver) ? body.silver : [];
       const elList = Array.isArray(body.electroless) ? body.electroless : [];
+      // 당일 공표/작표 (기존 데이터·평균 계산에 영향 없음): body.doc = { date, ag:{gongpyo,jakpyo}, el:{gongpyo,jakpyo} }
+      let docDate = "";
+      if (body.doc && typeof body.doc === "object" && dateOk(String(body.doc.date || "").trim())) {
+        docDate = String(body.doc.date).trim();
+        const normDoc = (d) => ({ gongpyo: clampLb(d && d.gongpyo), jakpyo: clampLb(d && d.jakpyo) });
+        const agDoc = normDoc(body.doc.ag);
+        const elDoc = normDoc(body.doc.el);
+        if (!ag.loadingBarsDoc || typeof ag.loadingBarsDoc !== "object" || Array.isArray(ag.loadingBarsDoc)) ag.loadingBarsDoc = {};
+        if (!el.loadingBarsDoc || typeof el.loadingBarsDoc !== "object" || Array.isArray(el.loadingBarsDoc)) el.loadingBarsDoc = {};
+        if (agDoc.gongpyo || agDoc.jakpyo) ag.loadingBarsDoc[docDate] = agDoc; else delete ag.loadingBarsDoc[docDate];
+        if (elDoc.gongpyo || elDoc.jakpyo) el.loadingBarsDoc[docDate] = elDoc; else delete el.loadingBarsDoc[docDate];
+      }
       if (!ag.days) ag.days = [];
       const silverAuto = day => Number(day.bars !== undefined && day.bars !== null ? day.bars : (day.items || []).length) || 0;
       for (const item of silverList) {
@@ -647,15 +1197,15 @@ export default {
           el.loadingBars[date] = hasVal(item.value) ? clampLb(item.value) : null;
         }
       }
-      if (env.CMTS_DATA && silverList.length) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
-      if (env.CMTS_DATA && elList.length) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
+      if (env.CMTS_DATA && (silverList.length || docDate)) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
+      if (env.CMTS_DATA && (elList.length || docDate)) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
       if (ctx && ctx.waitUntil) {
         const todayK = kstDateStr();
         const touched = new Set();
         for (const it of [...silverList, ...elList]) { const d = String((it && it.date) || "").trim(); if (d === todayK) touched.add(d); }
         for (const d of touched) ctx.waitUntil(maybeSendEntryPush(env, d));
       }
-      return jsonResp({ ok: true, silver: ag, electroless: el, saved: { silver: silverList.length, electroless: elList.length } });
+      return jsonResp({ ok: true, silver: ag, electroless: el, saved: { silver: silverList.length, electroless: elList.length, docDate: docDate || null } });
     }
 
     if (p === "/api/electroless" && (request.method === "POST" || request.method === "PUT")) {
@@ -838,19 +1388,30 @@ export default {
         const rawLast = env.CMTS_DATA ? await env.CMTS_DATA.get("push:last_sent_date") : null;
         if (rawLast) { try { lastSent = parseLastSent(rawLast); } catch (e) { lastSent = null; } }
       }
-      const subRaw = env.CMTS_DATA ? await env.CMTS_DATA.get("push:admin_sub") : null;
+      const subs = await readPushSubs(env);
+      const adminCount = subs.filter((s) => s.role === "admin").length;
+      const memberCount = subs.filter((s) => s.role === "member").length;
+      const ep = String(url.searchParams.get("endpoint") || "").trim();
+      let deviceRole = null;
+      if (ep) { const hit = subs.find((s) => s.endpoint === ep); deviceRole = hit ? hit.role : null; }
       return jsonResp({
         ok: true,
         enabled: cfg.enabled, mode: cfg.mode, hour: cfg.hour, minute: cfg.minute, weekdaysOnly: cfg.weekdaysOnly,
         publicKey: env.VAPID_PUBLIC_KEY || "",
-        subscribed: !!subRaw,
+        subscribed: adminCount > 0,
+        adminCount, memberCount, deviceRole,
         authorized, lastSent,
       });
     }
 
     if (p === "/api/push/subscribe" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      // role 미지정(구버전 클라이언트)은 PIN 필수 + admin 으로 처리. member 는 PIN 없이 구독 가능.
+      const roleReq = body.role === "member" ? "member" : (body.role === "admin" ? "admin" : "");
+      if (roleReq === "admin" || !roleReq) {
+        if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      }
+      const role = roleReq || "admin";
       if (!env.CMTS_DATA) return jsonResp({ ok: false, message: "KV 저장소가 연결되지 않았습니다" }, 500);
       const sub = body.subscription || {};
       const endpoint = String(sub.endpoint || "").trim();
@@ -859,14 +1420,30 @@ export default {
       if (!/^https:\/\//.test(endpoint) || endpoint.length > 2048 || !p256dh || !auth || p256dh.length > 256 || auth.length > 128) {
         return jsonResp({ ok: false, message: "구독 정보 형식이 올바르지 않습니다" }, 400);
       }
-      const record = { endpoint, keys: { p256dh, auth }, ua: String(request.headers.get("User-Agent") || "").slice(0, 120), updatedAt: new Date().toISOString() };
-      await env.CMTS_DATA.put("push:admin_sub", JSON.stringify(record));
-      return jsonResp({ ok: true, subscribed: true });
+      const record = {
+        endpoint, keys: { p256dh, auth }, role,
+        ua: String(request.headers.get("User-Agent") || "").slice(0, 120),
+        updatedAt: new Date().toISOString(),
+      };
+      await upsertPushSub(env, record);
+      return jsonResp({ ok: true, subscribed: true, role });
     }
 
     if (p === "/api/push/subscribe" && request.method === "DELETE") {
-      if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
-      if (env.CMTS_DATA) await env.CMTS_DATA.delete("push:admin_sub");
+      const body = await request.json().catch(() => ({}));
+      const ep = String(body.endpoint || url.searchParams.get("endpoint") || "").trim();
+      if (ep) {
+        // 자기 기기 endpoint 를 제시하면 PIN 없이 해제 가능 (일반 사용자 알림 끄기)
+        if (!/^https:\/\//.test(ep)) return jsonResp({ ok: false, message: "구독 정보 형식이 올바르지 않습니다" }, 400);
+        await removePushSubByEndpoint(env, ep);
+        return jsonResp({ ok: true, subscribed: false });
+      }
+      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (env.CMTS_DATA) {
+        await env.CMTS_DATA.delete("push:admin_sub");
+        const subs = await readPushSubs(env);
+        await writePushSubs(env, subs.filter((s) => s.role !== "admin"));
+      }
       return jsonResp({ ok: true, subscribed: false });
     }
 
@@ -891,19 +1468,28 @@ export default {
     if (p === "/api/push/test" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
-      const subRaw = env.CMTS_DATA ? await env.CMTS_DATA.get("push:admin_sub") : null;
-      if (!subRaw) return jsonResp({ ok: false, message: "먼저 '알림 켜기'로 구독을 등록해 주세요" }, 400);
+      const adminSubs = await getPushSubsByRole(env, "admin");
+      if (!adminSubs.length) return jsonResp({ ok: false, message: "먼저 '관리자로 알림 켜기'로 구독을 등록해 주세요" }, 400);
       const today = kstDateStr();
       const payload = await buildBriefingPayload(env, today, { offDay: isKoreanOffDay(today), test: true });
-      const res = await sendWebPush(env, JSON.parse(subRaw), payload);
-      if (!res.ok) return jsonResp({ ok: false, status: res.status, message: "발송 실패: " + (res.error || "오류"), title: payload.title, body: payload.body }, 502);
-      return jsonResp({ ok: true, status: res.status, title: payload.title, body: payload.body });
+      const results = await sendPushToSubs(env, adminSubs, payload);
+      const okRes = results.find((r) => r.ok);
+      if (!okRes) {
+        const first = results[0] || { status: 0, error: "no_sub" };
+        return jsonResp({ ok: false, status: first.status, message: "발송 실패: " + (first.error || "오류"), title: payload.title, body: payload.body }, 502);
+      }
+      return jsonResp({ ok: true, status: okRes.status, title: payload.title, body: payload.body, sent: results.filter((r) => r.ok).length });
     }
 
     if (p === "/api/push/last-sent" && request.method === "DELETE") {
       if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (env.CMTS_DATA) await env.CMTS_DATA.delete("push:last_sent_date");
       return jsonResp({ ok: true });
+    }
+
+    /* ---------- 불량 공유 API (사진 R2 · 메타 D1 · 관리자 PIN 검증) ---------- */
+    if (p === "/api/defects" || p.startsWith("/api/defects/")) {
+      return await handleDefectsApi(request, env, ctx, url, p);
     }
 
     return new Response("Not Found", { status: 404 });
