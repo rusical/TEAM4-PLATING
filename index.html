@@ -1372,15 +1372,8 @@ function renderLoadingBars(){
         <tbody>${rowsHTML}</tbody>
       </table>`;
   };
-  // 무전해 수작업: 오전/오후/잔업 합계(무전해 평균)와 섞지 않고 별도 지표로 표시
-  const manualTable = () => `
-    <div class="lb-part-title lb-man-title"><span>무전해 수작업</span><span class="lb-man-badge">별도 집계 · 무전해 합계 제외</span></div>
-    <table class="lb-stat-table lb-part-table lb-man-table">
-      <thead><tr><th style="width:26%"></th><th>주간 평균</th><th>월간 평균</th><th>연간 평균</th></tr></thead>
-      <tbody><tr><th>수작업</th>${cell(mWeek)}${cell(mMonth)}${cell(mYear)}</tr></tbody>
-    </table>`;
   const expanded = state.lbExpanded === true;
-  const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균', LB_PARTS) + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 평균 (수작업 제외)', LB_PARTS) + manualTable()) : '';
+  const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균', LB_PARTS) + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 평균 (수작업 제외)', LB_PARTS)) : '';
 
   $('#app').innerHTML = `
     <div class="card lb-stats" id="lbStatsCard" role="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="로딩바 평균 카드 ${expanded ? '접기' : '펼치기'}">
