@@ -206,7 +206,7 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 }
 .tabbtn{
   flex:1 1 0;min-width:0;height:56px;border:none;background:transparent;color:var(--muted);padding:0 1px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:700;letter-spacing:-.02em;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9.5px;font-weight:700;letter-spacing:-.03em;
 }
 .tabbtn span{white-space:nowrap;line-height:1.15;}
 .tabbtn.active{color:var(--accent);}
@@ -249,25 +249,26 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .lb-month-lbl{flex:1 1 auto;min-width:0;text-align:center;font-size:15px;font-weight:800;background:none;border:none;color:var(--text);padding:0;line-height:1.2;white-space:nowrap;}
 .lb-save-btn{height:36px;padding:0 11px;border-radius:10px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:12.5px;font-weight:800;flex:0 0 auto;min-width:56px;}
 .lb-save-btn:disabled{opacity:.4;}
-.lb-table-hdr,.lb-subhdr,.lb-grid-row{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr)) repeat(3,minmax(0,1fr));gap:3px 2px;align-items:center;}
+.lb-table-hdr,.lb-subhdr,.lb-grid-row{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr)) repeat(4,minmax(0,1fr));gap:3px 1.5px;align-items:center;}
 .lb-table-hdr{font-size:10.5px;color:var(--muted);font-weight:800;text-align:center;padding-bottom:2px;border-bottom:1px solid var(--line);}
-.lb-table-hdr .lb-h-date{grid-column:1;text-align:left;padding-left:2px;}
+.lb-table-hdr .lb-h-date{grid-column:1;text-align:left;padding-left:1px;}
 .lb-table-hdr .lb-h-group{grid-column:span 3;color:var(--text);font-size:11px;}
-.lb-subhdr{font-size:9.5px;color:var(--muted);font-weight:700;text-align:center;padding:2px 0 4px;border-bottom:1px solid var(--line);margin-bottom:2px;letter-spacing:-.02em;}
+.lb-table-hdr .lb-h-group.lb-h-group-4{grid-column:span 4;}
+.lb-subhdr{font-size:9px;color:var(--muted);font-weight:700;text-align:center;padding:2px 0 4px;border-bottom:1px solid var(--line);margin-bottom:2px;letter-spacing:-.03em;}
 .lb-grid-row{padding:2px 0;border-bottom:1px solid var(--line-soft);}
 .lb-grid-row:last-child{border-bottom:none;}
 .lb-grid-row.today{background:var(--tint-soft);border-radius:8px;}
-.lb-today-zone{margin-top:4px;padding:4px 3px;border-radius:10px;background:var(--tint-soft);border:1.5px solid var(--tint-line-35);}
+.lb-today-zone{margin-top:4px;padding:4px 2px;border-radius:10px;background:var(--tint-soft);border:1.5px solid var(--tint-line-35);}
 .lb-today-zone .lb-grid-row.today{background:transparent;border-bottom:none;padding:0;}
 .lb-today-gap{height:12px;}
-.lb-date{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;font-size:11.5px;font-weight:700;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:2px;}
-.lb-date .lb-date-b{display:flex;align-items:center;gap:2px;font-size:9px;color:var(--muted);font-weight:600;}
+.lb-date{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;font-size:11px;font-weight:700;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:1px;}
+.lb-date .lb-date-b{display:flex;align-items:center;gap:1px;font-size:8.5px;color:var(--muted);font-weight:600;}
 .lb-date .dow{font-size:9px;}
 .lb-date.weekend,.lb-date.weekend .dow,.lb-date.weekend .lb-date-d{color:var(--weekend);}
 .lb-grid-row.today .lb-date{font-weight:800;}
-.lb-grid-row.today .lb-date-d{font-weight:900;font-size:13px;letter-spacing:-.03em;}
+.lb-grid-row.today .lb-date-d{font-weight:900;font-size:12px;letter-spacing:-.04em;}
 .lb-grid-row.today .lb-date .dow{font-weight:800;}
-.lb-inp{width:100%;min-width:0;max-width:100%;height:32px;padding:0 2px;margin:0;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:700;text-align:center;outline:none;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
+.lb-inp{width:100%;min-width:0;max-width:100%;height:31px;padding:0 1px;margin:0;border-radius:6px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12.5px;font-weight:700;text-align:center;outline:none;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
 .lb-inp.lb-s{background:var(--lb-s-bg);border-color:var(--lb-s-line);}
 .lb-inp.lb-e{background:var(--lb-e-bg);border-color:var(--lb-e-line);}
 .lb-inp:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
@@ -276,7 +277,7 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .lb-inp.dirty{box-shadow:inset 0 0 0 1px var(--focus);}
 .lb-inp::placeholder{color:var(--placeholder);font-weight:500;}
 .lb-inp::-webkit-outer-spin-button,.lb-inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
-.lb-rev{width:15px;height:15px;border-radius:50%;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:10px;font-weight:900;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
+.lb-rev{width:13px;height:13px;border-radius:50%;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:8.5px;font-weight:900;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
 .lb-legend{font-size:10.5px;color:var(--muted);margin-top:7px;line-height:1.4;display:flex;flex-wrap:wrap;gap:3px 10px;}
 .lb-legend .lg-man{color:var(--warn);font-weight:900;}
 </style>
@@ -310,7 +311,7 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
   </button>
   <button class="tabbtn" data-tab="sarc">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-    <span>SARC</span>
+    <span>표면적 계산</span>
   </button>
   <button class="tabbtn" data-tab="loading">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M7 20V11M12 20V4M17 20v-6"/></svg>
@@ -1022,22 +1023,25 @@ function monthWeeks(y, m){
 }
 const hasKey = (o,k) => !!o && Object.prototype.hasOwnProperty.call(o,k);
 
-// 로딩바 3구분(오전/오후/잔업)
+// 로딩바 구분: 은도금 3구분(오전/오후/잔업) · 무전해 4구분(오전/오후/잔업/수작업)
 // 평균 집계 시작일: 2027-01-01 이후 기록만 평균에 반영(2026년 이하 원본 데이터는 그대로 유지)
 const LB_AVG_START = '2027-01-01';
 const LB_PARTS = ['am', 'pm', 'ot'];
-const LB_PART_LABELS = { am: '오전', pm: '오후', ot: '잔업' };
-// 저장값 정규화: {am,pm,ot} 객체면 구분값, 숫자면 기존 일 합계(레거시)
+const EL_PARTS = ['am', 'pm', 'ot', 'manual'];
+const LB_PART_LABELS = { am: '오전', pm: '오후', ot: '잔업', manual: '수작업' };
+// 저장값 정규화: {am,pm,ot[,manual]} 객체면 구분값, 숫자면 기존 일 합계(레거시)
+// 수작업은 API 필드명 manual로 저장되고 내부 정규화 객체에서는 man으로 다룬다(manual 플래그와 충돌 방지)
 function lbParts(v){
   if (v && typeof v === 'object' && !Array.isArray(v)){
     const am = Math.max(0, Math.round(Number(v.am) || 0));
     const pm = Math.max(0, Math.round(Number(v.pm) || 0));
     const ot = Math.max(0, Math.round(Number(v.ot) || 0));
-    return { isParts: true, am, pm, ot, sum: am + pm + ot };
+    const man = Math.max(0, Math.round(Number(v.manual) || 0));
+    return { isParts: true, am, pm, ot, man, sum: am + pm + ot + man };
   }
-  if (v === null || v === undefined || String(v).trim() === '') return { isParts: false, am: 0, pm: 0, ot: 0, sum: 0, empty: true };
+  if (v === null || v === undefined || String(v).trim() === '') return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, sum: 0, empty: true };
   const n = Math.max(0, Math.round(Number(v) || 0));
-  return { isParts: false, am: 0, pm: 0, ot: 0, sum: n };
+  return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, sum: n };
 }
 
 // 은도금: 날짜별 {isParts, am, pm, ot, legacy, auto, manual, sum, recorded}
@@ -1079,27 +1083,30 @@ function elEntrySum(date){
   }
   return any ? sum : null;
 }
-// 무전해: 날짜별 {isParts, am, pm, ot, legacy, manual, sum, recorded}
+// 무전해: 날짜별 {isParts, am, pm, ot, man, legacy, manual, sum, recorded}
 function elPartsFor(date){
   const map = (state.electroless.loadingBars && typeof state.electroless.loadingBars === 'object' && !Array.isArray(state.electroless.loadingBars)) ? state.electroless.loadingBars : {};
   if (hasKey(map, date)){
     const raw = map[date];
-    if (raw === null || raw === undefined || String(raw).trim() === '') return { isParts: false, am: 0, pm: 0, ot: 0, legacy: null, manual: true, sum: 0, recorded: false };
+    if (raw === null || raw === undefined || String(raw).trim() === '') return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: null, manual: true, sum: 0, recorded: false };
     const q = lbParts(raw);
-    if (q.isParts) return { isParts: true, am: q.am, pm: q.pm, ot: q.ot, legacy: null, manual: true, sum: q.sum, recorded: q.sum > 0 };
-    return { isParts: false, am: 0, pm: 0, ot: 0, legacy: q.sum, manual: true, sum: q.sum, recorded: q.sum > 0 };
+    if (q.isParts) return { isParts: true, am: q.am, pm: q.pm, ot: q.ot, man: q.man, legacy: null, manual: true, sum: q.sum, recorded: q.sum > 0 };
+    return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: q.sum, manual: true, sum: q.sum, recorded: q.sum > 0 };
   }
   const s = elEntrySum(date);
-  if (s === null) return { isParts: false, am: 0, pm: 0, ot: 0, legacy: null, manual: false, sum: 0, recorded: false };
-  return { isParts: false, am: 0, pm: 0, ot: 0, legacy: s, manual: true, sum: s, recorded: s > 0 };
+  if (s === null) return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: null, manual: false, sum: 0, recorded: false };
+  return { isParts: false, am: 0, pm: 0, ot: 0, man: 0, legacy: s, manual: true, sum: s, recorded: s > 0 };
 }
 function elValueFor(date){
   const p = elPartsFor(date);
   return { value: p.manual ? p.sum : null, recorded: p.recorded };
 }
+// 무전해 구분값 읽기(수작업은 p.man)
+function elPartVal(p, part){ return part === 'manual' ? (p.man || 0) : (p[part] || 0); }
 
-// 구분별 값: 새 형식은 am/pm/ot, 레거시 단일 합계는 오전 칸으로 호환
+// 구분별 값: 새 형식은 am/pm/ot[/manual], 레거시 단일 합계는 오전 칸으로 호환
 function lbPartOf(p, part, kind){
+  if (part === 'manual') return (kind === 'electroless' && p.isParts) ? (p.man || 0) : 0;
   if (p.isParts) return p[part] || 0;
   if (part !== 'am') return 0;
   if (p.legacy !== null && p.legacy !== undefined) return p.legacy || 0;
@@ -1184,13 +1191,14 @@ function renderLoadingBars(){
   const elRow = (ds) => {
     const p = elPartsFor(ds);
     const d = hasKey(dirtyE, ds) ? dirtyE[ds] : null;
-    if (d && d.parts) return { v: LB_PARTS.map(k => String(d.parts[k] ?? '')), c: LB_PARTS.map(k => String(d.parts[k] ?? '').trim() !== '' ? 'manual dirty' : 'dirty') };
-    if (p.isParts) return { v: LB_PARTS.map(k => p[k] > 0 ? String(p[k]) : ''), c: LB_PARTS.map(k => p[k] > 0 ? 'manual' : '') };
-    if (p.legacy !== null && p.legacy !== undefined && p.legacy > 0) return { v: [String(p.legacy), '', ''], c: ['manual', '', ''], legacy: true };
-    return { v: ['', '', ''], c: ['', '', ''] };
+    if (d && d.parts) return { v: EL_PARTS.map(k => String(d.parts[k] ?? '')), c: EL_PARTS.map(k => String(d.parts[k] ?? '').trim() !== '' ? 'manual dirty' : 'dirty') };
+    if (p.isParts) return { v: EL_PARTS.map(k => elPartVal(p, k) > 0 ? String(elPartVal(p, k)) : ''), c: EL_PARTS.map(k => elPartVal(p, k) > 0 ? 'manual' : '') };
+    if (p.legacy !== null && p.legacy !== undefined && p.legacy > 0) return { v: [String(p.legacy), '', '', ''], c: ['manual', '', '', ''], legacy: true };
+    return { v: ['', '', '', ''], c: ['', '', '', ''] };
   };
 
   const partLbl = ['오전 로딩바 수', '오후 로딩바 수', '잔업 로딩바 수'];
+  const elPartLbl = ['오전 로딩바 수', '오후 로딩바 수', '잔업 로딩바 수', '수작업 로딩바 수'];
   const rowHTML = (ds, inTop) => {
     const ry = Number(ds.slice(0,4)), rm = Number(ds.slice(5,7)), rd = Number(ds.slice(8,10));
     const dow = new Date(ry, rm - 1, rd).getDay();
@@ -1202,9 +1210,9 @@ function renderLoadingBars(){
       sInputs += `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-s ${sr.c[i]}" data-kind="silver" data-part="${LB_PARTS[i]}" data-date="${ds}" value="${esc(sr.v[i])}" placeholder="0" title="${t}" aria-label="${ds} 은도금 ${partLbl[i]}">`;
     }
     let eInputs = '';
-    for (let i = 0; i < 3; i++){
-      const t = i === 0 && er.legacy ? '기존 일 합계(레거시) · 수정하면 오전/오후/잔업으로 저장' : `무전해 ${partLbl[i]}`;
-      eInputs += `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-e ${er.c[i]}" data-kind="electroless" data-part="${LB_PARTS[i]}" data-date="${ds}" value="${esc(er.v[i])}" placeholder="0" title="${t}" aria-label="${ds} 무전해 ${partLbl[i]}">`;
+    for (let i = 0; i < EL_PARTS.length; i++){
+      const t = i === 0 && er.legacy ? '기존 일 합계(레거시) · 수정하면 오전/오후/잔업/수작업으로 저장' : `무전해 ${elPartLbl[i]}`;
+      eInputs += `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-e ${er.c[i]}" data-kind="electroless" data-part="${EL_PARTS[i]}" data-date="${ds}" value="${esc(er.v[i])}" placeholder="0" title="${t}" aria-label="${ds} 무전해 ${elPartLbl[i]}">`;
     }
     const revBtn = sr.rev ? `<button type="button" class="lb-rev" data-revert="${ds}" title="자동(A 입력 줄 수)으로 되돌리기" aria-label="${ds} 은도금 자동 되돌리기">↺</button>` : '';
     return `<div class="lb-grid-row${ds === today ? ' today' : ''}${inTop ? ' today-top' : ''}" data-date="${ds}"${inTop ? ' data-top="1"' : ''}>
@@ -1221,9 +1229,9 @@ function renderLoadingBars(){
   for (let d = 1; d <= dim; d++) rows += rowHTML(dayStr(y, m, d), false);
   const todayRowHTML = rowHTML(today, true);
 
-  // 확장 시 오전/오후/잔업 구분별 평균 표
-  const partTable = (kind, title) => {
-    const rowsHTML = LB_PARTS.map(pt => {
+  // 확장 시 오전/오후/잔업(/수작업) 구분별 평균 표
+  const partTable = (kind, title, parts) => {
+    const rowsHTML = (parts || LB_PARTS).map(pt => {
       const wv = avgRangePart(kind, pt, w.start, w.end), mv = avgRangePart(kind, pt, monthStart, monthEnd), yv = avgRangePart(kind, pt, yStart, yEnd);
       return `<tr><th>${LB_PART_LABELS[pt]}</th>${cell(wv)}${cell(mv)}${cell(yv)}</tr>`;
     }).join('');
@@ -1234,7 +1242,7 @@ function renderLoadingBars(){
       </table>`;
   };
   const expanded = state.lbExpanded === true;
-  const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균') + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 평균')) : '';
+  const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균', LB_PARTS) + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 / 수작업 평균', EL_PARTS)) : '';
 
   $('#app').innerHTML = `
     <div class="card lb-stats" id="lbStatsCard" role="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="로딩바 평균 카드 ${expanded ? '접기' : '펼치기'}">
@@ -1269,11 +1277,11 @@ function renderLoadingBars(){
       <div class="lb-table-hdr">
         <div class="lb-h-date">일자</div>
         <div class="lb-h-group">은도금</div>
-        <div class="lb-h-group">무전해</div>
+        <div class="lb-h-group lb-h-group-4">무전해</div>
       </div>
       <div class="lb-subhdr">
         <div></div><div>오전</div><div>오후</div><div>잔업</div>
-        <div>오전</div><div>오후</div><div>잔업</div>
+        <div>오전</div><div>오후</div><div>잔업</div><div>수작업</div>
       </div>
       <div id="lbTable">
         <div class="lb-today-zone">${todayRowHTML}</div>
@@ -1281,7 +1289,7 @@ function renderLoadingBars(){
         <div class="lb-month-list">${rows}</div>
       </div>
       <div class="lb-legend">
-        <span>오전 + 오후 + 잔업 = 일일 로딩바 수</span>
+        <span>오전 + 오후 + 잔업 + 수작업 = 일일 로딩바 수</span>
         <span>과거 일 합계는 오전 칸에 표시</span>
         <span><span class="lg-man">↺</span> 은도금 수동값 → 자동(A 줄 수) 복귀</span>
         <span>은도금 점선 = A 줄 수 자동 합계</span>
@@ -1344,10 +1352,10 @@ function renderLoadingBars(){
   };
   const seedElParts = (date) => {
     const p = elPartsFor(date);
-    let am = '', pm = '', ot = '';
-    if (p.isParts){ am = p.am > 0 ? String(p.am) : ''; pm = p.pm > 0 ? String(p.pm) : ''; ot = p.ot > 0 ? String(p.ot) : ''; }
+    let am = '', pm = '', ot = '', manual = '';
+    if (p.isParts){ am = p.am > 0 ? String(p.am) : ''; pm = p.pm > 0 ? String(p.pm) : ''; ot = p.ot > 0 ? String(p.ot) : ''; manual = p.man > 0 ? String(p.man) : ''; }
     else if (p.legacy !== null && p.legacy !== undefined && p.legacy > 0) am = String(p.legacy);
-    return { parts: { am, pm, ot } };
+    return { parts: { am, pm, ot, manual } };
   };
   const addRevBtn = (date) => {
     rowsOf(date).forEach(row => {
@@ -1435,7 +1443,7 @@ function renderLoadingBars(){
     } else if (kind === 'electroless'){
       const d = state.lbDirty.electroless[date];
       if (!(d && d.parts)) return;
-      const empty = LB_PARTS.every(pt => String(d.parts[pt] ?? '').trim() === '');
+      const empty = EL_PARTS.every(pt => String(d.parts[pt] ?? '').trim() === '');
       const p = elPartsFor(date);
       if (empty && !p.manual){ delete state.lbDirty.electroless[date]; refreshLbSaveCount(); }
     }
@@ -1467,7 +1475,7 @@ function renderLoadingBars(){
     });
     const electroless = Object.keys(state.lbDirty.electroless).map(d => {
       const e = state.lbDirty.electroless[d];
-      return { date: d, parts: { am: numOrEmpty(e.parts.am), pm: numOrEmpty(e.parts.pm), ot: numOrEmpty(e.parts.ot) } };
+      return { date: d, parts: { am: numOrEmpty(e.parts.am), pm: numOrEmpty(e.parts.pm), ot: numOrEmpty(e.parts.ot), manual: numOrEmpty(e.parts.manual) } };
     });
     if (!silver.length && !electroless.length){ toast('변경된 값이 없어요'); return; }
     const btn = $('#lbSaveAll');
@@ -1904,12 +1912,12 @@ function exportExcel(){
   for (const d of Object.keys((state.silver.loadingBarsByDate && typeof state.silver.loadingBarsByDate === 'object') ? state.silver.loadingBarsByDate : {})){ lbDateSet.add(d); }
   for (const r of (state.electroless.records || [])){ if (r.type === 'entry' && r.full_date && elValueFor(r.full_date).recorded) lbDateSet.add(r.full_date); }
   for (const d of Object.keys((state.electroless.loadingBars && typeof state.electroless.loadingBars === 'object') ? state.electroless.loadingBars : {})){ lbDateSet.add(d); }
-  const lbRows = [['일자','은도금 오전','은도금 오후','은도금 잔업','은도금 합계','무전해 오전','무전해 오후','무전해 잔업','무전해 합계','요일']];
+  const lbRows = [['일자','은도금 오전','은도금 오후','은도금 잔업','은도금 합계','무전해 오전','무전해 오후','무전해 잔업','무전해 수작업','무전해 합계','요일']];
   [...lbDateSet].filter(Boolean).sort().forEach(ds => {
     const sp = silverPartsFor(ds), ep = elPartsFor(ds);
     const dow = new Date(ds + 'T00:00:00').getDay();
     const sParts = sp.recorded ? LB_PARTS.map(pt => lbPartOf(sp, pt, 'silver')) : ['', '', ''];
-    const eParts = ep.recorded ? LB_PARTS.map(pt => lbPartOf(ep, pt, 'electroless')) : ['', '', ''];
+    const eParts = ep.recorded ? EL_PARTS.map(pt => lbPartOf(ep, pt, 'electroless')) : ['', '', '', ''];
     lbRows.push([ds, ...sParts, sp.recorded ? sp.sum : '', ...eParts, ep.recorded ? ep.sum : '', DOW_KO[dow] || '']);
   });
 
