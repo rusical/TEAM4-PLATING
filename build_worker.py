@@ -136,39 +136,80 @@ export default {{
 
     if (p === "/api/loading-bars" && request.method === "PUT") {{
       // 로딩바 전용 탭 일괄 저장: 로딩바 수만 갱신(보충량·Ah·건욕 데이터는 그대로)
+      // 신규 형식: parts {{am, pm, ot}} (합계 = 오전+오후+잔업) · 레거시 숫자(value)·revert 도 호환
       const body = await request.json().catch(() => ({{}}));
       const clampLb = v => Math.max(0, Math.round(Number(v) || 0));
       const hasVal = v => !(v === null || v === undefined || String(v).trim() === "");
       const dateOk = d => /^\d{{4}}-\d{{2}}-\d{{2}}$/.test(d);
+      const partsOf = v => {{
+        if (v && typeof v === "object" && !Array.isArray(v)) {{
+          const am = clampLb(v.am), pm = clampLb(v.pm), ot = clampLb(v.ot);
+          return {{ isParts: true, am, pm, ot, sum: am + pm + ot }};
+        }}
+        if (!hasVal(v)) return {{ isParts: false, am: 0, pm: 0, ot: 0, sum: 0 }};
+        const n = clampLb(v);
+        return {{ isParts: false, am: 0, pm: 0, ot: 0, sum: n }};
+      }};
       const [el, ag] = await Promise.all([getEl(env), getAg(env)]);
       const silverList = Array.isArray(body.silver) ? body.silver : [];
       const elList = Array.isArray(body.electroless) ? body.electroless : [];
       if (!ag.days) ag.days = [];
+      const silverAuto = day => Number(day.bars !== undefined && day.bars !== null ? day.bars : (day.items || []).length) || 0;
       for (const item of silverList) {{
         const date = String((item && item.date) || "").trim();
         if (!dateOk(date)) continue;
-        const manual = item.manual === true;
         const day = ag.days.find(d => d.date === date);
-        if (day) {{
-          if (manual && hasVal(item.value)) {{
-            day.loadingBars = clampLb(item.value);
-            day.loadingBarsManual = true;
+        const manual = item.manual === true;
+        if (item.parts && typeof item.parts === "object" && !Array.isArray(item.parts)) {{
+          const p = partsOf(item.parts);
+          if (day) {{
+            if (p.am || p.pm || p.ot) {{
+              day.loadingBarsParts = {{ am: p.am, pm: p.pm, ot: p.ot }};
+              day.loadingBars = p.sum;
+              day.loadingBarsManual = true;
+            }} else {{
+              delete day.loadingBarsParts;
+              day.loadingBars = silverAuto(day);
+              day.loadingBarsManual = false;
+            }}
+            if (ag.loadingBarsByDate && Object.prototype.hasOwnProperty.call(ag.loadingBarsByDate, date)) delete ag.loadingBarsByDate[date];
           }} else {{
-            day.loadingBars = Number(day.bars !== undefined && day.bars !== null ? day.bars : (day.items || []).length) || 0;
+            if (!ag.loadingBarsByDate || typeof ag.loadingBarsByDate !== "object") ag.loadingBarsByDate = {{}};
+            if (p.am || p.pm || p.ot) ag.loadingBarsByDate[date] = {{ am: p.am, pm: p.pm, ot: p.ot }};
+            else delete ag.loadingBarsByDate[date];
+          }}
+        }} else if (item.revert === true || !manual) {{
+          // 자동(A 입력 줄 수)으로 복귀
+          if (day) {{
+            delete day.loadingBarsParts;
+            day.loadingBars = silverAuto(day);
             day.loadingBarsManual = false;
           }}
           if (ag.loadingBarsByDate && Object.prototype.hasOwnProperty.call(ag.loadingBarsByDate, date)) delete ag.loadingBarsByDate[date];
-        }} else {{
-          if (!ag.loadingBarsByDate || typeof ag.loadingBarsByDate !== "object") ag.loadingBarsByDate = {{}};
-          if (manual && hasVal(item.value) && clampLb(item.value) > 0) ag.loadingBarsByDate[date] = clampLb(item.value);
-          else delete ag.loadingBarsByDate[date];
+        }} else if (hasVal(item.value)) {{
+          // 구버전 클라이언트(단일 수동값) 호환
+          if (day) {{
+            delete day.loadingBarsParts;
+            day.loadingBars = clampLb(item.value);
+            day.loadingBarsManual = true;
+            if (ag.loadingBarsByDate && Object.prototype.hasOwnProperty.call(ag.loadingBarsByDate, date)) delete ag.loadingBarsByDate[date];
+          }} else {{
+            if (!ag.loadingBarsByDate || typeof ag.loadingBarsByDate !== "object") ag.loadingBarsByDate = {{}};
+            if (clampLb(item.value) > 0) ag.loadingBarsByDate[date] = clampLb(item.value);
+            else delete ag.loadingBarsByDate[date];
+          }}
         }}
       }}
       for (const item of elList) {{
         const date = String((item && item.date) || "").trim();
         if (!dateOk(date)) continue;
         if (!el.loadingBars || typeof el.loadingBars !== "object" || Array.isArray(el.loadingBars)) el.loadingBars = {{}};
-        el.loadingBars[date] = hasVal(item.value) ? clampLb(item.value) : null;
+        if (item.parts && typeof item.parts === "object" && !Array.isArray(item.parts)) {{
+          const p = partsOf(item.parts);
+          el.loadingBars[date] = (p.am || p.pm || p.ot) ? {{ am: p.am, pm: p.pm, ot: p.ot }} : null;
+        }} else {{
+          el.loadingBars[date] = hasVal(item.value) ? clampLb(item.value) : null;
+        }}
       }}
       if (env.CMTS_DATA && silverList.length) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
       if (env.CMTS_DATA && elList.length) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
@@ -301,20 +342,36 @@ export default {{
       const hasLB = ("loadingBars" in body) && body.loadingBars !== null && body.loadingBars !== undefined && body.loadingBars !== "";
       const lbManual = body.loadingBarsManual === true;
       const mapLB = (ag.loadingBarsByDate && Object.prototype.hasOwnProperty.call(ag.loadingBarsByDate, dateStr)) ? ag.loadingBarsByDate[dateStr] : undefined;
+      const mapObj = (mapLB && typeof mapLB === "object" && !Array.isArray(mapLB)) ? mapLB : null;
+      const mapAm = mapObj ? Math.max(0, Math.round(Number(mapObj.am) || 0)) : 0;
+      const mapPm = mapObj ? Math.max(0, Math.round(Number(mapObj.pm) || 0)) : 0;
+      const mapOt = mapObj ? Math.max(0, Math.round(Number(mapObj.ot) || 0)) : 0;
+      const dropMapLB = () => {{ if (ag.loadingBarsByDate && Object.prototype.hasOwnProperty.call(ag.loadingBarsByDate, dateStr)) delete ag.loadingBarsByDate[dateStr]; }};
       if (lbManual && hasLB) {{
+        delete dayObj.loadingBarsParts;
         dayObj.loadingBars = Math.max(0, Math.round(Number(body.loadingBars) || 0));
         dayObj.loadingBarsManual = true;
+        dropMapLB();
       }} else if (("loadingBars" in body) || ("loadingBarsManual" in body)) {{
+        delete dayObj.loadingBarsParts;
         dayObj.loadingBars = dayObj.bars;
         dayObj.loadingBarsManual = false;
+        dropMapLB();
       }} else if (dayObj.loadingBarsManual && dayObj.loadingBars !== null && dayObj.loadingBars !== undefined) {{
         // 구버전 클라이언트: 기존 수동값 유지
+      }} else if (mapObj) {{
+        // 로딩바 탭에서 먼저 입력해 둔 오전/오후/잔업 값을 날짜 기록으로 옮김
+        dayObj.loadingBarsParts = {{ am: mapAm, pm: mapPm, ot: mapOt }};
+        dayObj.loadingBars = mapAm + mapPm + mapOt;
+        dayObj.loadingBarsManual = true;
+        dropMapLB();
       }} else if (mapLB !== undefined && mapLB !== null) {{
         // 로딩바 탭에서 먼저 입력해 둔 수동값을 날짜 기록으로 옮김
         dayObj.loadingBars = Math.max(0, Math.round(Number(mapLB) || 0));
         dayObj.loadingBarsManual = true;
-        delete ag.loadingBarsByDate[dateStr];
+        dropMapLB();
       }} else {{
+        delete dayObj.loadingBarsParts;
         dayObj.loadingBars = dayObj.bars;
         dayObj.loadingBarsManual = false;
       }}
