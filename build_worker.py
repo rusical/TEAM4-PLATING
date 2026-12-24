@@ -137,7 +137,9 @@ export default {{
     if (p === "/api/electroless" && (request.method === "POST" || request.method === "PUT")) {{
       const body = await request.json().catch(() => ({{}}));
       const dateStr = String(body.date || "").trim();
-      const hasAny = body.bath_reset || body.a1_add !== null || body.a2_add !== null || body.a3_add !== null || body.daily_add !== null || body.um_10min !== null;
+      const hasLB = ("loadingBars" in body) && body.loadingBars !== null && body.loadingBars !== undefined && body.loadingBars !== "";
+      const lbVal = hasLB ? Math.max(0, Math.round(Number(body.loadingBars) || 0)) : null;
+      const hasAny = body.bath_reset || body.a1_add !== null || body.a2_add !== null || body.a3_add !== null || body.daily_add !== null || body.um_10min !== null || hasLB;
       if (!dateStr || !hasAny) return jsonResp({{ ok: false, message: "입력값이 없습니다." }}, 400);
 
       const el = await getEl(env);
@@ -157,6 +159,7 @@ export default {{
         const daily = Number(body.daily_add || 0);
         r.daily_add = daily || null;
         r.um_10min = body.um_10min;
+        if ("loadingBars" in body) r.loadingBars = lbVal;
       }} else {{
         if (body.bath_reset) {{
           let maxBath = 1;
@@ -164,7 +167,7 @@ export default {{
           recs.push({{ type: "bath_reset", bath: maxBath + 1, date: dateStr, full_date: dateStr, label: "건욕" }});
         }}
         const daily = Number(body.daily_add || 0);
-        if (daily > 0 || body.um_10min !== null || body.a1_add !== null || body.a2_add !== null || body.a3_add !== null) {{
+        if (daily > 0 || body.um_10min !== null || body.a1_add !== null || body.a2_add !== null || body.a3_add !== null || hasLB) {{
           // 건욕 직후가 아니면 같은 날짜 마지막 entry에 누적
           const last = recs[recs.length - 1];
           const sameDayIdx = (!body.bath_reset && last && last.type !== "bath_reset")
@@ -180,6 +183,7 @@ export default {{
             const sumDaily = Number(cur.daily_add || 0) + daily;
             cur.daily_add = sumDaily || null;
             if (body.um_10min !== null && body.um_10min !== undefined) cur.um_10min = body.um_10min;
+            if (hasLB) cur.loadingBars = Number(cur.loadingBars || 0) + lbVal;
           }} else {{
             recs.push({{
               type: "entry",
@@ -195,7 +199,8 @@ export default {{
               cum_add: 0,
               turns: 0,
               count: 0,
-              um_10min: body.um_10min
+              um_10min: body.um_10min,
+              loadingBars: hasLB ? lbVal : null
             }});
           }}
         }}
@@ -241,7 +246,7 @@ export default {{
         const yr = Number(dateStr.slice(0, 4));
         const mm = Number(dateStr.slice(5, 7));
         const dd = Number(dateStr.slice(8, 10));
-        dayObj = {{ date: dateStr, label: `${{mm}}/${{dd}}`, year: yr, month: mm, bars: 0, total_ah: 0, total_dm2: 0, total_qty: 0, items: [] }};
+        dayObj = {{ date: dateStr, label: `${{mm}}/${{dd}}`, year: yr, month: mm, bars: 0, loadingBars: 0, loadingBarsManual: false, total_ah: 0, total_dm2: 0, total_qty: 0, items: [] }};
         days.push(dayObj);
         days.sort((x, y) => x.date.localeCompare(y.date));
       }}
@@ -251,6 +256,21 @@ export default {{
       dayObj.total_ah = Math.round(dayObj.items.reduce((s, it) => s + it.ah, 0) * 1000) / 1000;
       dayObj.total_dm2 = Math.round(dayObj.items.reduce((s, it) => s + it.dm2, 0) * 100) / 100;
       dayObj.total_qty = dayObj.items.reduce((s, it) => s + (it.qty || 0), 0);
+      // 로딩바 수: 수동 입력(loadingBarsManual=true)이면 그 값, 아니면 A 입력 줄 수로 자동 계산
+      const hasLB = ("loadingBars" in body) && body.loadingBars !== null && body.loadingBars !== undefined && body.loadingBars !== "";
+      const lbManual = body.loadingBarsManual === true;
+      if (lbManual && hasLB) {{
+        dayObj.loadingBars = Math.max(0, Math.round(Number(body.loadingBars) || 0));
+        dayObj.loadingBarsManual = true;
+      }} else if (("loadingBars" in body) || ("loadingBarsManual" in body)) {{
+        dayObj.loadingBars = dayObj.bars;
+        dayObj.loadingBarsManual = false;
+      }} else if (dayObj.loadingBarsManual && dayObj.loadingBars !== null && dayObj.loadingBars !== undefined) {{
+        // 구버전 클라이언트: 기존 수동값 유지
+      }} else {{
+        dayObj.loadingBars = dayObj.bars;
+        dayObj.loadingBarsManual = false;
+      }}
 
       ag.days = days;
       if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));

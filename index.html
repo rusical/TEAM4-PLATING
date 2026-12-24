@@ -187,6 +187,32 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
   font-size:13px;font-weight:600;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;
 }
 .toast.show{opacity:1;}
+
+/* 로딩바 수 하단 바 (탭바 바로 위 고정) */
+.lb-bar{
+  position:fixed;left:0;right:0;width:100%;z-index:98;display:none;
+  bottom:calc(56px + env(safe-area-inset-bottom));
+  background:var(--panel);border-top:1px solid var(--tint-line-35);
+  box-shadow:0 -2px 12px rgba(15,23,42,.08);
+  padding:8px 12px 7px;
+}
+.lb-bar.show{display:block;}
+body.lb-open{padding-bottom:calc(148px + env(safe-area-inset-bottom));}
+body.lb-open .toast{bottom:calc(146px + env(safe-area-inset-bottom));}
+.lb-row{display:flex;align-items:center;gap:5px;max-width:640px;margin:0 auto;}
+.lb-tag{font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px;background:var(--tint-12);color:var(--accent);border:1px solid var(--tint-line-40);white-space:nowrap;}
+.lb-lbl{font-size:12.5px;font-weight:800;color:var(--text);white-space:nowrap;}
+.lb-step{width:29px;height:34px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:17px;font-weight:800;line-height:1;padding:0;flex:0 0 auto;}
+.lb-step:active{opacity:.7;}
+.lb-input{width:52px;height:34px;text-align:center;font-size:16px;font-weight:800;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 2px;flex:0 1 52px;min-width:44px;}
+.lb-input:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.lb-mode{font-size:11px;font-weight:800;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--panel2);white-space:nowrap;flex:0 0 auto;}
+.lb-mode.auto{color:var(--accent);border-color:var(--ok-line);background:var(--ok-bg);}
+.lb-mode.manual{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg);}
+.lb-save{height:34px;padding:0 11px;border-radius:9px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:13px;font-weight:800;margin-left:auto;flex:0 0 auto;}
+.lb-save:disabled{opacity:.5;}
+.lb-sub{max-width:640px;margin:4px auto 0;font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:6px;justify-content:space-between;line-height:1.3;}
+.lb-revert{background:none;border:none;padding:0;color:var(--accent);font-size:10.5px;font-weight:800;text-decoration:underline;cursor:pointer;white-space:nowrap;flex:0 0 auto;}
 </style>
 </head>
 <body>
@@ -229,6 +255,22 @@ body{display:flex;flex-direction:column;padding-bottom:calc(74px + env(safe-area
   </button>
 </nav>
 
+<div class="lb-bar" id="lbBar" aria-label="로딩바 수 입력">
+  <div class="lb-row">
+    <span class="lb-tag" id="lbTag">무전해</span>
+    <span class="lb-lbl">로딩바 수</span>
+    <button type="button" class="lb-step" id="lbMinus" aria-label="로딩바 수 감소">−</button>
+    <input type="number" class="lb-input" id="lbBarInput" min="0" step="1" inputmode="numeric" placeholder="0" aria-label="로딩바 수">
+    <button type="button" class="lb-step" id="lbPlus" aria-label="로딩바 수 증가">+</button>
+    <span class="lb-mode" id="lbMode">자동</span>
+    <button type="button" class="lb-save" id="lbBarSave">저장</button>
+  </div>
+  <div class="lb-sub">
+    <span id="lbSubTxt">작업한 로딩바 수를 직접 입력하세요</span>
+    <button type="button" class="lb-revert" id="lbRevert" style="display:none;">↺ 자동으로 되돌리기</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -256,8 +298,27 @@ const state = {
   electroless: { tank_L: 3000, turn_L: 180, records: [] },
   silver: { days: [] },
   settings: { silver_default_m: 12, silver_dm2_divisor: 1.2, silver_default_rows: 10 },
-  apiMode: false
+  apiMode: false,
+  // 로딩바 수 하단 입력 바 상태
+  elLB: '',
+  elLBSub: '',
+  agLBDate: null,
+  agLBManual: false,
+  agLBValue: '',
+  agAutoCount: 0,
+  lbMode: null, // 'el' | 'ag' | null
+  lbSave: null
 };
+
+// 은도금 일자별 유효 로딩바 수: 수동 입력값이 있으면 그 값, 없으면 A 입력 줄 수(bars)
+function silverLoadingBars(d){
+  if (!d) return 0;
+  if (d.loadingBars !== null && d.loadingBars !== undefined) return Number(d.loadingBars) || 0;
+  return Number(d.bars !== undefined && d.bars !== null ? d.bars : (d.items ? d.items.length : 0)) || 0;
+}
+function silverLoadingBarsManual(d){
+  return !!(d && d.loadingBarsManual === true && d.loadingBars !== null && d.loadingBars !== undefined);
+}
 
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -312,11 +373,11 @@ async function loadData(){
 function computeElectrolessSummary(){
   const recs = state.electroless.records || [];
   const baths = [];
-  let cur = { bath: 1, entries: [], totalAdd: 0, turns: 0, count: 0, umSum: 0, umCnt: 0, startDate: '', endDate: '' };
+  let cur = { bath: 1, entries: [], totalAdd: 0, turns: 0, count: 0, umSum: 0, umCnt: 0, loadingBars: null, startDate: '', endDate: '' };
   for (const r of recs){
     if (r.type === 'bath_reset'){
       if (cur.entries.length) baths.push(cur);
-      cur = { bath: r.bath || (baths.length + 1), entries: [], totalAdd: 0, turns: 0, count: 0, umSum: 0, umCnt: 0, startDate: '', endDate: '' };
+      cur = { bath: r.bath || (baths.length + 1), entries: [], totalAdd: 0, turns: 0, count: 0, umSum: 0, umCnt: 0, loadingBars: null, startDate: '', endDate: '' };
     } else if (r.type === 'entry'){
       cur.entries.push(r);
       const d = r.full_date || r.date || '';
@@ -326,6 +387,7 @@ function computeElectrolessSummary(){
       if (r.turns !== null && r.turns !== undefined) cur.turns = Number(r.turns);
       if (r.count !== null && r.count !== undefined) cur.count = Number(r.count);
       if (r.um_10min !== null && r.um_10min !== undefined){ cur.umSum += Number(r.um_10min); cur.umCnt++; }
+      if (r.loadingBars !== null && r.loadingBars !== undefined){ cur.loadingBars = (cur.loadingBars || 0) + Number(r.loadingBars); }
     }
   }
   if (cur.entries.length) baths.push(cur);
@@ -340,10 +402,13 @@ function computeElectrolessSummary(){
 function render(){
   $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
   const wrap = $('#app');
+  state.lbMode = null;
+  state.lbSave = null;
   if (state.tab === 'sarc'){
     wrap.style.padding = '0';
     wrap.style.maxWidth = '100%';
     renderSarc();
+    refreshLbBar();
     return;
   }
   wrap.style.padding = '12px 14px';
@@ -352,6 +417,40 @@ function render(){
   else if (state.tab === 'bath') renderBathStats();
   else if (state.tab === 'silver') renderSilver();
   else renderOptions();
+  refreshLbBar();
+}
+
+/* 하단 로딩바 수 바 렌더 */
+function refreshLbBar(){
+  const bar = $('#lbBar');
+  if (!bar) return;
+  if (!state.lbMode){
+    bar.classList.remove('show');
+    document.body.classList.remove('lb-open');
+    return;
+  }
+  bar.classList.add('show');
+  document.body.classList.add('lb-open');
+  const isAg = state.lbMode === 'ag';
+  const inp = $('#lbBarInput');
+  $('#lbTag').textContent = isAg ? '은도금' : '무전해';
+  $('#lbMode').style.display = isAg ? '' : 'none';
+  const man = isAg && state.agLBManual && String(state.agLBValue).trim() !== '';
+  if (isAg){
+    $('#lbMode').textContent = man ? '수동' : '자동';
+    $('#lbMode').classList.toggle('manual', man);
+    $('#lbMode').classList.toggle('auto', !man);
+    $('#lbRevert').style.display = man ? '' : 'none';
+    $('#lbSubTxt').textContent = man ? '수동 입력 중 · 직접 고친 값으로 저장됩니다' : 'A 입력된 줄 수로 자동 계산 · 고치면 수동 전환';
+  } else {
+    $('#lbRevert').style.display = 'none';
+    $('#lbMode').classList.remove('manual', 'auto');
+    $('#lbSubTxt').textContent = state.elLBSub || '작업한 로딩바 수를 직접 입력하세요';
+  }
+  if (document.activeElement !== inp){
+    inp.value = isAg ? (man ? state.agLBValue : String(state.agAutoCount || 0)) : (state.elLB || '');
+  }
+  inp.placeholder = '0';
 }
 
 function renderSarc(){
@@ -374,6 +473,11 @@ function renderElectroless(){
   const selDate = editRec ? (editRec.full_date || (editRec.date ? `2026-${editRec.date}` : state.elDate)) : state.elDate;
   const mmdd = selDate.slice(5);
   const existingDayRec = !editRec ? rawRecs.slice().reverse().find(r => r.type === 'entry' && (r.full_date === selDate || (!r.full_date && r.date === mmdd && selDate.startsWith('2026-')))) : null;
+  const existingLB = existingDayRec && existingDayRec.loadingBars !== null && existingDayRec.loadingBars !== undefined ? Number(existingDayRec.loadingBars) : null;
+  const editLB = editRec && editRec.loadingBars !== null && editRec.loadingBars !== undefined ? String(editRec.loadingBars) : '';
+  if (editRec) state.elLB = editLB;
+  state.elLBSub = editRec ? '수정 중인 기록의 로딩바 수를 고치세요'
+    : (existingLB !== null ? `기존 ${existingLB}개에 합산 · 직접 입력` : '작업한 로딩바 수를 직접 입력하세요');
 
   $('#app').innerHTML = `
     <div class="kpi-grid">
@@ -395,7 +499,7 @@ function renderElectroless(){
         <span>✏️ <b>${esc(selDate)}</b> 기록 수정 중</span>
         <button type="button" class="btn-sm" id="elCancelEditBtn" style="height:26px;padding:0 8px;">취소</button>
       </div>` : (existingDayRec ? `<div style="background:var(--tint-mid);border:1px solid var(--tint-line-25);border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:11.5px;color:var(--muted);">
-        📌 <b>${esc(selDate)}</b> 기존 저장: 보충 <b>${fmtNum(existingDayRec.daily_add,1)}L</b> (08:30 ${fmtNum(existingDayRec.a1_add,1)} / 13:30 ${fmtNum(existingDayRec.a2_add,1)} / 15:30 ${fmtNum(existingDayRec.a3_add,1)}) — 새 입력 시 당일 합산 누적됩니다.
+        📌 <b>${esc(selDate)}</b> 기존 저장: 보충 <b>${fmtNum(existingDayRec.daily_add,1)}L</b> (08:30 ${fmtNum(existingDayRec.a1_add,1)} / 13:30 ${fmtNum(existingDayRec.a2_add,1)} / 15:30 ${fmtNum(existingDayRec.a3_add,1)}) · 로딩바 <b>${existingLB !== null ? fmtNum(existingLB,0)+'개' : '—'}</b> — 새 입력 시 당일 합산 누적됩니다.
       </div>` : '')}
       <div class="field">
         <label>날짜 (오늘 자동 입력)</label>
@@ -437,19 +541,24 @@ function renderElectroless(){
             <span>일일보충 <b>${fmtNum(r.daily_add,1)}L</b></span>
             <span>누적 <b>${fmtNum(r.cum_add,0)}L</b></span>
             <span>um/10min <b>${fmtNum(r.um_10min,1)}</b></span>
+            <span>로딩바 <b>${r.loadingBars !== null && r.loadingBars !== undefined ? fmtNum(r.loadingBars, 0)+'개' : '—'}</b></span>
           </div>
         </div>`;
       }).join('')}
     </div>
   `;
 
-  if ($('#elCancelEditBtn')) $('#elCancelEditBtn').addEventListener('click', () => { state.elEditIdx = null; render(); });
-  if (!editRec) $('#elDate').addEventListener('change', (e) => { state.elDate = e.target.value; render(); });
+  if ($('#elCancelEditBtn')) $('#elCancelEditBtn').addEventListener('click', () => { state.elEditIdx = null; state.elLB = ''; render(); });
+  if (!editRec) $('#elDate').addEventListener('change', (e) => { state.elDate = e.target.value; state.elLB = ''; render(); });
   $$('.el-edit-btn').forEach(b => b.addEventListener('click', () => {
     state.elEditIdx = Number(b.dataset.idx);
+    const rec = rawRecs[state.elEditIdx];
+    state.elLB = rec && rec.loadingBars !== null && rec.loadingBars !== undefined ? String(rec.loadingBars) : '';
     render();
     window.scrollTo(0, 0);
   }));
+  state.lbMode = 'el';
+  state.lbSave = saveElectroless;
 
   const updatePreview = () => {
     const resetEl = $('#elBathReset');
@@ -469,7 +578,7 @@ function renderElectroless(){
   if ($('#elBathReset')) $('#elBathReset').addEventListener('change', updatePreview);
   updatePreview();
 
-  $('#elSaveBtn').addEventListener('click', async () => {
+  async function saveElectroless(){
     const date = $('#elDate').value;
     const reset = $('#elBathReset') ? $('#elBathReset').checked : false;
     const a1 = $('#elAdd1').value.trim();
@@ -477,12 +586,14 @@ function renderElectroless(){
     const a3 = $('#elAdd3').value.trim();
     const manual = $('#elDailyAdd').value.trim();
     const um = $('#elUm').value.trim();
-    const hasAnyInput = reset || a1 !== '' || a2 !== '' || a3 !== '' || manual !== '' || um !== '';
+    const lbStr = String(state.elLB ?? '').trim();
+    const hasAnyInput = reset || a1 !== '' || a2 !== '' || a3 !== '' || manual !== '' || um !== '' || lbStr !== '';
     if (!date || !hasAnyInput){
       toast('입력값이 없어서 저장하지 않았어요');
       return;
     }
     const daily = manual !== '' ? Number(manual) : ((Number(a1)||0) + (Number(a2)||0) + (Number(a3)||0));
+    const loadingBars = lbStr !== '' ? Math.max(0, Math.round(Number(lbStr) || 0)) : null;
     const btn = $('#elSaveBtn');
     btn.disabled = true; btn.textContent = '저장 중…';
     try {
@@ -497,20 +608,23 @@ function renderElectroless(){
           a2_add: a2 !== '' ? Number(a2) : null,
           a3_add: a3 !== '' ? Number(a3) : null,
           daily_add: daily || null,
-          um_10min: um !== '' ? Number(um) : null
+          um_10min: um !== '' ? Number(um) : null,
+          loadingBars
         })
       });
       const j = await res.json();
       if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
       state.electroless = j.electroless;
       state.elEditIdx = null;
+      state.elLB = '';
       toast(editRec ? '수정 완료!' : '저장 완료! 당일 기록에 누적되었습니다');
       render();
     } catch(e){
       toast('저장 오류: ' + e.message);
       btn.disabled = false; btn.textContent = editRec ? '수정 저장' : '저장';
     }
-  });
+  }
+  $('#elSaveBtn').addEventListener('click', saveElectroless);
 }
 
 /* ============================================================
@@ -524,6 +638,8 @@ function renderBathStats(){
   const avgDaily = completed ? baths.reduce((s,b) => s + b.avgDailyAdd, 0) / completed : 0;
   const umBaths = baths.filter(b => b.avgUm !== null);
   const avgUm = umBaths.length ? umBaths.reduce((s,b) => s + b.avgUm, 0) / umBaths.length : 0;
+  const totalLB = baths.reduce((s,b) => s + (b.loadingBars || 0), 0);
+  const hasLB = baths.some(b => b.loadingBars !== null);
 
   $('#app').innerHTML = `
     <div class="kpi-grid">
@@ -550,7 +666,7 @@ function renderBathStats(){
     </div>
 
     <div class="card">
-      <div class="card-title"><span>건욕별 상세 현황</span></div>
+      <div class="card-title"><span>건욕별 상세 현황</span><span style="font-size:11.5px;color:var(--muted)">로딩바 합계 ${hasLB ? fmtNum(totalLB,0)+'개' : '—'}</span></div>
       ${[...baths].reverse().map(b => `
         <div class="list-item">
           <div class="li-top">
@@ -562,6 +678,7 @@ function renderBathStats(){
             <span>총 보충 <b>${fmtNum(b.totalAdd,0)}L</b></span>
             <span>일평균 <b>${fmtNum(b.avgDailyAdd,1)}L</b></span>
             <span>평균 um/10min <b>${fmtNum(b.avgUm,2)}</b></span>
+            <span>로딩바 <b>${b.loadingBars !== null ? fmtNum(b.loadingBars,0)+'개' : '—'}</b></span>
           </div>
         </div>
       `).join('')}
@@ -594,6 +711,14 @@ function renderSilver(){
     if (!state.agDate) state.agDate = todayStr();
     const existingDay = days.find(d => d.date === state.agDate);
     const existingItems = existingDay ? (existingDay.items || []) : [];
+    if (state.agLBDate !== state.agDate){
+      state.agLBDate = state.agDate;
+      const exMan = silverLoadingBarsManual(existingDay);
+      state.agLBManual = exMan;
+      state.agLBValue = exMan ? String(existingDay.loadingBars) : '';
+    }
+    state.agAutoCount = existingItems.length;
+    const existingLBText = existingDay ? `${silverLoadingBars(existingDay)}개${silverLoadingBarsManual(existingDay) ? ' (수동)' : ' (자동)'}` : '';
     const minRows = Math.max(defRows, existingItems.length + 5);
     if (!state.agRowsCount || state.agRowsCount < minRows) state.agRowsCount = minRows;
     const recent = [...days].reverse().slice(0, 8);
@@ -619,7 +744,7 @@ function renderSilver(){
           </div>
         </div>
         ${existingItems.length ? `<div style="background:var(--tint-mid);border:1px solid var(--tint-line-25);border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11.5px;color:var(--muted);">
-          📌 <b>${esc(state.agDate)}</b> 기존 <b>${existingItems.length}건</b>이 불러와져 있어요. 기존 값을 수정하거나 아래 빈 칸에 추가 후 저장하세요.
+          📌 <b>${esc(state.agDate)}</b> 기존 <b>${existingItems.length}건</b> · 로딩바 <b>${existingLBText}</b>이 불러와져 있어요. 기존 값을 수정하거나 아래 빈 칸에 추가 후 저장하세요.
         </div>` : ''}
         <div class="field">
           <label>날짜 (오늘 자동 입력)</label>
@@ -657,7 +782,7 @@ function renderSilver(){
       map[ym].ah += d.total_ah || 0;
       map[ym].dm2 += d.total_dm2 || 0;
       map[ym].qty += d.total_qty || 0;
-      map[ym].bars += d.bars || 0;
+      map[ym].bars += silverLoadingBars(d);
       map[ym].days += 1;
     }
     const months = Object.values(map).sort((a,b) => b.ym.localeCompare(a.ym));
@@ -685,7 +810,7 @@ function renderSilver(){
     const yAh = yDays.reduce((s,d) => s + (d.total_ah || 0), 0);
     const yDm = yDays.reduce((s,d) => s + (d.total_dm2 || 0), 0);
     const yQty = yDays.reduce((s,d) => s + (d.total_qty || 0), 0);
-    const yBars = yDays.reduce((s,d) => s + (d.bars || 0), 0);
+    const yBars = yDays.reduce((s,d) => s + silverLoadingBars(d), 0);
     body = `
       <div class="card">
         <div class="field" style="margin-bottom:0">
@@ -718,6 +843,7 @@ function renderSilver(){
     state.agDate = btn.dataset.date;
     state.silverSub = 'input';
     state.agRowsCount = null;
+    state.agLBDate = null;
     render();
     window.scrollTo(0, 0);
   }));
@@ -726,6 +852,7 @@ function renderSilver(){
     const defM = Number(state.settings.silver_default_m) || 12;
     const dmDiv = Number(state.settings.silver_dm2_divisor) || 1.2;
     const defRows = Number(state.settings.silver_default_rows) || 10;
+    const existingItems = ((days.find(d => d.date === state.agDate) || {}).items) || [];
 
     const collectRows = () => {
       const items = [];
@@ -769,10 +896,12 @@ function renderSilver(){
         sumDm += it.dm2;
         if (it.qty !== null){ sumQty += it.qty; hasQty = true; }
       }
+      state.agAutoCount = items.length;
       $('#agPvBars').textContent = items.length;
       $('#agPvAh').textContent = fmtNum(sumAh, 2);
       $('#agPvDm').textContent = fmtNum(sumDm, 2);
       $('#agPvQty').textContent = hasQty ? (fmtNum(sumQty, 0) + ' EA') : '—';
+      if (state.lbMode === 'ag') refreshLbBar();
     };
 
     const bindRowInputs = (root) => {
@@ -780,9 +909,12 @@ function renderSilver(){
     };
     bindRowInputs($('#agRowsWrap'));
     updAg();
+    state.lbMode = 'ag';
+    state.lbSave = saveSilver;
     $('#agDate').addEventListener('change', (e) => {
       state.agDate = e.target.value;
       state.agRowsCount = null;
+      state.agLBDate = null;
       render();
     });
 
@@ -805,7 +937,7 @@ function renderSilver(){
     };
     $('#agAddRowTopBtn').addEventListener('click', addRow);
 
-    $('#agSaveBtn').addEventListener('click', async () => {
+    async function saveSilver(){
       const date = $('#agDate').value;
       const items = collectRows();
       if (!date){
@@ -816,25 +948,29 @@ function renderSilver(){
         toast('A(암페어)가 입력된 칸이 없으면 저장되지 않아요');
         return;
       }
+      const lbManual = state.agLBManual && String(state.agLBValue).trim() !== '';
+      const lbVal = lbManual ? Math.max(0, Math.round(Number(state.agLBValue) || 0)) : items.length;
       const btn = $('#agSaveBtn');
       btn.disabled = true; btn.textContent = '저장 중…';
       try {
         const res = await fetch('/api/silver', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date, items: items.map(({a, m, qty}) => ({a, m, qty})) })
+          body: JSON.stringify({ date, items: items.map(({a, m, qty}) => ({a, m, qty})), loadingBars: lbVal, loadingBarsManual: lbManual })
         });
         const j = await res.json();
         if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
         state.silver = j.silver;
         state.agRowsCount = null;
-        toast(`${items.length}개 로딩바 저장 완료!`);
+        state.agLBDate = null;
+        toast(`${items.length}개 로딩바 저장 완료! (로딩바 수 ${lbVal}개)`);
         render();
       } catch(e){
         toast('저장 오류: ' + e.message);
         btn.disabled = false; btn.textContent = '저장';
       }
-    });
+    }
+    $('#agSaveBtn').addEventListener('click', saveSilver);
   }
 }
 
@@ -1159,14 +1295,16 @@ function renderOptions(){
 
 function dayCardHTML(d){
   const items = d.items || [];
+  const lbManual = silverLoadingBarsManual(d);
   return `<div class="list-item day-card">
     <div class="li-top">
       <span class="li-date">${esc(d.date)} <small style="color:var(--muted);font-weight:500;">▾</small></span>
-      <span class="li-badge">로딩바 ${d.bars}개 · ${fmtNum(d.total_ah, 2)} Ah</span>
+      <span class="li-badge">로딩바 ${silverLoadingBars(d)}개${lbManual ? ' (수동)' : ''} · ${fmtNum(d.total_ah, 2)} Ah</span>
     </div>
     <div class="li-meta">
       <span>dm² <b>${fmtNum(d.total_dm2, 1)}</b></span>
       <span>작업수량 <b>${d.total_qty ? fmtNum(d.total_qty, 0) + ' EA' : '미기입'}</b></span>
+      ${lbManual ? `<span>입력줄 <b>${items.length}줄</b></span>` : ''}
     </div>
     <div class="day-detail">
       ${items.length ? `<table class="dd-table">
@@ -1206,27 +1344,28 @@ function downloadCSVFallback(filename, rows){
 
 function exportExcel(){
   const baths = computeElectrolessSummary();
-  const elRows = [['건욕차수','구분','날짜','08:30 보충(L)','13:30 보충(L)','15:30 보충(L)','일일보충량(L)','누적보충량(L)','턴수(Turn)','횟수','um/10min']];
+  const elRows = [['건욕차수','구분','날짜','08:30 보충(L)','13:30 보충(L)','15:30 보충(L)','일일보충량(L)','누적보충량(L)','턴수(Turn)','횟수','um/10min','로딩바 수']];
   for (const r of (state.electroless.records || [])){
     if (r.type === 'bath_reset'){
-      elRows.push([r.bath, '건욕', r.date || '', '', '', '', '', '', '', '', '']);
+      elRows.push([r.bath, '건욕', r.date || '', '', '', '', '', '', '', '', '', '']);
     } else if (r.type === 'entry'){
-      elRows.push([r.bath, '작업', r.full_date || r.date, r.a1_add ?? '', r.a2_add ?? '', r.a3_add ?? '', r.daily_add ?? '', r.cum_add ?? '', r.turns ?? '', r.count ?? '', r.um_10min ?? '']);
+      elRows.push([r.bath, '작업', r.full_date || r.date, r.a1_add ?? '', r.a2_add ?? '', r.a3_add ?? '', r.daily_add ?? '', r.cum_add ?? '', r.turns ?? '', r.count ?? '', r.um_10min ?? '', r.loadingBars ?? '']);
     }
   }
 
-  const bathRows = [['건욕차수','시작일','종료일','작업횟수','총보충량(L)','최종턴수(Turn)','평균일일보충량(L)','평균um/10min']];
+  const bathRows = [['건욕차수','시작일','종료일','작업횟수','총보충량(L)','최종턴수(Turn)','평균일일보충량(L)','평균um/10min','로딩바 수']];
   for (const b of baths){
-    bathRows.push([b.bath, b.startDate, b.endDate, b.count || b.entries.length, Math.round(b.totalAdd*100)/100, Math.round(b.turns*100)/100, Math.round(b.avgDailyAdd*100)/100, b.avgUm !== null ? Math.round(b.avgUm*100)/100 : '']);
+    bathRows.push([b.bath, b.startDate, b.endDate, b.count || b.entries.length, Math.round(b.totalAdd*100)/100, Math.round(b.turns*100)/100, Math.round(b.avgDailyAdd*100)/100, b.avgUm !== null ? Math.round(b.avgUm*100)/100 : '', b.loadingBars !== null ? b.loadingBars : '']);
   }
 
   const days = state.silver.days || [];
-  const agDayRows = [['날짜','로딩바수','총Ah','총dm2(A/1.2)','총작업수량(EA)']];
+  const agDayRows = [['날짜','로딩바 수','총Ah','총dm2(A/1.2)','총작업수량(EA)']];
   const agItemRows = [['날짜','A(암페어)','h(분)','Ah','dm2(A/1.2)','작업수량(EA)']];
   const mMap = {};
   const yMap = {};
   for (const d of days){
-    agDayRows.push([d.date, d.bars, d.total_ah, d.total_dm2, d.total_qty || '']);
+    const lb = silverLoadingBars(d);
+    agDayRows.push([d.date, lb, d.total_ah, d.total_dm2, d.total_qty || '']);
     for (const it of (d.items || [])){
       agItemRows.push([d.date, it.a, it.m, it.ah, it.dm2, it.qty ?? '']);
     }
@@ -1234,14 +1373,14 @@ function exportExcel(){
     const yr = String(d.year || (d.date || '').slice(0, 4));
     if (ym){
       if (!mMap[ym]) mMap[ym] = { period: ym, days:0, ah:0, dm2:0, qty:0, bars:0 };
-      mMap[ym].days++; mMap[ym].ah += d.total_ah||0; mMap[ym].dm2 += d.total_dm2||0; mMap[ym].qty += d.total_qty||0; mMap[ym].bars += d.bars||0;
+      mMap[ym].days++; mMap[ym].ah += d.total_ah||0; mMap[ym].dm2 += d.total_dm2||0; mMap[ym].qty += d.total_qty||0; mMap[ym].bars += lb;
     }
     if (yr){
       if (!yMap[yr]) yMap[yr] = { period: yr + '년', days:0, ah:0, dm2:0, qty:0, bars:0 };
-      yMap[yr].days++; yMap[yr].ah += d.total_ah||0; yMap[yr].dm2 += d.total_dm2||0; yMap[yr].qty += d.total_qty||0; yMap[yr].bars += d.bars||0;
+      yMap[yr].days++; yMap[yr].ah += d.total_ah||0; yMap[yr].dm2 += d.total_dm2||0; yMap[yr].qty += d.total_qty||0; yMap[yr].bars += lb;
     }
   }
-  const agSumRows = [['구분','기간','작업일수','총Ah','총dm2','총작업수량(EA)','총로딩바수']];
+  const agSumRows = [['구분','기간','작업일수','총Ah','총dm2','총작업수량(EA)','총로딩바 수']];
   Object.values(yMap).sort((a,b)=>a.period.localeCompare(b.period)).forEach(v => agSumRows.push(['연간', v.period, v.days, Math.round(v.ah*100)/100, Math.round(v.dm2*100)/100, v.qty, v.bars]));
   Object.values(mMap).sort((a,b)=>a.period.localeCompare(b.period)).forEach(v => agSumRows.push(['월별', v.period, v.days, Math.round(v.ah*100)/100, Math.round(v.dm2*100)/100, v.qty, v.bars]));
 
@@ -1263,6 +1402,49 @@ function exportExcel(){
 }
 
 $('#excelBtn').addEventListener('click', exportExcel);
+
+/* 로딩바 수 하단 바 이벤트 */
+function lbStep(delta){
+  const inp = $('#lbBarInput');
+  const cur = parseInt(inp.value, 10);
+  const next = Math.max(0, (isNaN(cur) ? 0 : cur) + delta);
+  if (state.lbMode === 'ag'){
+    state.agLBManual = true;
+    state.agLBValue = String(next);
+  } else if (state.lbMode === 'el'){
+    state.elLB = String(next);
+  }
+  inp.value = String(next);
+  refreshLbBar();
+}
+$('#lbMinus').addEventListener('click', () => lbStep(-1));
+$('#lbPlus').addEventListener('click', () => lbStep(1));
+$('#lbBarInput').addEventListener('input', (e) => {
+  const v = e.target.value;
+  if (state.lbMode === 'ag'){
+    state.agLBManual = true;
+    state.agLBValue = v;
+    refreshLbBar();
+  } else if (state.lbMode === 'el'){
+    state.elLB = v;
+  }
+});
+$('#lbBarInput').addEventListener('blur', (e) => {
+  if (state.lbMode === 'ag' && String(state.agLBValue).trim() === ''){
+    state.agLBManual = false;
+    state.agLBValue = '';
+    e.target.value = String(state.agAutoCount || 0);
+    refreshLbBar();
+  }
+});
+$('#lbRevert').addEventListener('click', () => {
+  if (state.lbMode !== 'ag') return;
+  state.agLBManual = false;
+  state.agLBValue = '';
+  $('#lbBarInput').value = String(state.agAutoCount || 0);
+  refreshLbBar();
+});
+$('#lbBarSave').addEventListener('click', () => { if (state.lbSave) state.lbSave(); });
 
 loadData();
 })();
