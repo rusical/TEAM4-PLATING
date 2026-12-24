@@ -29,6 +29,7 @@
   --tabbar-pad:max(4px, calc(env(safe-area-inset-bottom, 0px) * 0.35));
   --lb-s-bg:#edf4fd; --lb-s-line:#b4cbe8;
   --lb-e-bg:#e9f7f2; --lb-e-line:#a6d8c7;
+  --lb-m-bg:#fff5e8; --lb-m-line:#e7be89; --lb-m-focus:#d97706; --lb-m-ring:rgba(217,119,6,.18);
   --btn-bg:#f1f5f9; --btn-text:#1e293b; --btn-line:#cbd5e1;
   --list-bg:#f8fafc; --kpi-bg:#f8fafc;
   --placeholder:#64748b;
@@ -63,6 +64,7 @@
   --tabbar-bg:#10212a;
   --lb-s-bg:rgba(96,165,250,.12); --lb-s-line:rgba(96,165,250,.40);
   --lb-e-bg:rgba(45,212,191,.11); --lb-e-line:rgba(45,212,191,.40);
+  --lb-m-bg:rgba(251,146,60,.13); --lb-m-line:rgba(251,146,60,.42); --lb-m-focus:rgba(251,146,60,.85); --lb-m-ring:rgba(251,146,60,.22);
   --btn-bg:#152b36; --btn-text:#eef6f8; --btn-line:#1f3d4c;
   --list-bg:#10212a; --kpi-bg:#152b36;
   --placeholder:#64748b;
@@ -124,12 +126,12 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .field input[type="date"]{
   -webkit-appearance:none;appearance:none;display:block;font-size:14px;line-height:42px;
 }
-.ag-date-nav{display:flex;align-items:center;gap:7px;}
-.ag-date-nav .lb-nav-btn{width:42px;height:42px;}
+.ag-date-nav{display:flex;align-items:center;gap:6px;}
+.ag-date-nav .lb-nav-btn{width:34px;height:34px;border-radius:8px;font-size:11.5px;}
 .ag-date-center{flex:1 1 auto;min-width:0;}
 .ag-date-center input[type="date"]{
-  width:100%;height:42px;line-height:40px;padding:0 38px;border-radius:10px;
-  text-align:center;font-size:15px;font-weight:800;letter-spacing:.01em;
+  width:100%;height:34px;line-height:32px;padding:0 34px;border-radius:8px;
+  text-align:center;font-size:14.5px;font-weight:800;letter-spacing:.01em;
   font-variant-numeric:tabular-nums;
 }
 .ag-date-center input[type="date"]::-webkit-datetime-edit{text-align:center;}
@@ -257,9 +259,9 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .lb-part-table th,.lb-part-table td{padding:2px 2px;font-size:11px;}
 .lb-part-table td{font-size:12px;}
 .lb-month-nav{display:flex;align-items:center;gap:6px;margin-bottom:9px;}
-.lb-nav-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:14px;font-weight:800;line-height:1;padding:0;flex:0 0 auto;}
+.lb-nav-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:11.5px;font-weight:800;line-height:1;padding:0;flex:0 0 auto;}
 .lb-month-lbl{flex:1 1 auto;min-width:0;text-align:center;font-size:15px;font-weight:800;background:none;border:none;color:var(--text);padding:0;line-height:1.2;white-space:nowrap;}
-.lb-save-btn{height:36px;padding:0 11px;border-radius:10px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:12.5px;font-weight:800;flex:0 0 auto;min-width:56px;}
+.lb-save-btn{height:32px;padding:0 12px;border-radius:8px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:12.5px;font-weight:800;flex:0 0 auto;min-width:48px;}
 .lb-save-btn:disabled{opacity:.4;}
 .lb-table-hdr,.lb-subhdr,.lb-grid-row{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr)) repeat(4,minmax(0,1fr));gap:3px 1.5px;align-items:center;}
 .lb-table-hdr{font-size:10.5px;color:var(--muted);font-weight:800;text-align:center;padding-bottom:2px;border-bottom:1px solid var(--line);}
@@ -286,6 +288,11 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .lb-inp:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
 .lb-inp.auto{color:var(--muted);font-weight:600;border-style:dashed;}
 .lb-inp.manual{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg);font-weight:800;}
+.lb-inp.lb-m{background:var(--lb-m-bg);border-color:var(--lb-m-line);}
+.lb-inp.lb-m.manual{background:var(--lb-m-bg);border-color:var(--lb-m-line);}
+.lb-inp.lb-m.dirty{box-shadow:inset 0 0 0 1px var(--lb-m-line);}
+.lb-inp.lb-m:focus{border-color:var(--lb-m-focus);box-shadow:0 0 0 2px var(--lb-m-ring);}
+.lb-subhdr .lb-m-hd{color:var(--warn);font-weight:800;}
 .lb-inp.dirty{box-shadow:inset 0 0 0 1px var(--focus);}
 .lb-inp::placeholder{color:var(--placeholder);font-weight:500;}
 .lb-inp::-webkit-outer-spin-button,.lb-inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
@@ -1317,7 +1324,7 @@ function renderLoadingBars(){
     let eInputs = '';
     for (let i = 0; i < EL_PARTS.length; i++){
       const t = i === 0 && er.legacy ? '기존 일 합계(레거시) · 수정하면 오전/오후/잔업/수작업으로 저장' : `무전해 ${elPartLbl[i]}`;
-      eInputs += `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-e ${er.c[i]}" data-kind="electroless" data-part="${EL_PARTS[i]}" data-date="${ds}" value="${esc(er.v[i])}" placeholder="0" title="${t}" aria-label="${ds} 무전해 ${elPartLbl[i]}">`;
+      eInputs += `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-e ${EL_PARTS[i] === 'manual' ? 'lb-m ' : ''}${er.c[i]}" data-kind="electroless" data-part="${EL_PARTS[i]}" data-date="${ds}" value="${esc(er.v[i])}" placeholder="0" title="${t}" aria-label="${ds} 무전해 ${elPartLbl[i]}">`;
     }
     const revBtn = sr.rev ? `<button type="button" class="lb-rev" data-revert="${ds}" title="자동(A 입력 줄 수)으로 되돌리기" aria-label="${ds} 은도금 자동 되돌리기">↺</button>` : '';
     return `<div class="lb-grid-row${ds === today ? ' today' : ''}${inTop ? ' today-top' : ''}" data-date="${ds}"${inTop ? ' data-top="1"' : ''}>
@@ -1396,7 +1403,7 @@ function renderLoadingBars(){
       </div>
       <div class="lb-subhdr">
         <div></div><div>오전</div><div>오후</div><div>잔업</div>
-        <div>오전</div><div>오후</div><div>잔업</div><div>수작업</div>
+        <div>오전</div><div>오후</div><div>잔업</div><div class="lb-m-hd">수작업</div>
       </div>
       <div id="lbTable">
         <div class="lb-today-zone">${todayRowHTML}</div>
@@ -1405,6 +1412,7 @@ function renderLoadingBars(){
       </div>
       <div class="lb-legend">
         <span>오전 + 오후 + 잔업 + 수작업 = 일일 로딩바 수</span>
+        <span class="lg-man-txt">주황 칸 = 무전해 수작업</span>
         <span>과거 일 합계는 오전 칸에 표시</span>
         <span><span class="lg-man">↺</span> 은도금 수동값 → 자동(A 줄 수) 복귀</span>
         <span>은도금 점선 = A 줄 수 자동 합계(오전/오후/잔업 구분)</span>
