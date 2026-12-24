@@ -25,7 +25,8 @@
   --topbar-bg:#ffffff;
   --tabbar-bg:#ffffff;
   --tabbar-pad:max(4px, calc(env(safe-area-inset-bottom, 0px) * 0.35));
-  --lb-sep:#94a3b8;
+  --lb-s-bg:#edf4fd; --lb-s-line:#b4cbe8;
+  --lb-e-bg:#e9f7f2; --lb-e-line:#a6d8c7;
   --btn-bg:#f1f5f9; --btn-text:#1e293b; --btn-line:#cbd5e1;
   --list-bg:#f8fafc; --kpi-bg:#f8fafc;
   --placeholder:#64748b;
@@ -57,7 +58,8 @@
   --line-soft:#1f3d4c;
   --topbar-bg:#10212a;
   --tabbar-bg:#10212a;
-  --lb-sep:#39627a;
+  --lb-s-bg:rgba(96,165,250,.12); --lb-s-line:rgba(96,165,250,.40);
+  --lb-e-bg:rgba(45,212,191,.11); --lb-e-line:rgba(45,212,191,.40);
   --btn-bg:#152b36; --btn-text:#eef6f8; --btn-line:#1f3d4c;
   --list-bg:#10212a; --kpi-bg:#152b36;
   --placeholder:#64748b;
@@ -109,6 +111,17 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .field input[type="date"]{
   -webkit-appearance:none;appearance:none;display:block;font-size:14px;line-height:42px;
 }
+.ag-date-nav{display:flex;align-items:center;gap:7px;}
+.ag-date-nav .lb-nav-btn{width:42px;height:42px;}
+.ag-date-center{flex:1 1 auto;min-width:0;}
+.ag-date-center input[type="date"]{
+  width:100%;height:42px;line-height:40px;padding:0 38px;border-radius:10px;
+  text-align:center;font-size:15px;font-weight:800;letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;
+}
+.ag-date-center input[type="date"]::-webkit-datetime-edit{text-align:center;}
+.ag-date-center input[type="date"]::-webkit-datetime-edit-fields-wrapper{justify-content:center;}
+.ag-date-center input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.85;}
 .ag-hdr{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.78fr) minmax(0,.86fr) minmax(0,.82fr) minmax(0,.9fr);gap:4px;margin-bottom:5px;font-size:10.5px;color:var(--muted);font-weight:700;text-align:center;}
 .ag-row{display:grid;grid-template-columns:24px minmax(0,1fr) minmax(0,.78fr) minmax(0,.86fr) minmax(0,.82fr) minmax(0,.9fr);gap:4px;align-items:center;margin-bottom:6px;}
 .ag-num{font-size:11.5px;font-weight:800;color:var(--accent);text-align:right;padding-right:1px;white-space:nowrap;}
@@ -220,21 +233,27 @@ body{display:flex;flex-direction:column;padding-bottom:calc(64px + var(--tabbar-
 .lb-month-lbl{flex:1 1 auto;min-width:0;text-align:center;font-size:15px;font-weight:800;background:none;border:none;color:var(--text);padding:0;line-height:1.2;white-space:nowrap;}
 .lb-save-btn{height:36px;padding:0 11px;border-radius:10px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:12.5px;font-weight:800;flex:0 0 auto;min-width:56px;}
 .lb-save-btn:disabled{opacity:.4;}
-.lb-table-hdr,.lb-subhdr,.lb-grid-row{display:grid;grid-template-columns:42px repeat(3,minmax(0,1fr)) 7px repeat(3,minmax(0,1fr));gap:2px;align-items:center;}
+.lb-table-hdr,.lb-subhdr,.lb-grid-row{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr)) repeat(3,minmax(0,1fr));gap:3px 2px;align-items:center;}
 .lb-table-hdr{font-size:10.5px;color:var(--muted);font-weight:800;text-align:center;padding-bottom:2px;border-bottom:1px solid var(--line);}
 .lb-table-hdr .lb-h-date{grid-column:1;text-align:left;padding-left:2px;}
 .lb-table-hdr .lb-h-group{grid-column:span 3;color:var(--text);font-size:11px;}
 .lb-subhdr{font-size:9.5px;color:var(--muted);font-weight:700;text-align:center;padding:2px 0 4px;border-bottom:1px solid var(--line);margin-bottom:2px;letter-spacing:-.02em;}
-.lb-sep{width:100%;align-self:stretch;border-left:2px solid var(--lb-sep);}
 .lb-grid-row{padding:2px 0;border-bottom:1px solid var(--line-soft);}
 .lb-grid-row:last-child{border-bottom:none;}
 .lb-grid-row.today{background:var(--tint-soft);border-radius:8px;}
+.lb-today-zone{margin-top:4px;padding:4px 3px;border-radius:10px;background:var(--tint-soft);border:1.5px solid var(--tint-line-35);}
+.lb-today-zone .lb-grid-row.today{background:transparent;border-bottom:none;padding:0;}
+.lb-today-gap{height:12px;}
 .lb-date{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;font-size:11.5px;font-weight:700;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:2px;}
 .lb-date .lb-date-b{display:flex;align-items:center;gap:2px;font-size:9px;color:var(--muted);font-weight:600;}
 .lb-date .dow{font-size:9px;}
 .lb-date.weekend,.lb-date.weekend .dow,.lb-date.weekend .lb-date-d{color:var(--weekend);}
 .lb-grid-row.today .lb-date{font-weight:800;}
+.lb-grid-row.today .lb-date-d{font-weight:900;font-size:13px;letter-spacing:-.03em;}
+.lb-grid-row.today .lb-date .dow{font-weight:800;}
 .lb-inp{width:100%;min-width:0;max-width:100%;height:32px;padding:0 2px;margin:0;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:700;text-align:center;outline:none;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
+.lb-inp.lb-s{background:var(--lb-s-bg);border-color:var(--lb-s-line);}
+.lb-inp.lb-e{background:var(--lb-e-bg);border-color:var(--lb-e-line);}
 .lb-inp:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
 .lb-inp.auto{color:var(--muted);font-weight:600;border-style:dashed;}
 .lb-inp.manual{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg);font-weight:800;}
@@ -721,9 +740,15 @@ function renderSilver(){
         ${existingItems.length ? `<div style="background:var(--tint-mid);border:1px solid var(--tint-line-25);border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11.5px;color:var(--muted);">
           📌 <b>${esc(state.agDate)}</b> 기존 <b>${existingItems.length}건</b> · 로딩바 <b>${existingLBText}</b>이 불러와져 있어요. 기존 값을 수정하거나 아래 빈 칸에 추가 후 저장하세요.
         </div>` : ''}
-        <div class="field">
+        <div class="field" style="margin-bottom:10px;">
           <label>날짜 (오늘 자동 입력)</label>
-          <input type="date" id="agDate" value="${esc(state.agDate)}">
+          <div class="ag-date-nav">
+            <button type="button" class="lb-nav-btn" id="agPrevDate" aria-label="이전 날짜" title="이전 날짜 (-1일)">◀</button>
+            <div class="ag-date-center">
+              <input type="date" id="agDate" value="${esc(state.agDate)}" aria-label="은도금 날짜 선택">
+            </div>
+            <button type="button" class="lb-nav-btn" id="agNextDate" aria-label="다음 날짜" title="다음 날짜 (+1일)">▶</button>
+          </div>
         </div>
         <div class="ag-hdr">
           <div></div><div>A</div><div>h(${defM})</div><div>Ah</div><div>EA</div><div>dm2</div>
@@ -886,6 +911,16 @@ function renderSilver(){
       state.agRowsCount = null;
       render();
     });
+    const shiftAgDate = (delta) => {
+      const base = /^\d{4}-\d{2}-\d{2}$/.test(state.agDate || '') ? state.agDate : todayStr();
+      const dt = new Date(base + 'T00:00:00');
+      dt.setDate(dt.getDate() + delta);
+      state.agDate = dayStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+      state.agRowsCount = null;
+      render();
+    };
+    $('#agPrevDate').addEventListener('click', () => shiftAgDate(-1));
+    $('#agNextDate').addEventListener('click', () => shiftAgDate(1));
 
     const addRow = () => {
       state.agRowsCount = (state.agRowsCount || defRows) + 1;
@@ -965,6 +1000,8 @@ function monthWeeks(y, m){
 const hasKey = (o,k) => !!o && Object.prototype.hasOwnProperty.call(o,k);
 
 // 로딩바 3구분(오전/오후/잔업)
+// 평균 집계 시작일: 2027-01-01 이후 기록만 평균에 반영(2026년 이하 원본 데이터는 그대로 유지)
+const LB_AVG_START = '2027-01-01';
 const LB_PARTS = ['am', 'pm', 'ot'];
 const LB_PART_LABELS = { am: '오전', pm: '오후', ot: '잔업' };
 // 저장값 정규화: {am,pm,ot} 객체면 구분값, 숫자면 기존 일 합계(레거시)
@@ -1047,8 +1084,10 @@ function lbPartOf(p, part, kind){
   return 0;
 }
 
-// 기간 평균 (기록이 있는 날 기준 · 0은 제외 · 합계)
+// 기간 평균 (기록이 있는 날 기준 · 0은 제외 · 합계 · 2027-01-01 이전은 제외)
 function avgRange(kind, start, end){
+  if (start < LB_AVG_START) start = LB_AVG_START;
+  if (end < start) return { avg: null, days: 0 };
   let sum = 0, cnt = 0;
   const cur = new Date(start + 'T00:00:00');
   const fin = new Date(end + 'T00:00:00');
@@ -1062,8 +1101,10 @@ function avgRange(kind, start, end){
   return { avg: cnt ? sum / cnt : null, days: cnt };
 }
 
-// 기간 평균 (오전/오후/잔업 구분별 · 0은 제외)
+// 기간 평균 (오전/오후/잔업 구분별 · 0은 제외 · 2027-01-01 이전은 제외)
 function avgRangePart(kind, part, start, end){
+  if (start < LB_AVG_START) start = LB_AVG_START;
+  if (end < start) return { avg: null, days: 0 };
   let sum = 0, cnt = 0;
   const cur = new Date(start + 'T00:00:00');
   const fin = new Date(end + 'T00:00:00');
@@ -1126,34 +1167,36 @@ function renderLoadingBars(){
     return { v: ['', '', ''], c: ['', '', ''] };
   };
 
-  let rows = '';
-  for (let d = 1; d <= dim; d++){
-    const ds = dayStr(y, m, d);
-    const dow = new Date(y, m - 1, d).getDay();
+  const partLbl = ['오전 로딩바 수', '오후 로딩바 수', '잔업 로딩바 수'];
+  const rowHTML = (ds, inTop) => {
+    const ry = Number(ds.slice(0,4)), rm = Number(ds.slice(5,7)), rd = Number(ds.slice(8,10));
+    const dow = new Date(ry, rm - 1, rd).getDay();
     const weekend = dow === 0 || dow === 6;
     const sr = silverRow(ds), er = elRow(ds);
-    const partLbl = ['오전 로딩바 수', '오후 로딩바 수', '잔업 로딩바 수'];
     let sInputs = '';
     for (let i = 0; i < 3; i++){
       const t = i === 0 && sr.auto ? 'A 입력 줄 수 자동 합계 · 직접 입력하면 수동 전환' : (i === 0 && sr.legacy ? '기존 일 합계(레거시) · 수정하면 오전/오후/잔업으로 저장' : `은도금 ${partLbl[i]}`);
-      sInputs += `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp ${sr.c[i]}" data-kind="silver" data-part="${LB_PARTS[i]}" data-date="${ds}" value="${esc(sr.v[i])}" placeholder="0" title="${t}" aria-label="${ds} 은도금 ${partLbl[i]}">`;
+      sInputs += `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-s ${sr.c[i]}" data-kind="silver" data-part="${LB_PARTS[i]}" data-date="${ds}" value="${esc(sr.v[i])}" placeholder="0" title="${t}" aria-label="${ds} 은도금 ${partLbl[i]}">`;
     }
     let eInputs = '';
     for (let i = 0; i < 3; i++){
       const t = i === 0 && er.legacy ? '기존 일 합계(레거시) · 수정하면 오전/오후/잔업으로 저장' : `무전해 ${partLbl[i]}`;
-      eInputs += `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp ${er.c[i]}" data-kind="electroless" data-part="${LB_PARTS[i]}" data-date="${ds}" value="${esc(er.v[i])}" placeholder="0" title="${t}" aria-label="${ds} 무전해 ${partLbl[i]}">`;
+      eInputs += `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-e ${er.c[i]}" data-kind="electroless" data-part="${LB_PARTS[i]}" data-date="${ds}" value="${esc(er.v[i])}" placeholder="0" title="${t}" aria-label="${ds} 무전해 ${partLbl[i]}">`;
     }
     const revBtn = sr.rev ? `<button type="button" class="lb-rev" data-revert="${ds}" title="자동(A 입력 줄 수)으로 되돌리기" aria-label="${ds} 은도금 자동 되돌리기">↺</button>` : '';
-    rows += `<div class="lb-grid-row${ds === today ? ' today' : ''}" data-date="${ds}">
+    return `<div class="lb-grid-row${ds === today ? ' today' : ''}${inTop ? ' today-top' : ''}" data-date="${ds}"${inTop ? ' data-top="1"' : ''}>
       <div class="lb-date${weekend ? ' weekend' : ''}">
-        <span class="lb-date-d">${m}/${pad2(d)}</span>
+        <span class="lb-date-d">${rm}/${pad2(rd)}</span>
         <span class="lb-date-b"><span class="dow">(${DOW_KO[dow]})</span>${revBtn}</span>
       </div>
       ${sInputs}
-      <div class="lb-sep"></div>
       ${eInputs}
     </div>`;
-  }
+  };
+
+  let rows = '';
+  for (let d = 1; d <= dim; d++) rows += rowHTML(dayStr(y, m, d), false);
+  const todayRowHTML = rowHTML(today, true);
 
   // 확장 시 오전/오후/잔업 구분별 평균 표
   const partTable = (kind, title) => {
@@ -1174,7 +1217,7 @@ function renderLoadingBars(){
     <div class="card lb-stats" id="lbStatsCard" role="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="로딩바 평균 카드 ${expanded ? '접기' : '펼치기'}">
       <div class="lb-stats-hd">
         <b>로딩바 평균 · ${y}년 ${m}월 <span class="lb-tgl">${expanded ? '▴' : '▾'}</span></b>
-        <span>주간 ${w.week}주차(${wkShort(w.start)}~${wkShort(w.end)}) · 월간 ${m}월 · 연간 ${y}년 · 기록일 기준(0 제외)</span>
+        <span>주간 ${w.week}주차(${wkShort(w.start)}~${wkShort(w.end)}) · 월간 ${m}월 · 연간 ${y}년</span>
       </div>
       <div class="lb-week-btns">
         ${weeks.map(wk => `<button type="button" class="lb-week-btn${wk.week === w.week ? ' active' : ''}" data-lb-week="${wk.week}">${wk.week}주</button>`).join('')}
@@ -1188,8 +1231,8 @@ function renderLoadingBars(){
       </table>
       ${expandedHTML}
       <div class="lb-legend">
-        <span>은도금 ${sub(sWeek)}</span>
-        <span>무전해 ${sub(eWeek)}</span>
+        <span>2027년 1월부터 집계(0 제외)</span>
+        ${w.end < LB_AVG_START ? '' : `<span>은도금 ${sub(sWeek)}</span><span>무전해 ${sub(eWeek)}</span>`}
       </div>
     </div>
 
@@ -1203,15 +1246,17 @@ function renderLoadingBars(){
       <div class="lb-table-hdr">
         <div class="lb-h-date">일자</div>
         <div class="lb-h-group">은도금</div>
-        <div class="lb-sep"></div>
         <div class="lb-h-group">무전해</div>
       </div>
       <div class="lb-subhdr">
         <div></div><div>오전</div><div>오후</div><div>잔업</div>
-        <div class="lb-sep"></div>
         <div>오전</div><div>오후</div><div>잔업</div>
       </div>
-      <div id="lbTable">${rows}</div>
+      <div id="lbTable">
+        <div class="lb-today-zone">${todayRowHTML}</div>
+        <div class="lb-today-gap"></div>
+        <div class="lb-month-list">${rows}</div>
+      </div>
       <div class="lb-legend">
         <span>오전 + 오후 + 잔업 = 일일 로딩바 수</span>
         <span>과거 일 합계는 오전 칸에 표시</span>
@@ -1248,8 +1293,19 @@ function renderLoadingBars(){
   });
 
   const table = $('#lbTable');
-  const rowOf = (date) => table.querySelector(`.lb-grid-row[data-date="${date}"]`);
-  const inpsOf = (date, kind) => [...rowOf(date).querySelectorAll(`input[data-kind="${kind}"]`)];
+  // 오늘 날짜는 상단 행과 월별 목록 양쪽에 같은 날짜로 표시되므로, 모든 행을 함께 조회·동기화한다
+  const rowsOf = (date) => [...table.querySelectorAll(`.lb-grid-row[data-date="${date}"]`)];
+  const inpsOf = (date, kind) => rowsOf(date).reduce((arr, row) => arr.concat([...row.querySelectorAll(`input[data-kind="${kind}"]`)]), []);
+  const syncTwins = (src) => {
+    const date = src.dataset.date, kind = src.dataset.kind, part = src.dataset.part;
+    inpsOf(date, kind).forEach(el => {
+      if (el === src || el.dataset.part !== part) return;
+      if (el.value !== src.value) el.value = src.value;
+      el.classList.toggle('auto', src.classList.contains('auto'));
+      el.classList.toggle('manual', src.classList.contains('manual'));
+      el.classList.toggle('dirty', src.classList.contains('dirty'));
+    });
+  };
   const refreshLbSaveCount = () => {
     const n = Object.keys(state.lbDirty.silver).length + Object.keys(state.lbDirty.electroless).length;
     const btn = $('#lbSaveAll');
@@ -1271,10 +1327,22 @@ function renderLoadingBars(){
     return { parts: { am, pm, ot } };
   };
   const addRevBtn = (date) => {
-    const row = rowOf(date);
-    if (!row || row.querySelector('.lb-rev')) return;
-    const box = row.querySelector('.lb-date-b');
-    if (box) box.insertAdjacentHTML('beforeend', `<button type="button" class="lb-rev" data-revert="${date}" title="자동(A 입력 줄 수)으로 되돌리기" aria-label="${date} 은도금 자동 되돌리기">↺</button>`);
+    rowsOf(date).forEach(row => {
+      if (!row || row.querySelector('.lb-rev')) return;
+      const box = row.querySelector('.lb-date-b');
+      if (box) box.insertAdjacentHTML('beforeend', `<button type="button" class="lb-rev" data-revert="${date}" title="자동(A 입력 줄 수)으로 되돌리기" aria-label="${date} 은도금 자동 되돌리기">↺</button>`);
+    });
+  };
+  const resetRevBtns = (date) => {
+    rowsOf(date).forEach(row => { const rv = row.querySelector('.lb-rev'); if (rv) rv.remove(); });
+  };
+  const setSilverInputs = (date, vals, autoCls) => {
+    inpsOf(date, 'silver').forEach(el => {
+      const i = LB_PARTS.indexOf(el.dataset.part);
+      el.value = i === 0 ? vals[0] : '';
+      el.classList.remove('manual', 'dirty', 'auto');
+      if (i === 0 && autoCls) el.classList.add('auto');
+    });
   };
 
   table.addEventListener('focusin', (e) => {
@@ -1315,6 +1383,7 @@ function renderLoadingBars(){
       if (!state.lbDirty.electroless[date] || !state.lbDirty.electroless[date].parts) state.lbDirty.electroless[date] = seedElParts(date);
       state.lbDirty.electroless[date].parts[part] = raw;
     }
+    syncTwins(inp);
     refreshLbSaveCount();
   });
 
@@ -1322,15 +1391,13 @@ function renderLoadingBars(){
     const inp = e.target.closest('input.lb-inp');
     if (!inp) return;
     const date = inp.dataset.date, kind = inp.dataset.kind;
-    const row = rowOf(date);
-    if (!row) return;
+    if (!rowsOf(date).length) return;
     if (kind === 'silver'){
       const d = state.lbDirty.silver[date];
       if (!(d && d.parts)) return;
       const empty = LB_PARTS.every(pt => String(d.parts[pt] ?? '').trim() === '');
       if (!empty) return;
       const p = silverPartsFor(date);
-      const sInps = inpsOf(date, 'silver');
       const a = p.auto > 0 ? String(p.auto) : '';
       if (!p.manual){
         // 자동 상태에서 포커스만 했다가 나온 경우 → 변경 없음
@@ -1339,8 +1406,8 @@ function renderLoadingBars(){
         // 수동값을 모두 비움 → 자동 복귀(저장 필요)
         state.lbDirty.silver[date] = { revert: true };
       }
-      sInps.forEach((el, i) => { el.value = i === 0 ? a : ''; el.classList.remove('manual', 'dirty', 'auto'); if (i === 0 && p.auto > 0) el.classList.add('auto'); });
-      const rv = row.querySelector('.lb-rev'); if (rv) rv.remove();
+      setSilverInputs(date, [a], p.auto > 0);
+      resetRevBtns(date);
       refreshLbSaveCount();
     } else if (kind === 'electroless'){
       const d = state.lbDirty.electroless[date];
@@ -1357,12 +1424,10 @@ function renderLoadingBars(){
     const date = btn.dataset.revert;
     const p = silverPartsFor(date);
     state.lbDirty.silver[date] = { revert: true };
-    const row = rowOf(date);
-    if (row){
-      const sInps = inpsOf(date, 'silver');
+    if (rowsOf(date).length){
       const a = p.auto > 0 ? String(p.auto) : '';
-      sInps.forEach((el, i) => { el.value = i === 0 ? a : ''; el.classList.remove('manual', 'dirty', 'auto'); if (i === 0 && p.auto > 0) el.classList.add('auto'); });
-      const rv = row.querySelector('.lb-rev'); if (rv) rv.remove();
+      setSilverInputs(date, [a], p.auto > 0);
+      resetRevBtns(date);
     }
     refreshLbSaveCount();
     toast(p.auto > 0 ? `${date.slice(5)} → 자동 ${p.auto}개로 되돌림 (저장 필요)` : `${date.slice(5)} → 자동으로 되돌림 (저장 필요)`);
