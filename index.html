@@ -371,15 +371,16 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .edu-wrap{position:relative;width:100%;height:calc(100dvh - 60px - var(--tabbar-total) - env(safe-area-inset-top, 0px));background:var(--bg);display:flex;flex-direction:column;}
 .edu-wrap iframe{width:100%;flex:1 1 auto;min-height:0;border:none;display:block;background:var(--bg);}
 
-/* 로딩바 당일 공표/작표 — 은도금·무전해 4칸 동일 고정 규격(40×27px, 359px 이하 30×27px), 좌우 절반씩 중앙 정렬 */
-.lb-doc-row{display:grid;grid-template-columns:40px repeat(2,minmax(0,1fr));gap:3px 1.5px;align-items:center;padding:4px 0 2px;margin-top:3px;border-top:1px dashed var(--line);}
-.lb-doc-side{display:flex;align-items:center;justify-content:center;gap:1.5px;min-width:0;}
-.lb-doc-side.lb-doc-ag{grid-column:2;}
-.lb-doc-side.lb-doc-el{grid-column:3;}
+/* 로딩바 당일 공표/작표 — 위 표와 같은 8열 트랙(일자 40px + 은도금 3열 + 무전해 4열)을 그대로 공유: 은도금은 2~4열(오전~잔업), 무전해는 5~8열(오전~수작업) 안쪽에만 놓아 구분선을 넘지 않음.
+   4개 입력칸은 같은 clamp 폭(높이 27px)이라 은도금·무전해 크기 편차 0px, 좁은 화면에서도 은도금 3열 안에 라벨·구분자와 함께 들어가도록 vw로 줄어듦(최대 40px). */
+.lb-doc-row{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr)) repeat(4,minmax(0,1fr));gap:3px 1.5px;align-items:center;padding:4px 0 2px;margin-top:3px;border-top:1px dashed var(--line);}
+.lb-doc-side{display:flex;align-items:center;justify-content:center;gap:1px;min-width:0;}
+.lb-doc-side.lb-doc-ag{grid-column:2 / span 3;}
+.lb-doc-side.lb-doc-el{grid-column:5 / span 4;position:relative;}
+.lb-doc-side.lb-doc-el::before{content:"";position:absolute;left:-0.75px;top:0;bottom:0;border-left:1px dashed var(--line);pointer-events:none;}
 .lb-doc-lbl{font-size:9px;font-weight:800;color:var(--muted);white-space:nowrap;flex:0 0 auto;letter-spacing:-.03em;}
-.lb-doc-inp{flex:0 0 auto;min-width:0;width:40px;height:27px;padding:0 1px;font-size:12px;border-radius:6px;}
+.lb-doc-inp{flex:0 1 auto;min-width:0;width:clamp(20px,calc(21.43vw - 45.4px),40px);height:27px;padding:0 1px;font-size:12px;border-radius:6px;}
 .lb-doc-sep{font-size:10px;color:var(--muted);font-weight:800;flex:0 0 auto;}
-@media (max-width:359px){ .lb-doc-inp{width:30px;} }
 
 /* 불량 공유 탭 */
 .df-head{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;margin-bottom:10px;box-shadow:var(--shadow);}
@@ -434,6 +435,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .df-close{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--btn-bg);color:var(--text);font-size:18px;font-weight:800;line-height:1;flex:0 0 auto;}
 .df-field{margin-bottom:9px;}
 .df-field label{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:4px;}
+.df-field label .df-opt{font-weight:600;color:var(--muted);opacity:.75;}
 .df-field input[type="text"],.df-field input[type="password"],.df-field select,.df-field textarea{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:14px;font-weight:600;outline:none;}
 .df-field input,.df-field select{height:42px;padding:0 10px;}
 .df-field textarea{min-height:66px;padding:8px 10px;resize:vertical;line-height:1.45;}
@@ -2862,18 +2864,19 @@ function drawDfRegisterModal(){
         <input type="file" id="dfAlbumInput" accept="image/*" style="display:none;">
         <div class="df-photo-preview" id="dfPhotoPreview">사진을 촬영하거나 앨범에서 선택하세요 (최대 1280px · JPEG 자동 변환)</div>
       </div>
-      <div class="df-field"><label>제목 (불량명) *</label><input type="text" id="dfTitle" maxlength="120" placeholder="예: 파이프 표면 핀홀 발생"></div>
+      <div class="df-field"><label>제목 (불량명) <span class="df-opt">(선택)</span></label><input type="text" id="dfTitle" maxlength="120" placeholder="비워 두면 자동 제목 (예: 은도금 불량 12/25 15:40)"></div>
       <div class="df-grid2">
         <div class="df-field"><label>라인 *</label><select id="dfLine"><option value="은도금" selected>은도금</option><option value="무전해">무전해</option></select></div>
-        <div class="df-field"><label>작성자 *</label>
+        <div class="df-field"><label>작성자 <span class="df-opt">(선택)</span></label>
           <select id="dfAuthorSel">${authors.map(a => `<option value="${esc(a)}"${authorSel === a ? ' selected' : ''}>${esc(a)}</option>`).join('')}<option value="__custom"${customAuthor ? ' selected' : ''}>직접 입력…</option></select>
         </div>
       </div>
       <div class="df-field" id="dfAuthorInputWrap" style="${customAuthor ? '' : 'display:none;'}"><label>작성자 직접 입력</label><input type="text" id="dfAuthorInput" maxlength="40" placeholder="이름" value="${esc(authors[0] || '')}"></div>
-      <div class="df-field"><label>핵심 키워드 *</label><select id="dfKeyword">${dfKeywordSelectHtml('dfKeyword', keywordSel, 'form')}</select></div>
+      <div class="df-field"><label>핵심 키워드 <span class="df-opt">(선택)</span></label><select id="dfKeyword">${dfKeywordSelectHtml('dfKeyword', keywordSel, 'form')}</select></div>
       <div class="df-field" id="dfKeywordCustomWrap" style="${customKw ? '' : 'display:none;'}"><label>키워드 직접 추가</label><input type="text" id="dfKeywordCustom" maxlength="30" placeholder="예: 산화얼룩"></div>
-      <div class="df-field"><label>예상 원인 *</label><textarea id="dfEstCause" maxlength="2000" placeholder="예상되는 원인을 적어 주세요"></textarea></div>
-      <div class="df-field"><label>예상 대안</label><textarea id="dfEstAction" maxlength="2000" placeholder="예상되는 대안/조치"></textarea></div>
+      <div class="df-field"><label>예상 원인 <span class="df-opt">(선택)</span></label><textarea id="dfEstCause" maxlength="2000" placeholder="예상되는 원인을 적어 주세요 (비워 두어도 됩니다)"></textarea></div>
+      <div class="df-field"><label>예상 대안 <span class="df-opt">(선택)</span></label><textarea id="dfEstAction" maxlength="2000" placeholder="예상되는 대안/조치"></textarea></div>
+      <div class="df-note" style="margin:0 0 8px;">사진과 라인만 선택하면 등록돼요. 나머지 칸은 비워 두어도 되고, 관리자가 나중에 수정할 수 있어요.</div>
       <div class="df-form-msg ${DF.regErr ? 'err' : ''}" id="dfRegMsg">${esc(DF.regMsg || '')}</div>
       <div class="df-modal-actions">
         <button type="button" class="btn btn-sm" id="dfRegCancel" style="flex:1;height:44px;">취소</button>
@@ -2910,17 +2913,15 @@ async function submitDfDefect(btn){
   const setRegMsg = (t, err) => { DF.regMsg = t || ''; DF.regErr = !!err; const m = $('#dfRegMsg'); if (m){ m.textContent = DF.regMsg; m.classList.toggle('err', !!err); } };
   if (DF.ready === false){ setRegMsg(DF.notReadyMsg || '저장소 준비 중입니다.', true); return; }
   if (!DF.regPhoto){ setRegMsg('불량 사진을 촬영하거나 선택해 주세요.', true); return; }
+  // 필수는 사진·라인 2개만 — 나머지(제목·작성자·키워드·예상 원인/대안)는 비워도 등록(서버가 자동 제목·익명 처리, 관리자가 나중에 수정)
   const title = ($('#dfTitle') ? $('#dfTitle').value : '').trim();
-  if (!title){ setRegMsg('제목(불량명)을 입력해 주세요.', true); return; }
   const line = $('#dfLine') ? $('#dfLine').value : '은도금';
+  if (line !== '은도금' && line !== '무전해'){ setRegMsg('라인은 은도금 또는 무전해만 선택할 수 있어요.', true); return; }
   const aSel = $('#dfAuthorSel') ? $('#dfAuthorSel').value : '__custom';
   const author = (aSel === '__custom' ? ($('#dfAuthorInput') ? $('#dfAuthorInput').value : '') : aSel).trim();
-  if (!author){ setRegMsg('작성자를 선택하거나 입력해 주세요.', true); return; }
   const kSel = $('#dfKeyword') ? $('#dfKeyword').value : '';
   const keyword = (kSel === '__custom' ? ($('#dfKeywordCustom') ? $('#dfKeywordCustom').value : '') : kSel).trim();
-  if (!keyword){ setRegMsg('핵심 키워드를 선택하거나 직접 입력해 주세요.', true); return; }
   const est_cause = ($('#dfEstCause') ? $('#dfEstCause').value : '').trim();
-  if (!est_cause){ setRegMsg('예상 원인을 입력해 주세요.', true); return; }
   const est_action = ($('#dfEstAction') ? $('#dfEstAction').value : '').trim();
   DF.regBusy = true;
   if (btn){ btn.disabled = true; btn.textContent = '등록 중…'; }
@@ -3215,7 +3216,7 @@ async function submitDfEdit(btn){
   const author = ($('#dfEditAuthor') ? $('#dfEditAuthor').value : '').trim() || '익명';
   const kSel = $('#dfEditKeyword') ? $('#dfEditKeyword').value : '';
   const keyword = (kSel === '__custom' ? ($('#dfEditKeywordCustom') ? $('#dfEditKeywordCustom').value : '') : kSel).trim();
-  if (!keyword){ setMsg('핵심 키워드를 선택해 주세요.', true); return; }
+  // 키워드는 선택 — 빈 값으로 등록된 불량을 관리자가 제목·원인만 먼저 고쳐 둘 수 있게 허용(승인 시 키워드 필수)
   const est_cause = ($('#dfEditEstCause') ? $('#dfEditEstCause').value : '').trim();
   const est_action = ($('#dfEditEstAction') ? $('#dfEditEstAction').value : '').trim();
   btn.disabled = true; btn.textContent = '저장 중…';

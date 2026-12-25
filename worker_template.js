@@ -284,6 +284,10 @@ function kstDateStr(ms) {
   return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
 }
 function kstHour(ms) { return kstShift(ms).getUTCHours(); }
+function kstMonthDayTime(ms) {
+  const d = kstShift(ms);
+  return String(d.getUTCMonth() + 1).padStart(2, "0") + "/" + String(d.getUTCDate()).padStart(2, "0") + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+}
 function dayOfWeek(dateStr) { return new Date(dateStr + "T00:00:00Z").getUTCDay(); }
 function isKoreanOffDay(dateStr) {
   const dow = dayOfWeek(dateStr);
@@ -864,22 +868,20 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     await ensure();
     let body;
     try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    // 필수값은 라인·사진 2개만. 제목/작성자/키워드/예상 원인·대안은 비워도 등록되고 관리자가 나중에 수정한다.
     const line = cleanStr(body.line, 10);
     if (!DEFECT_LINES.includes(line)) return jsonResp({ ok: false, message: "라인은 은도금 또는 무전해만 선택할 수 있어요" }, 400);
-    const title = cleanStr(body.title, 120);
-    if (!title) return jsonResp({ ok: false, message: "불량명(제목)을 입력해 주세요" }, 400);
+    const now = nowIso();
+    const title = cleanStr(body.title, 120) || (line + " 불량 (" + kstMonthDayTime() + ")");
     const author = cleanStr(body.author, 40) || "익명";
     const keyword = cleanStr(body.keyword, 30);
-    if (!keyword) return jsonResp({ ok: false, message: "핵심 키워드를 선택해 주세요" }, 400);
     const est_cause = cleanStr(body.est_cause, 2000);
     const est_action = cleanStr(body.est_action, 2000);
-    if (!est_cause) return jsonResp({ ok: false, message: "예상 원인을 입력해 주세요" }, 400);
     const img = parseImageDataUrl(body.image);
     if (!img) return jsonResp({ ok: false, message: "불량 사진을 선택해 주세요 (JPEG/PNG/WebP)" }, 400);
     if (img.bytes.length > 2.5 * 1024 * 1024) return jsonResp({ ok: false, message: "사진 용량이 너무 큽니다 (2.5MB 이하)" }, 400);
     let thumb = parseImageDataUrl(body.thumb);
     if (!thumb || thumb.bytes.length > 1024 * 1024) thumb = img;
-    const now = nowIso();
     const ymd = kstDateStr().split("-");
     const uid = (typeof crypto.randomUUID === "function") ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
     const imageKey = "defects/" + ymd[0] + "/" + ymd[1] + "/" + uid + "." + img.ext;
@@ -895,7 +897,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     }
     let inserted = null;
     try {
-      await env.DB.prepare("INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES (?, ?)").bind(keyword, now).run();
+      if (keyword) await env.DB.prepare("INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES (?, ?)").bind(keyword, now).run();
       const r = await env.DB.prepare("INSERT INTO defects (line,title,author,keyword,est_cause,est_action,final_cause,final_action,approved_comment_id,status,image_key,thumb_key,approved_at,created_at,updated_at) VALUES (?,?,?,?,?,?,'','',NULL,'pending',?,?,NULL,?,?)").bind(line, title, author, keyword, est_cause, est_action, imageKey, thumbKey, now, now).run();
       const newId = (r && r.meta && (r.meta.last_row_id !== undefined && r.meta.last_row_id !== null)) ? Number(r.meta.last_row_id) : null;
       if (!newId) throw new Error("등록 ID 확인 실패");
@@ -905,9 +907,11 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       try { await env.DEFECTS_R2.delete([imageKey, thumbKey]); } catch (e2) {}
       return jsonResp({ ok: false, message: "저장(D1) 실패: " + String((e && e.message) || e) }, 500);
     }
+    // 제목·키워드·원인이 비어 있어도 자연스럽게 읽히는 푸시 문구
+    const pushDetail = inserted.est_cause ? truncateText(inserted.est_cause, 90) : (inserted.keyword ? inserted.keyword : "사진을 확인하고 원인·대안을 남겨 주세요");
     runPushInBackground(env, ctx, ["member", "admin"], {
       title: "🚨 불량 등록 · " + line,
-      body: inserted.title + (author ? " (" + author + ")" : "") + "\n" + truncateText(inserted.est_cause, 90),
+      body: inserted.title + (author ? " (" + author + ")" : "") + "\n" + pushDetail,
       url: "/?tab=defects&defect=" + inserted.id,
       tag: "team4-defect-" + inserted.id,
       icon: "/icon-512.png", badge: "/icon-512.png",
