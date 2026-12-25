@@ -27,7 +27,7 @@
   --line-soft:#e2e8f0;
   --topbar-bg:#ffffff;
   --tabbar-bg:#ffffff;
-  --tabbar-pad:max(4px, calc(env(safe-area-inset-bottom, 0px) * 0.35));
+  --tabbar-safe-b:max(6px, calc(env(safe-area-inset-bottom, 0px) - 20px));
   --lb-s-bg:#edf4fd; --lb-s-line:#b4cbe8;
   --lb-e-bg:#e9f7f2; --lb-e-line:#a6d8c7;
   --lb-m-bg:#fff5e8; --lb-m-line:#e7be89; --lb-m-focus:#d97706; --lb-m-ring:rgba(217,119,6,.18);
@@ -55,6 +55,7 @@
   --seg-track:#f1f4f9; --seg-line:#e1e6ee; --seg-ink:#475569;
   --seg-active-bg:#0f766e; --seg-active-ink:#ffffff; --seg-shadow:0 1px 2px rgba(15,23,42,.12);
   --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:68px;
+  --tabbar-total:calc(var(--tabbar-h) - 6px + var(--tabbar-safe-b));
   --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
 }
 :root[data-theme="dark"]{
@@ -99,7 +100,7 @@ html,body{margin:0;padding:0;min-height:100vh;min-height:100dvh;background:var(-
 *,*::before,*::after{font-family:var(--font);}
 button,input,select,textarea{font-family:var(--font);font-variant-numeric:inherit;}
 input[type="date"],input[type="number"],input[type="time"],select,table,.lb-inp,.ag-row input,.ag-ah-out,.ag-dm-out{font-variant-numeric:tabular-nums;}
-body{display:flex;flex-direction:column;padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));}
+body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .topbar{
   position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
@@ -242,7 +243,7 @@ body{display:flex;flex-direction:column;padding-bottom:calc(var(--tabbar-h) + en
   position:fixed;left:0;right:0;bottom:0;width:100%;z-index:99;display:flex;justify-content:center;
   -webkit-transform:translateZ(0);transform:translateZ(0);
   background:var(--tabbar-bg);-webkit-backdrop-filter:none;backdrop-filter:none;
-  padding:4px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  padding:4px 6px var(--tabbar-safe-b);
 }
 .tabbar-track{
   display:flex;align-items:stretch;gap:1px;width:100%;max-width:620px;padding:3px;
@@ -264,7 +265,7 @@ body{display:flex;flex-direction:column;padding-bottom:calc(var(--tabbar-h) + en
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13.5px;font-weight:600;color:var(--warn);}
 .chk-row input{width:18px;height:18px;accent-color:var(--warn);}
 .toast{
-  position:fixed;left:50%;bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px);transform:translateX(-50%);
+  position:fixed;left:50%;bottom:calc(var(--tabbar-total) + 8px);transform:translateX(-50%);
   background:var(--toast-bg);color:var(--toast-ink);border:1px solid var(--accent);padding:8px 16px;border-radius:999px;
   font-size:13px;font-weight:600;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;
 }
@@ -366,7 +367,7 @@ body{display:flex;flex-direction:column;padding-bottom:calc(var(--tabbar-h) + en
 .push-admin-title{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:var(--text);margin-bottom:6px;}
 
 /* EDU 탭 (TEAM 4 EDU iframe — iframe 자체 최상단 알약 메뉴 바, 위쪽 별도 줄 없음) */
-.edu-wrap{position:relative;width:100%;height:calc(100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom));background:var(--bg);display:flex;flex-direction:column;}
+.edu-wrap{position:relative;width:100%;height:calc(100dvh - 60px - var(--tabbar-total) - env(safe-area-inset-top, 0px));background:var(--bg);display:flex;flex-direction:column;}
 .edu-wrap iframe{width:100%;flex:1 1 auto;min-height:0;border:none;display:block;background:var(--bg);}
 
 /* 로딩바 당일 공표/작표 */
@@ -751,7 +752,7 @@ function renderEdu(){
 }
 
 function renderSarc(){
-  $('#app').innerHTML = `<iframe id="sarcFrame" src="/sarc" title="S.A.R.C 표면적 & 보충량 계산기" style="width:100%;height:calc(100dvh - 128px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:none;display:block;background:var(--bg);"></iframe>`;
+  $('#app').innerHTML = `<iframe id="sarcFrame" src="/sarc" title="S.A.R.C 표면적 & 보충량 계산기" style="width:100%;height:calc(100dvh - 60px - var(--tabbar-total) - env(safe-area-inset-top, 0px));border:none;display:block;background:var(--bg);"></iframe>`;
   const fr = $('#sarcFrame');
   if (fr) fr.addEventListener('load', () => syncFrameTheme(fr));
 }
