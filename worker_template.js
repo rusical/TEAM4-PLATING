@@ -106,6 +106,13 @@ const KR_HOLIDAY_SET = new Set(KR_HOLIDAYS);
    ============================================================ */
 const DEFECT_KEYWORDS_SEED = ["밀착불량", "핀홀", "얼룩", "변색", "두께불량", "전처리", "박리", "이물", "치수불량", "기타"];
 const DEFECT_LINES = ["은도금", "무전해"];
+// 불량 작성자 명단(라인별) — 실명은 소스에 두지 않고 KV(CMTS_DATA)에만 저장한다.
+const DEFECT_AUTHOR_LINES = ["라인장", "은도금", "무전해"];
+const DEFECT_AUTHORS_KEY = "defect_authors";
+const DEFECT_AUTHORS_UPDATED_KEY = "defect_authors_updated_at";
+const DEFECT_AUTHORS_SYNCED_KEY = "defect_authors_synced_at";
+const DEFECT_AUTHORS_SOURCE_KEY = "defect_authors_source_url";
+const DEFECT_AUTHORS_TTL_MS = 6 * 60 * 60 * 1000;
 const PUSH_SUBS_KEY = "push:subs";
 const DEFECT_SCHEMA_STATEMENTS = [
   "CREATE TABLE IF NOT EXISTS defects (id INTEGER PRIMARY KEY AUTOINCREMENT, line TEXT NOT NULL, title TEXT NOT NULL, author TEXT NOT NULL DEFAULT '', keyword TEXT NOT NULL DEFAULT '', est_cause TEXT NOT NULL DEFAULT '', est_action TEXT NOT NULL DEFAULT '', final_cause TEXT NOT NULL DEFAULT '', final_action TEXT NOT NULL DEFAULT '', approved_comment_id INTEGER, status TEXT NOT NULL DEFAULT 'pending', image_key TEXT NOT NULL, thumb_key TEXT NOT NULL DEFAULT '', approved_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
@@ -244,6 +251,78 @@ async function getDefectById(env, id) {
 async function getDefectComments(env, id) {
   const res = await env.DB.prepare("SELECT * FROM defect_comments WHERE defect_id = ? ORDER BY created_at ASC, id ASC").bind(id).all();
   return ((res && res.results) || []).map(normalizeComment);
+}
+
+/* ---------- 불량 작성자 명단(라인별) — KV 저장 · 관리자 PIN 편집 · EDU 명단 원본 선택 동기화 ---------- */
+function normalizeDefectAuthors(input) {
+  const arr = Array.isArray(input) ? input : (input && Array.isArray(input.authors) ? input.authors : []);
+  const out = [];
+  const seen = new Set();
+  for (const it of arr) {
+    let line = "", name = "";
+    if (typeof it === "string") { name = cleanStr(it, 30); }
+    else if (it && typeof it === "object") { line = cleanStr(it.line, 20); name = cleanStr(it.name, 30); }
+    if (!name) continue;
+    if (!line) line = "기타";
+    const k = line + "|" + name;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push({ line, name });
+    if (out.length >= 100) break;
+  }
+  const rank = (l) => { const i = DEFECT_AUTHOR_LINES.indexOf(l); return i === -1 ? DEFECT_AUTHOR_LINES.length : i; };
+  out.sort((a, b) => rank(a.line) - rank(b.line));
+  return out;
+}
+async function readDefectAuthors(env) {
+  const empty = { authors: [], updated_at: null, synced_at: null, source_url: "" };
+  if (!env || !env.CMTS_DATA || typeof env.CMTS_DATA.get !== "function") return empty;
+  const [raw, updated, synced, sourceUrl] = await Promise.all([
+    env.CMTS_DATA.get(DEFECT_AUTHORS_KEY),
+    env.CMTS_DATA.get(DEFECT_AUTHORS_UPDATED_KEY),
+    env.CMTS_DATA.get(DEFECT_AUTHORS_SYNCED_KEY),
+    env.CMTS_DATA.get(DEFECT_AUTHORS_SOURCE_KEY),
+  ]);
+  let authors = [];
+  if (raw) { try { authors = normalizeDefectAuthors(JSON.parse(raw)); } catch (e) { authors = []; } }
+  return { authors, updated_at: updated || null, synced_at: synced || null, source_url: sourceUrl || "" };
+}
+function validAuthorSourceUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  try { const u = new URL(s); return u.protocol === "https:" ? u.toString() : ""; } catch (e) { return ""; }
+}
+async function fetchDefectAuthorsFromSource(sourceUrl) {
+  const src = validAuthorSourceUrl(sourceUrl);
+  if (!src) return null;
+  let target;
+  try { target = new URL(src); target.searchParams.set("action", "roster"); } catch (e) { return null; }
+  let timer = null;
+  try {
+    const ctrl = new AbortController();
+    timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 8000);
+    const res = await fetch(target.toString(), { method: "GET", redirect: "follow", headers: { "Accept": "application/json" }, signal: ctrl.signal });
+    if (!res.ok) return null;
+    const text = await res.text();
+    let j; try { j = JSON.parse(text); } catch (e) { return null; }
+    if (!j || j.ok === false || !Array.isArray(j.roster)) return null;
+    const authors = normalizeDefectAuthors(j.roster);
+    return authors.length ? authors : null;
+  } catch (e) {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+async function syncDefectAuthorsFromSource(env, sourceUrl) {
+  if (!env || !env.CMTS_DATA) return null;
+  const authors = await fetchDefectAuthorsFromSource(sourceUrl);
+  if (!authors) return null;
+  const now = nowIso();
+  await env.CMTS_DATA.put(DEFECT_AUTHORS_KEY, JSON.stringify(authors));
+  await env.CMTS_DATA.put(DEFECT_AUTHORS_SYNCED_KEY, now);
+  await env.CMTS_DATA.put(DEFECT_AUTHORS_UPDATED_KEY, now);
+  return authors;
 }
 function runPushInBackground(env, ctx, roles, payload) {
   const p = sendPushToRole(env, roles, payload).catch(() => []);
@@ -830,6 +909,56 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       if (k && !seen.has(k)) { seen.add(k); list.push({ keyword: k, count: c }); }
     }
     return jsonResp({ ok: true, seeds: DEFECT_KEYWORDS_SEED, keywords: list });
+  }
+
+  // 작성자 명단(라인별) — 공개 조회. KV 스냅샷을 돌려주고, 원본 URL이 있으면 6시간마다 자동 동기화(실패 시 스냅샷 유지)
+  if (p === "/api/defects/authors" && method === "GET") {
+    if (!env.CMTS_DATA) return jsonResp({ ok: false, message: "작성자 명단 저장소(KV)가 연결되지 않았습니다" }, 503);
+    const cur = await readDefectAuthors(env);
+    let authors = cur.authors;
+    let syncedAt = cur.synced_at;
+    let source = authors.length ? "kv" : "none";
+    const syncedMs = cur.synced_at ? Date.parse(cur.synced_at) : NaN;
+    const stale = !Number.isFinite(syncedMs) || (Date.now() - syncedMs > DEFECT_AUTHORS_TTL_MS);
+    if (cur.source_url && (!authors.length || stale)) {
+      const fresh = await syncDefectAuthorsFromSource(env, cur.source_url).catch(() => null);
+      if (fresh) { authors = fresh; syncedAt = nowIso(); source = "edu-sheet"; }
+    }
+    return jsonResp({ ok: true, authors, count: authors.length, updated_at: cur.updated_at, synced_at: syncedAt, source });
+  }
+
+  // 작성자 명단 저장(관리자 PIN) — body { authors: [{ line, name }] }
+  if (p === "/api/defects/authors" && method === "PUT") {
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    if (!(await pinOk(body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+    if (!env.CMTS_DATA) return jsonResp({ ok: false, message: "작성자 명단 저장소(KV)가 연결되지 않았습니다" }, 503);
+    const authors = normalizeDefectAuthors(body.authors);
+    if (!authors.length) return jsonResp({ ok: false, message: "작성자 명단이 비어 있습니다" }, 400);
+    const now = nowIso();
+    await env.CMTS_DATA.put(DEFECT_AUTHORS_KEY, JSON.stringify(authors));
+    await env.CMTS_DATA.put(DEFECT_AUTHORS_UPDATED_KEY, now);
+    if (body.source_url !== undefined) {
+      const src = validAuthorSourceUrl(body.source_url);
+      if (src) await env.CMTS_DATA.put(DEFECT_AUTHORS_SOURCE_KEY, src);
+      else await env.CMTS_DATA.delete(DEFECT_AUTHORS_SOURCE_KEY);
+    }
+    return jsonResp({ ok: true, authors, count: authors.length, updated_at: now });
+  }
+
+  // 작성자 명단 원본(교육 명단)에서 지금 동기화(관리자 PIN) — body { source_url? }
+  if (p === "/api/defects/authors/sync" && method === "POST") {
+    let body;
+    try { body = await request.json(); } catch (e) { body = {}; }
+    if (!(await pinOk(body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+    if (!env.CMTS_DATA) return jsonResp({ ok: false, message: "작성자 명단 저장소(KV)가 연결되지 않았습니다" }, 503);
+    const cur = await readDefectAuthors(env);
+    const sourceUrl = validAuthorSourceUrl(body.source_url) || cur.source_url;
+    if (!sourceUrl) return jsonResp({ ok: false, message: "동기화할 원본 URL이 설정되어 있지 않아요" }, 400);
+    const authors = await syncDefectAuthorsFromSource(env, sourceUrl);
+    if (!authors) return jsonResp({ ok: false, message: "원본 명단을 불러오지 못했어요" }, 502);
+    if (sourceUrl !== cur.source_url) await env.CMTS_DATA.put(DEFECT_AUTHORS_SOURCE_KEY, sourceUrl);
+    return jsonResp({ ok: true, authors, count: authors.length, synced_at: nowIso(), source: "edu-sheet" });
   }
 
   if (p === "/api/defects/export-meta" && method === "GET") {

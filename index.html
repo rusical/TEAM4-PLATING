@@ -14,7 +14,6 @@
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261224">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261224">
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
 <style>
 :root{
@@ -389,8 +388,22 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .df-count{font-size:11.5px;font-weight:700;color:var(--accent);background:var(--tint-10);border-radius:999px;padding:1px 8px;}
 .df-head-btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
 .df-new-btn{width:auto;height:34px;padding:0 12px;border-radius:9px;font-size:12.5px;font-weight:800;}
-.df-xlsx-btn{height:34px;padding:0 10px;font-size:12px;border-radius:9px;font-weight:800;}
-.df-xlsx-btn:disabled{opacity:.45;cursor:not-allowed;}
+/* 엑셀 내보내기 선택 모달 */
+.ex-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+.ex-item{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);cursor:pointer;}
+.ex-item.on{border-color:var(--accent);background:var(--tint-soft);}
+.ex-item.locked{opacity:.55;cursor:not-allowed;}
+.ex-item input[type="checkbox"]{width:18px;height:18px;margin:1px 0 0;accent-color:var(--accent);flex:0 0 auto;}
+.ex-item-body{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.ex-item-title{font-size:13px;font-weight:800;color:var(--text);}
+.ex-item-desc{font-size:11px;color:var(--muted);font-weight:600;line-height:1.35;}
+.ex-quick{display:flex;gap:6px;margin:4px 0 2px;}
+.ex-quick .btn-sm{flex:1;height:34px;font-weight:800;}
+.ex-lock{border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:11px;padding:8px 10px;margin:2px 0 8px;}
+.ex-lock-txt{font-size:11.5px;font-weight:700;color:var(--warn);margin-bottom:6px;}
+.ex-lock-row{display:flex;gap:6px;align-items:center;}
+.ex-lock-row input{width:96px;height:34px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);text-align:center;font-size:14px;font-weight:800;letter-spacing:3px;padding:0;}
+.ex-lock-row .btn-sm{height:34px;font-weight:800;}
 .df-admin-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:11.5px;color:var(--muted);flex-wrap:wrap;}
 .df-admin-on{color:var(--accent);font-weight:800;}
 .df-admin-off{font-weight:600;}
@@ -537,6 +550,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 
 <div class="toast" id="toast"></div>
 <div id="dfModalHost"></div>
+<div id="exModalHost"></div>
 
 <script>
 (function(){
@@ -2503,6 +2517,7 @@ const DF_AUTHORS_KEY = 'team4_df_authors';
 const DF = {
   loaded: false, loading: false, ready: null, notReadyMsg: '', error: '',
   items: [], keywords: { seeds: [], list: [] },
+  authors: [], authorsLoaded: false, authorsLoading: false,
   filters: { q: '', keyword: '', line: '', status: '' },
   adminOpen: false, adminMsg: '', adminErr: false,
   modal: null, detailId: null, detail: null, detailLoading: false, detailErr: '',
@@ -2536,6 +2551,48 @@ function dfSaveAuthor(name){
   const n = String(name || '').trim();
   if (!n) return;
   try { const list = dfAuthorList().filter(x => x !== n); list.unshift(n); localStorage.setItem(DF_AUTHORS_KEY, JSON.stringify(list.slice(0, 12))); } catch(e){}
+}
+/* 작성자 명단(라인별) — 서버 /api/defects/authors(교육 인원 명단 · KV)에서 불러온다 */
+function dfAuthorGroups(){
+  const order = ['라인장', '은도금', '무전해'];
+  const groups = new Map();
+  for (const a of (DF.authors || [])){
+    const name = String((a && a.name) || '').trim();
+    if (!name) continue;
+    const line = String((a && a.line) || '').trim() || '기타';
+    if (!groups.has(line)) groups.set(line, []);
+    const names = groups.get(line);
+    if (!names.includes(name)) names.push(name);
+  }
+  const rank = (l) => { const i = order.indexOf(l); return i === -1 ? order.length : i; };
+  return [...groups.keys()].sort((x, y) => (rank(x) - rank(y)) || x.localeCompare(y, 'ko')).map(line => ({ line, names: groups.get(line) }));
+}
+function dfAuthorOptionsHtml(selected){
+  const sel = selected || '';
+  let html = `<option value=""${sel === '' ? ' selected' : ''}>선택 안 함 (익명)</option>`;
+  for (const g of dfAuthorGroups()){
+    html += `<optgroup label="${esc(g.line)}">` + g.names.map(n => `<option value="${esc(n)}"${sel === n ? ' selected' : ''}>${esc(n)}</option>`).join('') + `</optgroup>`;
+  }
+  html += `<option value="__custom"${sel === '__custom' ? ' selected' : ''}>직접 입력…</option>`;
+  return html;
+}
+async function loadDfAuthors(force){
+  if (DF.authorsLoading) return;
+  if (DF.authorsLoaded && !force) return;
+  DF.authorsLoading = true;
+  try {
+    const res = await fetch('/api/defects/authors');
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok && Array.isArray(j.authors)){
+      DF.authors = j.authors.filter(a => a && String(a.name || '').trim());
+      DF.authorsLoaded = true;
+    }
+  } catch(e){}
+  DF.authorsLoading = false;
+  if (DF.modal === 'register'){
+    const s = $('#dfAuthorSel');
+    if (s){ const cur = s.value; s.innerHTML = dfAuthorOptionsHtml(cur); s.value = cur; DF.regAuthorSel = cur; }
+  }
 }
 function dfFmtDate(iso){
   if (!iso) return '—';
@@ -2589,9 +2646,14 @@ async function refreshDfKeywords(){
 async function loadDefectsPage(){
   DF.loading = true; DF.error = '';
   try {
-    const [kwRes, listRes] = await Promise.all([fetch('/api/defects/keywords'), fetch('/api/defects' + dfQueryString())]);
+    const [kwRes, listRes, auRes] = await Promise.all([
+      fetch('/api/defects/keywords'),
+      fetch('/api/defects' + dfQueryString()),
+      fetch('/api/defects/authors').catch(() => null),
+    ]);
     const kwJ = await kwRes.json().catch(() => ({}));
     const listJ = await listRes.json().catch(() => ({}));
+    if (auRes){ const auJ = await auRes.json().catch(() => ({})); if (auRes.ok && auJ.ok && Array.isArray(auJ.authors)){ DF.authors = auJ.authors.filter(a => a && String(a.name || '').trim()); DF.authorsLoaded = true; } }
     if (listRes.status === 503 || kwRes.status === 503 || listJ.code === 'STORAGE_NOT_READY' || kwJ.code === 'STORAGE_NOT_READY'){
       DF.ready = false; DF.notReadyMsg = listJ.message || kwJ.message || 'D1·R2 저장소가 아직 연결되지 않았습니다.';
       DF.items = []; DF.loaded = true;
@@ -2688,7 +2750,6 @@ function renderDefects(){
         <div class="df-title">🚨 불량 공유 <span class="df-count" id="dfCount">${DF.items.length}건</span></div>
         <div class="df-head-btns">
           <button type="button" class="btn btn-primary df-new-btn" id="dfNewBtn" ${canWrite ? '' : 'disabled'}>＋ 불량 등록</button>
-          <button type="button" class="btn-sm df-xlsx-btn" id="dfExportBtn" ${(admin && canWrite && !DF.exporting) ? '' : 'disabled'} title="${admin ? '현재 필터 기준 .xlsx (사진 임베드)' : '관리자 PIN 잠금 후 사용 가능'}">📥 엑셀(.xlsx)${admin ? '' : ' 🔒'}</button>
         </div>
       </div>
       <div class="df-admin-row">
@@ -2721,7 +2782,6 @@ function renderDefects(){
 
 function bindDefectsShell(){
   const newBtn = $('#dfNewBtn'); if (newBtn) newBtn.addEventListener('click', openDfRegister);
-  const exp = $('#dfExportBtn'); if (exp) exp.addEventListener('click', exportDefectsXlsx);
   const unlock = $('#dfAdminUnlockBtn');
   if (unlock) unlock.addEventListener('click', () => { DF.adminOpen = true; DF.adminMsg = ''; renderDefects(); setTimeout(() => { const i = $('#dfAdminPin'); if (i) i.focus(); }, 30); });
   const check = $('#dfAdminCheckBtn'); if (check) check.addEventListener('click', dfAdminUnlockSubmit);
@@ -2775,10 +2835,10 @@ function closeDfModal(){
 function openDfRegister(){
   if (DF.ready === false){ toast(DF.notReadyMsg || '저장소 준비 중입니다.'); return; }
   DF.modal = 'register'; DF.regPhoto = null; DF.regMsg = ''; DF.regErr = false; DF.regBusy = false;
-  const authors = dfAuthorList();
-  DF.regAuthorSel = authors.length ? authors[0] : '__custom';
+  DF.regAuthorSel = '';
   DF.regKeywordSel = '';
   drawDfRegisterModal();
+  if (!DF.authorsLoaded) loadDfAuthors();
 }
 
 function resizeImageFile(file){
@@ -2843,8 +2903,8 @@ async function handleDfPhoto(file){
 function drawDfRegisterModal(){
   const host = $('#dfModalHost');
   if (!host) return;
-  const authors = dfAuthorList();
-  const authorSel = DF.regAuthorSel || (authors.length ? authors[0] : '__custom');
+  const recentAuthors = dfAuthorList();
+  const authorSel = DF.regAuthorSel || '';
   const customAuthor = authorSel === '__custom';
   const keywordSel = DF.regKeywordSel || '';
   const customKw = keywordSel === '__custom';
@@ -2868,10 +2928,10 @@ function drawDfRegisterModal(){
       <div class="df-grid2">
         <div class="df-field"><label>라인 *</label><select id="dfLine"><option value="은도금" selected>은도금</option><option value="무전해">무전해</option></select></div>
         <div class="df-field"><label>작성자 <span class="df-opt">(선택)</span></label>
-          <select id="dfAuthorSel">${authors.map(a => `<option value="${esc(a)}"${authorSel === a ? ' selected' : ''}>${esc(a)}</option>`).join('')}<option value="__custom"${customAuthor ? ' selected' : ''}>직접 입력…</option></select>
+          <select id="dfAuthorSel">${dfAuthorOptionsHtml(authorSel)}</select>
         </div>
       </div>
-      <div class="df-field" id="dfAuthorInputWrap" style="${customAuthor ? '' : 'display:none;'}"><label>작성자 직접 입력</label><input type="text" id="dfAuthorInput" maxlength="40" placeholder="이름" value="${esc(authors[0] || '')}"></div>
+      <div class="df-field" id="dfAuthorInputWrap" style="${customAuthor ? '' : 'display:none;'}"><label>작성자 직접 입력</label><input type="text" id="dfAuthorInput" maxlength="40" placeholder="이름" autocomplete="off" list="dfAuthorRecentList" value=""><datalist id="dfAuthorRecentList">${recentAuthors.map(a => `<option value="${esc(a)}"></option>`).join('')}</datalist></div>
       <div class="df-field"><label>핵심 키워드 <span class="df-opt">(선택)</span></label><select id="dfKeyword">${dfKeywordSelectHtml('dfKeyword', keywordSel, 'form')}</select></div>
       <div class="df-field" id="dfKeywordCustomWrap" style="${customKw ? '' : 'display:none;'}"><label>키워드 직접 추가</label><input type="text" id="dfKeywordCustom" maxlength="30" placeholder="예: 산화얼룩"></div>
       <div class="df-field"><label>예상 원인 <span class="df-opt">(선택)</span></label><textarea id="dfEstCause" maxlength="2000" placeholder="예상되는 원인을 적어 주세요 (비워 두어도 됩니다)"></textarea></div>
@@ -3258,111 +3318,181 @@ async function submitDfComment(btn){
   } catch(e){ setMsg(e.message || '댓글 등록 실패', true); btn.disabled = false; btn.textContent = '댓글 등록'; }
 }
 
-/* ---------- 엑셀(.xlsx) 출력 (관리자 PIN · 실제 사진 임베드) ---------- */
+/* ---------- 엑셀(.xlsx) 공통 스타일 (ExcelJS · 헤더 틸 · 틀고정 · 자동필터 · 테두리 · 줄무늬) ---------- */
 async function ensureExcelJS(){
   if (window.ExcelJS) return true;
-  await new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error('ExcelJS 라이브러리 로드 실패 (인터넷 연결 확인)'));
-    document.head.appendChild(s);
-  });
-  return !!window.ExcelJS;
-}
-
-async function exportDefectsXlsx(){
-  if (DF.exporting) return;
-  const hash = dfAdminHash();
-  if (!hash){ toast('관리자 PIN 잠금 후 엑셀을 출력할 수 있어요'); return; }
-  if (DF.ready === false){ toast(DF.notReadyMsg || '저장소 준비 중입니다.'); return; }
-  DF.exporting = true;
-  const btn = $('#dfExportBtn');
-  if (btn){ btn.disabled = true; btn.textContent = '📥 생성 중…'; }
   try {
-    const res = await fetch('/api/defects/export-meta' + dfQueryString(), { headers: dfPinHeaders() });
-    const j = await res.json().catch(() => ({}));
-    if (res.status === 401){ dfSetAdminHash(''); renderDefects(); throw new Error('관리자 PIN이 맞지 않아요'); }
-    if (res.status === 503 || j.code === 'STORAGE_NOT_READY') throw new Error(j.message || '저장소 준비 중입니다');
-    if (!res.ok || !j.ok) throw new Error(j.message || '내보내기 실패');
-    const defects = j.defects || [];
-    if (!defects.length) throw new Error('현재 조건에 해당하는 불량이 없어요');
-    await ensureExcelJS();
-    const wb = new ExcelJS.Workbook();
-    wb.creator = 'TEAM 4';
-    wb.created = new Date();
-    const ws = wb.addWorksheet('불량공유', { views: [{ state: 'frozen', ySplit: 1 }] });
-    ws.columns = [
-      { key: 'no', width: 6 }, { key: 'photo', width: 17 }, { key: 'date', width: 12 },
-      { key: 'line', width: 9 }, { key: 'status', width: 10 }, { key: 'title', width: 24 },
-      { key: 'keyword', width: 14 }, { key: 'cause', width: 40 }, { key: 'action', width: 40 },
-      { key: 'author', width: 12 }, { key: 'approved_at', width: 12 }
-    ];
-    const thin = { style: 'thin', color: { argb: 'FFD0D7E2' } };
-    const border = { top: thin, left: thin, bottom: thin, right: thin };
-    const header = ws.addRow(['번호', '사진', '등록일', '라인', '상태', '불량명', '핵심 키워드', '최종 원인', '최종 대안', '작성자', '승인일']);
-    header.height = 24;
-    header.eachCell(c => {
-      c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
-      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
-      c.alignment = { horizontal: 'center', vertical: 'middle' };
-      c.border = border;
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('load'));
+      document.head.appendChild(s);
     });
-    ws.autoFilter = { from: 'A1', to: 'K1' };
-    for (let i = 0; i < defects.length; i++){
-      const d = defects[i];
-      const rowIdx = i + 2;
-      const row = ws.addRow([
-        i + 1, '', dfFmtDate(d.created_at), d.line, d.status === 'approved' ? '승인완료' : '검토중',
-        d.title || '', d.keyword || '', d.final_cause || '', d.final_action || '', d.author || '',
-        d.approved_at ? dfFmtDate(d.approved_at) : ''
-      ]);
-      row.height = 62;
-      row.eachCell({ includeEmpty: true }, (c) => {
-        c.border = border;
-        c.alignment = { vertical: 'middle', wrapText: true, horizontal: (c.col === 1 || c.col === 3 || c.col === 4 || c.col === 5 || c.col === 11) ? 'center' : 'left' };
-        c.font = { size: 10 };
-      });
-      try {
-        const imgUrl = d.thumb_url || d.image_url;
-        if (imgUrl){
-          const imgRes = await fetch(imgUrl);
-          if (imgRes.ok){
-            const buf = await imgRes.arrayBuffer();
-            let iw = 104, ih = 72;
-            try {
-              const bmp = await createImageBitmap(new Blob([buf]));
-              const sc = Math.min(104 / bmp.width, 72 / bmp.height);
-              iw = Math.max(1, Math.round(bmp.width * sc)); ih = Math.max(1, Math.round(bmp.height * sc));
-              if (bmp.close) bmp.close();
-            } catch(e){}
-            const ext = /\.png(\?|$)/i.test(imgUrl) ? 'png' : 'jpeg';
-            const imgId = wb.addImage({ buffer: buf, extension: ext });
-            ws.addImage(imgId, {
-              tl: { col: 1.06, row: rowIdx - 1 + Math.max(0.04, (1 - ih / 85) / 2) },
-              ext: { width: iw, height: ih },
-              editAs: 'oneCell'
-            });
-          }
-        }
-      } catch(e){}
+  } catch(e){}
+  if (!window.ExcelJS) throw new Error('엑셀 생성 라이브러리(ExcelJS)를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
+  return true;
+}
+const EX_STYLE = { font: 'Pretendard', headerFill: 'FF0F766E', headerBorder: 'FF0D5E58', cellBorder: 'FFCBD5E1', zebra: 'FFF8FAFC', text: 'FF0F172A', headerText: 'FFFFFFFF' };
+function exTextWidth(v){
+  const s = String(v === null || v === undefined ? '' : v);
+  let w = 0;
+  for (const ch of s){ w += ch.codePointAt(0) > 255 ? 2 : 1; }
+  return w;
+}
+function exNum(v){
+  if (typeof v === 'number' && isFinite(v)) return v;
+  if (typeof v === 'string'){
+    const t = v.trim();
+    if (t && /^[-+]?\d+(\.\d+)?$/.test(t)) return Number(t);
+  }
+  return v;
+}
+function exColumnWidths(header, rows, specs){
+  const widths = [];
+  for (let c = 0; c < header.length; c++){
+    const spec = specs[c] || {};
+    if (spec.width){ widths.push(spec.width); continue; }
+    let w = exTextWidth(header[c]) + 3;
+    for (const r of rows){
+      const v = r[c];
+      if (v === null || v === undefined || v === '') continue;
+      const dw = exTextWidth(v);
+      if (dw > w) w = dw;
     }
-    const buf = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'TEAM4_불량공유_' + todayStr() + '.xlsx';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch(e){} }, 5000);
-    toast('엑셀(.xlsx) 파일을 다운로드했어요 (' + defects.length + '건 · 사진 임베드)');
-  } catch(e){
-    toast(e.message || '엑셀 출력 실패');
-  } finally {
-    DF.exporting = false;
-    const b2 = $('#dfExportBtn');
-    if (b2){ const admin = !!dfAdminHash(); b2.disabled = !(admin && DF.ready !== false); b2.textContent = '📥 엑셀(.xlsx)' + (admin ? '' : ' 🔒'); }
+    widths.push(Math.max(spec.minWidth || 9, Math.min(spec.maxWidth || 42, Math.ceil(w) + 2)));
+  }
+  return widths;
+}
+function addStyledSheet(wb, name, header, rows, specs, opts){
+  opts = opts || {};
+  specs = specs || [];
+  const colCount = header.length;
+  const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
+  const widths = exColumnWidths(header, rows, specs);
+  for (let c = 0; c < colCount; c++) ws.getColumn(c + 1).width = widths[c];
+
+  const thin = { style: 'thin', color: { argb: EX_STYLE.cellBorder } };
+  const hthin = { style: 'thin', color: { argb: EX_STYLE.headerBorder } };
+  const border = { top: thin, left: thin, bottom: thin, right: thin };
+  const hborder = { top: hthin, left: hthin, bottom: hthin, right: hthin };
+
+  const hr = ws.getRow(1);
+  hr.height = 28;
+  for (let c = 0; c < colCount; c++){
+    const cell = hr.getCell(c + 1);
+    cell.value = header[c];
+    cell.font = { name: EX_STYLE.font, size: 10.5, bold: true, color: { argb: EX_STYLE.headerText } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EX_STYLE.headerFill } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    cell.border = hborder;
+  }
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, rows.length + 1), column: colCount } };
+
+  for (let i = 0; i < rows.length; i++){
+    const r = rows[i] || [];
+    const row = ws.getRow(i + 2);
+    let maxLines = 1;
+    const zebra = (i % 2 === 1);
+    for (let c = 0; c < colCount; c++){
+      const spec = specs[c] || {};
+      const cell = row.getCell(c + 1);
+      let v = r[c];
+      if (v === undefined || v === null) v = '';
+      if (typeof v === 'string' && spec.numFmt) v = exNum(v);
+      cell.value = v;
+      if (typeof v === 'number' && spec.numFmt) cell.numFmt = spec.numFmt;
+      cell.font = { name: EX_STYLE.font, size: 10, color: { argb: EX_STYLE.text } };
+      cell.border = border;
+      cell.alignment = { horizontal: spec.align || 'center', vertical: 'middle', wrapText: spec.wrap !== false };
+      if (zebra) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EX_STYLE.zebra } };
+      if (typeof v === 'string' && v){
+        const usable = Math.max(4, widths[c] - 1);
+        const lines = v.split('\n').reduce((s, part) => s + Math.max(1, Math.ceil(exTextWidth(part) / usable)), 0);
+        if (lines > maxLines) maxLines = lines;
+      }
+    }
+    const autoH = Math.max(opts.rowHeight || 22, Math.min(150, maxLines * 15 + 8));
+    row.height = opts.minRowHeight ? Math.max(opts.minRowHeight, autoH) : autoH;
+  }
+  return ws;
+}
+const EX_SPECS = {
+  el: [
+    { align: 'center', numFmt: '0' }, { align: 'center' }, { align: 'center' },
+    { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0.00' },
+    { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0.00' },
+    { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '0.00' }, { align: 'center', numFmt: '#,##0' }
+  ],
+  bath: [
+    { align: 'center' }, { align: 'center' }, { align: 'center' },
+    { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0.00' },
+    { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '0.00' }, { align: 'center', numFmt: '#,##0' }
+  ],
+  agDay: [
+    { align: 'center' }, { align: 'center', numFmt: '#,##0' },
+    { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0' }
+  ],
+  agItem: [
+    { align: 'center' }, { align: 'center' },
+    { align: 'right', numFmt: '#,##0.0' }, { align: 'right', numFmt: '#,##0' },
+    { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0' }
+  ],
+  agSum: [
+    { align: 'center' }, { align: 'center' }, { align: 'right', numFmt: '#,##0' },
+    { align: 'right', numFmt: '#,##0.00' }, { align: 'right', numFmt: '#,##0.00' },
+    { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '#,##0' }
+  ],
+  lb: [
+    { align: 'center' },
+    { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '#,##0' }, { align: 'center', numFmt: '#,##0' },
+    { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '#,##0' }, { align: 'center', numFmt: '#,##0' },
+    { align: 'right', numFmt: '#,##0' }, { align: 'center' },
+    { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '#,##0' }, { align: 'right', numFmt: '#,##0' }
+  ],
+  defects: [
+    { align: 'center', width: 6 }, { align: 'center', width: 17 }, { align: 'center', width: 12 },
+    { align: 'center', width: 9 }, { align: 'center', width: 10 }, { align: 'left', width: 26 },
+    { align: 'center', width: 14 }, { align: 'left', width: 40 }, { align: 'left', width: 40 },
+    { align: 'center', width: 12 }, { align: 'center', width: 12 }
+  ]
+};
+const EX_DEFECT_HEADER = ['번호', '사진', '등록일', '라인', '상태', '불량명', '핵심 키워드', '최종 원인', '최종 대안', '작성자', '승인일'];
+
+async function dfFetchDefectsForExport(){
+  if (DF.ready === false) throw new Error(DF.notReadyMsg || '저장소 준비 중입니다.');
+  const res = await fetch('/api/defects/export-meta' + dfQueryString(), { headers: dfPinHeaders() });
+  const j = await res.json().catch(() => ({}));
+  if (res.status === 401){ dfSetAdminHash(''); throw new Error('관리자 PIN이 맞지 않아요. PIN을 다시 인증해 주세요.'); }
+  if (res.status === 503 || j.code === 'STORAGE_NOT_READY') throw new Error(j.message || '저장소 준비 중입니다');
+  if (!res.ok || !j.ok) throw new Error(j.message || '불량 내보내기 실패');
+  return j.defects || [];
+}
+async function embedDefectImages(wb, ws, defects){
+  for (let i = 0; i < defects.length; i++){
+    const d = defects[i];
+    const rowIdx = i + 2;
+    try {
+      const imgUrl = d.thumb_url || d.image_url;
+      if (!imgUrl) continue;
+      const imgRes = await fetch(imgUrl);
+      if (!imgRes.ok) continue;
+      const buf = await imgRes.arrayBuffer();
+      let iw = 104, ih = 72;
+      try {
+        const bmp = await createImageBitmap(new Blob([buf]));
+        const sc = Math.min(104 / bmp.width, 72 / bmp.height);
+        iw = Math.max(1, Math.round(bmp.width * sc)); ih = Math.max(1, Math.round(bmp.height * sc));
+        if (bmp.close) bmp.close();
+      } catch(e){}
+      const ext = /\.png(\?|$)/i.test(imgUrl) ? 'png' : 'jpeg';
+      const imgId = wb.addImage({ buffer: buf, extension: ext });
+      ws.addImage(imgId, {
+        tl: { col: 1.06, row: rowIdx - 1 + Math.max(0.04, (1 - ih / 85) / 2) },
+        ext: { width: iw, height: ih },
+        editAs: 'oneCell'
+      });
+    } catch(e){}
   }
 }
 
@@ -3417,16 +3547,7 @@ if (optHeaderBtn) optHeaderBtn.addEventListener('click', () => {
   window.scrollTo(0, 0);
 });
 
-function downloadCSVFallback(filename, rows){
-  const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g,'""') + '"').join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = filename;
-  a.click();
-}
-
-function exportExcel(){
+function buildExcelAoa(){
   const baths = computeElectrolessSummary();
   const elRows = [['건욕차수','구분','날짜','08:30 보충(L)','13:30 보충(L)','15:30 보충(L)','일일보충량(L)','누적보충량(L)','턴수(Turn)','횟수','um/10min','로딩바 수']];
   for (const r of (state.electroless.records || [])){
@@ -3488,26 +3609,199 @@ function exportExcel(){
   Object.values(yMap).sort((a,b)=>a.period.localeCompare(b.period)).forEach(v => agSumRows.push(['연간', v.period, v.days, Math.round(v.ah*100)/100, Math.round(v.dm2*100)/100, v.qty, v.bars]));
   Object.values(mMap).sort((a,b)=>a.period.localeCompare(b.period)).forEach(v => agSumRows.push(['월별', v.period, v.days, Math.round(v.ah*100)/100, Math.round(v.dm2*100)/100, v.qty, v.bars]));
 
-  const fname = 'TEAM4_공정데이터_' + todayStr();
-  if (window.XLSX){
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(elRows), '무전해_턴수');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bathRows), '건욕_통계');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agDayRows), '은도금_일별');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agItemRows), '은도금_상세');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(agSumRows), '은도금_월별연간');
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lbRows), '로딩바');
-    XLSX.writeFile(wb, fname + '.xlsx');
-    toast('엑셀(.xlsx) 파일을 다운로드했어요');
-  } else {
-    downloadCSVFallback(fname + '_무전해.csv', elRows);
-    setTimeout(() => downloadCSVFallback(fname + '_은도금상세.csv', agItemRows), 350);
-    setTimeout(() => downloadCSVFallback(fname + '_로딩바.csv', lbRows), 700);
-    toast('CSV 파일을 다운로드했어요');
+  return { el: elRows, bath: bathRows, agDay: agDayRows, agItem: agItemRows, agSum: agSumRows, lb: lbRows };
+}
+
+/* ============================================================
+   엑셀 내보내기 선택 모달 (최상부 [엑셀] 버튼 → 시트 체크 → ExcelJS 생성)
+   ============================================================ */
+const EX_ITEMS = [
+  { key: 'el', sheet: '무전해_턴수', label: '무전해 턴수', desc: '건욕·작업 기록 (08:30·13:30·15:30 보충, 턴수, um/10min, 로딩바)' },
+  { key: 'bath', sheet: '건욕_통계', label: '건욕 통계', desc: '건욕 차수별 시작·종료일, 작업횟수, 보충량, 평균' },
+  { key: 'agDay', sheet: '은도금_일별', label: '은도금 일별', desc: '날짜별 로딩바 수·총Ah·총dm²·총작업수량' },
+  { key: 'agItem', sheet: '은도금_상세', label: '은도금 상세', desc: '날짜·구분(오전/오후/잔업)별 A·h·Ah·dm²·EA 입력 내역' },
+  { key: 'agSum', sheet: '은도금_월별연간', label: '은도금 월별/연간', desc: '월별·연간 작업일수·총Ah·총dm²·총작업수량·총로딩바' },
+  { key: 'lb', sheet: '로딩바', label: '로딩바', desc: '일자별 은도금·무전해 로딩바 + 공표/작표 4열' },
+  { key: 'defects', sheet: '불량공유', label: '불량공유 (사진 포함)', desc: '현재 불량공유 필터 기준 · 사진 임베드 · 관리자 PIN 필요', adminOnly: true },
+];
+const EX = { open: false, busy: false, msg: '', err: false, sel: { el: true, bath: true, agDay: true, agItem: true, agSum: true, lb: true, defects: false } };
+
+function exAdmin(){ return !!dfAdminHash(); }
+function exSetMsg(t, err){
+  EX.msg = t || ''; EX.err = !!err;
+  const m = $('#exMsg');
+  if (m){ m.textContent = EX.msg; m.classList.toggle('err', !!EX.err); }
+}
+function exSelectedKeys(){
+  const admin = exAdmin();
+  return EX_ITEMS.map(it => it.key).filter(k => EX.sel[k] && (k !== 'defects' || admin));
+}
+function exItemMeta(key){
+  try {
+    if (key === 'el') return (state.electroless.records || []).length + '건';
+    if (key === 'bath') return computeElectrolessSummary().length + '개 건욕';
+    if (key === 'agDay') return (state.silver.days || []).length + '일';
+    if (key === 'agItem'){ let n = 0; for (const d of (state.silver.days || [])) n += (d.items || []).length; return n + '줄'; }
+    if (key === 'agSum') return '월별·연간 요약';
+    if (key === 'lb') return '기록 일자 전체';
+    if (key === 'defects') return DF.loaded ? (DF.items.length + '건 (현재 필터)') : '현재 필터 기준';
+  } catch(e){}
+  return '';
+}
+function openExcelModal(){
+  EX.open = true; EX.msg = ''; EX.err = false;
+  if (!exAdmin()) EX.sel.defects = false;
+  drawExcelModal();
+}
+function closeExcelModal(){
+  EX.open = false;
+  const host = $('#exModalHost'); if (host) host.innerHTML = '';
+}
+function drawExcelModal(){
+  const host = $('#exModalHost'); if (!host) return;
+  const admin = exAdmin();
+  const itemsHtml = EX_ITEMS.map(it => {
+    const isLocked = !!it.adminOnly && !admin;
+    const checked = !!EX.sel[it.key] && !isLocked;
+    return `<label class="ex-item${isLocked ? ' locked' : ''}${checked ? ' on' : ''}" data-ex-item="${it.key}">
+      <input type="checkbox" data-ex-key="${it.key}" ${checked ? 'checked' : ''} ${isLocked ? 'disabled' : ''}>
+      <span class="ex-item-body">
+        <span class="ex-item-title">${esc(it.label)}${isLocked ? ' 🔒' : ''}</span>
+        <span class="ex-item-desc">${esc(it.sheet)} 시트 · ${esc(exItemMeta(it.key))}</span>
+        <span class="ex-item-desc">${esc(it.desc)}</span>
+      </span>
+    </label>`;
+  }).join('');
+  const lockHtml = admin ? '' : `<div class="ex-lock">
+      <div class="ex-lock-txt">🔒 불량공유 (사진 포함) 시트는 관리자 PIN 인증 후 선택할 수 있어요.</div>
+      <div class="ex-lock-row">
+        <input type="password" inputmode="numeric" maxlength="4" id="exPin" placeholder="PIN 4자리" autocomplete="off" aria-label="관리자 PIN 4자리">
+        <button type="button" class="btn-sm" id="exPinBtn">인증</button>
+      </div>
+    </div>`;
+  const nSel = exSelectedKeys().length;
+  host.innerHTML = `<div class="df-modal-host" id="exHost">
+    <div class="df-modal ex-modal" role="dialog" aria-modal="true" aria-label="엑셀 내보내기">
+      <div class="df-modal-hd">
+        <div class="df-modal-title">📥 엑셀 내보내기</div>
+        <button type="button" class="df-close" id="exClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="df-note" style="margin:0 0 8px;">내보낼 시트를 체크하세요. 모든 시트에 헤더 틀고정·자동 필터·테두리·줄무늬·열 너비가 적용돼요.</div>
+      <div class="ex-list">${itemsHtml}</div>
+      ${lockHtml}
+      <div class="ex-quick">
+        <button type="button" class="btn-sm" id="exAllBtn">전체 선택</button>
+        <button type="button" class="btn-sm" id="exNoneBtn">전체 해제</button>
+      </div>
+      <div class="df-form-msg ${EX.err ? 'err' : ''}" id="exMsg">${esc(EX.msg || '')}</div>
+      <div class="df-modal-actions">
+        <button type="button" class="btn btn-sm" id="exCancel" style="flex:1;height:44px;">취소</button>
+        <button type="button" class="btn btn-primary" id="exGo" style="flex:2;" ${(nSel && !EX.busy) ? '' : 'disabled'}>${EX.busy ? '엑셀 생성 중…' : '선택 항목 다운로드' + (nSel ? ' (' + nSel + ')' : '')}</button>
+      </div>
+    </div>
+  </div>`;
+  const exHost = $('#exHost'); if (exHost) exHost.addEventListener('click', (e) => { if (e.target === exHost) closeExcelModal(); });
+  const closeBtn = $('#exClose'); if (closeBtn) closeBtn.addEventListener('click', closeExcelModal);
+  const cancelBtn = $('#exCancel'); if (cancelBtn) cancelBtn.addEventListener('click', closeExcelModal);
+  host.querySelectorAll('input[data-ex-key]').forEach(cb => cb.addEventListener('change', () => {
+    EX.sel[cb.dataset.exKey] = cb.checked;
+    const lab = cb.closest('.ex-item'); if (lab) lab.classList.toggle('on', cb.checked);
+    const n = exSelectedKeys().length;
+    const go = $('#exGo');
+    if (go){ go.textContent = '선택 항목 다운로드' + (n ? ' (' + n + ')' : ''); go.disabled = !n || EX.busy; }
+    if (n) exSetMsg('', false);
+  }));
+  const allBtn = $('#exAllBtn');
+  if (allBtn) allBtn.addEventListener('click', () => {
+    const isAdmin = exAdmin();
+    for (const it of EX_ITEMS) EX.sel[it.key] = !it.adminOnly || isAdmin;
+    EX.msg = ''; EX.err = false; drawExcelModal();
+  });
+  const noneBtn = $('#exNoneBtn');
+  if (noneBtn) noneBtn.addEventListener('click', () => {
+    for (const it of EX_ITEMS) EX.sel[it.key] = false;
+    EX.msg = ''; EX.err = false; drawExcelModal();
+  });
+  const pinBtn = $('#exPinBtn');
+  if (pinBtn) pinBtn.addEventListener('click', exPinSubmit);
+  const pinInp = $('#exPin');
+  if (pinInp) pinInp.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); exPinSubmit(); } });
+  const go = $('#exGo'); if (go) go.addEventListener('click', exportExcelSelected);
+}
+async function exPinSubmit(){
+  const inp = $('#exPin');
+  const pin = inp ? inp.value.replace(/\D/g, '').slice(0, 4) : '';
+  if (pin.length !== 4){ exSetMsg('4자리 PIN을 입력해 주세요.', true); return; }
+  let hash = '';
+  try { hash = await sha256HexClient(pin); } catch(e){ exSetMsg('PIN 확인 실패: ' + e.message, true); return; }
+  try {
+    const res = await fetch('/api/push/config', { headers: { 'X-Admin-Pin-Hash': hash } });
+    if (res.status === 401){ exSetMsg('PIN이 맞지 않아요.', true); return; }
+    if (!res.ok) throw new Error('확인 실패');
+    dfSetAdminHash(hash);
+    EX.sel.defects = true;
+    EX.msg = ''; EX.err = false;
+    drawExcelModal();
+    if (state.tab === 'defects') renderDefects();
+    toast('관리자 잠금을 해제했어요');
+  } catch(e){ exSetMsg('PIN 확인 오류: ' + e.message, true); }
+}
+async function exportExcelSelected(){
+  if (EX.busy) return;
+  const keys = exSelectedKeys();
+  if (!keys.length){ exSetMsg('내보낼 시트를 1개 이상 선택해 주세요.', true); return; }
+  EX.busy = true;
+  exSetMsg('', false);
+  const go = $('#exGo'); if (go){ go.disabled = true; go.textContent = '엑셀 생성 중…'; }
+  try {
+    let defects = null;
+    if (keys.includes('defects')) defects = await dfFetchDefectsForExport();
+    await ensureExcelJS();
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'TEAM 4';
+    wb.created = new Date();
+    const aoa = buildExcelAoa();
+    const sheetDefs = [
+      { key: 'el', name: '무전해_턴수', aoa: aoa.el, specs: EX_SPECS.el },
+      { key: 'bath', name: '건욕_통계', aoa: aoa.bath, specs: EX_SPECS.bath },
+      { key: 'agDay', name: '은도금_일별', aoa: aoa.agDay, specs: EX_SPECS.agDay },
+      { key: 'agItem', name: '은도금_상세', aoa: aoa.agItem, specs: EX_SPECS.agItem },
+      { key: 'agSum', name: '은도금_월별연간', aoa: aoa.agSum, specs: EX_SPECS.agSum },
+      { key: 'lb', name: '로딩바', aoa: aoa.lb, specs: EX_SPECS.lb },
+    ];
+    for (const sd of sheetDefs){
+      if (!keys.includes(sd.key)) continue;
+      addStyledSheet(wb, sd.name, sd.aoa[0], sd.aoa.slice(1), sd.specs, {});
+    }
+    let defectCount = 0;
+    if (keys.includes('defects')){
+      defectCount = defects.length;
+      const rows = defects.map((d, i) => [i + 1, '', dfFmtDate(d.created_at), d.line, d.status === 'approved' ? '승인완료' : '검토중', d.title || '', d.keyword || '', d.final_cause || '', d.final_action || '', d.author || '', d.approved_at ? dfFmtDate(d.approved_at) : '']);
+      const ws = addStyledSheet(wb, '불량공유', EX_DEFECT_HEADER, rows, EX_SPECS.defects, { minRowHeight: 64, rowHeight: 24 });
+      await embedDefectImages(wb, ws, defects);
+    }
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const onlyDefects = keys.length === 1 && keys[0] === 'defects';
+    a.download = 'TEAM4_' + (onlyDefects ? '불량공유' : (keys.includes('defects') ? '전체' : '공정데이터')) + '_' + todayStr() + '.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch(e){} }, 5000);
+    EX.busy = false;
+    closeExcelModal();
+    toast('엑셀(.xlsx) 파일을 다운로드했어요 (' + keys.length + '개 시트' + (keys.includes('defects') ? ' · 불량 ' + defectCount + '건' : '') + ')');
+  } catch(e){
+    EX.busy = false;
+    EX.msg = e.message || '엑셀 출력 실패'; EX.err = true;
+    if (EX.open) drawExcelModal(); else toast(EX.msg);
   }
 }
 
-$('#excelBtn').addEventListener('click', exportExcel);
+$('#excelBtn').addEventListener('click', openExcelModal);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && EX.open) closeExcelModal(); });
 
 if ('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
