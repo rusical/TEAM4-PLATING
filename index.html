@@ -436,7 +436,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .opt-inline-form.sarc-area-form .opt-dims{flex:0 0 auto;min-width:0;}
 .opt-inline-form.sarc-area-form.d1 .opt-dims{flex:0 0 74px;}
 .opt-inline-form.sarc-area-form.d2 .opt-dims,.opt-inline-form.sarc-area-form.d3 .opt-dims{flex:1 1 calc(100% - 52px);}
-.opt-inline-form.sarc-area-form .opt-inline-btns{margin-left:0;}
+.opt-inline-form.sarc-area-form .opt-inline-btns{margin-left:auto;}
 .opt-inline-form.sarc-area-form .opt-inline-btns .btn{padding:0 10px;}
 .opt-card .btn-sm{height:28px;padding:0 9px;font-size:11px;border-radius:7px;}
 .opt-card .list-item{padding:7px 9px;margin-bottom:5px;border-radius:9px;}
@@ -1222,12 +1222,12 @@ function renderSilver(){
           <div></div><div>A</div><div>h(${defM})</div><div>Ah</div><div>EA</div><div>dm2</div><div>구분</div>
         </div>
         <div id="agRowsWrap">${rowsHTML}</div>
+        <button type="button" class="lb-save-btn lb-save-full lb-save-gap" id="agSaveBtn">저장</button>
         <div class="calc-preview" style="margin-top:10px;">
           <div><div class="cp-lbl">산출 총 Ah (<span id="agPvBars">0</span>바)</div><div class="cp-val" id="agPvAh">0.00</div></div>
           <div><div class="cp-lbl">역산 총 dm²</div><div class="cp-val" id="agPvDm">0.00</div></div>
           <div><div class="cp-lbl">총 작업수량</div><div class="cp-val" id="agPvQty">—</div></div>
         </div>
-        <button class="btn btn-primary" id="agSaveBtn">저장</button>
       </div>
       <div class="card">
         <div class="card-title"><span>최근 일자별 요약</span></div>
@@ -1800,10 +1800,10 @@ function renderLoadingBars(){
       </div>
       <div id="lbTable">
         <div class="lb-today-zone">${todayRowHTML}${docRowHTML}</div>
+        <button type="button" class="lb-save-btn lb-save-full lb-save-gap" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
         <div class="lb-today-gap"></div>
         <div class="lb-month-list">${rows}</div>
       </div>
-      <button type="button" class="lb-save-btn lb-save-full lb-save-gap" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
     </div>
   `;
 
