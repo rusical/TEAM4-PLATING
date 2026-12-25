@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261224">
-<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261224">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
+<link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
 <style>
 :root{
@@ -54,9 +54,9 @@
   /* 공통 알약형 세그먼트(기록|건욕 통계 기준) · 하단 메인 메뉴 알약 트랙 */
   --seg-track:#f1f4f9; --seg-line:#e1e6ee; --seg-ink:#566878;
   --seg-active-bg:#0f9d50; --seg-active-ink:#ffffff; --seg-shadow:0 1px 2px rgba(14,26,36,.12);
-  --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:38px;
-  /* 슬림 플로팅 바 = 트랙 38px(탭 32px + 상하 패딩 4px + 상하 보더 2px) + 상단 여유 6px + 하단 safe-area 패딩 */
-  --tabbar-total:calc(var(--tabbar-h) + 6px + var(--tabbar-safe-b));
+  --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:44px;
+  /* 입체 플로팅 바 = 트랙 44px(탭 36px + 상하 패딩 6px + 상하 보더 2px) + 상단 여유 8px + 하단 safe-area 패딩 */
+  --tabbar-total:calc(44px + 8px + var(--tabbar-safe-b));
   --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
 }
 :root[data-theme="dark"]{
@@ -148,17 +148,6 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .field input[type="date"]{
   -webkit-appearance:none;appearance:none;display:block;font-size:13.5px;line-height:42px;
 }
-.ag-date-nav{display:flex;align-items:center;gap:6px;}
-.ag-date-nav .lb-nav-btn{width:34px;height:34px;border-radius:8px;font-size:11.5px;}
-.ag-date-center{flex:1 1 auto;min-width:0;}
-.ag-date-center input[type="date"]{
-  width:100%;height:34px;line-height:32px;padding:0 34px;border-radius:8px;
-  text-align:center;font-size:13.5px;font-weight:700;letter-spacing:.01em;
-  font-variant-numeric:tabular-nums;
-}
-.ag-date-center input[type="date"]::-webkit-datetime-edit{text-align:center;}
-.ag-date-center input[type="date"]::-webkit-datetime-edit-fields-wrapper{justify-content:center;}
-.ag-date-center input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.85;}
 .ag-hdr{display:grid;grid-template-columns:20px minmax(0,.92fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.62fr) minmax(0,.78fr) 58px;gap:3px;margin-bottom:5px;font-size:11px;color:var(--muted);font-weight:600;text-align:center;}
 .ag-row{display:grid;grid-template-columns:20px minmax(0,.92fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.62fr) minmax(0,.78fr) 58px;gap:3px;align-items:center;margin-bottom:6px;}
 .ag-slot-wrap{position:relative;min-width:0;}
@@ -248,7 +237,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .li-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:var(--muted);}
 .li-meta b{color:var(--text);}
 
-/* 하단 메인 메뉴: 라이트|다크 토글과 같은 둥근 사각형(12px) 초슬림 플로팅 바(38px) + 글자 앞 초소형 아이콘 */
+/* 하단 메인 메뉴: 입체감 있는 플로팅 바(44px) + 글자 앞 초소형 아이콘 */
 .tabbar{
   position:fixed;left:0;right:0;bottom:0;width:100%;z-index:99;display:flex;justify-content:center;
   -webkit-transform:translateZ(0);transform:translateZ(0);
@@ -258,20 +247,20 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
   padding:0 10px var(--tabbar-safe-b);
 }
 .tabbar-track{
-  display:flex;align-items:center;gap:2px;width:100%;max-width:none;height:38px;padding:2px 3px;
-  pointer-events:auto;border-radius:12px;background:var(--panel);border:1px solid var(--line);
-  box-shadow:0 4px 14px rgba(14,26,36,0.10);
+  display:flex;align-items:center;gap:2px;width:100%;max-width:none;height:44px;padding:3px 4px;
+  pointer-events:auto;border-radius:13px;background:var(--panel);border:1px solid rgba(14,26,36,0.12);
+  box-shadow:0 10px 28px rgba(14,26,36,0.18), 0 3px 8px rgba(14,26,36,0.08);
 }
-:root[data-theme="dark"] .tabbar-track{box-shadow:0 6px 18px rgba(0,0,0,0.40);}
+:root[data-theme="dark"] .tabbar-track{border:1px solid rgba(255,255,255,0.14);box-shadow:0 12px 32px rgba(0,0,0,0.62), 0 3px 10px rgba(0,0,0,0.35);}
 .tabbtn{
-  flex:1 1 0;min-width:0;height:32px;border:none;border-radius:9px;background:transparent;color:var(--muted);padding:0 2px;
-  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
+  flex:1 1 0;min-width:0;height:36px;border:none;border-radius:10px;background:transparent;color:var(--muted);padding:0 2px;
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;font-size:11.2px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
   cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s ease,color .12s ease;
 }
 .tabbtn span{white-space:nowrap;line-height:1;display:block;}
-.tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:9px;}
+.tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:10px;box-shadow:0 2px 6px rgba(15,157,80,0.32);}
+:root[data-theme="dark"] .tabbtn.active{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
 .tabbtn svg{width:12px;height:12px;flex:0 0 auto;stroke-width:2.4;}
-@media (max-width:380px){ .tabbtn{font-size:10.6px;gap:2px;padding:0 1px;} .tabbtn svg{width:11px;height:11px;} }
 @media (max-width:335px){ .tabbtn{font-size:10px;gap:1.5px;} .tabbtn svg{width:10px;height:10px;} }
 
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:600;color:var(--warn);}
@@ -443,19 +432,33 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .el-compact .field{margin-bottom:6px;}
 .el-compact .field label{font-size:11.5px;margin-bottom:2px;}
 .el-compact .field input,.el-compact .field select{height:36px;font-size:13.5px;padding:0 8px;border-radius:9px;}
-.el-compact .field input[type="date"]{line-height:34px;font-size:13.5px;}
 .el-compact .grid2,.el-compact .grid3{gap:6px;}
 .el-compact .chk-row{font-size:12px;margin-bottom:6px;gap:6px;}
 .el-compact .chk-row input{width:17px;height:17px;}
 .el-compact .calc-preview{padding:6px 8px;margin-bottom:6px;border-radius:10px;gap:6px;}
 .el-compact .calc-preview .cp-lbl{font-size:11px;}
 .el-compact .calc-preview .cp-val{font-size:15px;margin-top:0;}
-.el-compact #elSaveBtn{height:40px;font-size:14px;border-radius:10px;}
 .el-compact .list-item{padding:8px 10px;margin-bottom:6px;}
 .el-compact .li-top{margin-bottom:2px;}
 .el-compact .li-date{font-size:12px;}
 .el-compact .li-meta{font-size:11px;gap:4px 10px;}
 .el-compact .el-stats-body .kpi-grid{margin-bottom:8px;}
+/* 무전해 카드 제목 줄 우측: 1Turn 안내 + 로딩바 저장 버튼과 같은 작은 저장 버튼 */
+.el-title-right{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
+
+/* 날짜 이동 공통 컨트롤(무전해·은도금 입력 탭 동일 규격): ◀ [날짜 선택] ▶ 한 줄 · 높이 34px · 동일 폰트/스타일 */
+.date-nav{display:flex;align-items:center;gap:6px;}
+.date-nav .lb-nav-btn{width:34px;height:34px;border-radius:8px;font-size:11.5px;}
+.date-center{flex:1 1 auto;min-width:0;}
+.date-center input[type="date"]{
+  width:100%;height:34px;line-height:32px;padding:0 34px;border-radius:8px;
+  text-align:center;font-size:13.5px;font-weight:700;letter-spacing:.01em;
+  font-variant-numeric:tabular-nums;
+}
+.date-center input[type="date"]::-webkit-datetime-edit{text-align:center;}
+.date-center input[type="date"]::-webkit-datetime-edit-fields-wrapper{justify-content:center;}
+.date-center input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.85;}
+.date-nav .lb-nav-btn:disabled,.date-center input[type="date"]:disabled{opacity:.45;cursor:not-allowed;}
 
 /* EDU 탭 (TEAM 4 EDU iframe — iframe 자체 최상단 알약 메뉴 바, 위쪽 별도 줄 없음) */
 .edu-wrap{position:relative;width:100%;height:calc(100dvh - var(--topbar-total-h) - var(--tabbar-total));background:var(--bg);display:flex;flex-direction:column;}
@@ -595,7 +598,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 <body>
 <header class="topbar" id="topbar">
   <div class="brand">
-    <img src="/apple-touch-icon.png?v=20261224" alt="TEAM 4" width="34" height="34">
+    <img src="/apple-touch-icon.png?v=20261225" alt="TEAM 4" width="34" height="34">
     <div>
       <h1>TEAM 4</h1>
       <span class="brand-sub"><span class="sync-dot loading" id="syncDot" role="status" aria-label="불러오는 중" title="불러오는 중"></span><span class="brand-sub-txt">무전해 · 은도금 공정관리</span></span>
@@ -899,7 +902,7 @@ function renderElectroless(){
     </div>
 
     <div class="card">
-      <div class="card-title"><span>${editRec ? '무전해 기록 수정' : '무전해 보충량 · 턴수 기입'}</span><span style="font-size:11.5px;color:var(--muted);font-weight:600">1Turn = ${turnL}L</span></div>
+      <div class="card-title"><span>${editRec ? '무전해 기록 수정' : '무전해 보충량 · 턴수 기입'}</span><span class="el-title-right"><span style="font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap">1Turn = ${turnL}L</span><button type="button" class="lb-save-btn" id="elSaveBtn">${editRec ? '수정 저장' : '저장'}</button></span></div>
       ${editRec ? `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--tint-12);border:1px solid var(--tint-line-35);border-radius:9px;padding:5px 8px;margin-bottom:6px;font-size:11.5px;">
         <span>✏️ <b>${esc(selDate)}</b> 기록 수정 중</span>
         <button type="button" class="btn-sm" id="elCancelEditBtn" style="height:26px;padding:0 8px;">취소</button>
@@ -908,7 +911,13 @@ function renderElectroless(){
       </div>` : '')}
       <div class="field">
         <label>날짜 (오늘 자동 입력)</label>
-        <input type="date" id="elDate" value="${esc(selDate)}">
+        <div class="date-nav">
+          <button type="button" class="lb-nav-btn" id="elPrevDate" aria-label="이전 날짜" title="이전 날짜 (-1일)"${editRec ? ' disabled' : ''}>◀</button>
+          <div class="date-center">
+            <input type="date" id="elDate" value="${esc(selDate)}" aria-label="무전해 날짜 선택"${editRec ? ' disabled' : ''}>
+          </div>
+          <button type="button" class="lb-nav-btn" id="elNextDate" aria-label="다음 날짜" title="다음 날짜 (+1일)"${editRec ? ' disabled' : ''}>▶</button>
+        </div>
       </div>
       ${editRec ? '' : '<label class="chk-row"><input type="checkbox" id="elBathReset"> 오늘 새로 건욕함 (누적·턴수·횟수 초기화)</label>'}
       <div class="grid3">
@@ -925,7 +934,6 @@ function renderElectroless(){
         <div><div class="cp-lbl">예상 누적</div><div class="cp-val" id="pvCum">${fmtNum(curBath.totalAdd,0)} L</div></div>
         <div><div class="cp-lbl">예상 턴수</div><div class="cp-val" id="pvTurn">${fmtNum(curBath.turns,2)} T</div></div>
       </div>
-      <button class="btn btn-primary" id="elSaveBtn">${editRec ? '수정 저장' : '저장'}</button>
     </div>
 
     <div class="card" id="elRecordsCard">
@@ -969,7 +977,18 @@ function renderElectroless(){
     render();
   }));
   if ($('#elCancelEditBtn')) $('#elCancelEditBtn').addEventListener('click', () => { state.elEditIdx = null; render(); });
-  if (!editRec) $('#elDate').addEventListener('change', (e) => { state.elDate = e.target.value; render(); });
+  if (!editRec) {
+    $('#elDate').addEventListener('change', (e) => { state.elDate = e.target.value; render(); });
+    const shiftElDate = (delta) => {
+      const base = /^\d{4}-\d{2}-\d{2}$/.test(state.elDate || '') ? state.elDate : todayStr();
+      const dt = new Date(base + 'T00:00:00');
+      dt.setDate(dt.getDate() + delta);
+      state.elDate = dayStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+      render();
+    };
+    $('#elPrevDate').addEventListener('click', () => shiftElDate(-1));
+    $('#elNextDate').addEventListener('click', () => shiftElDate(1));
+  }
   $$('.el-edit-btn').forEach(b => b.addEventListener('click', () => {
     state.elEditIdx = Number(b.dataset.idx);
     render();
@@ -1158,9 +1177,9 @@ function renderSilver(){
         </div>` : ''}
         <div class="field" style="margin-bottom:10px;">
           <label>날짜 (오늘 자동 입력)</label>
-          <div class="ag-date-nav">
+          <div class="date-nav">
             <button type="button" class="lb-nav-btn" id="agPrevDate" aria-label="이전 날짜" title="이전 날짜 (-1일)">◀</button>
-            <div class="ag-date-center">
+            <div class="date-center">
               <input type="date" id="agDate" value="${esc(state.agDate)}" aria-label="은도금 날짜 선택">
             </div>
             <button type="button" class="lb-nav-btn" id="agNextDate" aria-label="다음 날짜" title="다음 날짜 (+1일)">▶</button>
@@ -1730,12 +1749,6 @@ function renderLoadingBars(){
         </tbody>
       </table>
       ${expandedHTML}
-      <div class="lb-legend">
-        <span>2027년 1월부터 집계(0 제외)</span>
-        <span>무전해 평균 = 오전+오후+잔업</span>
-        <span class="lg-man-txt">무전해 수작업 = 별도 평균</span>
-        ${w.end < LB_AVG_START ? '' : `<span>은도금 ${sub(sWeek)}</span><span>무전해 ${sub(eWeek)}</span><span>수작업 ${sub(mWeek)}</span>`}
-      </div>
     </div>
 
     <div class="card">

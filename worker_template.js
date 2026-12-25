@@ -772,8 +772,8 @@ async function buildBriefingPayload(env, dateStr, opts) {
     body: elLine + "\n" + agLine,
     url: "/?tab=loading",
     tag: "team4-briefing",
-    icon: "/icon-512.png",
-    badge: "/icon-512.png",
+    icon: "/icon-512.png?v=20261225",
+    badge: "/icon-512.png?v=20261225",
     date: dateStr,
     elDone,
     agDone,
@@ -1043,7 +1043,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       body: inserted.title + (author ? " (" + author + ")" : "") + "\n" + pushDetail,
       url: "/?tab=defects&defect=" + inserted.id,
       tag: "team4-defect-" + inserted.id,
-      icon: "/icon-512.png", badge: "/icon-512.png",
+      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       type: "defect_created", defectId: inserted.id,
     });
     return jsonResp({ ok: true, defect: inserted, id: inserted.id }, 201);
@@ -1137,7 +1137,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       body: author + ": " + summaryBits.join(" / "),
       url: "/?tab=defects&defect=" + id,
       tag: "team4-defect-c-" + id,
-      icon: "/icon-512.png", badge: "/icon-512.png",
+      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       type: "defect_comment", defectId: id,
     });
     return jsonResp({ ok: true, comment, defect_id: id }, 201);
@@ -1175,7 +1175,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       body: "[원인] " + truncateText(final_cause, 80) + (final_action ? "\n[대안] " + truncateText(final_action, 80) : ""),
       url: "/?tab=defects&defect=" + id,
       tag: "team4-defect-a-" + id,
-      icon: "/icon-512.png", badge: "/icon-512.png",
+      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       type: "defect_approved", defectId: id,
     });
     return jsonResp({ ok: true, defect: updated, comments });
@@ -1207,8 +1207,8 @@ export default {
         background_color: "#f2f4f7",
         theme_color: "#f2f4f7",
         icons: [
-          { src: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+          { src: "/apple-touch-icon.png?v=20261225", sizes: "180x180", type: "image/png" },
+          { src: "/icon-512.png?v=20261225", sizes: "512x512", type: "image/png", purpose: "any maskable" }
         ]
       });
     }

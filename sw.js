@@ -12,8 +12,8 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'TEAM 4 브리핑';
   const options = {
     body: data.body || '',
-    icon: data.icon || '/icon-512.png',
-    badge: data.badge || '/icon-512.png',
+    icon: data.icon || '/icon-512.png?v=20261225',
+    badge: data.badge || '/icon-512.png?v=20261225',
     data: { url: data.url || '/?tab=loading' },
     tag: data.tag || 'team4-briefing',
     renotify: false,
