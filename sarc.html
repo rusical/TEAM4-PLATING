@@ -39,6 +39,8 @@
   --warn-bg:#fffbeb; --warn-line:#d97706;
   --toast-bg:#1e293b; --toast-ink:#ffffff;
   --note-ink:#1e293b;
+  --seg-track:#f1f4f9; --seg-line:#e1e6ee; --seg-ink:#475569;
+  --seg-active-bg:#0f766e; --seg-active-ink:#ffffff; --seg-shadow:0 1px 2px rgba(15,23,42,.12);
   --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
 }
 :root[data-theme="dark"]{
@@ -71,6 +73,8 @@
   --warn-bg:rgba(245,158,11,.08); --warn-line:#f59e0b;
   --toast-bg:#0f2933; --toast-ink:#ffffff;
   --note-ink:#eef6f8;
+  --seg-track:#152b36; --seg-line:#24414f; --seg-ink:#c7d6dd;
+  --seg-active-bg:#0f766e; --seg-active-ink:#ffffff; --seg-shadow:0 1px 2px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 html,body{
@@ -86,12 +90,14 @@ button{cursor:pointer;}
 
 .wrap{width:100%;max-width:640px;margin:0 auto;padding:12px 14px 24px;}
 
-.subtabs{display:flex;gap:6px;margin-bottom:12px;}
+/* 공통 알약형 세그먼트 (2번 이미지 "기록 | 건욕 통계" 기준) */
+.subtabs{display:flex;align-items:center;gap:2px;padding:3px;margin-bottom:12px;border-radius:14px;background:var(--seg-track);border:1px solid var(--seg-line);}
 .subtab{
-  flex:1;height:38px;border-radius:10px;border:1px solid var(--line);
-  background:var(--panel);color:var(--muted);font-size:13px;font-weight:700;
+  flex:1 1 0;min-width:0;height:38px;padding:0 6px;border:none;border-radius:11px;
+  background:transparent;color:var(--seg-ink);font-size:13px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s ease,color .12s ease;
 }
-.subtab.active{background:var(--tint-10);color:var(--accent);border-color:var(--accent);}
+.subtab.active{background:var(--seg-active-bg);color:var(--seg-active-ink);box-shadow:var(--seg-shadow);}
 
 .card{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
