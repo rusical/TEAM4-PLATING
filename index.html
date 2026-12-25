@@ -210,18 +210,19 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .kpi .k-val{font-size:20px;font-weight:800;color:var(--text);margin-top:2px;}
 .kpi .k-sub{font-size:11px;color:var(--accent);margin-top:2px;}
 
-/* 공통 알약형 세그먼트 (2번 이미지 "기록 | 건욕 통계" 기준) — 모든 페이지 상단 탭에 공유 */
-.subtabs{display:flex;align-items:center;gap:2px;padding:3px;margin-bottom:12px;border-radius:14px;background:var(--seg-track);border:1px solid var(--seg-line);}
-.subtab{flex:1 1 0;min-width:0;height:38px;padding:0 6px;border:none;border-radius:11px;background:transparent;color:var(--seg-ink);font-size:13px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s ease,color .12s ease;}
-.subtab.active{background:var(--seg-active-bg);color:var(--seg-active-ink);box-shadow:var(--seg-shadow);}
+/* 공통 알약형 세그먼트 (2번 이미지 "기록 | 건욕 통계" 기준) — 모든 페이지 상단 탭에 공유
+   v2 컴팩트 통일 규격: 트랙 패딩 3px·라운드 12px, 버튼 높이 30px·폰트 12px·패딩 0 10px·라운드 10px */
+.subtabs{display:flex;align-items:center;gap:2px;padding:3px;margin-bottom:12px;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
+.subtab{flex:1 1 0;min-width:0;height:30px;min-height:30px;padding:0 10px;border:none;border-radius:10px;background:transparent;color:var(--seg-ink);font-size:12px;font-weight:600;letter-spacing:-.02em;line-height:1;white-space:nowrap;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s ease,color .12s ease;}
+.subtab.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:700;box-shadow:var(--seg-shadow);}
 
 /* 무전해 입력 카드: 최근 무전해 기록 ↔ 건욕 통계 클러치 전환 */
 .el-card-head{gap:8px;}
 .el-head-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:0;}
 .el-count{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;}
-.el-view-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:11px;background:var(--seg-track);border:1px solid var(--seg-line);}
-.el-view-btn{height:26px;padding:0 10px;border:none;border-radius:8px;background:transparent;color:var(--seg-ink);font-size:11.5px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-.el-view-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);box-shadow:var(--seg-shadow);}
+.el-view-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
+.el-view-btn{display:inline-flex;align-items:center;justify-content:center;height:30px;min-height:30px;padding:0 10px;border:none;border-radius:10px;background:transparent;color:var(--seg-ink);font-size:12px;font-weight:600;line-height:1;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.el-view-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:700;box-shadow:var(--seg-shadow);}
 .el-stats-body .kpi-grid{margin-bottom:10px;}
 .el-stats-body .kpi{background:var(--kpi-bg);box-shadow:none;}
 .el-stats-body .el-stats-sub{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:800;color:var(--accent);margin:2px 0 9px;}
@@ -281,9 +282,9 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .lb-stats-hd span{font-size:10px;color:var(--muted);font-weight:600;line-height:1.3;}
 .lb-part-title{font-size:10.5px;font-weight:800;color:var(--muted);margin:8px 0 2px;letter-spacing:-.01em;}
 .lb-part-table{margin-bottom:0;}
-.lb-week-btns{display:flex;align-items:center;gap:2px;padding:2px;margin-bottom:6px;border-radius:11px;background:var(--seg-track);border:1px solid var(--seg-line);}
-.lb-week-btn{flex:1 1 0;min-width:0;height:25px;padding:0;border-radius:8px;border:none;background:transparent;color:var(--seg-ink);font-size:10.5px;font-weight:800;line-height:1;white-space:nowrap;}
-.lb-week-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);box-shadow:var(--seg-shadow);}
+.lb-week-btns{display:flex;align-items:center;gap:2px;padding:3px;margin-bottom:6px;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
+.lb-week-btn{flex:1 1 0;min-width:0;height:30px;min-height:30px;padding:0 10px;border-radius:10px;border:none;background:transparent;color:var(--seg-ink);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;}
+.lb-week-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:700;box-shadow:var(--seg-shadow);}
 .lb-stat-table{width:100%;border-collapse:collapse;table-layout:fixed;}
 .lb-stat-table th,.lb-stat-table td{text-align:center;padding:3px 2px;font-size:11px;border-bottom:1px solid var(--line-soft);}
 .lb-stat-table tr:last-child th,.lb-stat-table tr:last-child td{border-bottom:none;}
@@ -735,7 +736,7 @@ function render(){
 }
 
 const EDU_URL = 'https://rusical.github.io/COTEC-PLATING-EDU/';
-const EDU_VERSION = '1.4.5';
+const EDU_VERSION = '1.4.6';
 function eduFrameUrl(){
   return EDU_URL + '?embed=1&theme=' + encodeURIComponent(getTheme()) + '&v=' + EDU_VERSION;
 }

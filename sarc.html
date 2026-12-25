@@ -90,14 +90,14 @@ button{cursor:pointer;}
 
 .wrap{width:100%;max-width:640px;margin:0 auto;padding:12px 14px 24px;}
 
-/* 공통 알약형 세그먼트 (2번 이미지 "기록 | 건욕 통계" 기준) */
-.subtabs{display:flex;align-items:center;gap:2px;padding:3px;margin-bottom:12px;border-radius:14px;background:var(--seg-track);border:1px solid var(--seg-line);}
+/* 공통 알약형 세그먼트 (2번 이미지 "기록 | 건욕 통계" 기준) — v2 컴팩트 통일 규격(높이 30px·폰트 12px·라운드 10px·트랙 12px) */
+.subtabs{display:flex;align-items:center;gap:2px;padding:3px;margin-bottom:12px;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
 .subtab{
-  flex:1 1 0;min-width:0;height:38px;padding:0 6px;border:none;border-radius:11px;
-  background:transparent;color:var(--seg-ink);font-size:13px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap;
+  flex:1 1 0;min-width:0;height:30px;min-height:30px;padding:0 10px;border:none;border-radius:10px;
+  background:transparent;color:var(--seg-ink);font-size:12px;font-weight:600;letter-spacing:-.02em;line-height:1;white-space:nowrap;
   display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s ease,color .12s ease;
 }
-.subtab.active{background:var(--seg-active-bg);color:var(--seg-active-ink);box-shadow:var(--seg-shadow);}
+.subtab.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:700;box-shadow:var(--seg-shadow);}
 
 .card{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
