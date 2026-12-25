@@ -22,6 +22,28 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+// 구독이 재발급되면 같은 VAPID 키로 다시 등록한다 (지원 브라우저용 — iOS 는 이 이벤트를 보내지 않아 페이지 쪽에서도 복구한다).
+// oldEndpoint 를 함께 보내 서버가 기존 역할(관리자)을 승계하게 한다.
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const oldSub = event.oldSubscription || null;
+      const res = await fetch('/api/push/config', { cache: 'no-store' });
+      const cfg = await res.json();
+      const key = cfg && cfg.publicKey;
+      if (!key) return;
+      const padding = '='.repeat((4 - key.length % 4) % 4);
+      const raw = atob((key + padding).replace(/-/g, '+').replace(/_/g, '/'));
+      const appKey = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) appKey[i] = raw.charCodeAt(i);
+      let sub = event.newSubscription;
+      if (!sub) sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+      const sj = sub.toJSON();
+      await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'member', oldEndpoint: (oldSub && oldSub.endpoint) || '', subscription: { endpoint: sj.endpoint, keys: sj.keys } }) });
+    } catch (e) {}
+  })());
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const target = (event.notification.data && event.notification.data.url) || '/';

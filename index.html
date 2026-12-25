@@ -405,16 +405,31 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .opt-track{font-size:11px;color:var(--muted);font-weight:600;line-height:1.35;margin-top:2px;}
 .opt-card .field{margin-bottom:6px;}
 .opt-card .field label{font-size:11.5px;font-weight:600;margin-bottom:2px;}
-.opt-card .field input,.opt-card .field select{height:34px;font-size:13.5px;padding:0 8px;border-radius:8px;}
+.opt-card .field input,.opt-card .field select{height:32px;font-size:13.5px;padding:0 8px;border-radius:8px;}
 .opt-card .grid2,.opt-card .grid3{gap:6px;}
-.opt-card .btn{height:34px;font-size:12.5px;border-radius:9px;padding:0 12px;}
+.opt-card .btn{height:32px;font-size:12.5px;border-radius:9px;padding:0 12px;}
+/* 옵션 하단 버튼 묶음: 전체 폭으로 늘리지 않고 내용 폭 · 오른쪽 정렬 */
+.opt-actions{display:flex;justify-content:flex-end;gap:6px;}
+.opt-actions .btn{flex:0 0 auto;width:auto;min-width:0;padding:0 12px;white-space:nowrap;}
+/* SARC 프리셋 입력 + 저장 버튼 한 줄 배치 (필드 라벨은 11.5px/600 유지) */
+.opt-inline-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin-bottom:6px;}
+.opt-inline-form .field{flex:1 1 96px;min-width:0;margin-bottom:0;}
+.opt-inline-form .field.opt-val-field{flex:.9 1 88px;}
+.opt-inline-btns{display:flex;gap:6px;flex:0 0 auto;margin-left:auto;}
+.opt-inline-btns .btn{flex:0 0 auto;width:auto;padding:0 11px;white-space:nowrap;}
+.opt-dims{min-width:0;flex:1 1 120px;display:grid;gap:6px;}
+.opt-dims .field label{white-space:nowrap;}
+.opt-dims.g1{grid-template-columns:repeat(3,minmax(0,1fr));}
+.opt-dims.g2{grid-template-columns:repeat(2,minmax(0,1fr));}
+.opt-dims.g3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.opt-dims .field{margin-bottom:0;}
 .opt-card .btn-sm{height:28px;padding:0 9px;font-size:11px;border-radius:7px;}
 .opt-card .list-item{padding:7px 9px;margin-bottom:5px;border-radius:9px;}
 .opt-card .li-top{margin-bottom:2px;}
 .opt-card .li-date{font-size:12px;}
 .opt-card .li-badge{font-size:11px;padding:1px 6px;}
-.opt-card .opt-item-actions{display:flex;gap:4px;margin-top:4px;}
-.opt-card .opt-item-actions .btn-sm{flex:1;height:26px;}
+.opt-card .opt-item-actions{display:flex;justify-content:flex-end;gap:5px;margin-top:5px;}
+.opt-card .opt-item-actions .btn-sm{flex:0 0 auto;height:26px;padding:0 10px;min-width:40px;}
 .opt-empty{font-size:12px;color:var(--muted);text-align:center;padding:8px;border:1px dashed var(--line);border-radius:8px;}
 
 /* 무전해 입력 — 로딩바 수준 컴팩트 밀도 */
@@ -2055,21 +2070,21 @@ function renderOptions(){
         <div class="field"><label>dm² 계수</label><input type="number" inputmode="decimal" step="0.1" id="optDmDiv" value="${esc(s.silver_dm2_divisor)}"></div>
         <div class="field"><label>기본 칸 수</label><input type="number" inputmode="numeric" step="1" id="optDefRows" value="${esc(s.silver_default_rows)}"></div>
       </div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="btn btn-sm" id="optResetBtn" style="flex:1;">기본값 복원</button>
-        <button type="button" class="btn btn-primary" id="optSaveBtn" style="flex:1.4;width:auto;">저장</button>
+      <div class="opt-actions">
+        <button type="button" class="btn" id="optResetBtn">기본값 복원</button>
+        <button type="button" class="btn btn-primary" id="optSaveBtn">저장</button>
       </div>
     </div>
 
     <div class="card opt-card">
       <div class="card-title"><span>SARC 전류 밀도 프리셋</span></div>
-      <div class="grid2">
+      <div class="opt-inline-form">
         <div class="field"><label>항목명</label><input id="sarcDenName" type="text" placeholder="예: 은도금 일반"></div>
-        <div class="field"><label>전류밀도 (A/dm²)</label><input id="sarcDenVal" type="number" step="any" inputmode="decimal" placeholder="0.5"></div>
-      </div>
-      <div style="display:flex;gap:6px;margin-bottom:6px;">
-        <button type="button" class="btn btn-sm hidden" id="sarcDenCancelBtn" style="flex:1;">수정 취소</button>
-        <button type="button" class="btn btn-primary" id="sarcDenSaveBtn" style="flex:1.4;width:auto;">전류밀도 저장</button>
+        <div class="field opt-val-field"><label>전류밀도 (A/dm²)</label><input id="sarcDenVal" type="number" step="any" inputmode="decimal" placeholder="0.5"></div>
+        <span class="opt-inline-btns">
+          <button type="button" class="btn hidden" id="sarcDenCancelBtn">취소</button>
+          <button type="button" class="btn btn-primary" id="sarcDenSaveBtn">저장</button>
+        </span>
       </div>
       <div id="sarcDenList"></div>
     </div>
@@ -2088,10 +2103,12 @@ function renderOptions(){
         </div>
         <div class="field"><label>저장 이름</label><input id="sarcAreaName" type="text" placeholder="예: 100파이"></div>
       </div>
-      <div class="grid3" id="sarcAreaDims"></div>
-      <div style="display:flex;gap:6px;margin-bottom:6px;">
-        <button type="button" class="btn btn-sm hidden" id="sarcAreaCancelBtn" style="flex:1;">수정 취소</button>
-        <button type="button" class="btn btn-primary" id="sarcAreaSaveBtn" style="flex:1.4;width:auto;">기본 표면적 저장</button>
+      <div class="opt-inline-form">
+        <div class="opt-dims g1" id="sarcAreaDims"></div>
+        <span class="opt-inline-btns">
+          <button type="button" class="btn hidden" id="sarcAreaCancelBtn">취소</button>
+          <button type="button" class="btn btn-primary" id="sarcAreaSaveBtn">저장</button>
+        </span>
       </div>
       <div id="sarcAreaList"></div>
     </div>
@@ -2121,7 +2138,7 @@ function renderOptions(){
     const shape = $('#sarcAreaShape').value;
     const fields = SARC_SHAPES[shape].fields;
     const box = $('#sarcAreaDims');
-    box.className = fields.length === 1 ? 'field' : (fields.length === 2 ? 'grid2' : 'grid3');
+    box.className = 'opt-dims g' + fields.length;
     box.innerHTML = fields.map(([k, lbl]) => `
       <div class="field">
         <label>${lbl} (mm)</label>
@@ -2176,7 +2193,7 @@ function renderOptions(){
     }
     editDensityId = null;
     $('#sarcDenName').value = ''; $('#sarcDenVal').value = '';
-    $('#sarcDenSaveBtn').textContent = '전류밀도 저장';
+    $('#sarcDenSaveBtn').textContent = '저장';
     $('#sarcDenCancelBtn').classList.add('hidden');
     saveSarcStore(SARC_CURRENT_KEY, densityPresets);
     saveSarcStore(SARC_DEFAULT_KEY, defaultDensityId);
@@ -2187,7 +2204,7 @@ function renderOptions(){
   $('#sarcDenCancelBtn').addEventListener('click', () => {
     editDensityId = null;
     $('#sarcDenName').value = ''; $('#sarcDenVal').value = '';
-    $('#sarcDenSaveBtn').textContent = '전류밀도 저장';
+    $('#sarcDenSaveBtn').textContent = '저장';
     $('#sarcDenCancelBtn').classList.add('hidden');
   });
 
@@ -2241,7 +2258,7 @@ function renderOptions(){
     }
     editAreaId = null;
     $('#sarcAreaName').value = '';
-    $('#sarcAreaSaveBtn').textContent = '기본 표면적 저장';
+    $('#sarcAreaSaveBtn').textContent = '저장';
     $('#sarcAreaCancelBtn').classList.add('hidden');
     drawAreaDims();
     saveSarcStore(SARC_AREA_KEY, areaPresets);
@@ -2253,7 +2270,7 @@ function renderOptions(){
   $('#sarcAreaCancelBtn').addEventListener('click', () => {
     editAreaId = null;
     $('#sarcAreaName').value = '';
-    $('#sarcAreaSaveBtn').textContent = '기본 표면적 저장';
+    $('#sarcAreaSaveBtn').textContent = '저장';
     $('#sarcAreaCancelBtn').classList.add('hidden');
     drawAreaDims();
   });
@@ -2330,7 +2347,7 @@ function renderOptions(){
    4-5. 🔔 라인별 브리핑 알림 (관리자 전용 자체 Web Push)
    ============================================================ */
 const PUSH_PIN_KEY = 'team4_push_pin_hash';
-const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false, endpoint: '' };
+const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false, endpoint: '', synced: false };
 try { pushState.hash = sessionStorage.getItem(PUSH_PIN_KEY) || ''; } catch(e){}
 
 function isStandaloneMode(){
@@ -2357,17 +2374,21 @@ function pushTimeStr(h, m){ return String(h).padStart(2,'0') + ':' + String(m).p
 
 function pushCardInnerHTML(){
   const c = pushState.config;
-  const deviceRole = c && c.deviceRole ? c.deviceRole : null;
+  const roleFromServer = c && c.deviceRole ? c.deviceRole : null;
+  const savedRole = savedPushRole();
+  const loadingFirst = !pushState.synced;   // 첫 서버 확인 전에는 마지막으로 켰던 상태를 유지(켜 둔 토글이 확인 중에 꺼져 보이지 않게)
+  const deviceRole = roleFromServer || (loadingFirst ? savedRole : null);
   const standalone = isStandaloneMode();
   const generalOn = !!deviceRole;          // member · admin 모두 이 기기로 불량 알림을 받는다
   const adminOn = deviceRole === 'admin';
+  const statusTxt = (loadingFirst && !roleFromServer) ? (savedRole ? '확인 중…' : '꺼짐') : (adminOn ? '관리자 구독 중' : (deviceRole === 'member' ? '구독 중' : '꺼짐'));
   const mode = c && c.mode === 'schedule' ? 'schedule' : 'both_ready';
   const curT = pushTimeStr(Number(c && c.hour) || 0, Number(c && c.minute) || 0);
   const times = ['07:00','08:00','09:00','12:00','17:00','18:00','20:00'];
   if (!times.includes(curT)) times.push(curT);
   let html = `
     <div class="opt-row" style="border-top:none;">
-      <span class="opt-lbl">🔔 알림 <small id="pushSubStatus" class="opt-state ${deviceRole ? 'on' : ''}">${adminOn ? '관리자 구독 중' : (deviceRole === 'member' ? '구독 중' : '꺼짐')}</small></span>
+      <span class="opt-lbl">🔔 알림 <small id="pushSubStatus" class="opt-state ${deviceRole ? 'on' : ''}">${statusTxt}</small></span>
       <button type="button" class="opt-sw ${generalOn ? 'on' : ''}" role="switch" aria-checked="${generalOn}" aria-label="알림" ${deviceRole ? 'id="pushOffBtn"' : 'id="pushMemberOnBtn"'}></button>
     </div>`;
   if (!standalone){
@@ -2413,37 +2434,139 @@ function pushCardInnerHTML(){
 }
 
 const PUSH_EP_KEY = 'team4_push_endpoint';
+const PUSH_ROLE_KEY = 'team4_push_role';
+const PUSH_DEVICE_KEY = 'team4_push_device_key';
 function savedPushEndpoint(){
   try { return localStorage.getItem(PUSH_EP_KEY) || ''; } catch(e){ return ''; }
 }
 function savePushEndpoint(ep){
   try { if (ep) localStorage.setItem(PUSH_EP_KEY, ep); else localStorage.removeItem(PUSH_EP_KEY); } catch(e){}
 }
-// 이 기기의 실제 구독 endpoint 를 읽는다. iOS 홈화면 앱 콜드 스타트에서는 getRegistration() 이 잠깐 비어 있을 수 있어
-// serviceWorker.ready 를 조금 기다렸다가 다시 읽고, 그래도 지금 못 읽으면 마지막으로 구독했던 endpoint 로 상태를 맞춘다.
-async function getDevicePushEndpoint(){
-  if (!('serviceWorker' in navigator)) return savedPushEndpoint();
-  let confirmedNoSub = false;
-  const read = async (reg) => {
-    if (!reg || !reg.pushManager) return null;
-    try {
-      const s = await reg.pushManager.getSubscription();
-      confirmedNoSub = true;
-      return (s && s.endpoint) ? s.endpoint : '';
-    } catch(e){ return null; }
-  };
+function savedPushRole(){
+  try { const r = localStorage.getItem(PUSH_ROLE_KEY) || ''; return (r === 'admin' || r === 'member') ? r : ''; } catch(e){ return ''; }
+}
+function savePushRole(role){
+  try { if (role === 'admin' || role === 'member') localStorage.setItem(PUSH_ROLE_KEY, role); else localStorage.removeItem(PUSH_ROLE_KEY); } catch(e){}
+}
+// 이 기기 전용 비밀키(앱 구독 시 서버가 해시만 저장). iOS 가 구독 endpoint 를 재발급할 때 같은 기기임을 증명해 관리자 역할을 승계한다.
+function pushDeviceKey(create){
   try {
-    const reg0 = await navigator.serviceWorker.getRegistration();
-    const ep0 = await read(reg0);
-    if (ep0) return ep0;
-    if (navigator.serviceWorker.ready){
-      const reg1 = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 2500))]);
-      const ep1 = await read(reg1);
-      if (ep1) return ep1;
+    let k = localStorage.getItem(PUSH_DEVICE_KEY) || '';
+    if (!k && create){
+      const b = new Uint8Array(24); crypto.getRandomValues(b);
+      k = Array.from(b).map(x => x.toString(16).padStart(2, '0')).join('');
+      localStorage.setItem(PUSH_DEVICE_KEY, k);
     }
-    if (confirmedNoSub){ savePushEndpoint(''); return ''; }   // 등록·구독을 확인했는데 구독이 없다
-  } catch(e){}
-  return savedPushEndpoint();
+    return k;
+  } catch(e){ return ''; }
+}
+function pushSleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+// 이 기기의 실제 구독 상태를 읽는다.
+// iOS 홈화면 앱은 콜드 스타트 직후 serviceWorker 등록·구독이 늦게 잡히고(한 번 null 을 돌려주기도 함),
+// OS 가 구독을 조용히 폐기하기도 한다(WebKit bug 273063 · iOS 는 pushsubscriptionchange 미지원).
+// → 한 번의 null 로 꺼짐을 단정하거나 저장값을 지우지 않고, 잠깐 재시도해서 읽는다.
+async function readPushSubscription(maxWaitMs){
+  if (!('serviceWorker' in navigator)) return { status: 'unsupported', endpoint: '' };
+  const deadline = Date.now() + Math.max(0, maxWaitMs || 0);
+  let sawActive = false, readOk = false;
+  for (;;){
+    let reg = null;
+    try { reg = await navigator.serviceWorker.getRegistration(); } catch(e){}
+    if ((!reg || !reg.pushManager) && navigator.serviceWorker.ready){
+      try {
+        const left = Math.max(0, deadline - Date.now());
+        reg = await Promise.race([navigator.serviceWorker.ready.catch(() => null), pushSleep(Math.min(1200, left + 50))]);
+      } catch(e){ reg = null; }
+    }
+    if (reg && reg.pushManager){
+      if (reg.active) sawActive = true;
+      try {
+        const s = await reg.pushManager.getSubscription();
+        readOk = true;
+        if (s && s.endpoint) return { status: 'found', endpoint: s.endpoint, reg };
+      } catch(e){}
+    }
+    if (Date.now() >= deadline) break;
+    await pushSleep(400);
+  }
+  if (sawActive && readOk) return { status: 'missing', endpoint: '', reg: null };
+  return { status: 'unknown', endpoint: '', reg: null };
+}
+
+// 서버 /api/push/subscribe 등록(역할 · oldEndpoint · deviceKey 전달). 성공하면 저장값 갱신 후 서버가 확정한 role 을 돌려준다.
+async function postPushSubscription(sub, role, oldEndpoint){
+  const sj = (sub && sub.toJSON) ? sub.toJSON() : { endpoint: sub && sub.endpoint, keys: sub && sub.keys };
+  const res = await fetch('/api/push/subscribe', {
+    method: 'POST', headers: pushHeaders(),
+    body: JSON.stringify({ role: role || 'member', oldEndpoint: oldEndpoint || '', deviceKey: pushDeviceKey(true), subscription: { endpoint: sj.endpoint, keys: sj.keys } })
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.ok) return { ok: false, status: res.status, message: j.message || '' };
+  const finalRole = (j.role === 'admin' || j.role === 'member') ? j.role : (role || 'member');
+  savePushEndpoint(sj.endpoint);
+  savePushRole(finalRole);
+  return { ok: true, role: finalRole, endpoint: sj.endpoint };
+}
+
+let pushResyncPromise = null;
+// 알림 권한이 살아 있고 이 기기가 전에 알림을 켰었다면, 구독이 사라졌을 때 유저 터치 없이 같은 VAPID 키로 조용히 재구독하고 서버에 다시 등록한다.
+function resyncPushSubscription(){
+  if (pushResyncPromise) return pushResyncPromise;
+  pushResyncPromise = (async () => {
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return '';
+      if (Notification.permission !== 'granted') return '';
+      const savedEp = savedPushEndpoint(), savedRole = savedPushRole();
+      if (!savedEp && !savedRole) return '';
+      let cfg = pushState.config;
+      if (!cfg || !cfg.publicKey){
+        try { const r = await fetch('/api/push/config', { headers: pushHeaders(), cache: 'no-store' }); if (r.ok) cfg = await r.json(); } catch(e){}
+      }
+      if (!cfg || !cfg.publicKey) return '';
+      const reg = await Promise.race([navigator.serviceWorker.ready, pushSleep(4000)]);
+      if (!reg || !reg.pushManager) return '';
+      let sub = null;
+      try { sub = await reg.pushManager.getSubscription(); } catch(e){}
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) });
+      const ep = sub && sub.endpoint;
+      if (!ep) return '';
+      if (ep === savedEp){ savePushEndpoint(ep); return ep; }
+      // 역할은 member 로 요청하고, 서버가 oldEndpoint·deviceKey 로 같은 기기의 기존 역할(admin 포함)을 승계한다
+      const r = await postPushSubscription(sub, 'member', savedEp);
+      return r.ok ? r.endpoint : ep;
+    } catch(e){ return ''; }
+    finally { pushResyncPromise = null; }
+  })();
+  return pushResyncPromise;
+}
+
+// 이 기기의 endpoint 확정: ① 살아 있는 구독을 잠깐 재시도하며 읽고 ② 없으면 조용히 재구독 ③ 그래도 모르면 마지막으로 켰던 endpoint 유지(지우지 않음).
+async function getDevicePushEndpoint(){
+  const saved = savedPushEndpoint();
+  const probe = await readPushSubscription(saved ? 3500 : 900);
+  if (probe.status === 'found'){
+    if (probe.endpoint !== saved && (saved || savedPushRole())){
+      // iOS 가 구독을 새 endpoint 로 재발급한 경우: 저장값으로 서버에 다시 등록하고 역할 승계
+      try {
+        const sub = await probe.reg.pushManager.getSubscription();
+        if (sub){ const r = await postPushSubscription(sub, 'member', saved); if (r.ok) return r.endpoint; }
+      } catch(e){}
+    } else if (probe.endpoint !== saved){
+      savePushEndpoint(probe.endpoint);
+    }
+    return probe.endpoint;
+  }
+  if (probe.status === 'missing' && typeof Notification !== 'undefined' && Notification.permission === 'granted' && (saved || savedPushRole())){
+    const recovered = await resyncPushSubscription();
+    if (recovered) return recovered;
+  }
+  // 알림 권한을 사용자가 직접 거부한 경우에만 이 기기 구독 상태를 정리한다( 알림이 올 수 없는 상태를 ON 으로 보여주지 않게 )
+  if (probe.status === 'missing' && typeof Notification !== 'undefined' && Notification.permission === 'denied'){
+    savePushEndpoint(''); savePushRole('');
+    return '';
+  }
+  return saved;
 }
 
 let pushConfigSeq = 0;
@@ -2451,12 +2574,13 @@ async function refreshPushConfig(preferEndpoint){
   const seq = ++pushConfigSeq;
   try {
     const ep = preferEndpoint || await getDevicePushEndpoint();
+    if (seq !== pushConfigSeq) return true;   // 늦게 끝난 옛 조회가 최신 상태를 덮어쓰지 않게
     pushState.endpoint = ep || '';
     const q = pushState.endpoint ? ('?endpoint=' + encodeURIComponent(pushState.endpoint)) : '';
-    const res = await fetch('/api/push/config' + q, { headers: pushHeaders() });
+    const res = await fetch('/api/push/config' + q, { headers: pushHeaders(), cache: 'no-store' });
     if (res.status === 401){
       if (seq === pushConfigSeq){
-        pushState.hash = ''; pushState.unlocked = false; pushState.config = null;
+        pushState.hash = ''; pushState.unlocked = false;
         try { sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
         syncAdminExcelBtn();
       }
@@ -2465,7 +2589,9 @@ async function refreshPushConfig(preferEndpoint){
     if (!res.ok) return false;
     const j = await res.json();
     if (seq !== pushConfigSeq) return true;   // 늦게 도착한 옛 응답이 최신 상태를 덮어쓰지 않게
-    pushState.config = j; pushState.unlocked = !!pushState.hash;
+    pushState.config = j; pushState.unlocked = !!pushState.hash; pushState.synced = true;
+    // 서버가 이 endpoint 의 역할을 돌려주면 기기에도 저장해 두어, 다음 콜드 스타트·구독 재발급 때 역할을 승계한다.
+    if (j.deviceRole === 'admin' || j.deviceRole === 'member'){ savePushRole(j.deviceRole); if (pushState.endpoint) savePushEndpoint(pushState.endpoint); }
     return true;
   } catch(e){ return false; }
 }
@@ -2478,14 +2604,14 @@ function bindPushVisibilityRefresh(){
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || state.tab !== 'options') return;
     if (!$('#pushCard')) return;
-    refreshPushConfig().then(() => { const b = $('#pushBody'); if (b) b.innerHTML = pushCardInnerHTML(); });
+    refreshPushConfig().then(() => { const b = $('#pushBody'); if (b){ b.innerHTML = pushCardInnerHTML(); b.dataset.synced = pushState.synced ? '1' : '0'; } });
   });
 }
 
 function initPushCard(){
   const card = $('#pushCard');
   if (!card) return;
-  const drawBody = () => { const b = $('#pushBody'); if (b) b.innerHTML = pushCardInnerHTML(); };
+  const drawBody = () => { const b = $('#pushBody'); if (b){ b.innerHTML = pushCardInnerHTML(); b.dataset.synced = pushState.synced ? '1' : '0'; } };
   const setMsg = (text, isErr) => {
     pushState.msg = text || ''; pushState.msgErr = !!isErr;
     const m = $('#pushMsg');
@@ -2512,20 +2638,21 @@ function initPushCard(){
       if (perm !== 'granted'){ setMsg('알림 권한이 허용되지 않았어요. 아이폰 설정 → 알림 → TEAM 4에서 허용해 주세요.', true); if (btn){ btn.disabled = false; if (!isSw) btn.textContent = oldTxt; } return; }
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
+      const savedEp = savedPushEndpoint();
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(cfg.publicKey) });
-      const sj = sub.toJSON();
-      const res = await fetch('/api/push/subscribe', { method: 'POST', headers: pushHeaders(), body: JSON.stringify({ role, subscription: { endpoint: sj.endpoint, keys: sj.keys } }) });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok || !j.ok) throw new Error(j.message || '구독 저장 실패');
-      pushState.endpoint = sj.endpoint;
-      savePushEndpoint(sj.endpoint);
-      if (pushState.config) pushState.config.deviceRole = role;   // 스위치를 바로 ON 으로
-      pushState.msg = role === 'admin' ? '이 아이폰을 관리자 알림(모든 알림)으로 켰어요.' : '이 아이폰에 불량 알림을 켰어요. (일반 사용자)';
+      const oldEp = (savedEp && sub.endpoint && savedEp !== sub.endpoint) ? savedEp : '';
+      const pr = await postPushSubscription(sub, role, oldEp);
+      if (!pr.ok) throw new Error((pr.status === 401 ? '관리자 PIN이 맞지 않아요' : pr.message) || '구독 저장 실패');
+      const finalRole = pr.role;
+      pushState.endpoint = sub.endpoint;
+      pushState.synced = true;
+      if (pushState.config) pushState.config.deviceRole = finalRole;   // 스위치를 바로 ON 으로
+      pushState.msg = finalRole === 'admin' ? '이 아이폰을 관리자 알림(모든 알림)으로 켰어요.' : '이 아이폰에 불량 알림을 켰어요. (일반 사용자)';
       pushState.msgErr = false;
       drawBody();
-      await refreshPushConfig(sj.endpoint);
+      await refreshPushConfig(sub.endpoint);
       drawBody();
-      toast(role === 'admin' ? '관리자 알림을 켰어요' : '불량 알림을 켰어요');
+      toast(finalRole === 'admin' ? '관리자 알림을 켰어요' : '불량 알림을 켰어요');
     } catch(err){ setMsg('알림 켜기 실패: ' + err.message, true); if (btn){ btn.disabled = false; if (!isSw) btn.textContent = oldTxt; } }
   }
 
@@ -2547,6 +2674,9 @@ function initPushCard(){
       if (!res.ok || !j.ok) throw new Error(j.message || '해제 실패');
       pushState.endpoint = '';
       savePushEndpoint('');
+      savePushRole('');
+      try { localStorage.removeItem(PUSH_DEVICE_KEY); } catch(e){}
+      pushState.synced = true;
       if (pushState.config) pushState.config.deviceRole = null;   // 스위치를 바로 OFF 로
       pushState.msg = '이 기기의 알림을 껐어요.';
       pushState.msgErr = false;

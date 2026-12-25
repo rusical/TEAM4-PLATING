@@ -402,6 +402,7 @@ function normalizePushSub(s) {
     role: s.role === "member" ? "member" : "admin",
     ua: String(s.ua || "").slice(0, 120),
     updatedAt: String(s.updatedAt || ""),
+    deviceKeyHash: /^[0-9a-f]{64}$/.test(String(s.deviceKeyHash || "")) ? String(s.deviceKeyHash) : "",
   };
 }
 async function readPushSubs(env) {
@@ -421,7 +422,7 @@ async function readPushSubs(env) {
     const legacyRaw = await env.CMTS_DATA.get("push:admin_sub");
     if (legacyRaw) {
       const legacy = JSON.parse(legacyRaw);
-      const n = normalizePushSub({ endpoint: legacy.endpoint, keys: legacy.keys, role: "admin", ua: legacy.ua, updatedAt: legacy.updatedAt });
+      const n = normalizePushSub({ endpoint: legacy.endpoint, keys: legacy.keys, role: "admin", ua: legacy.ua, updatedAt: legacy.updatedAt, deviceKeyHash: legacy.deviceKeyHash });
       if (n && !seen.has(n.endpoint)) { seen.add(n.endpoint); out.unshift(n); }
     }
   } catch (e) {}
@@ -429,25 +430,26 @@ async function readPushSubs(env) {
 }
 async function writePushSubs(env, list) {
   if (!env || !env.CMTS_DATA) return;
-  const clean = (list || []).map(normalizePushSub).filter(Boolean).map((s) => ({ endpoint: s.endpoint, keys: s.keys, role: s.role, ua: s.ua, updatedAt: s.updatedAt }));
+  const clean = (list || []).map(normalizePushSub).filter(Boolean).map((s) => ({ endpoint: s.endpoint, keys: s.keys, role: s.role, ua: s.ua, updatedAt: s.updatedAt, deviceKeyHash: s.deviceKeyHash || "" }));
   await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(clean));
 }
-async function upsertPushSub(env, entry) {
+async function upsertPushSub(env, entry, opts) {
   if (!env || !env.CMTS_DATA) return;
+  const oldEndpoint = String((opts && opts.oldEndpoint) || "").trim();
   let arr = [];
   try {
     const raw = await env.CMTS_DATA.get(PUSH_SUBS_KEY);
     if (raw) { const j = JSON.parse(raw); if (Array.isArray(j)) arr = j; }
   } catch (e) { arr = []; }
-  arr = arr.filter((s) => s && s.endpoint !== entry.endpoint);
-  arr.push({ endpoint: entry.endpoint, keys: entry.keys, role: entry.role, ua: entry.ua, updatedAt: entry.updatedAt });
+  arr = arr.filter((s) => s && s.endpoint !== entry.endpoint && !(oldEndpoint && s.endpoint === oldEndpoint));
+  arr.push({ endpoint: entry.endpoint, keys: entry.keys, role: entry.role, ua: entry.ua, updatedAt: entry.updatedAt, deviceKeyHash: entry.deviceKeyHash || "" });
   if (arr.length > 50) arr = arr.slice(arr.length - 50);
   await writePushSubs(env, arr);
   let legacy = null;
   try { const raw = await env.CMTS_DATA.get("push:admin_sub"); if (raw) legacy = JSON.parse(raw); } catch (e) { legacy = null; }
   if (entry.role === "admin") {
-    await env.CMTS_DATA.put("push:admin_sub", JSON.stringify({ endpoint: entry.endpoint, keys: entry.keys, ua: entry.ua, updatedAt: entry.updatedAt, role: "admin" }));
-  } else if (legacy && legacy.endpoint === entry.endpoint) {
+    await env.CMTS_DATA.put("push:admin_sub", JSON.stringify({ endpoint: entry.endpoint, keys: entry.keys, ua: entry.ua, updatedAt: entry.updatedAt, role: "admin", deviceKeyHash: entry.deviceKeyHash || "" }));
+  } else if (legacy && (legacy.endpoint === entry.endpoint || (oldEndpoint && legacy.endpoint === oldEndpoint))) {
     await env.CMTS_DATA.delete("push:admin_sub");
   }
 }
@@ -1541,10 +1543,8 @@ export default {
       const body = await request.json().catch(() => ({}));
       // role 미지정(구버전 클라이언트)은 PIN 필수 + admin 으로 처리. member 는 PIN 없이 구독 가능.
       const roleReq = body.role === "member" ? "member" : (body.role === "admin" ? "admin" : "");
-      if (roleReq === "admin" || !roleReq) {
-        if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
-      }
-      const role = roleReq || "admin";
+      const pinOk = await isAdminPin(request, body);
+      if ((roleReq === "admin" || !roleReq) && !pinOk) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!env.CMTS_DATA) return jsonResp({ ok: false, message: "KV 저장소가 연결되지 않았습니다" }, 500);
       const sub = body.subscription || {};
       const endpoint = String(sub.endpoint || "").trim();
@@ -1553,12 +1553,25 @@ export default {
       if (!/^https:\/\//.test(endpoint) || endpoint.length > 2048 || !p256dh || !auth || p256dh.length > 256 || auth.length > 128) {
         return jsonResp({ ok: false, message: "구독 정보 형식이 올바르지 않습니다" }, 400);
       }
+      const oldRaw = String(body.oldEndpoint || "").trim();
+      const oldEndpoint = (/^https:\/\//.test(oldRaw) && oldRaw.length <= 2048) ? oldRaw : "";
+      const deviceKey = String(body.deviceKey || "").trim().slice(0, 128);
+      const deviceKeyHash = deviceKey ? await sha256Hex(deviceKey) : "";
+      // 역할 결정: PIN 이 있으면 요청 그대로, 없으면 같은 기기(같은 endpoint · oldEndpoint · deviceKey)의 기존 역할을 승계한다.
+      // → 관리자 기기가 콜드 스타트 직후 일반 토글을 눌러도 admin 이 member 로 덮어써지지 않고, iOS 가 구독을 재발급해도 admin 이 유지된다.
+      let role = roleReq || "admin";
+      const prevSubs = await readPushSubs(env);
+      const prev = prevSubs.find((s) => s.endpoint === endpoint)
+        || (oldEndpoint ? prevSubs.find((s) => s.endpoint === oldEndpoint) : null)
+        || (deviceKeyHash ? prevSubs.find((s) => s.deviceKeyHash && s.deviceKeyHash === deviceKeyHash) : null);
+      if (!pinOk && roleReq === "member" && prev && prev.role === "admin") role = "admin";
       const record = {
         endpoint, keys: { p256dh, auth }, role,
         ua: String(request.headers.get("User-Agent") || "").slice(0, 120),
         updatedAt: new Date().toISOString(),
+        deviceKeyHash: deviceKeyHash || (prev && prev.deviceKeyHash) || "",
       };
-      await upsertPushSub(env, record);
+      await upsertPushSub(env, record, { oldEndpoint });
       return jsonResp({ ok: true, subscribed: true, role });
     }
 
