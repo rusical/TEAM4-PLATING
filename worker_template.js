@@ -415,6 +415,7 @@ const PUSH_D1_SCHEMA = [
 ];
 let pushSchemaReady = false;
 let pushSchemaPromise = null;
+let pushSubsLastStore = "";
 async function ensurePushSchema(env) {
   if (!dbReady(env)) return false;
   if (pushSchemaReady) return true;
@@ -486,10 +487,12 @@ async function readPushSubs(env) {
             rows = await readPushSubsD1(env);
           }
         }
+        pushSubsLastStore = "d1";
         return rows;
       }
     } catch (e) { /* D1 오류 시 KV 로 폴백 */ }
   }
+  pushSubsLastStore = "kv";
   return readPushSubsKV(env);
 }
 async function writePushSubs(env, list) {
@@ -1633,6 +1636,7 @@ export default {
         subscribed: adminCount > 0,
         adminCount, memberCount, deviceRole,
         authorized, lastSent,
+        store: pushSubsLastStore || "",
       });
     }
 
