@@ -26,6 +26,7 @@
   --line-soft:#e2e9ef;
   --topbar-bg:#ffffff;
   --tabbar-bg:#ffffff;
+  --accent-ink:#ffffff;
   --tabbar-safe-b:max(6px, calc(env(safe-area-inset-bottom, 0px) - 18px));
   --lb-s-bg:#edf4fd; --lb-s-line:#b4cbe8;
   --lb-e-bg:#e9f7f2; --lb-e-line:#a6d8c7;
@@ -53,9 +54,9 @@
   /* 공통 알약형 세그먼트(기록|건욕 통계 기준) · 하단 메인 메뉴 알약 트랙 */
   --seg-track:#f1f4f9; --seg-line:#e1e6ee; --seg-ink:#566878;
   --seg-active-bg:#0f9d50; --seg-active-ink:#ffffff; --seg-shadow:0 1px 2px rgba(14,26,36,.12);
-  --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:50px;
-  /* 플로팅 알약 트랙 실제 높이 = 탭 50px + 상하 패딩 8px + 상하 보더 2px + 하단 safe-area 패딩 */
-  --tabbar-total:calc(var(--tabbar-h) + 10px + var(--tabbar-safe-b));
+  --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:38px;
+  /* 슬림 플로팅 바 = 트랙 38px(탭 32px + 상하 패딩 4px + 상하 보더 2px) + 상단 여유 6px + 하단 safe-area 패딩 */
+  --tabbar-total:calc(var(--tabbar-h) + 6px + var(--tabbar-safe-b));
   --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
 }
 :root[data-theme="dark"]{
@@ -93,6 +94,7 @@
   --note-ink:#e7eef5;
   --seg-track:#18232e; --seg-line:#243342; --seg-ink:#9fb2c2;
   --seg-active-bg:#35d07a; --seg-active-ink:#041a0c; --seg-shadow:0 1px 2px rgba(0,0,0,.35);
+  --accent-ink:#041a0c;
   --tabbar-bg:#0b1117; --tabbar-track:#121b24;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -246,7 +248,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .li-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:var(--muted);}
 .li-meta b{color:var(--text);}
 
-/* 하단 메인 메뉴: 바닥에 붙은 낮은 위치 그대로 + 플로팅 알약 캡슐 트랙 + 활성 탭 그린 알약 */
+/* 하단 메인 메뉴: 라이트|다크 토글과 같은 둥근 사각형(12px) 초슬림 플로팅 바(38px) + 글자 앞 초소형 아이콘 */
 .tabbar{
   position:fixed;left:0;right:0;bottom:0;width:100%;z-index:99;display:flex;justify-content:center;
   -webkit-transform:translateZ(0);transform:translateZ(0);
@@ -256,22 +258,21 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
   padding:0 10px var(--tabbar-safe-b);
 }
 .tabbar-track{
-  display:flex;align-items:stretch;gap:2px;width:100%;max-width:none;padding:4px;
-  pointer-events:auto;border-radius:999px;background:var(--panel);border:1px solid var(--line);
-  box-shadow:0 6px 20px rgba(14,26,36,0.12);
+  display:flex;align-items:center;gap:2px;width:100%;max-width:none;height:38px;padding:2px 3px;
+  pointer-events:auto;border-radius:12px;background:var(--panel);border:1px solid var(--line);
+  box-shadow:0 4px 14px rgba(14,26,36,0.10);
 }
-:root[data-theme="dark"] .tabbar-track{box-shadow:0 8px 24px rgba(0,0,0,0.45);}
+:root[data-theme="dark"] .tabbar-track{box-shadow:0 6px 18px rgba(0,0,0,0.40);}
 .tabbtn{
-  flex:1 1 0;min-width:0;height:50px;border:none;border-radius:999px;background:transparent;color:var(--seg-ink);padding:0 1px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9.6px;font-weight:800;letter-spacing:-.045em;
+  flex:1 1 0;min-width:0;height:32px;border:none;border-radius:9px;background:transparent;color:var(--muted);padding:0 2px;
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
   cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s ease,color .12s ease;
 }
-.tabbtn span{white-space:nowrap;line-height:1.15;display:block;}
-.tabbtn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);box-shadow:var(--seg-shadow);border-radius:999px;}
-.tabbtn svg{width:19px;height:19px;flex:0 0 auto;}
-@media (max-width:420px){ .tabbtn{font-size:9.6px;} .tabbtn svg{width:19px;height:19px;} }
-@media (max-width:360px){ .tabbtn{font-size:8.9px;letter-spacing:-.05em;} .tabbtn svg{width:17px;height:17px;} }
-@media (max-width:335px){ .tabbtn{font-size:8.2px;} .tabbtn svg{width:16px;height:16px;} }
+.tabbtn span{white-space:nowrap;line-height:1;display:block;}
+.tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:9px;}
+.tabbtn svg{width:12px;height:12px;flex:0 0 auto;stroke-width:2.4;}
+@media (max-width:380px){ .tabbtn{font-size:10.6px;gap:2px;padding:0 1px;} .tabbtn svg{width:11px;height:11px;} }
+@media (max-width:335px){ .tabbtn{font-size:10px;gap:1.5px;} .tabbtn svg{width:10px;height:10px;} }
 
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:600;color:var(--warn);}
 .chk-row input{width:18px;height:18px;accent-color:var(--warn);}
@@ -612,27 +613,27 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 <nav class="tabbar" aria-label="주요 메뉴">
  <div class="tabbar-track">
   <button class="tabbtn active" data-tab="electroless">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8h14M7 14h10"/></svg>
-    <span>무전해 입력</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 3v18M5 8h14M7 14h10"/></svg>
+    <span>무전해</span>
   </button>
   <button class="tabbtn" data-tab="silver">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
-    <span>은도금 Ah</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+    <span>은도금</span>
   </button>
   <button class="tabbtn" data-tab="sarc">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
     <span>Calc</span>
   </button>
   <button class="tabbtn" data-tab="loading">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>
     <span>로딩바</span>
   </button>
   <button class="tabbtn" data-tab="defects">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2L12 3z"/><path d="M12 9v5M12 17.5v.5"/></svg>
-    <span>불량공유</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3z"/><path d="M12 9v5M12 17.5v.5"/></svg>
+    <span>불량</span>
   </button>
   <button class="tabbtn" data-tab="edu">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5V18c0 1.1 2.7 2.5 6 2.5s6-1.4 6-2.5v-5.5"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5V18c0 1.1 2.7 2.5 6 2.5s6-1.4 6-2.5v-5.5"/></svg>
     <span>EDU</span>
   </button>
  </div>
