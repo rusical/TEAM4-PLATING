@@ -1602,7 +1602,7 @@ export default {
       const body = await request.json().catch(() => ({}));
       if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       const adminSubs = await getPushSubsByRole(env, "admin");
-      if (!adminSubs.length) return jsonResp({ ok: false, message: "먼저 '관리자로 알림 켜기'로 구독을 등록해 주세요" }, 400);
+      if (!adminSubs.length) return jsonResp({ ok: false, message: "먼저 옵션에서 관리자 알림을 켜 주세요" }, 400);
       const today = kstDateStr();
       const payload = await buildBriefingPayload(env, today, { offDay: isKoreanOffDay(today), test: true });
       const results = await sendPushToSubs(env, adminSubs, payload);
