@@ -103,7 +103,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .topbar{
   position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
-  background:var(--topbar-bg);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--line-soft);
+  background:var(--topbar-bg);background-color:var(--topbar-bg);-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid var(--line-soft);
 }
 .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto;}
 .brand > div{min-width:0;}
@@ -365,6 +365,8 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .push-role-box{margin-bottom:2px;}
 .push-admin-sep{border-top:1px dashed var(--line);margin:12px 0 10px;}
 .push-admin-title{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:800;color:var(--text);margin-bottom:6px;}
+.push-admin-hd-right{display:flex;align-items:center;gap:6px;}
+.push-admin-hd-right .btn-sm{height:26px;padding:0 9px;font-size:11px;font-weight:800;border-radius:8px;}
 
 /* EDU 탭 (TEAM 4 EDU iframe — iframe 자체 최상단 알약 메뉴 바, 위쪽 별도 줄 없음) */
 .edu-wrap{position:relative;width:100%;height:calc(100dvh - 60px - var(--tabbar-total) - env(safe-area-inset-top, 0px));background:var(--bg);display:flex;flex-direction:column;}
@@ -423,7 +425,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .df-card{display:flex;flex-direction:column;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;cursor:pointer;box-shadow:var(--shadow);color:var(--text);}
 .df-thumb-wrap{position:relative;width:100%;aspect-ratio:4 / 3;background:var(--tint-soft);overflow:hidden;}
 .df-thumb-wrap img{width:100%;height:100%;object-fit:cover;display:block;}
-.df-badge{position:absolute;top:6px;font-size:9.5px;font-weight:800;line-height:1;padding:4px 6px;border-radius:6px;backdrop-filter:blur(4px);}
+.df-badge{position:absolute;top:6px;font-size:9.5px;font-weight:800;line-height:1;padding:4px 6px;border-radius:6px;}
 .df-badge-line{left:6px;background:rgba(15,23,42,.72);color:#fff;}
 .df-badge-line.은도금{background:rgba(37,99,235,.85);}
 .df-badge-line.무전해{background:rgba(13,148,136,.9);}
@@ -512,7 +514,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
     </div>
   </div>
   <div class="header-actions">
-    <button class="excel-btn" id="excelBtn"><span class="ico" aria-hidden="true">📥</span>엑셀</button>
+    <button class="excel-btn hidden" id="excelBtn" hidden aria-hidden="true"><span class="ico" aria-hidden="true">📥</span>엑셀</button>
     <button class="excel-btn" id="optionsBtn"><span class="ico" aria-hidden="true">⚙️</span>옵션</button>
   </div>
 </header>
@@ -2302,7 +2304,7 @@ function pushCardInnerHTML(){
   const lastTxt = (c.lastSent && c.lastSent.date) ? `마지막 발송: ${c.lastSent.date}${(c.lastSent.lines || []).length ? ' (' + c.lastSent.lines.join(', ') + ')' : ''}` : '';
   html += `
     <div class="push-admin-sep"></div>
-    <div class="push-admin-title"><span>🔐 관리자 설정</span><span class="push-status on">해제됨</span></div>
+    <div class="push-admin-title"><span>🔐 관리자 설정</span><span class="push-admin-hd-right"><span class="push-status on">해제됨</span><button type="button" class="btn-sm" id="pushLockBtn">잠금</button></span></div>
     <div class="push-row">
       <span>관리자 구독</span>
       <span class="push-status ${sub ? 'on' : ''}">${sub ? '🔔 구독됨' : '미구독'} · 관리자 ${Number(c.adminCount) || 0}대 · 일반 ${Number(c.memberCount) || 0}대</span>
@@ -2355,6 +2357,7 @@ async function refreshPushConfig(){
     if (res.status === 401){
       pushState.hash = ''; pushState.unlocked = false; pushState.config = null;
       try { sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
+      syncAdminExcelBtn();
       return false;
     }
     if (!res.ok) return false;
@@ -2448,7 +2451,16 @@ function initPushCard(){
       try { sessionStorage.setItem(PUSH_PIN_KEY, pushState.hash); } catch(err){}
       pushState.msg = ''; pushState.msgErr = false;
       drawBody();
+      syncAdminExcelBtn();
       toast('알림 설정 잠금을 해제했어요');
+      return;
+    }
+    if (btn.id === 'pushLockBtn'){
+      dfSetAdminHash('');
+      pushState.unlocked = false; pushState.msg = ''; pushState.msgErr = false;
+      drawBody();
+      syncAdminExcelBtn();
+      toast('관리자 잠금을 걸었어요');
       return;
     }
     if (btn.id === 'pushSaveBtn'){
@@ -2537,6 +2549,7 @@ function dfAdminHash(){
 function dfSetAdminHash(h){
   try { if (h) sessionStorage.setItem(PUSH_PIN_KEY, h); else sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
   if (typeof pushState === 'object' && pushState) pushState.hash = h || '';
+  syncAdminExcelBtn();
 }
 function dfPinHeaders(){
   const h = { 'Content-Type': 'application/json' };
@@ -3622,11 +3635,24 @@ const EX_ITEMS = [
   { key: 'agItem', sheet: '은도금_상세', label: '은도금 상세', desc: '날짜·구분(오전/오후/잔업)별 A·h·Ah·dm²·EA 입력 내역' },
   { key: 'agSum', sheet: '은도금_월별연간', label: '은도금 월별/연간', desc: '월별·연간 작업일수·총Ah·총dm²·총작업수량·총로딩바' },
   { key: 'lb', sheet: '로딩바', label: '로딩바', desc: '일자별 은도금·무전해 로딩바 + 공표/작표 4열' },
-  { key: 'defects', sheet: '불량공유', label: '불량공유 (사진 포함)', desc: '현재 불량공유 필터 기준 · 사진 임베드 · 관리자 PIN 필요', adminOnly: true },
+  { key: 'defects', sheet: '불량공유', label: '불량공유 (사진 포함)', desc: '현재 불량공유 필터 기준 · 사진 임베드', adminOnly: true },
 ];
 const EX = { open: false, busy: false, msg: '', err: false, sel: { el: true, bath: true, agDay: true, agItem: true, agSum: true, lb: true, defects: false } };
 
 function exAdmin(){ return !!dfAdminHash(); }
+function syncAdminExcelBtn(){
+  const admin = exAdmin();
+  const btn = $('#excelBtn');
+  if (btn){
+    btn.classList.toggle('hidden', !admin);
+    btn.hidden = !admin;
+    btn.setAttribute('aria-hidden', admin ? 'false' : 'true');
+  }
+  if (!admin){
+    try { if (EX.open) closeExcelModal(); } catch(e){}
+  }
+  return admin;
+}
 function exSetMsg(t, err){
   EX.msg = t || ''; EX.err = !!err;
   const m = $('#exMsg');
@@ -3649,8 +3675,8 @@ function exItemMeta(key){
   return '';
 }
 function openExcelModal(){
+  if (!exAdmin()){ EX.open = false; EX.sel.defects = false; syncAdminExcelBtn(); return; }
   EX.open = true; EX.msg = ''; EX.err = false;
-  if (!exAdmin()) EX.sel.defects = false;
   drawExcelModal();
 }
 function closeExcelModal(){
@@ -3658,6 +3684,7 @@ function closeExcelModal(){
   const host = $('#exModalHost'); if (host) host.innerHTML = '';
 }
 function drawExcelModal(){
+  if (!exAdmin()){ closeExcelModal(); syncAdminExcelBtn(); return; }
   const host = $('#exModalHost'); if (!host) return;
   const admin = exAdmin();
   const itemsHtml = EX_ITEMS.map(it => {
@@ -3672,13 +3699,6 @@ function drawExcelModal(){
       </span>
     </label>`;
   }).join('');
-  const lockHtml = admin ? '' : `<div class="ex-lock">
-      <div class="ex-lock-txt">🔒 불량공유 (사진 포함) 시트는 관리자 PIN 인증 후 선택할 수 있어요.</div>
-      <div class="ex-lock-row">
-        <input type="password" inputmode="numeric" maxlength="4" id="exPin" placeholder="PIN 4자리" autocomplete="off" aria-label="관리자 PIN 4자리">
-        <button type="button" class="btn-sm" id="exPinBtn">인증</button>
-      </div>
-    </div>`;
   const nSel = exSelectedKeys().length;
   host.innerHTML = `<div class="df-modal-host" id="exHost">
     <div class="df-modal ex-modal" role="dialog" aria-modal="true" aria-label="엑셀 내보내기">
@@ -3688,7 +3708,6 @@ function drawExcelModal(){
       </div>
       <div class="df-note" style="margin:0 0 8px;">내보낼 시트를 체크하세요. 모든 시트에 헤더 틀고정·자동 필터·테두리·줄무늬·열 너비가 적용돼요.</div>
       <div class="ex-list">${itemsHtml}</div>
-      ${lockHtml}
       <div class="ex-quick">
         <button type="button" class="btn-sm" id="exAllBtn">전체 선택</button>
         <button type="button" class="btn-sm" id="exNoneBtn">전체 해제</button>
@@ -3722,31 +3741,10 @@ function drawExcelModal(){
     for (const it of EX_ITEMS) EX.sel[it.key] = false;
     EX.msg = ''; EX.err = false; drawExcelModal();
   });
-  const pinBtn = $('#exPinBtn');
-  if (pinBtn) pinBtn.addEventListener('click', exPinSubmit);
-  const pinInp = $('#exPin');
-  if (pinInp) pinInp.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); exPinSubmit(); } });
   const go = $('#exGo'); if (go) go.addEventListener('click', exportExcelSelected);
 }
-async function exPinSubmit(){
-  const inp = $('#exPin');
-  const pin = inp ? inp.value.replace(/\D/g, '').slice(0, 4) : '';
-  if (pin.length !== 4){ exSetMsg('4자리 PIN을 입력해 주세요.', true); return; }
-  let hash = '';
-  try { hash = await sha256HexClient(pin); } catch(e){ exSetMsg('PIN 확인 실패: ' + e.message, true); return; }
-  try {
-    const res = await fetch('/api/push/config', { headers: { 'X-Admin-Pin-Hash': hash } });
-    if (res.status === 401){ exSetMsg('PIN이 맞지 않아요.', true); return; }
-    if (!res.ok) throw new Error('확인 실패');
-    dfSetAdminHash(hash);
-    EX.sel.defects = true;
-    EX.msg = ''; EX.err = false;
-    drawExcelModal();
-    if (state.tab === 'defects') renderDefects();
-    toast('관리자 잠금을 해제했어요');
-  } catch(e){ exSetMsg('PIN 확인 오류: ' + e.message, true); }
-}
 async function exportExcelSelected(){
+  if (!exAdmin()){ closeExcelModal(); syncAdminExcelBtn(); return; }
   if (EX.busy) return;
   const keys = exSelectedKeys();
   if (!keys.length){ exSetMsg('내보낼 시트를 1개 이상 선택해 주세요.', true); return; }
@@ -3815,6 +3813,7 @@ try {
   const did = sp.get('defect');
   if (did && /^\d+$/.test(did)){ DF.pendingOpenId = Number(did); if (!qtab) state.tab = 'defects'; }
 } catch(e){}
+syncAdminExcelBtn();
 loadData();
 })();
 </script>
