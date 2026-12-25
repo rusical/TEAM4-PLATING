@@ -333,9 +333,6 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .lb-inp::placeholder{color:var(--placeholder);font-weight:500;}
 .lb-inp::-webkit-outer-spin-button,.lb-inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
 .lb-rev{width:13px;height:13px;border-radius:50%;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:8.5px;font-weight:900;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
-.lb-legend{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.4;display:flex;flex-wrap:wrap;gap:3px 10px;}
-.lb-legend .lg-man{color:var(--warn);font-weight:900;}
-.lb-legend .lg-man-txt{color:var(--warn);font-weight:800;}
 .lb-stat-table .lb-man-row th,.lb-stat-table .lb-man-row td{color:var(--warn);}
 .lb-stat-table .lb-man-row th{font-weight:800;}
 .lb-stat-table .lb-man-row td.na{color:var(--muted);}
@@ -443,6 +440,11 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .el-compact .li-date{font-size:12px;}
 .el-compact .li-meta{font-size:11px;gap:4px 10px;}
 .el-compact .el-stats-body .kpi-grid{margin-bottom:8px;}
+/* 무전해 보충량·턴수 입력 1행 4열: 08:30 / 13:30 / 15:30 / 두께 (합계는 아래 요약 바와 숨김 #elDailyAdd가 담당) */
+.el-1row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:end;margin-bottom:10px;}
+.el-1row .field{margin-bottom:0;min-width:0;}
+.el-1row .field label{font-size:11px;line-height:1.2;margin-bottom:3px;white-space:nowrap;text-align:center;letter-spacing:-.02em;}
+.el-1row .field input{height:34px;font-size:13px;text-align:center;padding:0 4px;border-radius:8px;}
 /* 무전해 카드 제목 줄 우측: 1Turn 안내 + 로딩바 저장 버튼과 같은 작은 저장 버튼 */
 .el-title-right{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
 
@@ -920,15 +922,14 @@ function renderElectroless(){
         </div>
       </div>
       ${editRec ? '' : '<label class="chk-row"><input type="checkbox" id="elBathReset"> 오늘 새로 건욕함 (누적·턴수·횟수 초기화)</label>'}
-      <div class="grid3">
-        <div class="field"><label>08:30 보충(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd1" placeholder="0" value="${editRec && editRec.a1_add !== null && editRec.a1_add !== undefined ? editRec.a1_add : ''}"></div>
-        <div class="field"><label>13:30 보충(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd2" placeholder="0" value="${editRec && editRec.a2_add !== null && editRec.a2_add !== undefined ? editRec.a2_add : ''}"></div>
-        <div class="field"><label>15:30 보충(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd3" placeholder="0" value="${editRec && editRec.a3_add !== null && editRec.a3_add !== undefined ? editRec.a3_add : ''}"></div>
+      <div class="el-1row">
+        <div class="field"><label>08:30</label><input type="number" inputmode="decimal" step="0.1" id="elAdd1" placeholder="0" title="08:30 보충(L)" aria-label="08:30 보충(L)" value="${editRec && editRec.a1_add !== null && editRec.a1_add !== undefined ? editRec.a1_add : ''}"></div>
+        <div class="field"><label>13:30</label><input type="number" inputmode="decimal" step="0.1" id="elAdd2" placeholder="0" title="13:30 보충(L)" aria-label="13:30 보충(L)" value="${editRec && editRec.a2_add !== null && editRec.a2_add !== undefined ? editRec.a2_add : ''}"></div>
+        <div class="field"><label>15:30</label><input type="number" inputmode="decimal" step="0.1" id="elAdd3" placeholder="0" title="15:30 보충(L)" aria-label="15:30 보충(L)" value="${editRec && editRec.a3_add !== null && editRec.a3_add !== undefined ? editRec.a3_add : ''}"></div>
+        <div class="field"><label>두께</label><input type="number" inputmode="decimal" step="0.1" id="elUm" placeholder="예:3.3" title="두께 속도 (um/10min)" aria-label="두께 속도 (um/10min)" value="${editRec && editRec.um_10min !== null && editRec.um_10min !== undefined ? editRec.um_10min : ''}"></div>
       </div>
-      <div class="grid2">
-        <div class="field"><label>또는 일일 보충량 직접입력(L)</label><input type="number" inputmode="decimal" step="0.1" id="elDailyAdd" placeholder="자동합산" value="${editRec && editRec.daily_add !== null && editRec.daily_add !== undefined && editRec.a1_add === null && editRec.a2_add === null && editRec.a3_add === null ? editRec.daily_add : ''}"></div>
-        <div class="field"><label>두께 속도 (um/10min)</label><input type="number" inputmode="decimal" step="0.1" id="elUm" placeholder="예: 3.3" value="${editRec && editRec.um_10min !== null && editRec.um_10min !== undefined ? editRec.um_10min : ''}"></div>
-      </div>
+      <!-- 합계는 아래 일일 보충량 요약 바·updatePreview가 계산. 과거 daily 총량만 있는 레코드 호환을 위해 DOM 유지(숨김) -->
+      <div class="field hidden" hidden><label>합산</label><input type="number" inputmode="decimal" step="0.1" id="elDailyAdd" placeholder="자동합산" value="${editRec && editRec.daily_add !== null && editRec.daily_add !== undefined && editRec.a1_add === null && editRec.a2_add === null && editRec.a3_add === null ? editRec.daily_add : ''}"></div>
       <div class="calc-preview">
         <div><div class="cp-lbl">일일 보충량</div><div class="cp-val" id="pvDaily">0 L</div></div>
         <div><div class="cp-lbl">예상 누적</div><div class="cp-val" id="pvCum">${fmtNum(curBath.totalAdd,0)} L</div></div>
@@ -1001,6 +1002,9 @@ function renderElectroless(){
     const a1 = parseFloat($('#elAdd1').value) || 0;
     const a2 = parseFloat($('#elAdd2').value) || 0;
     const a3 = parseFloat($('#elAdd3').value) || 0;
+    // 과거 daily 총량만 있던 레코드 호환: 숨김 #elDailyAdd에 옛 총량이 있을 때 슬롯에 새로 입력하면 비워 자동 합산으로 전환
+    const sumEl = $('#elDailyAdd');
+    if (sumEl && sumEl.value.trim() !== '' && ($('#elAdd1').value.trim() !== '' || $('#elAdd2').value.trim() !== '' || $('#elAdd3').value.trim() !== '')) sumEl.value = '';
     const manual = $('#elDailyAdd').value.trim();
     const daily = manual !== '' ? (parseFloat(manual) || 0) : (a1 + a2 + a3);
     const baseCum = reset ? 0 : curBath.totalAdd;
@@ -1771,15 +1775,6 @@ function renderLoadingBars(){
         <div class="lb-today-zone">${todayRowHTML}${docRowHTML}</div>
         <div class="lb-today-gap"></div>
         <div class="lb-month-list">${rows}</div>
-      </div>
-      <div class="lb-legend">
-        <span>오전 + 오후 + 잔업 + 수작업 = 일일 로딩바 수</span>
-        <span class="lg-man-txt">주황 칸 = 무전해 수작업</span>
-        <span>과거 일 합계는 오전 칸에 표시</span>
-        <span><span class="lg-man">↺</span> 은도금 수동값 → 자동(A 줄 수) 복귀</span>
-        <span>은도금 점선 = A 줄 수 자동 합계(오전/오후/잔업 구분)</span>
-        <span>토·일 빨간 날짜</span>
-        <span>공표/작표 = 당일 박스 입력 (은도금 파랑 · 무전해 민트)</span>
       </div>
     </div>
   `;
