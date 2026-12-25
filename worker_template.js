@@ -389,7 +389,10 @@ async function isAdminPin(request, body) {
 }
 
 // ---------- 푸시 구독 저장·역할(member/admin) ----------
-// KV 고정 키(push:subs) 하나에 구독 배열을 저장 → .list() 금지 유지. 기존 push:admin_sub 는 admin 으로 하위 호환.
+// 1순위 저장소는 D1(SQLite) `push_subs` 테이블 — 쓰기 직후 같은 요청/다른 요청에서 읽어도 최신 상태가 보장된다(강한 일관성).
+//   기존 KV(push:subs · push:admin_sub) 는 첫 조회 때 D1 로 1회 마이그레이션하고, D1 을 못 쓸 때만 폴백으로 읽는다.
+//   KV(push:subs)는 롤백 안전망으로만 미러링한다(읽기에는 쓰지 않음 → KV 최종 일관성으로 토글이 OFF 로 튀지 않음).
+//   KV 고정 키만 사용(.list() 금지) 유지.
 function normalizePushSub(s) {
   if (!s || typeof s !== "object") return null;
   const endpoint = String(s.endpoint || "").trim();
@@ -405,7 +408,46 @@ function normalizePushSub(s) {
     deviceKeyHash: /^[0-9a-f]{64}$/.test(String(s.deviceKeyHash || "")) ? String(s.deviceKeyHash) : "",
   };
 }
-async function readPushSubs(env) {
+const PUSH_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'member', ua TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', device_key_hash TEXT NOT NULL DEFAULT '')",
+  "CREATE INDEX IF NOT EXISTS idx_push_subs_role ON push_subs(role)",
+  "CREATE INDEX IF NOT EXISTS idx_push_subs_device ON push_subs(device_key_hash)",
+];
+let pushSchemaReady = false;
+let pushSchemaPromise = null;
+async function ensurePushSchema(env) {
+  if (!dbReady(env)) return false;
+  if (pushSchemaReady) return true;
+  if (!pushSchemaPromise) {
+    pushSchemaPromise = (async () => {
+      for (const sql of PUSH_D1_SCHEMA) await env.DB.prepare(sql).run();
+      pushSchemaReady = true;
+      return true;
+    })().catch(() => { pushSchemaPromise = null; return false; });
+  }
+  return pushSchemaPromise;
+}
+function pushRowToSub(r) {
+  if (!r) return null;
+  return normalizePushSub({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth }, role: r.role, ua: r.ua, updatedAt: r.updated_at, deviceKeyHash: r.device_key_hash });
+}
+async function readPushSubsD1(env) {
+  const res = await env.DB.prepare("SELECT endpoint, p256dh, auth, role, ua, updated_at, device_key_hash FROM push_subs ORDER BY updated_at ASC").all();
+  return ((res && res.results) || []).map(pushRowToSub).filter(Boolean);
+}
+async function insertPushSubD1(env, s) {
+  await env.DB.prepare("INSERT OR REPLACE INTO push_subs (endpoint, p256dh, auth, role, ua, updated_at, device_key_hash) VALUES (?,?,?,?,?,?,?)")
+    .bind(s.endpoint, s.keys.p256dh, s.keys.auth, s.role, s.ua || "", s.updatedAt || "", s.deviceKeyHash || "").run();
+}
+async function mirrorPushSubsToKV(env, list) {
+  if (!env || !env.CMTS_DATA) return;
+  try {
+    const src = list || await readPushSubsD1(env);
+    const clean = src.map(normalizePushSub).filter(Boolean).map((s) => ({ endpoint: s.endpoint, keys: s.keys, role: s.role, ua: s.ua, updatedAt: s.updatedAt, deviceKeyHash: s.deviceKeyHash || "" }));
+    await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(clean));
+  } catch (e) {}
+}
+async function readPushSubsKV(env) {
   if (!env || !env.CMTS_DATA) return [];
   let arr = [];
   try {
@@ -428,14 +470,60 @@ async function readPushSubs(env) {
   } catch (e) {}
   return out;
 }
+async function readPushSubs(env) {
+  if (dbReady(env)) {
+    try {
+      if (await ensurePushSchema(env)) {
+        let rows = await readPushSubsD1(env);
+        if (!rows.length) {
+          // 최초 1회 마이그레이션: 기존 KV 구독(어제까지의 관리자 구독 포함)을 D1 로 옮긴다
+          const legacy = await readPushSubsKV(env);
+          if (legacy.length) {
+            for (const s of legacy) {
+              await env.DB.prepare("INSERT OR IGNORE INTO push_subs (endpoint, p256dh, auth, role, ua, updated_at, device_key_hash) VALUES (?,?,?,?,?,?,?)")
+                .bind(s.endpoint, s.keys.p256dh, s.keys.auth, s.role, s.ua || "", s.updatedAt || "", s.deviceKeyHash || "").run();
+            }
+            rows = await readPushSubsD1(env);
+          }
+        }
+        return rows;
+      }
+    } catch (e) { /* D1 오류 시 KV 로 폴백 */ }
+  }
+  return readPushSubsKV(env);
+}
 async function writePushSubs(env, list) {
-  if (!env || !env.CMTS_DATA) return;
   const clean = (list || []).map(normalizePushSub).filter(Boolean).map((s) => ({ endpoint: s.endpoint, keys: s.keys, role: s.role, ua: s.ua, updatedAt: s.updatedAt, deviceKeyHash: s.deviceKeyHash || "" }));
+  if (dbReady(env)) {
+    try {
+      if (await ensurePushSchema(env)) {
+        await env.DB.prepare("DELETE FROM push_subs").run();
+        for (const s of clean) await insertPushSubD1(env, s);
+        await mirrorPushSubsToKV(env, clean);
+        return;
+      }
+    } catch (e) {}
+  }
+  if (!env || !env.CMTS_DATA) return;
   await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(clean));
 }
 async function upsertPushSub(env, entry, opts) {
-  if (!env || !env.CMTS_DATA) return;
   const oldEndpoint = String((opts && opts.oldEndpoint) || "").trim();
+  if (dbReady(env)) {
+    try {
+      if (await ensurePushSchema(env)) {
+        await insertPushSubD1(env, entry);
+        if (oldEndpoint && oldEndpoint !== entry.endpoint) await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(oldEndpoint).run();
+        if (opts && opts.cleanupLegacyAdmin) {
+          // PIN 인증된 관리자 재등록: 같은 기기(UA)의 옛 레거시 관리자 구독(deviceKeyHash 없는 것)은 정리해 중복 발송·adminCount 착시를 없앤다
+          await env.DB.prepare("DELETE FROM push_subs WHERE role = 'admin' AND endpoint <> ? AND device_key_hash = '' AND ua = ?").bind(entry.endpoint, entry.ua || "").run();
+        }
+        await mirrorPushSubsToKV(env);
+        return;
+      }
+    } catch (e) { /* D1 오류 시 KV 로 폴백 */ }
+  }
+  if (!env || !env.CMTS_DATA) return;
   let arr = [];
   try {
     const raw = await env.CMTS_DATA.get(PUSH_SUBS_KEY);
@@ -444,7 +532,7 @@ async function upsertPushSub(env, entry, opts) {
   arr = arr.filter((s) => s && s.endpoint !== entry.endpoint && !(oldEndpoint && s.endpoint === oldEndpoint));
   arr.push({ endpoint: entry.endpoint, keys: entry.keys, role: entry.role, ua: entry.ua, updatedAt: entry.updatedAt, deviceKeyHash: entry.deviceKeyHash || "" });
   if (arr.length > 50) arr = arr.slice(arr.length - 50);
-  await writePushSubs(env, arr);
+  await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(arr));
   let legacy = null;
   try { const raw = await env.CMTS_DATA.get("push:admin_sub"); if (raw) legacy = JSON.parse(raw); } catch (e) { legacy = null; }
   if (entry.role === "admin") {
@@ -454,7 +542,16 @@ async function upsertPushSub(env, entry, opts) {
   }
 }
 async function removePushSubByEndpoint(env, endpoint) {
-  if (!env || !env.CMTS_DATA || !endpoint) return;
+  if (!endpoint) return;
+  if (dbReady(env)) {
+    try {
+      if (await ensurePushSchema(env)) {
+        await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(endpoint).run();
+        await mirrorPushSubsToKV(env);
+      }
+    } catch (e) {}
+  }
+  if (!env || !env.CMTS_DATA) return;
   try {
     const raw = await env.CMTS_DATA.get(PUSH_SUBS_KEY);
     if (raw) {
@@ -1545,7 +1642,7 @@ export default {
       const roleReq = body.role === "member" ? "member" : (body.role === "admin" ? "admin" : "");
       const pinOk = await isAdminPin(request, body);
       if ((roleReq === "admin" || !roleReq) && !pinOk) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
-      if (!env.CMTS_DATA) return jsonResp({ ok: false, message: "KV 저장소가 연결되지 않았습니다" }, 500);
+      if (!dbReady(env) && !env.CMTS_DATA) return jsonResp({ ok: false, message: "저장소가 연결되지 않았습니다" }, 500);
       const sub = body.subscription || {};
       const endpoint = String(sub.endpoint || "").trim();
       const p256dh = String((sub.keys && sub.keys.p256dh) || "").trim();
@@ -1557,9 +1654,11 @@ export default {
       const oldEndpoint = (/^https:\/\//.test(oldRaw) && oldRaw.length <= 2048) ? oldRaw : "";
       const deviceKey = String(body.deviceKey || "").trim().slice(0, 128);
       const deviceKeyHash = deviceKey ? await sha256Hex(deviceKey) : "";
-      // 역할 결정: PIN 이 있으면 요청 그대로, 없으면 같은 기기(같은 endpoint · oldEndpoint · deviceKey)의 기존 역할을 승계한다.
-      // → 관리자 기기가 콜드 스타트 직후 일반 토글을 눌러도 admin 이 member 로 덮어써지지 않고, iOS 가 구독을 재발급해도 admin 이 유지된다.
-      let role = roleReq || "admin";
+      // 역할 결정:
+      //  ① PIN 이 인증된 기기(관리자 잠금 해제 상태)에서 알림을 켜면 일반 토글이어도 admin — 관리자 폰이 토글 재등록·구독 재발급을 거치며 member 로 내려앉지 않게
+      //  ② PIN 이 없으면 같은 기기(같은 endpoint · oldEndpoint · deviceKey)의 기존 admin 역할을 승계한다
+      //  ③ 그 외에는 요청대로(member).
+      let role = pinOk ? "admin" : (roleReq || "admin");
       const prevSubs = await readPushSubs(env);
       const prev = prevSubs.find((s) => s.endpoint === endpoint)
         || (oldEndpoint ? prevSubs.find((s) => s.endpoint === oldEndpoint) : null)
@@ -1571,7 +1670,7 @@ export default {
         updatedAt: new Date().toISOString(),
         deviceKeyHash: deviceKeyHash || (prev && prev.deviceKeyHash) || "",
       };
-      await upsertPushSub(env, record, { oldEndpoint });
+      await upsertPushSub(env, record, { oldEndpoint, cleanupLegacyAdmin: !!(pinOk && role === "admin") });
       return jsonResp({ ok: true, subscribed: true, role });
     }
 

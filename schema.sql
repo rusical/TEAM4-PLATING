@@ -40,6 +40,20 @@ CREATE TABLE IF NOT EXISTS defect_keywords (
   created_at TEXT NOT NULL
 );
 
+-- 웹푸시 구독(강한 일관성 저장소). worker_template.js ensurePushSchema()가 첫 요청 시 자동 생성하고,
+-- 기존 KV(push:subs · push:admin_sub)는 첫 조회 때 이 표로 1회 마이그레이션된다.
+CREATE TABLE IF NOT EXISTS push_subs (
+  endpoint TEXT PRIMARY KEY,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member',
+  ua TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT '',
+  device_key_hash TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_push_subs_role ON push_subs(role);
+CREATE INDEX IF NOT EXISTS idx_push_subs_device ON push_subs(device_key_hash);
+
 INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES
   ('밀착불량', '2026-12-01T00:00:00.000Z'),
   ('핀홀', '2026-12-01T00:00:00.000Z'),

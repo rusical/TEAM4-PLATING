@@ -402,6 +402,8 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .opt-result{font-size:11px;color:var(--accent);font-weight:700;margin-top:4px;white-space:pre-wrap;line-height:1.4;}
 .opt-result.err{color:var(--danger);}
 .opt-result:empty{display:none;}
+.opt-diag{font-size:10px;color:var(--muted);font-weight:600;margin-top:4px;line-height:1.35;opacity:.85;word-break:break-all;}
+.opt-diag:empty{display:none;}
 .opt-track{font-size:11px;color:var(--muted);font-weight:600;line-height:1.35;margin-top:2px;}
 .opt-card .field{margin-bottom:6px;}
 .opt-card .field label{font-size:11.5px;font-weight:600;margin-bottom:2px;}
@@ -2347,7 +2349,7 @@ function renderOptions(){
    4-5. 🔔 라인별 브리핑 알림 (관리자 전용 자체 Web Push)
    ============================================================ */
 const PUSH_PIN_KEY = 'team4_push_pin_hash';
-const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false, endpoint: '', synced: false };
+const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false, endpoint: '', synced: false, diag: '' };
 try { pushState.hash = sessionStorage.getItem(PUSH_PIN_KEY) || ''; } catch(e){}
 
 function isStandaloneMode(){
@@ -2377,11 +2379,14 @@ function pushCardInnerHTML(){
   const roleFromServer = c && c.deviceRole ? c.deviceRole : null;
   const savedRole = savedPushRole();
   const loadingFirst = !pushState.synced;   // 첫 서버 확인 전에는 마지막으로 켰던 상태를 유지(켜 둔 토글이 확인 중에 꺼져 보이지 않게)
-  const deviceRole = roleFromServer || (loadingFirst ? savedRole : null);
+  // 방금(2분 내) 서버에 등록·확인이 끝난 기기는, 일시적으로 deviceRole:null 이 와도 바로 OFF 로 내리지 않는다(낙관 유지)
+  const optimisticRole = (!roleFromServer && savedRole && pushRecentlyConfirmed()) ? savedRole : null;
+  const deviceRole = roleFromServer || optimisticRole || (loadingFirst ? savedRole : null);
+  const pendingConfirm = !!deviceRole && !roleFromServer;
   const standalone = isStandaloneMode();
   const generalOn = !!deviceRole;          // member · admin 모두 이 기기로 불량 알림을 받는다
   const adminOn = deviceRole === 'admin';
-  const statusTxt = (loadingFirst && !roleFromServer) ? (savedRole ? '확인 중…' : '꺼짐') : (adminOn ? '관리자 구독 중' : (deviceRole === 'member' ? '구독 중' : '꺼짐'));
+  const statusTxt = pendingConfirm ? '확인 중…' : (adminOn ? '관리자 구독 중' : (deviceRole === 'member' ? '구독 중' : '꺼짐'));
   const mode = c && c.mode === 'schedule' ? 'schedule' : 'both_ready';
   const curT = pushTimeStr(Number(c && c.hour) || 0, Number(c && c.minute) || 0);
   const times = ['07:00','08:00','09:00','12:00','17:00','18:00','20:00'];
@@ -2403,7 +2408,8 @@ function pushCardInnerHTML(){
           <button type="button" class="opt-mini" id="pushUnlockBtn">해제</button>
         </span>
       </div>
-      <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>`;
+      <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
+      <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>`;
     return html;
   }
   if (!c) return html + `<div class="opt-row"><span class="opt-lbl">🔐 관리자</span><span class="opt-track" style="margin:0;">불러오는 중…</span></div>`;
@@ -2425,6 +2431,7 @@ function pushCardInnerHTML(){
       <button type="button" class="opt-mini primary" id="pushSaveBtn">저장</button>
     </div>
     <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
+    <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>
     <div class="opt-foot">
       <button type="button" class="opt-link opt-lock-link" id="pushLockBtn" aria-label="관리자 잠금">🔒 관리자 잠금</button>
       <button type="button" class="opt-link" id="pushResetBtn">초기화</button>
@@ -2436,6 +2443,8 @@ function pushCardInnerHTML(){
 const PUSH_EP_KEY = 'team4_push_endpoint';
 const PUSH_ROLE_KEY = 'team4_push_role';
 const PUSH_DEVICE_KEY = 'team4_push_device_key';
+const PUSH_CONFIRMED_KEY = 'team4_push_confirmed_at';
+const PUSH_CONFIRM_GRACE_MS = 120000;   // 방금 성공한 구독을 서버 GET 지연(최대 60초)만으로 OFF 로 내리지 않는 보호 시간
 function savedPushEndpoint(){
   try { return localStorage.getItem(PUSH_EP_KEY) || ''; } catch(e){ return ''; }
 }
@@ -2447,6 +2456,18 @@ function savedPushRole(){
 }
 function savePushRole(role){
   try { if (role === 'admin' || role === 'member') localStorage.setItem(PUSH_ROLE_KEY, role); else localStorage.removeItem(PUSH_ROLE_KEY); } catch(e){}
+}
+function markPushConfirmed(){
+  try { localStorage.setItem(PUSH_CONFIRMED_KEY, String(Date.now())); } catch(e){}
+}
+function clearPushConfirmed(){
+  try { localStorage.removeItem(PUSH_CONFIRMED_KEY); } catch(e){}
+}
+function pushRecentlyConfirmed(){
+  try {
+    const t = Number(localStorage.getItem(PUSH_CONFIRMED_KEY) || 0);
+    return t > 0 && (Date.now() - t) >= 0 && (Date.now() - t) < PUSH_CONFIRM_GRACE_MS;
+  } catch(e){ return false; }
 }
 // 이 기기 전용 비밀키(앱 구독 시 서버가 해시만 저장). iOS 가 구독 endpoint 를 재발급할 때 같은 기기임을 증명해 관리자 역할을 승계한다.
 function pushDeviceKey(create){
@@ -2506,6 +2527,7 @@ async function postPushSubscription(sub, role, oldEndpoint){
   const finalRole = (j.role === 'admin' || j.role === 'member') ? j.role : (role || 'member');
   savePushEndpoint(sj.endpoint);
   savePushRole(finalRole);
+  markPushConfirmed();
   return { ok: true, role: finalRole, endpoint: sj.endpoint };
 }
 
@@ -2586,14 +2608,24 @@ async function refreshPushConfig(preferEndpoint){
       }
       return false;
     }
-    if (!res.ok) return false;
+    if (!res.ok) { if (seq === pushConfigSeq) pushState.diag = '서버 확인 실패(HTTP ' + res.status + ')'; return false; }
     const j = await res.json();
     if (seq !== pushConfigSeq) return true;   // 늦게 도착한 옛 응답이 최신 상태를 덮어쓰지 않게
     pushState.config = j; pushState.unlocked = !!pushState.hash; pushState.synced = true;
     // 서버가 이 endpoint 의 역할을 돌려주면 기기에도 저장해 두어, 다음 콜드 스타트·구독 재발급 때 역할을 승계한다.
-    if (j.deviceRole === 'admin' || j.deviceRole === 'member'){ savePushRole(j.deviceRole); if (pushState.endpoint) savePushEndpoint(pushState.endpoint); }
+    if (j.deviceRole === 'admin' || j.deviceRole === 'member'){
+      savePushRole(j.deviceRole); if (pushState.endpoint) savePushEndpoint(pushState.endpoint);
+      markPushConfirmed();
+      pushState.diag = '';
+    } else if (pushState.endpoint && savedPushRole() && savedPushEndpoint() === pushState.endpoint && pushRecentlyConfirmed()){
+      // 방금 성공한 구독인데 서버가 아직 null 을 줄 때(KV 지연·전파 중): 바로 OFF 로 덮지 않고 방금 확인된 역할을 유지한다
+      j.deviceRole = savedPushRole();
+      pushState.diag = '서버 반영 지연 감지 → 방금 확인된 구독 유지(' + j.deviceRole + ') ' + new Date().toTimeString().slice(0,5);
+    } else {
+      pushState.diag = '';
+    }
     return true;
-  } catch(e){ return false; }
+  } catch(e){ pushState.diag = '서버 확인 실패(' + String((e && e.message) || e).slice(0, 40) + ') ' + new Date().toTimeString().slice(0,5); return false; }
 }
 
 let pushVisBound = false;
@@ -2649,6 +2681,7 @@ function initPushCard(){
       if (pushState.config) pushState.config.deviceRole = finalRole;   // 스위치를 바로 ON 으로
       pushState.msg = finalRole === 'admin' ? '이 아이폰을 관리자 알림(모든 알림)으로 켰어요.' : '이 아이폰에 불량 알림을 켰어요. (일반 사용자)';
       pushState.msgErr = false;
+      pushState.diag = '';
       drawBody();
       await refreshPushConfig(sub.endpoint);
       drawBody();
@@ -2675,11 +2708,13 @@ function initPushCard(){
       pushState.endpoint = '';
       savePushEndpoint('');
       savePushRole('');
+      clearPushConfirmed();
       try { localStorage.removeItem(PUSH_DEVICE_KEY); } catch(e){}
       pushState.synced = true;
       if (pushState.config) pushState.config.deviceRole = null;   // 스위치를 바로 OFF 로
       pushState.msg = '이 기기의 알림을 껐어요.';
       pushState.msgErr = false;
+      pushState.diag = '';
       drawBody();
       await refreshPushConfig();
       drawBody();
@@ -2702,6 +2737,32 @@ function initPushCard(){
       toast('알림 설정을 저장했어요');
       return true;
     } catch(err){ setMsg('저장 오류: ' + err.message, true); return false; }
+  }
+
+  // 관리자 PIN 인증된 기기(관리자 잠금 해제 상태)에서, 이미 일반(member)으로 등록된 이 기기의 구독을 관리자 알림으로 승격한다.
+  // (관리자 폰이 구독 재발급 등으로 member 로 내려앉아 있을 때 PIN 해제만으로 관리자 알림이 복구된다)
+  async function upgradePushToAdminFromMember(){
+    try {
+      if (!pushState.hash || !isStandaloneMode()) return false;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return false;
+      const c = pushState.config || {};
+      if (c.deviceRole !== 'member') return false;
+      if (Notification.permission !== 'granted') return false;
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) return false;
+      const pr = await postPushSubscription(sub, 'admin', '');
+      if (!pr.ok || pr.role !== 'admin') return false;
+      pushState.endpoint = sub.endpoint;
+      if (pushState.config) pushState.config.deviceRole = 'admin';
+      pushState.msg = '이 아이폰을 관리자 알림(모든 알림)으로 전환했어요.';
+      pushState.msgErr = false;
+      pushState.diag = '';
+      drawBody();
+      await refreshPushConfig(sub.endpoint);
+      drawBody();
+      return true;
+    } catch(e){ return false; }
   }
 
   card.addEventListener('click', async (e) => {
@@ -2728,7 +2789,9 @@ function initPushCard(){
       pushState.msg = ''; pushState.msgErr = false;
       drawBody();
       syncAdminExcelBtn();
-      toast('알림 설정 잠금을 해제했어요');
+      // 이 기기가 일반(member) 구독이면 PIN 인증된 관리자 기기이므로 관리자 알림으로 전환한다
+      const upgraded = await upgradePushToAdminFromMember();
+      toast(upgraded ? '관리자 알림으로 전환했어요' : '알림 설정 잠금을 해제했어요');
       return;
     }
     if (btn.id === 'pushLockBtn'){
