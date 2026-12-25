@@ -299,6 +299,9 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .lb-month-lbl{flex:1 1 auto;min-width:0;text-align:center;font-size:13px;font-weight:700;background:none;border:none;color:var(--text);padding:0;line-height:1.2;white-space:nowrap;}
 .lb-save-btn{height:32px;padding:0 12px;border-radius:8px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:12.5px;font-weight:800;flex:0 0 auto;min-width:48px;}
 .lb-save-btn:disabled{opacity:.4;}
+/* 카드 하단 원위치 저장 버튼: 높이 32px(.lb-save-btn) 유지 · 가로만 카드 너비 100% */
+.lb-save-full{display:block;width:100%;}
+.lb-save-gap{margin-top:10px;}
 .lb-table-hdr,.lb-subhdr,.lb-grid-row{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr)) repeat(4,minmax(0,1fr));gap:3px 1.5px;align-items:center;}
 .lb-table-hdr{font-size:11.5px;color:var(--muted);font-weight:600;text-align:center;padding-bottom:2px;border-bottom:1px solid var(--line);}
 .lb-table-hdr .lb-h-date{grid-column:1;text-align:left;padding-left:1px;}
@@ -410,9 +413,10 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .opt-card .field input,.opt-card .field select{height:32px;font-size:13.5px;padding:0 8px;border-radius:8px;}
 .opt-card .grid2,.opt-card .grid3{gap:6px;}
 .opt-card .btn{height:32px;font-size:12.5px;border-radius:9px;padding:0 12px;}
-/* 옵션 하단 버튼 묶음: 전체 폭으로 늘리지 않고 내용 폭 · 오른쪽 정렬 */
-.opt-actions{display:flex;justify-content:flex-end;gap:6px;}
-.opt-actions .btn{flex:0 0 auto;width:auto;min-width:0;padding:0 12px;white-space:nowrap;}
+/* 옵션 하단 버튼 묶음: 카드 너비에 맞춰 2개 나란히(기본값 복원 1 : 저장 1.4) · 버튼 높이는 32px 유지 */
+.opt-actions{display:flex;gap:6px;}
+.opt-actions .btn{flex:1 1 0;width:auto;min-width:0;padding:0 12px;white-space:nowrap;}
+.opt-actions .btn-primary{flex:1.4 1 0;}
 /* SARC 프리셋 입력 + 저장 버튼 한 줄 배치 (필드 라벨은 11.5px/600 유지) */
 .opt-inline-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px;margin-bottom:6px;}
 .opt-inline-form .field{flex:1 1 96px;min-width:0;margin-bottom:0;}
@@ -421,10 +425,19 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .opt-inline-btns .btn{flex:0 0 auto;width:auto;padding:0 11px;white-space:nowrap;}
 .opt-dims{min-width:0;flex:1 1 120px;display:grid;gap:6px;}
 .opt-dims .field label{white-space:nowrap;}
-.opt-dims.g1{grid-template-columns:repeat(3,minmax(0,1fr));}
+.opt-dims.g1{grid-template-columns:minmax(0,1fr);}
 .opt-dims.g2{grid-template-columns:repeat(2,minmax(0,1fr));}
 .opt-dims.g3{grid-template-columns:repeat(3,minmax(0,1fr));}
 .opt-dims .field{margin-bottom:0;}
+/* SARC 기본 표면적 프리셋: 치수 1개(원)는 형상·저장 이름·반지름·저장 한 줄,
+   치수 2~3개(측면·원기둥·직육면체)는 형상·저장 이름 / 치수·저장 두 줄 균형 배치 (라벨 11.5·입력 13.5·버튼 12.5 유지) */
+.opt-inline-form.sarc-area-form .opt-shape-field{flex:0 0 86px;min-width:0;}
+.opt-inline-form.sarc-area-form .opt-name-field{flex:1 1 80px;min-width:64px;}
+.opt-inline-form.sarc-area-form .opt-dims{flex:0 0 auto;min-width:0;}
+.opt-inline-form.sarc-area-form.d1 .opt-dims{flex:0 0 74px;}
+.opt-inline-form.sarc-area-form.d2 .opt-dims,.opt-inline-form.sarc-area-form.d3 .opt-dims{flex:1 1 calc(100% - 52px);}
+.opt-inline-form.sarc-area-form .opt-inline-btns{margin-left:0;}
+.opt-inline-form.sarc-area-form .opt-inline-btns .btn{padding:0 10px;}
 .opt-card .btn-sm{height:28px;padding:0 9px;font-size:11px;border-radius:7px;}
 .opt-card .list-item{padding:7px 9px;margin-bottom:5px;border-radius:9px;}
 .opt-card .li-top{margin-bottom:2px;}
@@ -462,9 +475,6 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .el-1row .field{margin-bottom:0;min-width:0;}
 .el-1row .field label{font-size:11.5px;font-weight:600;line-height:1.2;margin-bottom:3px;white-space:nowrap;text-align:center;letter-spacing:-.02em;}
 .el-1row .field input{height:34px;font-size:13.5px;text-align:center;padding:0 4px;border-radius:8px;}
-/* 무전해 카드 제목 줄 우측: 1Turn 안내 + 로딩바 저장 버튼과 같은 작은 저장 버튼 */
-.el-title-right{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
-
 /* 날짜 이동 공통 컨트롤(무전해·은도금 입력 탭 동일 규격): ◀ [날짜 선택] ▶ 한 줄 · 높이 34px · 동일 폰트/스타일 */
 .date-nav{display:flex;align-items:center;gap:6px;}
 .date-nav .lb-nav-btn{width:34px;height:34px;border-radius:8px;font-size:11.5px;}
@@ -921,7 +931,7 @@ function renderElectroless(){
     </div>
 
     <div class="card">
-      <div class="card-title"><span>${editRec ? '무전해 기록 수정' : '무전해 보충량 · 턴수 기입'}</span><span class="el-title-right"><span style="font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap">1Turn = ${turnL}L</span><button type="button" class="lb-save-btn" id="elSaveBtn">${editRec ? '수정 저장' : '저장'}</button></span></div>
+      <div class="card-title"><span>${editRec ? '무전해 기록 수정' : '무전해 보충량 · 턴수 기입'}</span><span style="font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap">1Turn = ${turnL}L</span></div>
       ${editRec ? `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--tint-12);border:1px solid var(--tint-line-35);border-radius:9px;padding:5px 8px;margin-bottom:6px;font-size:11.5px;">
         <span>✏️ <b>${esc(selDate)}</b> 기록 수정 중</span>
         <button type="button" class="btn-sm" id="elCancelEditBtn" style="height:26px;padding:0 8px;">취소</button>
@@ -952,6 +962,7 @@ function renderElectroless(){
         <div><div class="cp-lbl">예상 누적</div><div class="cp-val" id="pvCum">${fmtNum(curBath.totalAdd,0)} L</div></div>
         <div><div class="cp-lbl">예상 턴수</div><div class="cp-val" id="pvTurn">${fmtNum(curBath.turns,2)} T</div></div>
       </div>
+      <button type="button" class="lb-save-btn lb-save-full" id="elSaveBtn">${editRec ? '수정 저장' : '저장'}</button>
     </div>
 
     <div class="card" id="elRecordsCard">
@@ -1777,7 +1788,6 @@ function renderLoadingBars(){
         <button type="button" class="lb-nav-btn" id="lbPrevMonth" aria-label="이전 달">◀</button>
         <button type="button" class="lb-month-lbl" id="lbTodayMonth" title="이번 달로 이동">${y}년 ${m}월</button>
         <button type="button" class="lb-nav-btn" id="lbNextMonth" aria-label="다음 달">▶</button>
-        <button type="button" class="lb-save-btn" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
       </div>
       <div class="lb-table-hdr">
         <div class="lb-h-date">일자</div>
@@ -1793,6 +1803,7 @@ function renderLoadingBars(){
         <div class="lb-today-gap"></div>
         <div class="lb-month-list">${rows}</div>
       </div>
+      <button type="button" class="lb-save-btn lb-save-full lb-save-gap" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
     </div>
   `;
 
@@ -2093,8 +2104,8 @@ function renderOptions(){
 
     <div class="card opt-card">
       <div class="card-title"><span>SARC 기본 표면적 프리셋</span></div>
-      <div class="grid2">
-        <div class="field">
+      <div class="opt-inline-form sarc-area-form d1" id="sarcAreaForm">
+        <div class="field opt-shape-field">
           <label>형상</label>
           <select id="sarcAreaShape">
             <option value="circle">원</option>
@@ -2103,9 +2114,7 @@ function renderOptions(){
             <option value="box">직육면체</option>
           </select>
         </div>
-        <div class="field"><label>저장 이름</label><input id="sarcAreaName" type="text" placeholder="예: 100파이"></div>
-      </div>
-      <div class="opt-inline-form">
+        <div class="field opt-name-field"><label>저장 이름</label><input id="sarcAreaName" type="text" placeholder="예: 100파이"></div>
         <div class="opt-dims g1" id="sarcAreaDims"></div>
         <span class="opt-inline-btns">
           <button type="button" class="btn hidden" id="sarcAreaCancelBtn">취소</button>
@@ -2141,6 +2150,8 @@ function renderOptions(){
     const fields = SARC_SHAPES[shape].fields;
     const box = $('#sarcAreaDims');
     box.className = 'opt-dims g' + fields.length;
+    const form = $('#sarcAreaForm');
+    if (form) form.className = 'opt-inline-form sarc-area-form d' + fields.length;
     box.innerHTML = fields.map(([k, lbl]) => `
       <div class="field">
         <label>${lbl} (mm)</label>
