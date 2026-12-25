@@ -371,14 +371,15 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .edu-wrap{position:relative;width:100%;height:calc(100dvh - 60px - var(--tabbar-total) - env(safe-area-inset-top, 0px));background:var(--bg);display:flex;flex-direction:column;}
 .edu-wrap iframe{width:100%;flex:1 1 auto;min-height:0;border:none;display:block;background:var(--bg);}
 
-/* 로딩바 당일 공표/작표 */
-.lb-doc-row{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr)) repeat(4,minmax(0,1fr));gap:3px 1.5px;align-items:center;padding:4px 0 2px;margin-top:3px;border-top:1px dashed var(--line);}
-.lb-doc-side{display:flex;align-items:center;gap:2px;min-width:0;}
-.lb-doc-side.lb-doc-ag{grid-column:2 / span 3;}
-.lb-doc-side.lb-doc-el{grid-column:5 / span 4;}
+/* 로딩바 당일 공표/작표 — 은도금·무전해 4칸 동일 고정 규격(40×27px, 359px 이하 30×27px), 좌우 절반씩 중앙 정렬 */
+.lb-doc-row{display:grid;grid-template-columns:40px repeat(2,minmax(0,1fr));gap:3px 1.5px;align-items:center;padding:4px 0 2px;margin-top:3px;border-top:1px dashed var(--line);}
+.lb-doc-side{display:flex;align-items:center;justify-content:center;gap:1.5px;min-width:0;}
+.lb-doc-side.lb-doc-ag{grid-column:2;}
+.lb-doc-side.lb-doc-el{grid-column:3;}
 .lb-doc-lbl{font-size:9px;font-weight:800;color:var(--muted);white-space:nowrap;flex:0 0 auto;letter-spacing:-.03em;}
-.lb-doc-inp{flex:1 1 0;min-width:0;width:auto;height:27px;padding:0 1px;font-size:12px;border-radius:6px;}
+.lb-doc-inp{flex:0 0 auto;min-width:0;width:40px;height:27px;padding:0 1px;font-size:12px;border-radius:6px;}
 .lb-doc-sep{font-size:10px;color:var(--muted);font-weight:800;flex:0 0 auto;}
+@media (max-width:359px){ .lb-doc-inp{width:30px;} }
 
 /* 불량 공유 탭 */
 .df-head{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;margin-bottom:10px;box-shadow:var(--shadow);}
