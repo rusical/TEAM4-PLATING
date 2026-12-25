@@ -80,7 +80,7 @@
 html,body{
   margin:0;padding:0;background:var(--bg);color:var(--text);
   font-family:var(--font);
-  font-size:15px;line-height:1.45;
+  font-size:12px;line-height:1.45;
 }
 *,*::before,*::after{font-family:var(--font);}
 button,input,select{font:inherit;font-family:var(--font);}
@@ -104,11 +104,11 @@ button{cursor:pointer;}
   padding:10px 12px;margin-bottom:8px;overflow:hidden;box-shadow:var(--shadow);
 }
 .card-title{
-  font-size:13px;font-weight:800;color:var(--accent);margin:0 0 6px;
+  font-size:13px;font-weight:700;color:var(--accent);margin:0 0 6px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;
 }
 .formula-tag{
-  font-size:10px;font-weight:600;color:var(--muted);
+  font-size:11px;font-weight:600;color:var(--muted);
   background:var(--btn-bg);border:1px solid var(--line);
   padding:2px 7px;border-radius:999px;
 }
@@ -118,19 +118,19 @@ button{cursor:pointer;}
   background:var(--kpi-bg);border:1px solid var(--line);border-radius:10px;
   padding:7px 6px;text-align:center;min-width:0;
 }
-.kpi .k-lbl{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;}
+.kpi .k-lbl{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;}
 .kpi .k-val{font-size:16px;font-weight:800;color:var(--accent);margin-top:1px;overflow-wrap:anywhere;}
 
 .field{margin-bottom:6px;min-width:0;}
 .field label{
   display:flex;align-items:center;justify-content:space-between;gap:4px;
-  font-size:11px;color:var(--muted);margin-bottom:2px;font-weight:600;
+  font-size:11.5px;color:var(--muted);margin-bottom:2px;font-weight:600;
 }
-.field label small{font-size:10px;color:var(--muted);font-weight:500;}
+.field label small{font-size:11px;color:var(--muted);font-weight:600;}
 .field input,.field select{
   width:100%;min-width:0;max-width:100%;height:36px;padding:0 8px;
   border-radius:9px;border:1px solid var(--input-line);
-  background:var(--input);color:var(--text);font-size:14px;font-weight:600;outline:none;
+  background:var(--input);color:var(--text);font-size:13.5px;font-weight:600;outline:none;
 }
 .field input::placeholder{color:var(--placeholder);font-weight:500;}
 .field input:focus,.field select:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring);}
@@ -148,7 +148,7 @@ button{cursor:pointer;}
 .shape-selector{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .inline-switch{
   display:inline-flex;align-items:center;gap:5px;
-  font-size:12.5px;font-weight:700;color:var(--text);cursor:pointer;
+  font-size:12px;font-weight:700;color:var(--text);cursor:pointer;
 }
 .inline-switch input[type="checkbox"],.inline-switch input[type="radio"]{
   width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer;
@@ -172,12 +172,12 @@ button{cursor:pointer;}
   display:flex;align-items:center;justify-content:space-between;
   gap:6px;margin-bottom:6px;flex-wrap:wrap;
 }
-.item-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:800;color:var(--accent);}
+.item-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--accent);}
 .item-result{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
   margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);
 }
-.mini-result{font-size:10.5px;color:var(--muted);font-weight:600;text-align:center;}
+.mini-result{font-size:11px;color:var(--muted);font-weight:600;text-align:center;}
 .mini-result b{display:block;font-size:13.5px;color:var(--accent);margin-top:1px;font-weight:800;}
 
 .head-actions{display:flex;align-items:center;gap:5px;}
@@ -206,28 +206,28 @@ button{cursor:pointer;}
 .repl-metric{
   padding:6px 9px;border-radius:9px;background:var(--kpi-bg);border:1px solid var(--line);
 }
-.repl-metric span{font-size:10.5px;color:var(--muted);display:block;font-weight:600;}
+.repl-metric span{font-size:11px;color:var(--muted);display:block;font-weight:600;}
 .repl-metric b{display:block;font-size:14px;color:var(--accent);margin-top:1px;font-weight:800;overflow-wrap:anywhere;}
 
 .result-note{
   padding:7px 9px;border-radius:8px;background:var(--tint-soft);
-  border:1px solid var(--tint-line);font-size:11.5px;color:var(--note-ink);line-height:1.45;margin:0;
+  border:1px solid var(--tint-line);font-size:12px;color:var(--note-ink);line-height:1.45;margin:0;
 }
 .result-note.repl-error{
   background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger-ink);
 }
 
 /* 에치레이트 & 스톱워치 */
-.etch-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;font-size:12.5px;font-weight:700;}
+.etch-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-bottom:8px;font-size:12px;font-weight:700;}
 .etch-label{min-width:50px;color:var(--muted);font-weight:700;}
 .etch-custom-entry{display:inline-flex;align-items:center;gap:4px;}
 .etch-custom-entry input{
   width:50px;height:30px;border:1px solid var(--input-line);border-radius:8px;
-  background:var(--input);color:var(--text);font-size:13px;font-weight:700;
+  background:var(--input);color:var(--text);font-size:13.5px;font-weight:700;
   padding:0 6px;text-align:right;outline:none;
 }
 .etch-custom-entry input:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring);}
-.etch-message{color:var(--danger-ink);font-size:11.5px;margin:4px 0;min-height:0;}
+.etch-message{color:var(--danger-ink);font-size:11px;margin:4px 0;min-height:0;}
 .etch-message:empty{display:none;}
 .etch-loss{font-size:12px;color:var(--muted);margin:4px 0 4px;}
 .etch-loss strong{color:var(--accent);font-size:14px;}
@@ -235,7 +235,7 @@ button{cursor:pointer;}
   display:flex;align-items:baseline;justify-content:space-between;
   padding:7px 0;border-top:1px solid var(--line-soft);
 }
-.etch-output span{font-size:12.5px;font-weight:700;color:var(--muted);}
+.etch-output span{font-size:12px;font-weight:700;color:var(--muted);}
 .etch-output .eo-val{text-align:right;}
 .etch-output strong{font-size:18px;font-weight:800;color:var(--accent);}
 .etch-output small{font-size:11px;color:var(--muted);margin-left:4px;}
@@ -603,7 +603,7 @@ function renderSurfaceStructure() {
             <strong>항목 ${i + 1}</strong>
             <span class="preset-choices">${presets.length
               ? presets.map(p => `<label class="preset-check ${item.selectedPreset === p.id ? 'selected' : ''}"><input type="checkbox" data-surface-preset="${esc(p.id)}" data-item-id="${item.id}" data-shape="${shape}" ${item.selectedPreset === p.id ? 'checked' : ''}>${esc(p.name)} (${esc(describeDims(p))})</label>`).join('')
-              : '<span style="font-size:11px;color:var(--muted);font-weight:500;">등록 프리셋 없음 (옵션 탭에서 추가)</span>'}</span>
+              : '<span style="font-size:11px;color:var(--muted);font-weight:600;">등록 프리셋 없음 (옵션 탭에서 추가)</span>'}</span>
           </div>
           <div class="head-actions">${state.items[shape].length > 1 ? `<button type="button" class="icon-btn" data-delete-item="${item.id}" data-shape="${shape}">−</button>` : ''}</div>
         </div>
