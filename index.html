@@ -26,7 +26,7 @@
   --line-soft:#e2e9ef;
   --topbar-bg:#ffffff;
   --tabbar-bg:#ffffff;
-  --tabbar-safe-b:max(6px, calc(env(safe-area-inset-bottom, 0px) - 20px));
+  --tabbar-safe-b:max(6px, calc(env(safe-area-inset-bottom, 0px) - 18px));
   --lb-s-bg:#edf4fd; --lb-s-line:#b4cbe8;
   --lb-e-bg:#e9f7f2; --lb-e-line:#a6d8c7;
   --lb-m-bg:#fff5e8; --lb-m-line:#e7be89; --lb-m-focus:#d97706; --lb-m-ring:rgba(217,119,6,.18);
@@ -53,8 +53,9 @@
   /* 공통 알약형 세그먼트(기록|건욕 통계 기준) · 하단 메인 메뉴 알약 트랙 */
   --seg-track:#f1f4f9; --seg-line:#e1e6ee; --seg-ink:#566878;
   --seg-active-bg:#0f9d50; --seg-active-ink:#ffffff; --seg-shadow:0 1px 2px rgba(14,26,36,.12);
-  --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:68px;
-  --tabbar-total:calc(var(--tabbar-h) - 6px + var(--tabbar-safe-b));
+  --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:50px;
+  /* 도킹 바 실제 높이 = 탭 50px + 상단 패딩 5px + 상단 보더 1px + 하단 safe-area 패딩 */
+  --tabbar-total:calc(var(--tabbar-h) + 6px + var(--tabbar-safe-b));
   --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
 }
 :root[data-theme="dark"]{
@@ -106,9 +107,6 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
    - fixed + 전체 너비(뷰포트의 90% 이상) + 완전 불투명 단색 background-color (gradient·rgba·backdrop-filter·transform 금지)
    - 문서(document)가 스크롤되고, 헤더는 흐름 밖에 두며 .topbar-gap 이 자리를 예약한다. */
 :root{ --topbar-h:60px; --topbar-safe:env(safe-area-inset-top, 0px); --topbar-extra:0px; --topbar-total-h:calc(var(--topbar-h) + var(--topbar-safe) + var(--topbar-extra)); }
-/* 홈화면 아이콘을 black-translucent 시절에 추가해 페이지가 상태바 밑까지 깔리는(edge-to-edge) 경우에는
-   시스템이 띠를 덧칠할 수 없어(obscured inset 0) 블러를 페이지에서 없앨 수 없다 → 헤더 내용을 블러 띠(~105pt) 아래로 내려 선명하게 유지 */
-:root.ios-edge{ --topbar-extra:48px; }
 .topbar{
   position:fixed;top:0;left:0;right:0;width:100%;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:calc(10px + var(--topbar-safe) + var(--topbar-extra)) 16px 10px;
@@ -248,17 +246,18 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .li-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted);}
 .li-meta b{color:var(--text);}
 
-/* 하단 메인 메뉴: 알약형 트랙 + 활성 탭 진한 틸 알약(흰 아이콘·흰 볼드 글씨) */
+/* 하단 메인 메뉴: 화면 맨 바닥·좌우 끝까지 틈 없는 슬림 도킹 바 + 활성 탭 그린 알약 */
 .tabbar{
   position:fixed;left:0;right:0;bottom:0;width:100%;z-index:99;display:flex;justify-content:center;
   -webkit-transform:translateZ(0);transform:translateZ(0);
-  background:var(--tabbar-bg);-webkit-backdrop-filter:none;backdrop-filter:none;
-  padding:4px 6px var(--tabbar-safe-b);
+  border-radius:0;margin:0;
+  background:var(--panel);border-top:1px solid var(--line);box-shadow:none;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  padding:5px 4px max(6px, calc(env(safe-area-inset-bottom, 0px) - 18px));
 }
 .tabbar-track{
-  display:flex;align-items:stretch;gap:1px;width:100%;max-width:620px;padding:3px;
-  border-radius:20px;background:var(--tabbar-track);border:1px solid var(--seg-line);
-  box-shadow:0 2px 10px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.05);
+  display:flex;align-items:stretch;gap:2px;width:100%;max-width:none;padding:0;
+  border-radius:0;background:transparent;border:none;box-shadow:none;
 }
 .tabbtn{
   flex:1 1 0;min-width:0;height:50px;border:none;border-radius:16px;background:transparent;color:var(--seg-ink);padding:0 1px;
@@ -331,7 +330,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .lb-inp.lb-s{background:var(--lb-s-bg);border-color:var(--lb-s-line);}
 .lb-inp.lb-e{background:var(--lb-e-bg);border-color:var(--lb-e-line);}
 .lb-inp:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
-.lb-inp.auto{color:var(--muted);font-weight:600;border-style:dashed;}
+.lb-inp.auto{color:var(--muted);font-weight:600;}
 .lb-inp.manual{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg);font-weight:800;}
 .lb-inp.lb-m{background:var(--lb-m-bg);border-color:var(--lb-m-line);}
 .lb-inp.lb-m.manual{background:var(--lb-m-bg);border-color:var(--lb-m-line);}
@@ -463,8 +462,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .lb-doc-row{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr)) repeat(4,minmax(0,1fr));gap:3px 1.5px;align-items:center;padding:4px 0 2px;margin-top:3px;border-top:1px dashed var(--line);}
 .lb-doc-side{display:flex;align-items:center;justify-content:center;gap:1px;min-width:0;}
 .lb-doc-side.lb-doc-ag{grid-column:2 / span 3;}
-.lb-doc-side.lb-doc-el{grid-column:5 / span 4;position:relative;}
-.lb-doc-side.lb-doc-el::before{content:"";position:absolute;left:-0.75px;top:0;bottom:0;border-left:1px dashed var(--line);pointer-events:none;}
+.lb-doc-side.lb-doc-el{grid-column:5 / span 4;}
 .lb-doc-lbl{font-size:9px;font-weight:800;color:var(--muted);white-space:nowrap;flex:0 0 auto;letter-spacing:-.03em;}
 .lb-doc-inp{flex:0 1 auto;min-width:0;width:clamp(20px,calc(21.43vw - 45.4px),40px);height:27px;padding:0 1px;font-size:12px;border-radius:6px;}
 .lb-doc-sep{font-size:10px;color:var(--muted);font-weight:800;flex:0 0 auto;}
@@ -730,29 +728,6 @@ function applyTheme(theme, persist){
   if (fr && fr.contentWindow){ try{ fr.contentWindow.postMessage({ type: 'team4-theme', theme }, '*'); }catch(e){} }
 }
 applyTheme(getTheme(), false);
-
-// iOS 홈화면 앱이 상태바 밑까지 페이지를 그리는(edge-to-edge, 예: black-translucent 시절에 추가된 아이콘) 상태 감지.
-// 이때는 WebKit 이 시스템 블러(스크롤 포켓)를 페이지에서 숨길 수 없으므로 헤더 내용을 블러 띠 아래로 내린다.
-function detectIosEdge(){
-  let standalone = false;
-  try { standalone = (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches); } catch(e){}
-  let inset = 0;
-  if (standalone){
-    try {
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none;';
-      document.body.appendChild(probe);
-      inset = probe.getBoundingClientRect().height || 0;
-      probe.remove();
-    } catch(e){ inset = 0; }
-  }
-  const edge = standalone && inset > 0;
-  document.documentElement.classList.toggle('ios-edge', edge);
-  return edge;
-}
-detectIosEdge();
-window.addEventListener('resize', detectIosEdge);
-window.addEventListener('orientationchange', () => setTimeout(detectIosEdge, 120));
 
 function setSyncState(mode){
   const dot = $('#syncDot');
@@ -1651,7 +1626,7 @@ function renderLoadingBars(){
   if (!state.lbDocDirty || !state.lbTodayDoc) state.lbTodayDoc = lbDocFor(today);
   const todayDoc = state.lbTodayDoc;
 
-  // 행별 표시값: 신규(오전/오후/잔업) → 레거시 단일값은 오전 칸 → 자동(A 줄 수, slot별)은 각 칸에 점선
+  // 행별 표시값: 신규(오전/오후/잔업) → 레거시 단일값은 오전 칸 → 자동(A 줄 수, slot별)은 각 칸에 회색 글씨
   const silverAutoVals = (p) => {
     const ap = p.autoParts || { am: p.auto || 0, pm: 0, ot: 0 };
     return LB_PARTS.map(k => ap[k] > 0 ? String(ap[k]) : '');
@@ -1879,7 +1854,7 @@ function renderLoadingBars(){
       const p = silverPartsFor(date);
       const d = state.lbDirty.silver[date];
       if (!p.manual && !(d && d.parts)){
-        // 자동 합계(점선)는 포커스 시 비우고 수동 입력 시작
+        // 자동 합계(회색 글씨)는 포커스 시 비우고 수동 입력 시작
         state.lbDirty.silver[date] = { parts: { am: '', pm: '', ot: '' } };
         inpsOf(date, 'silver').forEach(el => { el.value = ''; el.classList.remove('auto'); el.classList.add('manual', 'dirty'); });
         addRevBtn(date);
