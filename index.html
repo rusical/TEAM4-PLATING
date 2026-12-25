@@ -443,8 +443,8 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 /* 무전해 보충량·턴수 입력 1행 4열: 08:30 / 13:30 / 15:30 / 두께 (합계는 아래 요약 바와 숨김 #elDailyAdd가 담당) */
 .el-1row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:end;margin-bottom:10px;}
 .el-1row .field{margin-bottom:0;min-width:0;}
-.el-1row .field label{font-size:11px;line-height:1.2;margin-bottom:3px;white-space:nowrap;text-align:center;letter-spacing:-.02em;}
-.el-1row .field input{height:34px;font-size:13px;text-align:center;padding:0 4px;border-radius:8px;}
+.el-1row .field label{font-size:11.5px;font-weight:600;line-height:1.2;margin-bottom:3px;white-space:nowrap;text-align:center;letter-spacing:-.02em;}
+.el-1row .field input{height:34px;font-size:13.5px;text-align:center;padding:0 4px;border-radius:8px;}
 /* 무전해 카드 제목 줄 우측: 1Turn 안내 + 로딩바 저장 버튼과 같은 작은 저장 버튼 */
 .el-title-right{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
 
@@ -923,10 +923,10 @@ function renderElectroless(){
       </div>
       ${editRec ? '' : '<label class="chk-row"><input type="checkbox" id="elBathReset"> 오늘 새로 건욕함 (누적·턴수·횟수 초기화)</label>'}
       <div class="el-1row">
-        <div class="field"><label>08:30</label><input type="number" inputmode="decimal" step="0.1" id="elAdd1" placeholder="0" title="08:30 보충(L)" aria-label="08:30 보충(L)" value="${editRec && editRec.a1_add !== null && editRec.a1_add !== undefined ? editRec.a1_add : ''}"></div>
-        <div class="field"><label>13:30</label><input type="number" inputmode="decimal" step="0.1" id="elAdd2" placeholder="0" title="13:30 보충(L)" aria-label="13:30 보충(L)" value="${editRec && editRec.a2_add !== null && editRec.a2_add !== undefined ? editRec.a2_add : ''}"></div>
-        <div class="field"><label>15:30</label><input type="number" inputmode="decimal" step="0.1" id="elAdd3" placeholder="0" title="15:30 보충(L)" aria-label="15:30 보충(L)" value="${editRec && editRec.a3_add !== null && editRec.a3_add !== undefined ? editRec.a3_add : ''}"></div>
-        <div class="field"><label>두께</label><input type="number" inputmode="decimal" step="0.1" id="elUm" placeholder="예:3.3" title="두께 속도 (um/10min)" aria-label="두께 속도 (um/10min)" value="${editRec && editRec.um_10min !== null && editRec.um_10min !== undefined ? editRec.um_10min : ''}"></div>
+        <div class="field"><label>08:30(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd1" placeholder="0" title="08:30 보충(L)" aria-label="08:30 보충(L)" value="${editRec && editRec.a1_add !== null && editRec.a1_add !== undefined ? editRec.a1_add : ''}"></div>
+        <div class="field"><label>13:30(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd2" placeholder="0" title="13:30 보충(L)" aria-label="13:30 보충(L)" value="${editRec && editRec.a2_add !== null && editRec.a2_add !== undefined ? editRec.a2_add : ''}"></div>
+        <div class="field"><label>15:30(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd3" placeholder="0" title="15:30 보충(L)" aria-label="15:30 보충(L)" value="${editRec && editRec.a3_add !== null && editRec.a3_add !== undefined ? editRec.a3_add : ''}"></div>
+        <div class="field"><label>두께속도</label><input type="number" inputmode="decimal" step="0.1" id="elUm" placeholder="예:3.3" title="두께 속도 (um/10min)" aria-label="두께 속도 (um/10min)" value="${editRec && editRec.um_10min !== null && editRec.um_10min !== undefined ? editRec.um_10min : ''}"></div>
       </div>
       <!-- 합계는 아래 일일 보충량 요약 바·updatePreview가 계산. 과거 daily 총량만 있는 레코드 호환을 위해 DOM 유지(숨김) -->
       <div class="field hidden" hidden><label>합산</label><input type="number" inputmode="decimal" step="0.1" id="elDailyAdd" placeholder="자동합산" value="${editRec && editRec.daily_add !== null && editRec.daily_add !== undefined && editRec.a1_add === null && editRec.a2_add === null && editRec.a3_add === null ? editRec.daily_add : ''}"></div>
