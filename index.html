@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-28.5">
+<meta name="team4-version" content="2026-12-28.6">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -99,23 +99,26 @@
   --tabbar-bg:#0b1117; --tabbar-track:#121b24;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-html,body{margin:0;padding:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);font-family:var(--font);font-size:12px;line-height:1.45;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:12px;line-height:1.45;}
 *,*::before,*::after{font-family:var(--font);}
 button,input,select,textarea{font-family:var(--font);font-variant-numeric:inherit;}
 input[type="date"],input[type="number"],input[type="time"],select,table,.lb-inp,.ag-row input,.ag-ah-out,.ag-dm-out{font-variant-numeric:tabular-nums;}
-body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
-/* 상단 헤더 — iOS 26/27 홈화면 PWA 'scroll pocket' 블러 회피
-   WebKit 은 화면 상단 중앙(위에서 4px)에서 히트된 fixed/sticky 요소의 단색 background-color 로 상태바 밑 띠를 덧칠하고
-   그때만 시스템 블러를 숨긴다(fixedContainerEdges → fixed colour extension). 그래서:
-   - fixed + 전체 너비(뷰포트의 90% 이상) + 완전 불투명 단색 background-color (gradient·rgba·backdrop-filter·transform 금지)
-   - 문서(document)가 스크롤되고, 헤더는 흐름 밖에 두며 .topbar-gap 이 자리를 예약한다. */
+/* v2026-12-28.6 — iOS 앱 셸: 문서(document) 스크롤을 없애고 스크롤은 #mainScroll 하나로 모은다.
+   html·body 를 화면(layout viewport)에 fixed inset:0 으로 고정하면, iOS Safari/PWA 에서 입력칸 키보드가 열리고 닫힐 때
+   문서 스크롤 오프셋이 남아 position:fixed 하단바가 화면 중간으로 딸려 올라가던 버그(스크린샷: 알림 탭 예약 메시지 폼 위)가
+   원천적으로 사라진다. 하단바(.tabbar)는 fixed 가 아니라 셸(body) 기준 absolute 하단에 고정된다.
+   화면 전환 애니메이션은 스크롤 영역 안의 #app/#framePane 에만 걸고, 하단바의 어떤 조상에도 transform 을 걸지 않는다. */
+html{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;}
+body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column;}
+#mainScroll{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:var(--tabbar-total);}
+/* 상단 헤더 — 앱 셸의 흐름 첫 자식(static). 문서가 스크롤되지 않으므로 iOS 26/27 홈화면 PWA 의 fixed/sticky 'scroll pocket' 블러 확장도 생기지 않는다.
+   완전 불투명 단색 background-color 는 그대로 유지한다(gradient·rgba·backdrop-filter·transform 금지). */
 :root{ --topbar-h:60px; --topbar-safe:env(safe-area-inset-top, 0px); --topbar-extra:0px; --topbar-total-h:calc(var(--topbar-h) + var(--topbar-safe) + var(--topbar-extra)); }
 .topbar{
-  position:fixed;top:0;left:0;right:0;width:100%;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  position:relative;flex:0 0 auto;width:100%;height:var(--topbar-total-h);z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:calc(10px + var(--topbar-safe) + var(--topbar-extra)) 16px 10px;
   background-color:var(--topbar-bg);-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid var(--line-soft);
 }
-.topbar-gap{flex:0 0 auto;width:100%;height:var(--topbar-total-h);}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto;}
 .brand > div{min-width:0;}
 .brand img{width:34px;height:34px;border-radius:8px;flex:0 0 auto;}
@@ -240,8 +243,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 
 /* 하단 메인 메뉴: 입체감 있는 플로팅 바(44px) + 글자 앞 초소형 아이콘 */
 .tabbar{
-  position:fixed;left:0;right:0;bottom:0;width:100%;z-index:99;display:flex;justify-content:center;
-  -webkit-transform:translateZ(0);transform:translateZ(0);
+  position:absolute;left:0;right:0;bottom:0;width:100%;z-index:99;display:flex;justify-content:center;
   border-radius:0;margin:0;
   background:transparent;border-top:none;box-shadow:none;pointer-events:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;
@@ -258,8 +260,8 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
   position:absolute;top:0;bottom:0;left:0;width:0;border-radius:10px;background:var(--accent);
   box-shadow:0 2px 6px rgba(15,157,80,0.32);opacity:0;pointer-events:none;z-index:0;
   transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);
-  -webkit-transition:-webkit-transform .36s cubic-bezier(.22,1,.36,1), width .36s cubic-bezier(.22,1,.36,1), background-color .24s ease, opacity .2s ease;
-  transition:transform .36s cubic-bezier(.22,1,.36,1), width .36s cubic-bezier(.22,1,.36,1), background-color .24s ease, opacity .2s ease;
+  -webkit-transition:-webkit-transform .45s cubic-bezier(.22,1,.36,1), width .45s cubic-bezier(.22,1,.36,1), background-color .30s ease, opacity .25s ease;
+  transition:transform .45s cubic-bezier(.22,1,.36,1), width .45s cubic-bezier(.22,1,.36,1), background-color .30s ease, opacity .25s ease;
 }
 :root[data-theme="dark"] .tab-indicator{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
 .tabbar-track.ind-ready .tab-indicator{opacity:1;will-change:transform;}
@@ -271,7 +273,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
   position:relative;z-index:1;
   flex:1 1 0;min-width:0;height:36px;border:none;border-radius:10px;background:transparent;color:var(--muted);padding:0 2px;
   display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;font-size:11.2px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .18s ease,color .36s cubic-bezier(.22,1,.36,1);
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .225s ease,color .45s cubic-bezier(.22,1,.36,1);
 }
 .tabbtn span{white-space:nowrap;line-height:1;display:block;}
 .tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:10px;box-shadow:0 2px 6px rgba(15,157,80,0.32);}
@@ -279,8 +281,8 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 /* 화면 전환: 새 콘텐츠가 진행 방향(오른쪽 탭으로 = +18px / 왼쪽 탭으로 = -18px)에서 밀려 들어오며 페이드 (기본은 JS WAAPI, 미지원 시 CSS 폴백) */
 @keyframes tabInRight{from{opacity:.25;transform:translate3d(18px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
 @keyframes tabInLeft{from{opacity:.25;transform:translate3d(-18px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
-#app.tab-in-right,#framePane.tab-in-right{animation:tabInRight .3s cubic-bezier(.22,1,.36,1) both;}
-#app.tab-in-left,#framePane.tab-in-left{animation:tabInLeft .3s cubic-bezier(.22,1,.36,1) both;}
+#app.tab-in-right,#framePane.tab-in-right{animation:tabInRight .375s cubic-bezier(.22,1,.36,1) both;}
+#app.tab-in-left,#framePane.tab-in-left{animation:tabInLeft .375s cubic-bezier(.22,1,.36,1) both;}
 @media (prefers-reduced-motion: reduce){
   .tab-indicator{transition:opacity .01s linear !important;-webkit-transition:opacity .01s linear !important;}
   #app.tab-in-right,#app.tab-in-left,#framePane.tab-in-right,#framePane.tab-in-left{animation:none !important;}
@@ -291,7 +293,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:600;color:var(--warn);}
 .chk-row input{width:18px;height:18px;accent-color:var(--warn);}
 .toast{
-  position:fixed;left:50%;bottom:calc(var(--tabbar-total) + 8px);transform:translateX(-50%);
+  position:absolute;left:50%;bottom:calc(var(--tabbar-total) + 8px);transform:translateX(-50%);
   background:var(--toast-bg);color:var(--toast-ink);border:1px solid var(--accent);padding:8px 16px;border-radius:999px;
   font-size:13px;font-weight:600;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;
 }
@@ -596,7 +598,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .df-card-cmt{font-size:11px;color:var(--muted);font-weight:700;}
 .df-empty{grid-column:1 / -1;text-align:center;padding:30px 10px;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:12px;}
 .df-loading{grid-column:1 / -1;text-align:center;padding:24px 10px;color:var(--muted);font-size:12px;}
-.df-modal-host{position:fixed;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.58);}
+.df-modal-host{position:absolute;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.58);}
 .df-modal{width:100%;max-width:620px;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);color:var(--text);border-radius:18px 18px 0 0;padding:14px 15px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);}
 @media (min-width:700px){ .df-modal-host{align-items:center;padding:16px;} .df-modal{border-radius:16px;max-height:88vh;} }
 .df-modal-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;position:sticky;top:-14px;background:var(--panel);padding:6px 0 8px;z-index:2;border-bottom:1px solid var(--line-soft);}
@@ -767,12 +769,12 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
     <button class="excel-btn" id="optionsBtn"><span class="ico" aria-hidden="true">⚙️</span>옵션</button>
   </div>
 </header>
-<div class="topbar-gap" id="topbarGap" aria-hidden="true"></div>
-
+<div class="main-scroll" id="mainScroll">
 <main class="wrap" id="app"></main>
 <div class="wrap frame-pane hidden" id="framePane" aria-hidden="true">
   <div class="edu-wrap hidden" id="eduHost"></div>
   <iframe id="sarcFrame" class="hidden" title="S.A.R.C 표면적 & 보충량 계산기" aria-hidden="true"></iframe>
+</div>
 </div>
 
 <nav class="tabbar" aria-label="주요 메뉴">
@@ -890,7 +892,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-28.5';   // 2026-12-28: 하단바 알약 GPU(translate3d) 슬라이드 + 화면 전환 방향성 슬라이드/페이드 + Calc·EDU iframe 상시 마운트
+const TEAM4_VERSION = '2026-12-28.6';   // 2026-12-28: iOS 앱 셸(#mainScroll 스크롤 + 본문 고정 + 하단바 absolute)로 하단바 딸려 올라감 수정 · 전환 20% 감속(알약 .45s, 화면 375ms)
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
 function applyTheme(theme, persist){
@@ -1072,7 +1074,7 @@ function playContentEnter(dir){
     if (typeof el.animate === 'function'){
       const a = el.animate(
         [{ opacity: 0.25, transform: 'translate3d(' + dx + 'px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }],
-        { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        { duration: 375, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
       );
       el._tabAnim = a;
       const done = () => { if (el._tabAnim === a) el._tabAnim = null; };
@@ -1084,7 +1086,7 @@ function playContentEnter(dir){
       void el.offsetWidth;
       el.classList.add(dir > 0 ? 'tab-in-right' : 'tab-in-left');
       clearTimeout(playContentEnter._t);
-      playContentEnter._t = setTimeout(() => el.classList.remove('tab-in-right', 'tab-in-left'), 330);
+      playContentEnter._t = setTimeout(() => el.classList.remove('tab-in-right', 'tab-in-left'), 410);
     }
   }catch(e){}
 }
@@ -1109,10 +1111,31 @@ function goTab(tab){
   if (tab === 'alerts' && typeof alertsState === 'object' && alertsState && alertsState.error){ alertsState.error = ''; alertsState.loading = false; }
   // 1) 하단바 알약을 먼저 움직인다(가벼운 스타일 변경 → 컴포지터에서 즉시 출발)
   renderTabChrome();
-  // 2) 스크롤은 슬라이드와 겹치지 않게 즉시 맨 위로
-  try{ window.scrollTo(0, 0); }catch(e){}
+  // 2) 스크롤은 슬라이드와 겹치지 않게 즉시 맨 위로 (#mainScroll 이 유일한 스크롤 컨테이너)
+  scrollMainTop();
   // 3) 무거운 DOM 교체는 다음 프레임으로 미루고, 새 화면은 방향성 슬라이드+페이드로 들여온다
   scheduleTabRender(dir);
+}
+// v2026-12-28.6: 앱 셸 스크롤은 #mainScroll 하나뿐 — 탭을 바꿔도 맨 위로.
+function scrollMainTop(){
+  try{ const s = $('#mainScroll'); if (s) s.scrollTop = 0; }catch(e){}
+  try{ window.scrollTo(0, 0); }catch(e){}
+}
+// v2026-12-28.6: 문서는 fixed 셸이라 스크롤되지 않는다. iOS 키보드(포커스)가 닫힐 때 창 스크롤 오프셋이 남으면 0으로 되돌려
+// 하단바·헤더가 화면 밖으로 밀리지 않게 한다. 입력 중 타이핑/스크롤에는 관여하지 않는다(스크롤은 #mainScroll 안에서만).
+function pinWindowScroll(){ try{ if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }catch(e){} }
+window.addEventListener('scroll', pinWindowScroll, { passive: true });
+let _foT1 = 0, _foT2 = 0;
+document.addEventListener('focusout', () => {
+  clearTimeout(_foT1); clearTimeout(_foT2);
+  _foT1 = setTimeout(pinWindowScroll, 60);
+  _foT2 = setTimeout(pinWindowScroll, 320);
+});
+if (window.visualViewport){
+  try{
+    window.visualViewport.addEventListener('resize', pinWindowScroll);
+    window.visualViewport.addEventListener('scroll', pinWindowScroll);
+  }catch(e){}
 }
 // resize·폰트·트랙 크기 변화: 이미 배치된 상태(_indReady)면 그대로 transition을 유지해 전환 중 스냅(ind-noanim)을 막는다
 window.addEventListener('resize', () => positionTabIndicator(_indReady));
@@ -1163,7 +1186,7 @@ function renderContent(){
 
 const EDU_URL = 'https://rusical.github.io/COTEC-PLATING-EDU/';
 const EDU_ORIGIN = 'https://rusical.github.io';
-const EDU_VERSION = '1.5.5';
+const EDU_VERSION = '1.5.6';
 function eduFrameUrl(){
   return EDU_URL + '?embed=1&theme=' + encodeURIComponent(getTheme()) + '&v=' + EDU_VERSION;
 }
@@ -1349,7 +1372,7 @@ function renderElectroless(){
   $$('.el-edit-btn').forEach(b => b.addEventListener('click', () => {
     state.elEditIdx = Number(b.dataset.idx);
     render();
-    window.scrollTo(0, 0);
+    scrollMainTop();
   }));
 
   const updatePreview = () => {
@@ -1640,7 +1663,7 @@ function renderSilver(){
     state.silverSub = 'input';
     state.agRowsCount = null;
     render();
-    window.scrollTo(0, 0);
+    scrollMainTop();
   }));
 
   if (state.silverSub === 'input'){
@@ -2195,7 +2218,7 @@ function renderLoadingBars(){
     state.lbYear = t.getFullYear(); state.lbMonth = t.getMonth() + 1;
     state.lbWeek = null;
     render();
-    window.scrollTo(0, 0);
+    scrollMainTop();
   };
   $('#lbPrevMonth').addEventListener('click', () => goMonth(-1));
   $('#lbNextMonth').addEventListener('click', () => goMonth(1));
