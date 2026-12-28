@@ -1,4 +1,4 @@
-// TEAM 4 서비스 워커 (v2026-12-29.2) — 자체 Web Push 브리핑 알림 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// TEAM 4 서비스 워커 (v2026-12-29.3) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
 
@@ -10,16 +10,30 @@ self.addEventListener('push', (event) => {
     try { data = { body: event.data ? event.data.text() : '' }; } catch (e2) { data = {}; }
   }
   const title = data.title || 'TEAM 4 브리핑';
+  const isSiren = data.type === 'siren';
   const options = {
     body: data.body || '',
     icon: data.icon || '/icon-512.png?v=20261225',
     badge: data.badge || '/icon-512.png?v=20261225',
     data: { url: data.url || '/?tab=loading' },
     tag: data.tag || 'team4-briefing',
-    renotify: false,
-    requireInteraction: false
+    renotify: isSiren ? true : false,
+    requireInteraction: isSiren ? true : false
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  if (isSiren) options.vibrate = [200, 100, 200, 100, 200];
+  // 2026-12-29.3: 알림을 먼저 바로 띄워 지연을 줄이고, 그 다음 열려 있는 앱 창에 신호를 보낸다.
+  // 🚨 사이렌은 메시지 알림이라 창 새로고침 신호는 보내지 않는다.
+  event.waitUntil((async () => {
+    await self.registration.showNotification(title, options);
+    if (isSiren) return;
+    try {
+      const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const msg = { type: 'team4-push-sync', kind: data.type || data.kind || '', tag: data.tag || '', url: data.url || '' };
+      for (const c of clientList) {
+        try { c.postMessage(msg); } catch (e) {}
+      }
+    } catch (e) {}
+  })());
 });
 
 // 구독이 재발급되면 같은 VAPID 키로 다시 등록한다 (지원 브라우저용 — iOS 는 이 이벤트를 보내지 않아 페이지 쪽에서도 복구한다).

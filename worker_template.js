@@ -602,6 +602,11 @@ async function getPushSubsByRole(env, role) {
   const subs = await readPushSubs(env);
   return subs.filter((s) => s.role === role);
 }
+async function getPushSubsByRoles(env, roles) {
+  const set = new Set(Array.isArray(roles) ? roles : [roles]);
+  const subs = await readPushSubs(env);
+  return subs.filter((s) => set.has(s.role));
+}
 async function sendPushToSubs(env, subs, payloadObj) {
   const results = [];
   for (const sub of (subs || [])) {
@@ -665,14 +670,19 @@ async function ensureSchedSchema(env) {
 }
 /* ---------- 달력(일정) · 라인장 PIN · 앱 설정 (D1 team_calendar_events · app_settings) ---------- */
 // 2026-12-29: 달력 일정은 팀원 모두 등록/수정/삭제할 수 있고, 라인장 PIN 은 엑셀 내보내기만 허용한다.
-const CAL_COLOR_KEYS = ["green", "blue", "orange", "red", "gray"];
+// 2026-12-29.3: 작성자별 자동 색상 팔레트(12색) — 명단 10명은 순서대로 서로 다른 색, 직접 입력한 이름은 이름 해시로 고정 색.
+// 기존 색상 키(green·blue·orange·red·gray)도 팔레트에 포함되어 이전 일정과 호환된다.
+const CAL_PALETTE = ["green", "blue", "orange", "red", "purple", "teal", "pink", "indigo", "amber", "brown", "cyan", "gray"];
+const CAL_COLOR_KEYS = CAL_PALETTE;
+const CAL_CONTENT_OPTS = ["반차", "연차", "조퇴", "휴가", "출장", "기타"];   // 그 외 내용은 '입력'으로 직접 입력
 const LEAD_PIN_KEY = "auth:lead_pin_hash";        // KV 미러(고정 키 — .list() 금지)
 const APP_SETTING_LEAD_PIN = "lead_pin_hash";
 const APP_SETTING_LAST_CAL = "last_calendar_notify_date";
 const CALENDAR_D1_SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS team_calendar_events (id INTEGER PRIMARY KEY AUTOINCREMENT, event_date TEXT NOT NULL, event_time TEXT NOT NULL DEFAULT '', title TEXT NOT NULL, memo TEXT NOT NULL DEFAULT '', color TEXT NOT NULL DEFAULT 'green', author TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS team_calendar_events (id INTEGER PRIMARY KEY AUTOINCREMENT, event_date TEXT NOT NULL, end_date TEXT NOT NULL DEFAULT '', event_time TEXT NOT NULL DEFAULT '', title TEXT NOT NULL, memo TEXT NOT NULL DEFAULT '', color TEXT NOT NULL DEFAULT 'green', author TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_calendar_date ON team_calendar_events(event_date, event_time, id)",
   "CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS sync_state (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)",
 ];
 let calendarSchemaReady = false;
 let calendarSchemaPromise = null;
@@ -682,17 +692,55 @@ async function ensureCalendarSchema(env) {
   if (!calendarSchemaPromise) {
     calendarSchemaPromise = (async () => {
       for (const sql of CALENDAR_D1_SCHEMA) await env.DB.prepare(sql).run();
+      // 2026-12-29.3: 기존 team_calendar_events(달력 1차 버전)에는 end_date 컬럼이 없다 — 안전하게 ALTER (이미 있으면 오류 무시)
+      try { await env.DB.prepare("ALTER TABLE team_calendar_events ADD COLUMN end_date TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
       calendarSchemaReady = true;
       return true;
     })().catch((e) => { calendarSchemaPromise = null; throw e; });
   }
   return calendarSchemaPromise;
 }
+function calHashStr(s) {
+  let h = 2166136261;
+  const str = String(s || "");
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+// 명단에 있으면 명단 순서 → 팔레트 색(10명 서로 다름), 없으면 이름 해시 → 팔레트 색(항상 같은 색).
+function autoCalendarColor(author, rosterNames) {
+  const name = String(author || "").trim();
+  if (!name) return "";
+  const list = Array.isArray(rosterNames) ? rosterNames : [];
+  const idx = list.indexOf(name);
+  if (idx >= 0) return CAL_PALETTE[idx % CAL_PALETTE.length];
+  return CAL_PALETTE[calHashStr(name) % CAL_PALETTE.length];
+}
+async function calendarRosterNames(env) {
+  try {
+    const cur = await readDefectAuthors(env);
+    const names = [];
+    for (const a of ((cur && cur.authors) || [])) {
+      const n = String((a && a.name) || "").trim();
+      if (n && !names.includes(n)) names.push(n);
+    }
+    return names;
+  } catch (e) { return []; }
+}
+async function resolveCalendarColor(env, author, rawColor) {
+  const name = String(author || "").trim();
+  if (!name) return CAL_COLOR_KEYS.includes(rawColor) ? rawColor : "green";
+  return autoCalendarColor(name, await calendarRosterNames(env)) || "green";
+}
 function normalizeCalendarEvent(r) {
   if (!r) return null;
+  const event_date = String(r.event_date || "");
+  const rawEnd = String(r.end_date || "");
+  // 기존 행(end_date 없음/빈 값)은 시작일과 같은 하루 일정으로 본다.
+  const end_date = (event_date && validDateStr(rawEnd) && rawEnd >= event_date) ? rawEnd : event_date;
   return {
     id: Number(r.id),
-    event_date: String(r.event_date || ""),
+    event_date,
+    end_date,
     event_time: String(r.event_time || ""),
     title: String(r.title || ""),
     memo: String(r.memo || ""),
@@ -706,8 +754,15 @@ function validateCalendarBody(body) {
   const b = body || {};
   const event_date = String(b.event_date || "").trim();
   if (!validDateStr(event_date)) return { error: "날짜 형식이 올바르지 않아요 (YYYY-MM-DD)" };
+  const rawEnd = (b.end_date === undefined || b.end_date === null) ? "" : String(b.end_date).trim();
+  let end_date = event_date;
+  if (rawEnd) {
+    if (!validDateStr(rawEnd)) return { error: "종료일 형식이 올바르지 않아요 (YYYY-MM-DD)" };
+    if (rawEnd < event_date) return { error: "종료일은 시작일보다 빠를 수 없어요" };
+    end_date = rawEnd;
+  }
   const title = cleanStr(b.title, 80);
-  if (!title) return { error: "제목을 입력해 주세요" };
+  if (!title) return { error: "내용을 입력해 주세요" };
   const event_time = cleanStr(b.event_time, 5);
   if (event_time && !validTimeStr(event_time)) return { error: "시간 형식이 올바르지 않아요 (HH:MM)" };
   const memo = cleanStr(b.memo, 1000);
@@ -715,14 +770,25 @@ function validateCalendarBody(body) {
   if (rawColor && !CAL_COLOR_KEYS.includes(rawColor)) return { error: "색상 값이 올바르지 않아요" };
   const color = rawColor || "green";
   const author = cleanStr(b.author, 20);
-  return { value: { event_date, event_time, title, memo, color, author } };
+  return { value: { event_date, end_date, event_time, title, memo, color, author } };
 }
 async function listCalendarEvents(env, f) {
   f = f || {};
   const where = [];
   const params = [];
-  if (f.month) { where.push("event_date LIKE ?"); params.push(f.month + "-%"); }
-  if (f.date) { where.push("event_date = ?"); params.push(f.date); }
+  if (f.month) {
+    const mp = /^(\d{4})-(\d{2})$/.exec(f.month);
+    const dim = mp ? new Date(Date.UTC(Number(mp[1]), Number(mp[2]), 0)).getUTCDate() : 31;
+    const monthStart = f.month + "-01";
+    const monthEnd = f.month + "-" + String(dim).padStart(2, "0");
+    // 기간 일정 포함: 이 달과 하루라도 겹치면 반환 (시작일 <= 월말 AND (종료일|시작일) >= 월초)
+    where.push("event_date <= ? AND COALESCE(NULLIF(end_date, ''), event_date) >= ?");
+    params.push(monthEnd, monthStart);
+  }
+  if (f.date) {
+    where.push("event_date <= ? AND COALESCE(NULLIF(end_date, ''), event_date) >= ?");
+    params.push(f.date, f.date);
+  }
   if (f.q) {
     const like = "%" + escapeLike(f.q) + "%";
     where.push("(title LIKE ? ESCAPE '\\' OR memo LIKE ? ESCAPE '\\' OR author LIKE ? ESCAPE '\\')");
@@ -761,11 +827,14 @@ async function handleCalendarApi(request, env, ctx, url, p) {
     if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
     const now = nowIso();
     const s = v.value;
-    const ins = await env.DB.prepare("INSERT INTO team_calendar_events (event_date, event_time, title, memo, color, author, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
-      .bind(s.event_date, s.event_time, s.title, s.memo, s.color, s.author, now, now).run();
+    // 색상은 작성자 기준 자동 부여 (명단 순서 → 팔레트, 직접 입력 이름은 해시 → 팔레트)
+    s.color = await resolveCalendarColor(env, s.author, s.color);
+    const ins = await env.DB.prepare("INSERT INTO team_calendar_events (event_date, end_date, event_time, title, memo, color, author, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+      .bind(s.event_date, s.end_date, s.event_time, s.title, s.memo, s.color, s.author, now, now).run();
     const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
     const ev = id ? await getCalendarEventById(env, id) : null;
     if (!ev) return jsonResp({ ok: false, message: "일정 저장 후 조회에 실패했어요" }, 500);
+    await bumpSyncRev(env);
     return jsonResp({ ok: true, event: ev, id: ev.id }, 201);
   }
   const mDetail = /^\/api\/calendar\/(\d+)$/.exec(p);
@@ -784,19 +853,42 @@ async function handleCalendarApi(request, env, ctx, url, p) {
       const v = validateCalendarBody(body);
       if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
       const s = v.value;
+      s.color = await resolveCalendarColor(env, s.author, s.color);
       const now = nowIso();
-      await env.DB.prepare("UPDATE team_calendar_events SET event_date = ?, event_time = ?, title = ?, memo = ?, color = ?, author = ?, updated_at = ? WHERE id = ?")
-        .bind(s.event_date, s.event_time, s.title, s.memo, s.color, s.author, now, id).run();
+      await env.DB.prepare("UPDATE team_calendar_events SET event_date = ?, end_date = ?, event_time = ?, title = ?, memo = ?, color = ?, author = ?, updated_at = ? WHERE id = ?")
+        .bind(s.event_date, s.end_date, s.event_time, s.title, s.memo, s.color, s.author, now, id).run();
       const ev = await getCalendarEventById(env, id);
+      await bumpSyncRev(env);
       return jsonResp({ ok: true, event: ev });
     }
     if (method === "DELETE") {
       await env.DB.prepare("DELETE FROM team_calendar_events WHERE id = ?").bind(id).run();
+      await bumpSyncRev(env);
       return jsonResp({ ok: true, deleted: true, id });
     }
     return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
   }
   return jsonResp({ ok: false, message: "Not Found" }, 404);
+}
+/* ---------- 실시간 동기화용 리비전 (D1 sync_state · 데이터/달력이 바뀔 때마다 +1) ---------- */
+// 무전해·은도금·로딩바·설정·달력 변경 시 bumpSyncRev()가 호출되고, 클라이언트는 15초마다 GET /api/sync-rev 로 값만 확인한다.
+async function bumpSyncRev(env) {
+  if (!dbReady(env)) return 0;
+  try {
+    await ensureCalendarSchema(env);
+    await env.DB.prepare("INSERT INTO sync_state (key, value, updated_at) VALUES ('rev', '1', ?) ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(sync_state.value AS INTEGER) + 1 AS TEXT), updated_at = excluded.updated_at")
+      .bind(nowIso()).run();
+    const row = await env.DB.prepare("SELECT value, updated_at FROM sync_state WHERE key = 'rev'").first();
+    return { rev: Number(row && row.value) || 0, updatedAt: String((row && row.updated_at) || "") };
+  } catch (e) { return { rev: 0, updatedAt: "" }; }
+}
+async function getSyncRev(env) {
+  if (!dbReady(env)) return { rev: 0, updatedAt: "" };
+  try {
+    await ensureCalendarSchema(env);
+    const row = await env.DB.prepare("SELECT value, updated_at FROM sync_state WHERE key = 'rev'").first();
+    return { rev: Number(row && row.value) || 0, updatedAt: String((row && row.updated_at) || "") };
+  } catch (e) { return { rev: 0, updatedAt: "" }; }
 }
 /* ---------- D1 app_settings(key/value) + KV 미러 · 라인장 PIN ---------- */
 async function getAppSetting(env, key) {
@@ -934,9 +1026,9 @@ function schedNextOccurrence(s, afterMs, inclusive) {
 }
 function validateScheduleBody(body) {
   const srcBody = body || {};
-  const title = cleanStr(srcBody.title, 80);
+  // 2026-12-29.3: 메시지는 내용만 입력한다 — 제목이 비면 기본 제목 "TEAM 4 알림"
+  const title = cleanStr(srcBody.title, 80) || "TEAM 4 알림";
   const text = cleanStr(srcBody.body, 500);
-  if (!title) return { error: "제목을 입력해 주세요" };
   if (!text) return { error: "메시지 내용을 입력해 주세요" };
   const repeat = REPEAT_TYPES.includes(srcBody.repeat_type) ? srcBody.repeat_type : "";
   if (!repeat) return { error: "반복 주기를 선택해 주세요" };
@@ -1111,7 +1203,8 @@ async function encryptPushPayload(payloadStr, p256dhB64u, authB64u) {
   return concatBytes(head, cipher);
 }
 
-async function sendWebPush(env, subscription, payloadObj) {
+async function sendWebPush(env, subscription, payloadObj, opts) {
+  opts = opts || {};
   if (!subscription || !subscription.endpoint || !subscription.keys || !subscription.keys.p256dh || !subscription.keys.auth) {
     return { ok: false, status: 0, error: "구독 정보가 올바르지 않습니다" };
   }
@@ -1129,10 +1222,10 @@ async function sendWebPush(env, subscription, payloadObj) {
       method: "POST",
       headers: {
         "Authorization": auth,
-        "TTL": "86400",
+        "TTL": String(opts.ttl === undefined ? 86400 : opts.ttl),
         "Content-Encoding": "aes128gcm",
         "Content-Type": "application/octet-stream",
-        "Urgency": "high",
+        "Urgency": opts.urgency || "high",
       },
       body,
     });
@@ -1143,6 +1236,22 @@ async function sendWebPush(env, subscription, payloadObj) {
   let text = "";
   if (!res.ok) { try { text = (await res.text()).slice(0, 200); } catch (e) {} }
   return { ok: res.ok, status: res.status, error: res.ok ? "" : ("HTTP " + res.status + (text ? " " + text : "")) };
+}
+// 2026-12-29.3: 긴급 알림은 모든 구독에게 병렬(Promise.allSettled)로 동시에 쏜다 — 한 명이 늦어도 다른 사람이 기다리지 않는다.
+async function sendPushToSubsParallel(env, subs, payloadObj, opts) {
+  const list = subs || [];
+  const settled = await Promise.allSettled(list.map((sub) => sendWebPush(env, sub, payloadObj, opts)));
+  const results = settled.map((s, i) => {
+    const sub = list[i];
+    const res = (s.status === "fulfilled") ? s.value : { ok: false, status: 0, error: String((s.reason && s.reason.message) || s.reason || "error") };
+    return { endpoint: sub.endpoint, role: sub.role, ok: !!res.ok, status: res.status || 0, error: res.error || "" };
+  });
+  for (const r of results) {
+    if (r.status === 404 || r.status === 410) {
+      try { await removePushSubByEndpoint(env, r.endpoint); } catch (e) {}
+    }
+  }
+  return results;
 }
 
 // ---------- 일자별 입력 현황 ----------
@@ -1429,8 +1538,9 @@ async function notifyLoadingBarState(env, dateStr) {
       if (!state.elecNotified && !state.bothNotified) kind = "electroless";
     }
     if (!kind) return { sent: false, reason: "already_notified" };
-    const adminSubs = await getPushSubsByRole(env, "admin");
-    if (!adminSubs.length) return { sent: false, reason: "no_admin_sub" };
+    // 2026-12-29.3: 로딩바 1라인·양라인 알림은 관리자(admin) + 라인장(lead) 모두 받는다 (일반 팀원 제외).
+    const targets = await getPushSubsByRoles(env, ["admin", "lead"]);
+    if (!targets.length) return { sent: false, reason: "no_target_sub" };
     let payload;
     if (kind === "silver") {
       payload = {
@@ -1456,7 +1566,7 @@ async function notifyLoadingBarState(env, dateStr) {
         icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       };
     }
-    const results = await sendPushToSubs(env, adminSubs, payload);
+    const results = await sendPushToSubs(env, targets, payload);
     const sent = results.filter((r) => r.ok).length;
     if (!sent) return { sent: false, reason: "push_failed" };
     if (kind === "silver") state.silverNotified = true;
@@ -1518,11 +1628,12 @@ async function runDaily1830Briefing(env, at, today) {
     if (cfg.enabled === false) return { sent: false, reason: "disabled" };
     const stateKey = "briefing_1830:" + today;
     if (await getNotifyState(env, stateKey)) return { sent: false, reason: "already_sent" };
-    const adminSubs = await getPushSubsByRole(env, "admin");
-    if (!adminSubs.length) return { sent: false, reason: "no_admin_sub" };
+    // 2026-12-29.3: 18:30 통합 브리핑(로딩바 수·공표/작표·은도금 Ah·무전해 턴수)은 관리자(admin) + 라인장(lead) 모두 받는다.
+    const targets = await getPushSubsByRoles(env, ["admin", "lead"]);
+    if (!targets.length) return { sent: false, reason: "no_target_sub" };
     const [ag, el] = await Promise.all([getAg(env), getEl(env)]);
     const payload = buildIntegratedBriefingPayload(ag, el, today);
-    const results = await sendPushToSubs(env, adminSubs, payload);
+    const results = await sendPushToSubs(env, targets, payload);
     const sent = results.filter((r) => r.ok).length;
     if (!sent) return { sent: false, reason: "push_failed" };
     await setNotifyState(env, stateKey, { sent: true, at: new Date(at).toISOString(), title: payload.title });
@@ -1818,11 +1929,14 @@ async function runExamBriefingCheck(env, at, today) {
 /* ---------- 매일 07:00 KST 달력 일정 알림 (관리자 + 라인장 전용 · 일반 팀원 제외 · 하루 1회) ---------- */
 function buildCalendarDayPushPayload(events, dateStr) {
   const mmdd = dateStr.slice(5, 7) + "/" + dateStr.slice(8, 10);
+  const shortMd = (ds) => ds.slice(5, 7) + "/" + ds.slice(8, 10);
   const count = events.length;
   const title = "📅 오늘(" + mmdd + ") 일정 " + count + "건";
   const lines = events.slice(0, 6).map((ev) => {
     const t = ev.event_time ? ev.event_time + " " : "";
-    return t + ev.title + (ev.author ? " · " + ev.author : "");
+    const end = ev.end_date || ev.event_date;
+    const rangeTxt = (end && end > ev.event_date) ? " (" + shortMd(ev.event_date) + "~" + shortMd(end) + ")" : "";
+    return t + ev.title + rangeTxt + (ev.author ? " · " + ev.author : "");
   });
   if (count > 6) lines.push("외 " + (count - 6) + "건");
   return {
@@ -1842,7 +1956,8 @@ async function runCalendarDayAlert(env, at, today) {
     if (cfg.enabled === false) return { sent: false, reason: "disabled" };
     const stateKey = "calendar_0700:" + today;
     if (await getNotifyState(env, stateKey)) return { sent: false, reason: "already_notified", date: today };
-    const res = await env.DB.prepare("SELECT * FROM team_calendar_events WHERE event_date = ? ORDER BY CASE WHEN event_time = '' THEN 1 ELSE 0 END ASC, event_time ASC, id ASC").bind(today).all();
+    // 기간 일정 포함: 오늘이 시작일~종료일 안에 있는 모든 일정 (시작일 <= 오늘 AND (종료일|시작일) >= 오늘)
+    const res = await env.DB.prepare("SELECT * FROM team_calendar_events WHERE event_date <= ? AND COALESCE(NULLIF(end_date, ''), event_date) >= ? ORDER BY CASE WHEN event_time = '' THEN 1 ELSE 0 END ASC, event_time ASC, event_date ASC, id ASC").bind(today, today).all();
     const events = ((res && res.results) || []).map(normalizeCalendarEvent).filter(Boolean);
     if (!events.length) {
       await setNotifyState(env, stateKey, { sent: false, reason: "no_events", count: 0, at: new Date(at).toISOString() });
@@ -2244,6 +2359,12 @@ export default {
       return jsonResp({ ok: true, electroless, silver, settings });
     }
 
+    // 2026-12-29.3: 실시간 동기화용 경량 리비전 — 15초 폴링은 이 작은 응답만 읽고, 값이 바뀌었을 때만 /api/data 를 다시 받는다.
+    if (p === "/api/sync-rev" && request.method === "GET") {
+      const r = await getSyncRev(env);
+      return jsonResp({ ok: true, rev: r.rev, updatedAt: r.updatedAt, serverNow: Date.now() });
+    }
+
     if (p === "/api/settings" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const settings = {
@@ -2252,6 +2373,7 @@ export default {
         silver_default_rows: Math.min(50, Math.max(1, Math.round(Number(body.silver_default_rows) || 10)))
       };
       if (env.CMTS_DATA) await env.CMTS_DATA.put("settings", JSON.stringify(settings));
+      await bumpSyncRev(env);
       return jsonResp({ ok: true, settings });
     }
 
@@ -2347,6 +2469,7 @@ export default {
       }
       if (env.CMTS_DATA && (silverList.length || docDate)) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
       if (env.CMTS_DATA && (elList.length || docDate)) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
+      await bumpSyncRev(env);
       if (ctx && ctx.waitUntil) {
         const todayK = kstDateStr();
         const touched = new Set();
@@ -2430,6 +2553,7 @@ export default {
       el.records = recs;
       recalcEl(el);
       if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
+      await bumpSyncRev(env);
       if (ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
       return jsonResp({ ok: true, electroless: el });
     }
@@ -2442,18 +2566,23 @@ export default {
       const defM = Number(settings.silver_default_m) || 12;
       const dmDiv = Number(settings.silver_dm2_divisor) || 1.2;
 
-      const rawItems = Array.isArray(body.items) ? body.items : [{ a: body.a, m: body.m, qty: body.qty, slot: body.slot }];
+      const rawItems = Array.isArray(body.items) ? body.items : [{ a: body.a, m: body.m, qty: body.qty, slot: body.slot, cd: body.cd }];
       const validItems = [];
       for (const it of rawItems) {
         const a = Number(it.a);
         const m = (it.m === null || it.m === undefined || it.m === "") ? defM : Number(it.m);
         if (!a || a <= 0 || !m || m <= 0) continue;
+        // 2026-12-29.3: 칸마다 저장 시점의 h(분)·전류밀도(dm² 계수)를 그 값으로 고정 저장한다.
+        // 행이 자기 자신의 cd 를 보내면 그 값을 쓰고(기존 기록 보존), 새 빈 칸만 현재 옵션 기본값(dmDiv)을 쓴다.
+        const cdRaw = it.cd;
+        const cdIn = (cdRaw === null || cdRaw === undefined || cdRaw === "") ? NaN : Number(cdRaw);
+        const cd = (Number.isFinite(cdIn) && cdIn > 0) ? Math.round(cdIn * 10000) / 10000 : dmDiv;
         const qty = (it.qty !== null && it.qty !== undefined && it.qty !== "") ? Number(it.qty) : null;
         // 구분(오전/오후/잔업) 보존, 없으면 오전
         const ah = Math.round((a * m / 60) * 10000) / 10000;
-        const dm2 = Math.round((a / dmDiv) * 100) / 100;
+        const dm2 = Math.round((a / cd) * 100) / 100;
         const slot = (it.slot === "pm" || it.slot === "ot") ? it.slot : "am";
-        validItems.push({ a, m, ah, dm2, qty, slot });
+        validItems.push({ a, m, ah, dm2, qty, slot, cd });
       }
       if (!dateStr || (request.method === "POST" && validItems.length === 0)) {
         return jsonResp({ ok: false, message: "날짜와 A(암페어) 값을 최소 1개 이상 입력해 주세요." }, 400);
@@ -2465,6 +2594,7 @@ export default {
       if (request.method === "PUT" && validItems.length === 0) {
         ag.days = days.filter(d => d.date !== dateStr);
         if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
+        await bumpSyncRev(env);
         return jsonResp({ ok: true, silver: ag, added: 0 });
       }
       if (!dayObj) {
@@ -2521,11 +2651,51 @@ export default {
 
       ag.days = days;
       if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
+      await bumpSyncRev(env);
       if (ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
       return jsonResp({ ok: true, silver: ag, added: validItems.length });
     }
 
     /* ---------- Web Push API (관리자 PIN 해시 필요 · KV 고정 키만 사용) ---------- */
+    /* ---------- 🚨 긴급 사이렌 (누구나 호출 · 관리자+라인장에게 즉시 병렬 발송 · 60초 쿨다운) ---------- */
+    // 2026-12-29.3: "회장님 출몰" — 최소 지연을 위해 Urgency:high · TTL:60 · 병렬 발송 · 기록/상태 저장은 응답 뒤 waitUntil
+    if (p === "/api/push/siren" && request.method === "POST") {
+      try {
+        const cfg = await getPushConfig(env);
+        if (cfg.enabled === false) return jsonResp({ ok: false, message: "알림이 꺼져 있어요" }, 503);
+        const SIREN_COOLDOWN_MS = 60 * 1000;
+        const now = Date.now();
+        const last = await getNotifyState(env, "siren:last");
+        const lastAt = Number(last && last.at) || 0;
+        if (lastAt && now - lastAt < SIREN_COOLDOWN_MS) {
+          const retryAfterSec = Math.max(1, Math.ceil((SIREN_COOLDOWN_MS - (now - lastAt)) / 1000));
+          return jsonResp({ ok: false, cooldown: true, retryAfterSec, message: "🚨 긴급 알림은 1분에 한 번만 보낼 수 있어요 · " + retryAfterSec + "초 후에 다시" }, 429);
+        }
+        const targets = await getPushSubsByRoles(env, ["admin", "lead"]);
+        if (!targets.length) return jsonResp({ ok: false, message: "관리자·라인장 알림 구독이 없어요" }, 400);
+        const payload = {
+          title: "🚨 긴급 알림",
+          body: "회장님 출몰",
+          url: "/",
+          tag: "team4-siren-" + now,
+          icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+          type: "siren",
+        };
+        const results = await sendPushToSubsParallel(env, targets, payload, { ttl: 60, urgency: "high" });
+        const sent = results.filter((r) => r.ok).length;
+        if (!sent) return jsonResp({ ok: false, message: "긴급 알림 전송에 실패했어요" }, 502);
+        // 기록·쿨다운 상태는 응답을 막지 않고 뒤에서 저장
+        const tail = (async () => {
+          try { await setNotifyState(env, "siren:last", { at: now, sent }); } catch (e) {}
+          try { await addPushHistory(env, { kind: "siren", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: 0 }); } catch (e) {}
+        })();
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(tail);
+        return jsonResp({ ok: true, sent, failed: results.length - sent, title: payload.title, body: payload.body, retryAfterSec: Math.round(SIREN_COOLDOWN_MS / 1000) });
+      } catch (e) {
+        return jsonResp({ ok: false, message: "긴급 알림 전송 오류" }, 500);
+      }
+    }
+
     if (p === "/api/push/config" && request.method === "GET") {
       const cfg = await getPushConfig(env);
       const pinHdr = request.headers.get("X-Admin-Pin-Hash");
@@ -2660,9 +2830,9 @@ export default {
       const body = await request.json().catch(() => ({}));
       if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env) && !env.CMTS_DATA) return jsonResp({ ok: false, message: "저장소가 연결되지 않았습니다" }, 500);
-      const title = cleanStr(body.title, 80);
+      const title = cleanStr(body.title, 80) || "TEAM 4 알림";
       const text = cleanStr(body.body, 500);
-      if (!title || !text) return jsonResp({ ok: false, message: "제목과 메시지 내용을 모두 입력해 주세요" }, 400);
+      if (!text) return jsonResp({ ok: false, message: "메시지 내용을 입력해 주세요" }, 400);
       const out = await sendMemberOnly(env, title, text, { tag: "team4-alert-" + Date.now() });
       await addPushHistory(env, { kind: "immediate", title, body: text, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
       if (out.memberCount === 0) return jsonResp({ ok: false, message: "발송할 일반 팀원 구독이 없어요 (관리자 " + out.adminCount + "명 제외)", sent: 0, failed: 0, excludedAdmin: out.adminCount, memberCount: 0 }, 400);

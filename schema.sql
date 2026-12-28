@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS notify_state (
 CREATE TABLE IF NOT EXISTS team_calendar_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   event_date TEXT NOT NULL,
+  end_date TEXT NOT NULL DEFAULT '',
   event_time TEXT NOT NULL DEFAULT '',
   title TEXT NOT NULL,
   memo TEXT NOT NULL DEFAULT '',
@@ -76,6 +77,14 @@ CREATE TABLE IF NOT EXISTS team_calendar_events (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_calendar_date ON team_calendar_events(event_date, event_time, id);
+-- 기존 DB(달력 1차 버전)는 worker_template.js ensureCalendarSchema()가 ALTER TABLE로 end_date 를 추가한다.
+
+-- 2026-12-29.3: 실시간 동기화 리비전(데이터/달력 변경마다 +1) — GET /api/sync-rev
+CREATE TABLE IF NOT EXISTS sync_state (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL
+);
 
 -- app_settings: admin_pin_hash · lead_pin_hash · last_calendar_notify_date (값은 SHA-256 해시 등 — 평문 PIN 저장 안 함)
 CREATE TABLE IF NOT EXISTS app_settings (
