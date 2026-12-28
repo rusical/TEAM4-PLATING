@@ -1114,10 +1114,11 @@ function goTab(tab){
   // 3) 무거운 DOM 교체는 다음 프레임으로 미루고, 새 화면은 방향성 슬라이드+페이드로 들여온다
   scheduleTabRender(dir);
 }
-window.addEventListener('resize', () => positionTabIndicator(false));
+// resize·폰트·트랙 크기 변화: 이미 배치된 상태(_indReady)면 그대로 transition을 유지해 전환 중 스냅(ind-noanim)을 막는다
+window.addEventListener('resize', () => positionTabIndicator(_indReady));
 window.addEventListener('orientationchange', () => setTimeout(() => positionTabIndicator(false), 120));
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => positionTabIndicator(false)).catch(() => {});
-if (window.ResizeObserver){ try { const _tt = document.querySelector('.tabbar-track'); if (_tt) new ResizeObserver(() => positionTabIndicator(false)).observe(_tt); } catch(e){} }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => positionTabIndicator(_indReady)).catch(() => {});
+if (window.ResizeObserver){ try { const _tt = document.querySelector('.tabbar-track'); if (_tt) new ResizeObserver(() => positionTabIndicator(_indReady)).observe(_tt); } catch(e){} }
 
 // 7번째 '알림' 탭은 관리자 인증(옵션 PIN 해제 = team4_admin_hash) 상태에서만 보인다.
 // 6탭 ↔ 7탭 전환 시 탭 폭·슬라이딩 인디케이터를 다시 계산한다.
