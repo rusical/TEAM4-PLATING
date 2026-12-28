@@ -363,6 +363,7 @@ function kstDateStr(ms) {
   return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
 }
 function kstHour(ms) { return kstShift(ms).getUTCHours(); }
+function kstMinute(ms) { return kstShift(ms).getUTCMinutes(); }
 function kstMonthDayTime(ms) {
   const d = kstShift(ms);
   return String(d.getUTCMonth() + 1).padStart(2, "0") + "/" + String(d.getUTCDate()).padStart(2, "0") + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
@@ -609,6 +610,216 @@ async function getPushConfig(env) {
     minute: Number.isFinite(minute) ? Math.min(59, Math.max(0, Math.round(minute))) : PUSH_DEFAULT_CONFIG.minute,
     weekdaysOnly: cfg.weekdaysOnly !== false,
   };
+}
+
+
+// ---------- 예약/반복 메시지 · 팀원 전체 알림 (D1 scheduled_pushes · push_history) ----------
+// 발송 대상은 항상 role === "member" 뿐이다 — 관리자(admin) 구독은 즉시 발송·예약 발송 모두에서 제외된다.
+// 스키마는 첫 접근 때 CREATE TABLE IF NOT EXISTS 로 자동 생성한다(수동 SQL 불필요).
+const PUSH_SCHED_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS scheduled_pushes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, repeat_type TEXT NOT NULL DEFAULT 'once', interval_days INTEGER NOT NULL DEFAULT 3, start_date TEXT NOT NULL, start_time TEXT NOT NULL, end_date TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, next_run_at INTEGER NOT NULL DEFAULT 0, last_sent_at TEXT NOT NULL DEFAULT '', last_sent_key TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_sched_push_due ON scheduled_pushes(enabled, next_run_at)",
+  "CREATE TABLE IF NOT EXISTS push_history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'immediate', schedule_id INTEGER, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, excluded_admin INTEGER NOT NULL DEFAULT 0, member_count INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_push_history_created ON push_history(created_at DESC, id DESC)",
+];
+const REPEAT_TYPES = ["once", "daily", "weekly", "biweekly", "monthly", "interval_days"];
+let schedSchemaReady = false;
+let schedSchemaPromise = null;
+async function ensureSchedSchema(env) {
+  if (!dbReady(env)) return false;
+  if (schedSchemaReady) return true;
+  if (!schedSchemaPromise) {
+    schedSchemaPromise = (async () => {
+      for (const sql of PUSH_SCHED_D1_SCHEMA) await env.DB.prepare(sql).run();
+      schedSchemaReady = true;
+      return true;
+    })().catch(() => { schedSchemaPromise = null; return false; });
+  }
+  return schedSchemaPromise;
+}
+function validDateStr(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ""));
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1) return false;
+  return d <= new Date(Date.UTC(y, mo, 0)).getUTCDate();
+}
+function validTimeStr(s) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || "")); }
+// KST(UTC+9) 날짜·시각 → UTC epoch ms
+function kstMsFromLocal(dateStr, timeStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+  const t = /^(\d{2}):(\d{2})$/.exec(String(timeStr || ""));
+  if (!m || !t) return NaN;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(t[1]), Number(t[2]), 0, 0) - KST_MS;
+}
+function kstPartsOfMs(ms) {
+  const d = new Date(ms + KST_MS);
+  return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), hh: d.getUTCHours(), mi: d.getUTCMinutes() };
+}
+// 시작일(anchor) 기준 k개월 뒤 같은 날·같은 시각 — 그 달에 그 날이 없으면 말일로 맞춘다 (1/31 → 2/28 → 3/31).
+function kstAddMonthsAnchored(baseMs, months) {
+  const b = kstPartsOfMs(baseMs);
+  const total = (b.y * 12 + (b.mo - 1)) + months;
+  const ty = Math.floor(total / 12), tm = (total % 12) + 1;
+  const lastDay = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
+  return Date.UTC(ty, tm - 1, Math.min(b.d, lastDay), b.hh, b.mi) - KST_MS;
+}
+function schedStepDays(s) {
+  if (s.repeat_type === "daily") return 1;
+  if (s.repeat_type === "weekly") return 7;
+  if (s.repeat_type === "biweekly") return 14;
+  if (s.repeat_type === "interval_days") return Math.max(1, Math.min(365, Math.round(Number(s.interval_days) || 1)));
+  return 0;
+}
+// afterMs 이후(또는 같은 시각 포함, inclusive) 첫 발송 시각(UTC ms). end_date(KST 날짜, 포함)를 넘기면 0.
+function schedNextOccurrence(s, afterMs, inclusive) {
+  const base = kstMsFromLocal(s.start_date, s.start_time);
+  if (!Number.isFinite(base)) return 0;
+  const after = Number(afterMs) || 0;
+  let cand = 0;
+  if (s.repeat_type === "once") {
+    cand = (inclusive ? base >= after : base > after) ? base : 0;
+  } else if (s.repeat_type === "monthly") {
+    const ap = kstPartsOfMs(after), bp = kstPartsOfMs(base);
+    let k = Math.max(0, (ap.y - bp.y) * 12 + (ap.mo - bp.mo));
+    cand = kstAddMonthsAnchored(base, k);
+    let guard = 0;
+    while ((inclusive ? cand < after : cand <= after) && guard++ < 2400) { k++; cand = kstAddMonthsAnchored(base, k); }
+    if (inclusive ? cand < after : cand <= after) cand = 0;
+  } else {
+    const stepMs = schedStepDays(s) * 86400000;
+    if (stepMs > 0) {
+      const diff = after - base;
+      const k = inclusive ? (diff <= 0 ? 0 : Math.ceil(diff / stepMs)) : (diff < 0 ? 0 : Math.floor(diff / stepMs) + 1);
+      cand = base + k * stepMs;
+    }
+  }
+  if (!cand) return 0;
+  const end = String(s.end_date || "").trim();
+  if (end && validDateStr(end) && kstDateStr(cand) > end) return 0;
+  return cand;
+}
+function validateScheduleBody(body) {
+  const srcBody = body || {};
+  const title = cleanStr(srcBody.title, 80);
+  const text = cleanStr(srcBody.body, 500);
+  if (!title) return { error: "제목을 입력해 주세요" };
+  if (!text) return { error: "메시지 내용을 입력해 주세요" };
+  const repeat = REPEAT_TYPES.includes(srcBody.repeat_type) ? srcBody.repeat_type : "";
+  if (!repeat) return { error: "반복 주기를 선택해 주세요" };
+  let interval = 3;
+  if (repeat === "interval_days") {
+    interval = Math.round(Number(srcBody.interval_days) || 0);
+    if (!Number.isFinite(interval) || interval < 1 || interval > 365) return { error: "N일 간격은 1~365 사이여야 해요" };
+  } else if (srcBody.interval_days !== undefined && srcBody.interval_days !== null && srcBody.interval_days !== "") {
+    const n = Math.round(Number(srcBody.interval_days) || 0);
+    interval = (Number.isFinite(n) && n >= 1 && n <= 365) ? n : 3;
+  }
+  const start_date = String(srcBody.start_date || "").trim();
+  const start_time = String(srcBody.start_time || "").trim();
+  if (!validDateStr(start_date)) return { error: "시작 날짜 형식이 올바르지 않아요" };
+  if (!validTimeStr(start_time)) return { error: "시작 시간 형식이 올바르지 않아요" };
+  let end_date = repeat === "once" ? "" : String(srcBody.end_date || "").trim();
+  if (end_date) {
+    if (!validDateStr(end_date)) return { error: "종료 날짜 형식이 올바르지 않아요" };
+    if (end_date < start_date) return { error: "종료 날짜는 시작 날짜보다 앞설 수 없어요" };
+  }
+  return { value: { title, body: text, repeat_type: repeat, interval_days: interval, start_date, start_time, end_date } };
+}
+function schedRowToJson(r) {
+  if (!r) return null;
+  const repeat = REPEAT_TYPES.includes(r.repeat_type) ? r.repeat_type : "once";
+  return {
+    id: Number(r.id),
+    title: String(r.title || ""),
+    body: String(r.body || ""),
+    repeat_type: repeat,
+    interval_days: Math.max(1, Number(r.interval_days) || 3),
+    start_date: String(r.start_date || ""),
+    start_time: String(r.start_time || ""),
+    end_date: String(r.end_date || ""),
+    enabled: Number(r.enabled) ? true : false,
+    next_run_at: Number(r.next_run_at) || 0,
+    last_sent_at: String(r.last_sent_at || ""),
+    last_sent_key: String(r.last_sent_key || ""),
+    created_at: String(r.created_at || ""),
+    updated_at: String(r.updated_at || ""),
+  };
+}
+// 팀원(role === "member") 전용 발송 — 관리자 구독은 절대 포함하지 않는다. 관리자 수는 제외 인원으로 함께 돌려준다.
+async function sendMemberOnly(env, title, body, extra) {
+  const all = await readPushSubs(env);
+  const members = all.filter((s) => s.role === "member");
+  const adminCount = all.filter((s) => s.role === "admin").length;
+  const payload = Object.assign({
+    title: String(title).slice(0, 120),
+    body: String(body).slice(0, 1000),
+    url: "/",
+    tag: "team4-alert",
+    icon: "/icon-512.png?v=20261225",
+    badge: "/icon-512.png?v=20261225",
+    type: "team_alert",
+    ts: Date.now(),
+  }, extra || {});
+  let results = [];
+  if (members.length) results = await sendPushToSubs(env, members, payload);
+  const sent = results.filter((r) => r.ok).length;
+  return { memberCount: members.length, adminCount, sent, failed: results.length - sent, results };
+}
+async function addPushHistory(env, entry) {
+  if (!dbReady(env)) return;
+  try {
+    if (!(await ensureSchedSchema(env))) return;
+    await env.DB.prepare("INSERT INTO push_history (kind, schedule_id, title, body, sent, failed, excluded_admin, member_count, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+      .bind(entry.kind || "immediate", (entry.schedule_id === undefined || entry.schedule_id === null) ? null : Number(entry.schedule_id), String(entry.title || "").slice(0, 120), String(entry.body || "").slice(0, 500), Number(entry.sent) || 0, Number(entry.failed) || 0, Number(entry.excluded_admin) || 0, Number(entry.member_count) || 0, new Date().toISOString()).run();
+    await env.DB.prepare("DELETE FROM push_history WHERE id NOT IN (SELECT id FROM push_history ORDER BY id DESC LIMIT 200)").run();
+  } catch (e) {}
+}
+async function readPushHistory(env, limit) {
+  if (!dbReady(env)) return [];
+  try {
+    if (!(await ensureSchedSchema(env))) return [];
+    const res = await env.DB.prepare("SELECT id, kind, schedule_id, title, body, sent, failed, excluded_admin, member_count, created_at FROM push_history ORDER BY id DESC LIMIT ?").bind(Math.max(1, Math.min(50, Number(limit) || 12))).all();
+    return ((res && res.results) || []).map((r) => ({
+      id: Number(r.id), kind: r.kind, schedule_id: (r.schedule_id === null || r.schedule_id === undefined) ? null : Number(r.schedule_id),
+      title: r.title, body: r.body, sent: Number(r.sent) || 0, failed: Number(r.failed) || 0,
+      excluded_admin: Number(r.excluded_admin) || 0, member_count: Number(r.member_count) || 0, created_at: r.created_at,
+    }));
+  } catch (e) { return []; }
+}
+// 크론(5분 간격)마다 호출: 발송 시각이 된 예약을 팀원에게만 보내고 다음 회차로 넘긴다.
+// next_run_at(UTC ms)은 중복 방지 키 역할 — 보낸 회차는 next_run_at 을 즉시 다음 회차로 옮기고,
+// last_sent_key 에 발송 회차를 남겨 같은 회차가 두 번 나가지 않게 한다. once 완료·end_date 초과 시 자동 비활성화.
+async function runScheduledMessagePush(env, nowMs) {
+  try {
+    if (!dbReady(env)) return { sent: 0, reason: "no_db" };
+    if (!(await ensureSchedSchema(env))) return { sent: 0, reason: "no_schema" };
+    const at = Number.isFinite(Number(nowMs)) ? Number(nowMs) : Date.now();
+    const res = await env.DB.prepare("SELECT * FROM scheduled_pushes WHERE enabled = 1 AND next_run_at > 0 AND next_run_at <= ? ORDER BY next_run_at ASC LIMIT 20").bind(at).all();
+    const due = (res && res.results) || [];
+    if (!due.length) return { sent: 0, reason: "none_due" };
+    let sentCount = 0;
+    for (const row of due) {
+      const s = schedRowToJson(row);
+      const prevRun = Number(row.next_run_at) || 0;
+      const key = s.id + ":" + prevRun;
+      const nowIsoStr = new Date(at).toISOString();
+      if (s.last_sent_key === key) {
+        const nextAt = schedNextOccurrence(s, Math.max(at, prevRun), false) || 0;
+        await env.DB.prepare("UPDATE scheduled_pushes SET next_run_at = ?, enabled = ?, updated_at = ? WHERE id = ?").bind(nextAt, nextAt ? 1 : 0, nowIsoStr, s.id).run();
+        continue;
+      }
+      const out = await sendMemberOnly(env, s.title, s.body, { tag: "team4-sched-" + s.id });
+      await addPushHistory(env, { kind: "scheduled", schedule_id: s.id, title: s.title, body: s.body, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
+      const nextAt = s.repeat_type === "once" ? 0 : (schedNextOccurrence(s, Math.max(at, prevRun), false) || 0);
+      await env.DB.prepare("UPDATE scheduled_pushes SET next_run_at = ?, enabled = ?, last_sent_at = ?, last_sent_key = ?, updated_at = ? WHERE id = ?")
+        .bind(nextAt, nextAt ? 1 : 0, nowIsoStr, key, nowIsoStr, s.id).run();
+      if (out.sent > 0) sentCount++;
+    }
+    return { sent: sentCount, checked: due.length };
+  } catch (e) {
+    return { sent: 0, reason: "error", error: String((e && e.message) || e) };
+  }
 }
 
 // ---------- VAPID JWT (ES256) ----------
@@ -951,7 +1162,8 @@ async function runScheduledPush(env, nowMs) {
     if (cfg.enabled === false) return { sent: false, reason: "disabled" };
     if (cfg.mode !== "schedule") return { sent: false, reason: "both_ready_mode" };
     const at = nowMs === undefined || nowMs === null ? Date.now() : nowMs;
-    if (kstHour(at) !== cfg.hour) return { sent: false, reason: "not_hour" };
+    // 크론이 5분 간격(*/5)이어도 그 시각의 첫 틱(0~4분)에서만 발송한다 (한 시간에 여러 번 중복 발송 방지)
+    if (kstHour(at) !== cfg.hour || kstMinute(at) >= 5) return { sent: false, reason: "not_hour" };
     const dateStr = kstDateStr(at);
     const dow = dayOfWeek(dateStr);
     if (cfg.weekdaysOnly && (dow === 0 || dow === 6)) return { sent: false, reason: "weekend" };
@@ -1730,6 +1942,108 @@ export default {
       return jsonResp({ ok: true, status: okRes.status, title: payload.title, body: payload.body, sent: results.filter((r) => r.ok).length });
     }
 
+    /* ---------- 팀원 전체 알림(즉시) · 예약/반복 메시지 (관리자 PIN 필수 · 발송 대상은 일반 팀원만) ---------- */
+    if (p === "/api/push/broadcast" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env) && !env.CMTS_DATA) return jsonResp({ ok: false, message: "저장소가 연결되지 않았습니다" }, 500);
+      const title = cleanStr(body.title, 80);
+      const text = cleanStr(body.body, 500);
+      if (!title || !text) return jsonResp({ ok: false, message: "제목과 메시지 내용을 모두 입력해 주세요" }, 400);
+      const out = await sendMemberOnly(env, title, text, { tag: "team4-alert-" + Date.now() });
+      await addPushHistory(env, { kind: "immediate", title, body: text, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
+      if (out.memberCount === 0) return jsonResp({ ok: false, message: "발송할 일반 팀원 구독이 없어요 (관리자 " + out.adminCount + "명 제외)", sent: 0, failed: 0, excludedAdmin: out.adminCount, memberCount: 0 }, 400);
+      if (out.sent === 0) return jsonResp({ ok: false, message: "팀원 " + out.memberCount + "명 모두 발송 실패", sent: 0, failed: out.failed, excludedAdmin: out.adminCount, memberCount: out.memberCount }, 502);
+      return jsonResp({ ok: true, sent: out.sent, failed: out.failed, excludedAdmin: out.adminCount, memberCount: out.memberCount });
+    }
+
+    if (p === "/api/push/schedules" && request.method === "GET") {
+      if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      await ensureSchedSchema(env);
+      const res = await env.DB.prepare("SELECT * FROM scheduled_pushes ORDER BY enabled DESC, CASE WHEN next_run_at > 0 THEN next_run_at ELSE 9000000000000 END ASC, id DESC").all();
+      const schedules = ((res && res.results) || []).map(schedRowToJson);
+      const allSubs = await readPushSubs(env);
+      return jsonResp({
+        ok: true, schedules,
+        history: await readPushHistory(env, 12),
+        memberCount: allSubs.filter((s) => s.role === "member").length,
+        adminCount: allSubs.filter((s) => s.role === "admin").length,
+        serverNow: Date.now(),
+      });
+    }
+
+    if (p === "/api/push/schedules" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      await ensureSchedSchema(env);
+      const v = validateScheduleBody(body);
+      if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
+      const s = v.value;
+      const nowMs = Date.now();
+      const first = schedNextOccurrence(s, nowMs, true);
+      if (!first) {
+        const base = kstMsFromLocal(s.start_date, s.start_time);
+        const message = (s.repeat_type === "once" && base < nowMs) ? "이미 지난 시각이에요. 시작 날짜·시간을 앞으로 지정해 주세요" : "종료 날짜가 지났거나 다음 발송 시각이 없어요";
+        return jsonResp({ ok: false, message }, 400);
+      }
+      const nowStr = new Date().toISOString();
+      const ins = await env.DB.prepare("INSERT INTO scheduled_pushes (title, body, repeat_type, interval_days, start_date, start_time, end_date, enabled, next_run_at, last_sent_at, last_sent_key, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(s.title, s.body, s.repeat_type, s.interval_days, s.start_date, s.start_time, s.end_date, 1, first, "", "", nowStr, nowStr).run();
+      const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
+      const row = id ? await env.DB.prepare("SELECT * FROM scheduled_pushes WHERE id = ?").bind(id).first() : null;
+      return jsonResp({ ok: true, id, schedule: schedRowToJson(row) });
+    }
+
+    if (p === "/api/push/history" && request.method === "GET") {
+      if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      return jsonResp({ ok: true, history: await readPushHistory(env, 30) });
+    }
+
+    const schedM = /^\/api\/push\/schedules\/(\d+)$/.exec(p);
+    if (schedM && request.method === "PUT") {
+      const id = Number(schedM[1]);
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      await ensureSchedSchema(env);
+      const curRaw = await env.DB.prepare("SELECT * FROM scheduled_pushes WHERE id = ?").bind(id).first();
+      if (!curRaw) return jsonResp({ ok: false, message: "예약을 찾을 수 없어요" }, 404);
+      const cur = schedRowToJson(curRaw);
+      const hasContentEdit = ["title", "body", "repeat_type", "interval_days", "start_date", "start_time", "end_date"].some((k) => Object.prototype.hasOwnProperty.call(body, k));
+      const wantEnabled = Object.prototype.hasOwnProperty.call(body, "enabled") ? (body.enabled === true || body.enabled === 1 || body.enabled === "true") : cur.enabled;
+      const merged = Object.assign({}, cur, body);
+      const v = hasContentEdit ? validateScheduleBody(merged) : { value: cur };
+      if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
+      const next = v.value;
+      const enabled = wantEnabled;
+      let nextRunAt = Number(cur.next_run_at) || 0;
+      if (hasContentEdit || (enabled && (!cur.enabled || !nextRunAt))) {
+        nextRunAt = schedNextOccurrence(next, Date.now(), true) || 0;
+        if (enabled && !nextRunAt) {
+          const base = kstMsFromLocal(next.start_date, next.start_time);
+          const message = (next.repeat_type === "once" && base < Date.now()) ? "이미 지난 시각이에요. 시작 날짜·시간을 앞으로 지정해 주세요" : "종료 날짜가 지났거나 다음 발송 시각이 없어요";
+          return jsonResp({ ok: false, message }, 400);
+        }
+      }
+      const upd = new Date().toISOString();
+      await env.DB.prepare("UPDATE scheduled_pushes SET title=?, body=?, repeat_type=?, interval_days=?, start_date=?, start_time=?, end_date=?, enabled=?, next_run_at=?, updated_at=? WHERE id=?")
+        .bind(next.title, next.body, next.repeat_type, next.interval_days, next.start_date, next.start_time, next.end_date, enabled ? 1 : 0, nextRunAt, upd, id).run();
+      const row = await env.DB.prepare("SELECT * FROM scheduled_pushes WHERE id = ?").bind(id).first();
+      return jsonResp({ ok: true, schedule: schedRowToJson(row) });
+    }
+
+    if (schedM && request.method === "DELETE") {
+      const id = Number(schedM[1]);
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      await ensureSchedSchema(env);
+      await env.DB.prepare("DELETE FROM scheduled_pushes WHERE id = ?").bind(id).run();
+      return jsonResp({ ok: true, deleted: id });
+    }
+
     if (p === "/api/push/last-sent" && request.method === "DELETE") {
       if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (env.CMTS_DATA) await env.CMTS_DATA.delete("push:last_sent_date");
@@ -1745,7 +2059,12 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    const p = runScheduledPush(env, event && event.scheduledTime ? event.scheduledTime : Date.now());
+    const at = event && event.scheduledTime ? event.scheduledTime : Date.now();
+    const p = (async () => {
+      const briefing = await runScheduledPush(env, at);
+      const messages = await runScheduledMessagePush(env, at);
+      return { briefing, messages };
+    })();
     if (ctx && ctx.waitUntil) ctx.waitUntil(p);
     else await p;
   }

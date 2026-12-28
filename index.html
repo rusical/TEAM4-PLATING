@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-28.3">
+<meta name="team4-version" content="2026-12-28.4">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -346,9 +346,13 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .lb-inp.lb-e{background:var(--lb-e-bg);border-color:var(--lb-e-line);}
 .lb-inp:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
 .lb-inp.auto{color:var(--muted);font-weight:600;}
-.lb-inp.manual{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg);font-weight:800;}
+/* 수동 입력(manual)은 굵기만 표시하고 은도금(파랑)·무전해(초록) 색을 그대로 유지한다.
+   amber(주황)는 수작업(lb-m) 전용 — 무전해 오전/오후/잔업 칸이 수작업 색으로 보이던 버그 수정 */
+.lb-inp.manual{font-weight:800;}
+.lb-inp.lb-s.manual{background:var(--lb-s-bg);border-color:var(--lb-s-line);color:var(--text);}
+.lb-inp.lb-e.manual{background:var(--lb-e-bg);border-color:var(--lb-e-line);color:var(--text);}
 .lb-inp.lb-m{background:var(--lb-m-bg);border-color:var(--lb-m-line);}
-.lb-inp.lb-m.manual{background:var(--lb-m-bg);border-color:var(--lb-m-line);}
+.lb-inp.lb-m.manual{background:var(--lb-m-bg);border-color:var(--lb-m-line);color:var(--warn);}
 .lb-inp.lb-m.dirty{box-shadow:inset 0 0 0 1px var(--lb-m-line);}
 .lb-inp.lb-m:focus{border-color:var(--lb-m-focus);box-shadow:0 0 0 2px var(--lb-m-ring);}
 .lb-subhdr .lb-m-hd{color:var(--warn);font-weight:800;}
@@ -644,6 +648,101 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .df-admin-tools .btn-sm{height:36px;flex:1;min-width:84px;font-weight:800;}
 .df-edit-panel{border:1.5px solid var(--warn-line);border-radius:12px;padding:11px;margin:10px 0;background:var(--warn-bg);}
 .df-edit-panel h4{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--warn);}
+/* ===== v2026-12-28.4: 상단 축약 카드 좌(로딩바 수 평균) / 우(공표·작표 월·총 누적) 분할 ===== */
+.lb-split-table{width:100%;border-collapse:collapse;table-layout:fixed;}
+.lb-split-table th,.lb-split-table td{text-align:center;padding:3px 1px;font-size:11px;border-bottom:1px solid var(--line-soft);}
+.lb-split-table tr:last-child th,.lb-split-table tr:last-child td{border-bottom:none;}
+.lb-split-table thead th{color:var(--muted);font-weight:700;font-size:10.5px;letter-spacing:-.03em;padding:0 1px 2px;white-space:nowrap;}
+.lb-split-table thead th.lb-th-corner{padding:0;}
+.lb-split-table thead th.lb-grp{font-size:10.5px;font-weight:800;padding:1px 0 1px;}
+.lb-split-table thead th.lb-grp-left{color:var(--muted);}
+.lb-split-table thead th.lb-grp-right{color:var(--accent);border-left:1px solid var(--line);}
+.lb-split-table tbody th{text-align:left;font-weight:700;color:var(--text);font-size:11.5px;padding-left:2px;white-space:nowrap;letter-spacing:-.03em;}
+.lb-split-table td{font-weight:700;font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.lb-split-table td.na{color:var(--muted);font-weight:600;}
+.lb-split-table td.lb-doc-v{color:var(--text);font-weight:800;border-left:1px solid var(--line-soft);}
+.lb-split-table td.lb-doc-v.na{color:var(--muted);font-weight:600;}
+.lb-split-table thead th.lb-doc-h{border-left:1px solid var(--line-soft);}
+.lb-split-table .lb-man-row th,.lb-split-table .lb-man-row td{color:var(--warn);}
+.lb-split-table .lb-man-row th{font-weight:800;}
+.lb-split-table .lb-man-row td.na{color:var(--muted);}
+.lb-split-table .lb-man-row td.lb-doc-v{border-left:1px solid var(--line-soft);}
+.lb-doc-part-table tbody th{width:26%;}
+.lb-future-msg{padding:18px 8px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:10px;margin-top:10px;}
+
+/* ===== v2026-12-28.4: 하단 7탭(관리자 '알림') — 375px에서도 줄바꿈·넘침 없이, 알림 아이콘은 빨간색 ===== */
+.tabbtn[data-tab="alerts"] svg{color:#e11d48;stroke:#e11d48;}
+:root[data-theme="dark"] .tabbtn[data-tab="alerts"] svg{color:#fb7185;stroke:#fb7185;}
+.tabbar-track.tabs-7{gap:2px;}
+.tabbar-track.tabs-7 .tabbtn{font-size:10.5px;gap:2px;padding:0 1px;letter-spacing:-.03em;}
+.tabbar-track.tabs-7 .tabbtn svg{width:11px;height:11px;}
+@media (max-width:359px){ .tabbar-track.tabs-7 .tabbtn{font-size:9.5px;gap:1px;letter-spacing:-.05em;} .tabbar-track.tabs-7 .tabbtn svg{width:10px;height:10px;} }
+/* 알림 탭 활성 시: 초록 알약 대신 붉은 톤 알약 → 빨간 아이콘이 두 모드 모두에서 또렷하게 보인다 */
+.tabbar-track.alerts-active .tabbtn.active{background:#ffe4e6;color:#be123c;box-shadow:none;}
+.tabbar-track.alerts-active .tab-indicator{background:#ffe4e6;box-shadow:0 2px 8px rgba(225,29,72,.22);}
+.tabbar-track.alerts-active .tabbtn.active svg{color:#e11d48;stroke:#e11d48;}
+.tabbar-track.alerts-active.ind-ready.has-indicator .tabbtn.active{background:transparent;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:rgba(244,63,94,.22);color:#fecdd3;box-shadow:none;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tab-indicator{background:rgba(244,63,94,.22);box-shadow:0 2px 10px rgba(244,63,94,.30);}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active svg{color:#fb7185;stroke:#fb7185;}
+
+/* ===== v2026-12-28.4: 🔔 알림 탭 (관리자 전용 — 팀원 즉시 발송 · 예약/반복 메시지) ===== */
+.al-card{padding:12px 13px;margin-bottom:10px;}
+.al-card .card-title{margin-bottom:8px;font-size:13px;}
+.al-card .card-title .al-sub{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:-.01em;}
+.al-field{margin-bottom:8px;min-width:0;}
+.al-field label{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px;}
+.al-field label .al-opt{font-weight:600;opacity:.85;}
+.al-field input,.al-field select,.al-field textarea{
+  width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+  border:1px solid var(--input-line);background:var(--input);color:var(--text);
+  border-radius:10px;font-size:13.5px;font-weight:600;outline:none;
+}
+.al-field input,.al-field select{height:40px;padding:0 10px;line-height:1;}
+.al-field textarea{min-height:78px;padding:9px 10px;line-height:1.45;resize:vertical;display:block;}
+.al-field input[type="date"],.al-field input[type="time"]{-webkit-appearance:none;appearance:none;display:block;height:40px;line-height:38px;text-align:left;padding:0 10px;}
+.al-field input:focus,.al-field select:focus,.al-field textarea:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.al-field select{-webkit-appearance:none;appearance:none;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 17px,calc(100% - 10px) 17px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;}
+.al-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;}
+.al-inline{display:flex;align-items:center;gap:8px;}
+.al-inline input{flex:1 1 auto;min-width:0;text-align:center;}
+.al-inline span{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;flex:0 0 auto;}
+.al-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:2px;}
+.al-actions.al-split{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);}
+.al-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;}
+.al-btn.primary{background:var(--accent-grad);color:var(--on-accent);border:none;}
+.al-btn.al-danger{background:var(--danger-bg);color:var(--danger-ink);border-color:var(--danger-line);}
+.al-btn:disabled{opacity:.45;cursor:not-allowed;}
+.al-result{font-size:12px;color:var(--accent);font-weight:700;margin-top:7px;white-space:pre-wrap;line-height:1.45;}
+.al-result.err{color:var(--danger);}
+.al-result:empty{display:none;}
+.al-note{font-size:11px;color:var(--muted);font-weight:600;line-height:1.4;margin-top:6px;}
+.al-item{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:10px 11px;margin-bottom:7px;}
+.al-item:last-child{margin-bottom:0;}
+.al-item-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px;}
+.al-item-title{font-size:12.5px;font-weight:800;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.al-item-body{font-size:12px;color:var(--muted);font-weight:600;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:5px;}
+.al-meta{display:flex;flex-wrap:wrap;gap:3px 5px;margin-bottom:4px;}
+.al-chip{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;font-size:10.5px;font-weight:800;background:var(--tint-10);color:var(--accent);border:1px solid var(--tint-line);white-space:nowrap;}
+.al-chip.off{background:var(--panel);color:var(--muted);border-color:var(--line);}
+.al-chip.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);}
+.al-next{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;line-height:1.35;}
+.al-next b{color:var(--accent);font-weight:800;}
+.al-item-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;}
+.al-item-actions .al-btn{height:36px;font-size:12px;padding:0 8px;}
+.al-sw{position:relative;flex:0 0 auto;width:44px;height:26px;border-radius:999px;border:1px solid var(--line);background:var(--seg-track);padding:0;cursor:pointer;-webkit-appearance:none;appearance:none;transition:background .15s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent;}
+.al-sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(14,26,36,.3);transition:transform .15s ease;}
+.al-sw.on{background:var(--accent);border-color:var(--accent);}
+.al-sw.on::after{transform:translateX(18px);}
+.al-sw:disabled{opacity:.45;}
+.al-empty{font-size:12px;color:var(--muted);text-align:center;padding:14px 8px;border:1px dashed var(--line);border-radius:10px;font-weight:600;}
+.al-hist-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:1px solid var(--line-soft);}
+.al-hist-item:last-child{border-bottom:none;}
+.al-hist-main{min-width:0;flex:1 1 auto;}
+.al-hist-title{font-size:12px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.al-hist-sub{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px;}
+.al-hist-time{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;flex:0 0 auto;padding-top:2px;}
+
 </style>
 </head>
 <body>
@@ -690,6 +789,10 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
   <button class="tabbtn" data-tab="edu">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5V18c0 1.1 2.7 2.5 6 2.5s6-1.4 6-2.5v-5.5"/></svg>
     <span>EDU</span>
+  </button>
+  <button class="tabbtn hidden" data-tab="alerts" id="tabAlerts" hidden aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    <span>알림</span>
   </button>
  </div>
 </nav>
@@ -775,7 +878,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-28.3';   // 2026-12-28: 하단 탭 활성 버튼 투명 버그 핫픽스(ind-ready 안전 폴백·인라인 opacity 제거) + EDU v1.5.4
+const TEAM4_VERSION = '2026-12-28.4';   // 2026-12-28: 로딩바 날짜 역순·미래 숨김 + 상단 카드 공표/작표 분할 + 알림 탭(즉시·예약) + 수동입력 색상 버그 수정
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
 function applyTheme(theme, persist){
@@ -924,8 +1027,26 @@ window.addEventListener('orientationchange', () => setTimeout(() => positionTabI
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => positionTabIndicator(false)).catch(() => {});
 if (window.ResizeObserver){ try { const _tt = document.querySelector('.tabbar-track'); if (_tt) new ResizeObserver(() => positionTabIndicator(false)).observe(_tt); } catch(e){} }
 
+// 7번째 '알림' 탭은 관리자 인증(옵션 PIN 해제 = team4_admin_hash) 상태에서만 보인다.
+// 6탭 ↔ 7탭 전환 시 탭 폭·슬라이딩 인디케이터를 다시 계산한다.
+function syncAlertsTab(){
+  const on = !!adminHashGet();
+  const track = document.querySelector('.tabbar-track');
+  const btn = document.querySelector('.tabbtn[data-tab="alerts"]');
+  if (btn){
+    btn.classList.toggle('hidden', !on);
+    btn.hidden = !on;
+    btn.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
+  if (track) track.classList.toggle('tabs-7', on);
+  if (!on && state.tab === 'alerts') state.tab = 'loading';
+  return on;
+}
 function render(){
+  syncAlertsTab();
   $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  const track = document.querySelector('.tabbar-track');
+  if (track) track.classList.toggle('alerts-active', state.tab === 'alerts');
   positionTabIndicator(_indReady);
   const optBtn = $('#optionsBtn');
   if (optBtn) optBtn.classList.toggle('active', state.tab === 'options');
@@ -949,6 +1070,7 @@ function render(){
   else if (state.tab === 'silver') renderSilver();
   else if (state.tab === 'loading') renderLoadingBars();
   else if (state.tab === 'defects') renderDefects();
+  else if (state.tab === 'alerts') renderAlerts();
   else renderOptions();
 }
 
@@ -1746,6 +1868,25 @@ function lbDocFor(date){
   return { ag: { gongpyo: normV(ag.gongpyo), jakpyo: normV(ag.jakpyo) }, el: { gongpyo: normV(el.gongpyo), jakpyo: normV(el.jakpyo) } };
 }
 
+// 공표/작표 누적: 월 누적(선택한 달의 공표·작표 합계 — 매월 1일 새 달이 시작되면 0부터 다시) /
+// 총 누적(전체 기간 합계 — 달이 바뀌어도 초기화되지 않고 계속 누적).
+// 저장소: silver.loadingBarsDoc[date] / electroless.loadingBarsDoc[date] = { gongpyo, jakpyo }
+function lbDocSums(kind, year, month){
+  const root = kind === 'silver' ? state.silver : state.electroless;
+  const map = (root && root.loadingBarsDoc && typeof root.loadingBarsDoc === 'object' && !Array.isArray(root.loadingBarsDoc)) ? root.loadingBarsDoc : {};
+  const ym = year + '-' + pad2(month);
+  let mG = 0, mJ = 0, tG = 0, tJ = 0;
+  for (const ds of Object.keys(map)){
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) continue;
+    const d = (map[ds] && typeof map[ds] === 'object') ? map[ds] : {};
+    const g = Math.max(0, Math.round(Number(d.gongpyo) || 0));
+    const j = Math.max(0, Math.round(Number(d.jakpyo) || 0));
+    tG += g; tJ += j;
+    if (ds.slice(0, 7) === ym){ mG += g; mJ += j; }
+  }
+  return { month: { gongpyo: mG, jakpyo: mJ, any: (mG + mJ) > 0 }, total: { gongpyo: tG, jakpyo: tJ, any: (tG + tJ) > 0 } };
+}
+
 function renderLoadingBars(){
   const today = todayStr();
   const tY = Number(today.slice(0,4)), tM = Number(today.slice(5,7));
@@ -1772,6 +1913,9 @@ function renderLoadingBars(){
   const mWeek = avgRangePart('electroless', 'manual', w.start, w.end), mMonth = avgRangePart('electroless', 'manual', monthStart, monthEnd), mYear = avgRangePart('electroless', 'manual', yStart, yEnd);
   const cell = (r) => r.avg === null ? '<td class="na">—</td>' : `<td>${fmtNum(r.avg, 1)}</td>`;
   const sub = (r) => r.avg === null ? '기록 없음' : `기록 ${r.days}일`;
+  // 우측 공표/작표 누적 (표시: 공표/작표, 기록 없으면 —) · 무전해 수작업은 공표/작표 입력이 없어 —
+  const agDocS = lbDocSums('silver', y, m), elDocS = lbDocSums('electroless', y, m);
+  const docCell = (v) => (v && v.any) ? `<td class="lb-doc-v">${v.gongpyo}/${v.jakpyo}</td>` : '<td class="lb-doc-v na">—</td>';
 
   const dirtyS = state.lbDirty.silver, dirtyE = state.lbDirty.electroless;
   const dirtyCount = Object.keys(dirtyS).length + Object.keys(dirtyE).length + (state.lbDocDirty ? 1 : 0);
@@ -1830,8 +1974,19 @@ function renderLoadingBars(){
     </div>`;
   };
 
+  // 월 목록: 미래 날짜는 표시하지 않고 날짜 내림차순
+  //  · 이번 달: 오늘은 상단 당일 입력칸에만(목록 중복 없음) → 아래 목록은 어제부터 01까지
+  //  · 지난 달: 그 달 전체 31 → 01
+  //  · 다음 달(미래): 입력 행 없이 안내 문구만
+  const curYm = tY + '-' + pad2(tM);
+  const viewYm = y + '-' + pad2(m);
+  const isCurMonth = viewYm === curYm;
+  const isFutureMonth = viewYm > curYm;
   let rows = '';
-  for (let d = 1; d <= dim; d++) rows += rowHTML(dayStr(y, m, d), false);
+  if (!isFutureMonth){
+    const lastListDay = isCurMonth ? Math.min(Number(today.slice(8, 10)) - 1, dim) : dim;
+    for (let d = lastListDay; d >= 1; d--) rows += rowHTML(dayStr(y, m, d), false);
+  }
   const todayRowHTML = rowHTML(today, true);
   const docInput = (kind, part, label) => `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-doc-inp ${kind === 'ag' ? 'lb-s' : 'lb-e'}${state.lbDocDirty ? ' dirty' : ''}" data-doc-kind="${kind}" data-doc-part="${part}" data-doc-date="${today}" value="${esc(todayDoc[kind][part])}" placeholder="0" title="${today} ${kind === 'ag' ? '은도금' : '무전해'} ${label}" aria-label="${today} ${kind === 'ag' ? '은도금' : '무전해'} ${label}">`;
   const docRowHTML = `<div class="lb-doc-row" data-doc-date="${today}">
@@ -1857,24 +2012,37 @@ function renderLoadingBars(){
         <tbody>${rowsHTML}</tbody>
       </table>`;
   };
+  // 확장 시 공표/작표 누적 상세 (월 공표·작표 / 총 공표·작표 · 수작업 제외)
+  const docPartTable = () => {
+    const r = (label, s) => `<tr><th>${label}</th><td${s.month.any ? '' : ' class="na"'}>${s.month.any ? s.month.gongpyo : '—'}</td><td${s.month.any ? '' : ' class="na"'}>${s.month.any ? s.month.jakpyo : '—'}</td><td${s.total.any ? '' : ' class="na"'}>${s.total.any ? s.total.gongpyo : '—'}</td><td${s.total.any ? '' : ' class="na"'}>${s.total.any ? s.total.jakpyo : '—'}</td></tr>`;
+    return `<div class="lb-part-title">공표/작표 누적 · 월 누적은 매월 1일 새 달부터 · 총 누적은 전체 기간</div>
+      <table class="lb-stat-table lb-part-table lb-doc-part-table">
+        <thead><tr><th style="width:26%"></th><th>월 공표</th><th>월 작표</th><th>총 공표</th><th>총 작표</th></tr></thead>
+        <tbody>${r('은도금', agDocS)}${r('무전해', elDocS)}</tbody>
+      </table>`;
+  };
   const expanded = state.lbExpanded === true;
-  const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균', LB_PARTS) + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 평균 (수작업 제외)', LB_PARTS)) : '';
+  const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균', LB_PARTS) + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 평균 (수작업 제외)', LB_PARTS) + docPartTable()) : '';
 
   $('#app').innerHTML = `
     <div class="card lb-stats" id="lbStatsCard" role="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="로딩바 평균 카드 ${expanded ? '접기' : '펼치기'}">
       <div class="lb-stats-hd">
-        <b>로딩바 평균 · ${y}년 ${m}월 <span class="lb-tgl">${expanded ? '▴' : '▾'}</span></b>
+        <b>로딩바 평균 · 공표/작표 · ${y}년 ${m}월 <span class="lb-tgl">${expanded ? '▴' : '▾'}</span></b>
         <span>주간 ${w.week}주차(${wkShort(w.start)}~${wkShort(w.end)}) · 월간 ${m}월 · 연간 ${y}년</span>
       </div>
       <div class="lb-week-btns">
         ${weeks.map(wk => `<button type="button" class="lb-week-btn${wk.week === w.week ? ' active' : ''}" data-lb-week="${wk.week}">${wk.week}주</button>`).join('')}
       </div>
-      <table class="lb-stat-table">
-        <thead><tr><th style="width:26%"></th><th>주간 평균</th><th>월간 평균</th><th>연간 평균</th></tr></thead>
+      <table class="lb-split-table" id="lbSplitTable">
+        <colgroup><col style="width:24%"><col><col><col><col><col></colgroup>
+        <thead>
+          <tr><th rowspan="2" class="lb-th-corner" aria-label="구분"></th><th colspan="3" class="lb-grp lb-grp-left">로딩바 수</th><th colspan="2" class="lb-grp lb-grp-right">공표/작표 수</th></tr>
+          <tr><th>주간 평균</th><th>월간 평균</th><th>연간 평균</th><th class="lb-doc-h">월 누적</th><th class="lb-doc-h">총 누적</th></tr>
+        </thead>
         <tbody>
-          <tr><th>은도금</th>${cell(sWeek)}${cell(sMonth)}${cell(sYear)}</tr>
-          <tr><th>무전해</th>${cell(eWeek)}${cell(eMonth)}${cell(eYear)}</tr>
-          <tr class="lb-man-row"><th>무전해 수작업</th>${cell(mWeek)}${cell(mMonth)}${cell(mYear)}</tr>
+          <tr><th>은도금</th>${cell(sWeek)}${cell(sMonth)}${cell(sYear)}${docCell(agDocS.month)}${docCell(agDocS.total)}</tr>
+          <tr><th>무전해</th>${cell(eWeek)}${cell(eMonth)}${cell(eYear)}${docCell(elDocS.month)}${docCell(elDocS.total)}</tr>
+          <tr class="lb-man-row"><th>무전해 수작업</th>${cell(mWeek)}${cell(mMonth)}${cell(mYear)}<td class="lb-doc-v na">—</td><td class="lb-doc-v na">—</td></tr>
         </tbody>
       </table>
       ${expandedHTML}
@@ -1896,10 +2064,12 @@ function renderLoadingBars(){
         <div>오전</div><div>오후</div><div>잔업</div><div class="lb-m-hd">수작업</div>
       </div>
       <div id="lbTable">
-        <div class="lb-today-zone">${todayRowHTML}${docRowHTML}</div>
-        <button type="button" class="lb-save-btn lb-save-full lb-save-gap" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
+        ${isCurMonth ? `<div class="lb-today-zone">${todayRowHTML}${docRowHTML}</div>` : ''}
+        ${isFutureMonth
+          ? `<div class="lb-future-msg">미래 날짜는 표시하지 않습니다</div>`
+          : `<button type="button" class="lb-save-btn lb-save-full${isCurMonth ? ' lb-save-gap' : ''}" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
         <div class="lb-today-gap"></div>
-        <div class="lb-month-list">${rows}</div>
+        ${rows ? `<div class="lb-month-list">${rows}</div>` : `<div class="lb-future-msg">표시할 이전 날짜가 없습니다</div>`}`}
       </div>
     </div>
   `;
@@ -2088,7 +2258,8 @@ function renderLoadingBars(){
     toast(p.auto > 0 ? `${date.slice(5)} → 자동 오전 ${ap.am} · 오후 ${ap.pm} · 잔업 ${ap.ot}로 되돌림 (저장 필요)` : `${date.slice(5)} → 자동으로 되돌림 (저장 필요)`);
   });
 
-  $('#lbSaveAll').addEventListener('click', saveLoadingBars);
+  const lbSaveBtnEl = $('#lbSaveAll');
+  if (lbSaveBtnEl) lbSaveBtnEl.addEventListener('click', saveLoadingBars);
 
   async function saveLoadingBars(){
     const numOrEmpty = (s) => { const t = String(s ?? '').trim(); return t === '' ? 0 : Math.max(0, Math.round(Number(t) || 0)); };
@@ -2477,6 +2648,12 @@ function adminHashSet(h){
   if (typeof pushState === 'object' && pushState) pushState.hash = h;
   if (typeof syncAdminExcelBtn === 'function') syncAdminExcelBtn();
   if (typeof notifyEduAdmin === 'function') notifyEduAdmin();
+  if (typeof syncAlertsTab === 'function'){
+    syncAlertsTab();   // 6탭 ↔ 7탭(알림) 즉시 표시/숨김
+    if (state.tab === 'alerts' && !h){ if (typeof render === 'function') render(); }
+    else if (typeof positionTabIndicator === 'function') positionTabIndicator(false);
+  }
+  if (h && typeof alertsState === 'object' && alertsState) alertsState.loaded = false;
   return h;
 }
 const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false, endpoint: '', synced: false, diag: '' };
@@ -2978,6 +3155,326 @@ function initPushCard(){
       e.preventDefault();
       const b = $('#pushUnlockBtn'); if (b) b.click();
     }
+  });
+}
+
+
+/* ============================================================
+   4-6B. 🔔 알림 탭 (관리자 전용 — 팀원 즉시 발송 · 예약/반복 메시지)
+   · 발송 대상은 role === 'member' 구독만 (관리자 구독은 항상 제외)
+   · 반복 규칙 계산·발송은 Worker 크론이 하며, 이 화면은 D1 CRUD UI
+   ============================================================ */
+const AL_REPEAT_OPTS = [
+  ['once', '반복 없음 (1회)'],
+  ['daily', '매일 반복'],
+  ['weekly', '매주 반복'],
+  ['biweekly', '2주 반복'],
+  ['monthly', '매월 반복'],
+  ['interval_days', '지정 기간 반복 (N일 간격)']
+];
+function alNewForm(){
+  return { title: '', body: '', repeat_type: 'once', interval_days: 3, start_date: todayStr(), start_time: '09:00', end_date: '' };
+}
+const alertsState = {
+  loaded: false, loading: false, error: '',
+  schedules: [], history: [], memberCount: 0, adminCount: 0,
+  editingId: null, form: alNewForm(), saving: false, busyId: null,
+  bcast: { title: '', body: '', busy: false, result: '', err: false },
+  formMsg: '', formErr: false
+};
+function alRepeatLabel(s){
+  const t = s && s.repeat_type;
+  if (t === 'daily') return '매일 반복';
+  if (t === 'weekly') return '매주 반복';
+  if (t === 'biweekly') return '2주 반복';
+  if (t === 'monthly') return '매월 반복';
+  if (t === 'interval_days') return (Number(s.interval_days) || 1) + '일 간격';
+  return '1회';
+}
+function alKst(ms){
+  const n = Number(ms) || 0;
+  if (!n) return '—';
+  const d = new Date(n + 9 * 3600 * 1000);
+  return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) + ' (' + (DOW_KO[d.getUTCDay()] || '') + ') ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+}
+function alKstShort(iso){
+  const t = Date.parse(iso || '');
+  if (!isFinite(t)) return '';
+  const d = new Date(t + 9 * 3600 * 1000);
+  return pad2(d.getUTCMonth() + 1) + '/' + pad2(d.getUTCDate()) + ' ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+}
+function alReadForm(){
+  const v = (id) => { const el = $('#' + id); return el ? el.value : ''; };
+  alertsState.form = {
+    title: v('alTitle'), body: v('alBody'), repeat_type: v('alRepeat') || 'once',
+    interval_days: Math.max(1, Math.round(Number(v('alInterval')) || 3)),
+    start_date: v('alStartDate'), start_time: v('alStartTime'), end_date: v('alEndDate')
+  };
+  return alertsState.form;
+}
+async function alLoad(force){
+  if (alertsState.loading) return;
+  if (alertsState.loaded && !force) return;
+  alertsState.loading = true; alertsState.error = '';
+  try {
+    const res = await fetch('/api/push/schedules', { headers: pushHeaders(), cache: 'no-store' });
+    if (res.status === 401){
+      alertsState.loading = false;
+      adminHashSet('');
+      toast('관리자 인증이 필요해요');
+      render();
+      return;
+    }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    alertsState.schedules = Array.isArray(j.schedules) ? j.schedules : [];
+    alertsState.history = Array.isArray(j.history) ? j.history : [];
+    alertsState.memberCount = Number(j.memberCount) || 0;
+    alertsState.adminCount = Number(j.adminCount) || 0;
+    alertsState.loaded = true;
+  } catch(e){
+    alertsState.error = '불러오기 실패: ' + ((e && e.message) || e);
+  }
+  alertsState.loading = false;
+  if (state.tab === 'alerts') renderAlerts();
+}
+async function alSendBroadcast(){
+  const bt = $('#alBTitle'), bb = $('#alBBody');
+  const b = alertsState.bcast;
+  if (bt) b.title = bt.value;
+  if (bb) b.body = bb.value;
+  const title = String(b.title || '').trim(), text = String(b.body || '').trim();
+  if (!title || !text){
+    b.result = '제목과 메시지 내용을 모두 입력해 주세요.'; b.err = true;
+    renderAlerts();
+    return;
+  }
+  let go = true;
+  try { go = window.confirm('팀원 ' + alertsState.memberCount + '명에게 지금 발송할까요?\n(관리자 ' + alertsState.adminCount + '명은 제외돼요)'); } catch(e){ go = true; }
+  if (!go) return;
+  b.busy = true; b.result = ''; b.err = false;
+  renderAlerts();
+  try {
+    const res = await fetch('/api/push/broadcast', { method: 'POST', headers: pushHeaders(), body: JSON.stringify({ title, body: text }) });
+    if (res.status === 401){ b.busy = false; adminHashSet(''); toast('관리자 인증이 필요해요'); render(); return; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('발송 실패 (HTTP ' + res.status + ')'));
+    b.result = '팀원 ' + j.sent + '명 발송 완료 · 실패 ' + j.failed + '명 · 관리자 ' + j.excludedAdmin + '명 제외';
+    b.err = false;
+    b.title = ''; b.body = '';
+    toast('팀원 ' + j.sent + '명에게 발송했어요');
+  } catch(e){
+    b.result = '발송 실패: ' + ((e && e.message) || e);
+    b.err = true;
+  }
+  b.busy = false;
+  await alLoad(true);
+  if (state.tab === 'alerts') renderAlerts();
+}
+async function alSaveSchedule(){
+  const f = alReadForm();
+  const title = String(f.title || '').trim(), text = String(f.body || '').trim();
+  alertsState.formMsg = ''; alertsState.formErr = false;
+  if (!title || !text){ alertsState.formMsg = '제목과 메시지 내용을 모두 입력해 주세요.'; alertsState.formErr = true; renderAlerts(); return; }
+  if (!f.start_date || !f.start_time){ alertsState.formMsg = '시작 날짜와 시작 시간을 입력해 주세요.'; alertsState.formErr = true; renderAlerts(); return; }
+  const payload = {
+    title, body: text, repeat_type: f.repeat_type,
+    interval_days: Math.max(1, Math.round(Number(f.interval_days) || 3)),
+    start_date: f.start_date, start_time: f.start_time,
+    end_date: f.repeat_type === 'once' ? '' : String(f.end_date || '').trim()
+  };
+  if (payload.end_date && payload.end_date < payload.start_date){
+    alertsState.formMsg = '종료 날짜는 시작 날짜보다 앞설 수 없어요.'; alertsState.formErr = true; renderAlerts(); return;
+  }
+  const isEdit = alertsState.editingId !== null && alertsState.editingId !== undefined;
+  alertsState.saving = true; renderAlerts();
+  try {
+    const url = isEdit ? ('/api/push/schedules/' + alertsState.editingId) : '/api/push/schedules';
+    const res = await fetch(url, { method: isEdit ? 'PUT' : 'POST', headers: pushHeaders(), body: JSON.stringify(payload) });
+    if (res.status === 401){ alertsState.saving = false; adminHashSet(''); toast('관리자 인증이 필요해요'); render(); return; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('저장 실패 (HTTP ' + res.status + ')'));
+    alertsState.saving = false;
+    alertsState.editingId = null;
+    alertsState.form = alNewForm();
+    alertsState.formMsg = isEdit ? '예약을 수정했어요.' : '예약을 등록했어요.';
+    alertsState.formErr = false;
+    toast(alertsState.formMsg);
+    await alLoad(true);
+    if (state.tab === 'alerts') renderAlerts();
+  } catch(e){
+    alertsState.saving = false;
+    alertsState.formMsg = '저장 실패: ' + ((e && e.message) || e);
+    alertsState.formErr = true;
+    renderAlerts();
+  }
+}
+async function alToggleSchedule(id){
+  const s = alertsState.schedules.find(x => Number(x.id) === Number(id));
+  if (!s) return;
+  alReadForm();
+  alertsState.busyId = id; renderAlerts();
+  try {
+    const res = await fetch('/api/push/schedules/' + id, { method: 'PUT', headers: pushHeaders(), body: JSON.stringify({ enabled: !s.enabled }) });
+    if (res.status === 401){ alertsState.busyId = null; adminHashSet(''); toast('관리자 인증이 필요해요'); render(); return; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || '변경 실패');
+    toast(!s.enabled ? '예약을 켰어요' : '예약을 껐어요');
+  } catch(e){ toast('변경 실패: ' + ((e && e.message) || e)); }
+  alertsState.busyId = null;
+  await alLoad(true);
+  if (state.tab === 'alerts') renderAlerts();
+}
+function alStartEdit(id){
+  const s = alertsState.schedules.find(x => Number(x.id) === Number(id));
+  if (!s) return;
+  alReadForm();
+  alertsState.editingId = s.id;
+  alertsState.form = {
+    title: s.title || '', body: s.body || '', repeat_type: s.repeat_type || 'once',
+    interval_days: Number(s.interval_days) || 3, start_date: s.start_date || todayStr(),
+    start_time: s.start_time || '09:00', end_date: s.end_date || ''
+  };
+  alertsState.formMsg = ''; alertsState.formErr = false;
+  renderAlerts();
+  const card = $('#alFormCard'); if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function alDeleteSchedule(id){
+  let go = true;
+  try { go = window.confirm('이 예약 메시지를 삭제할까요?'); } catch(e){ go = true; }
+  if (!go) return;
+  alReadForm();
+  alertsState.busyId = id; renderAlerts();
+  try {
+    const res = await fetch('/api/push/schedules/' + id, { method: 'DELETE', headers: pushHeaders() });
+    if (res.status === 401){ alertsState.busyId = null; adminHashSet(''); toast('관리자 인증이 필요해요'); render(); return; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || '삭제 실패');
+    if (Number(alertsState.editingId) === Number(id)){ alertsState.editingId = null; alertsState.form = alNewForm(); }
+    toast('예약을 삭제했어요');
+  } catch(e){ toast('삭제 실패: ' + ((e && e.message) || e)); }
+  alertsState.busyId = null;
+  await alLoad(true);
+  if (state.tab === 'alerts') renderAlerts();
+}
+function renderAlerts(){
+  if (!adminHashGet()){ state.tab = 'loading'; render(); return; }
+  if (!alertsState.loaded && !alertsState.loading && !alertsState.error){ alLoad(); }
+  const f = alertsState.form, b = alertsState.bcast;
+  const isEdit = alertsState.editingId !== null && alertsState.editingId !== undefined;
+  const isInterval = f.repeat_type === 'interval_days';
+  const isOnce = f.repeat_type === 'once';
+  const schedules = alertsState.schedules || [], history = alertsState.history || [];
+
+  const listHTML = schedules.length ? schedules.map(s => {
+    const off = !s.enabled;
+    const noNext = !Number(s.next_run_at);
+    const statusChip = off ? '<span class="al-chip off">꺼짐</span>' : (noNext ? '<span class="al-chip warn">종료됨</span>' : '<span class="al-chip">켜짐</span>');
+    const nextLine = off ? '꺼짐 상태' : (noNext ? '다음 발송 없음' : '다음 발송 · <b>' + esc(alKst(s.next_run_at)) + ' KST</b>');
+    const busy = alertsState.busyId === s.id;
+    return `<div class="al-item" data-al-id="${s.id}">
+      <div class="al-item-hd">
+        <span class="al-item-title">${esc(s.title)}</span>
+        <button type="button" class="al-sw${s.enabled ? ' on' : ''}" role="switch" aria-checked="${s.enabled ? 'true' : 'false'}" aria-label="${esc(s.title)} 예약 켜기/끄기" data-al-toggle="${s.id}" ${busy ? 'disabled' : ''}></button>
+      </div>
+      <div class="al-item-body">${esc(s.body)}</div>
+      <div class="al-meta">
+        <span class="al-chip">${esc(alRepeatLabel(s))}</span>
+        ${statusChip}
+        <span class="al-chip off">${s.end_date ? '종료 ' + esc(s.end_date) : '종료 없음'}</span>
+      </div>
+      <div class="al-next">${nextLine}</div>
+      <div class="al-item-actions">
+        <button type="button" class="al-btn" data-al-edit="${s.id}" ${busy ? 'disabled' : ''}>수정</button>
+        <button type="button" class="al-btn al-danger" data-al-del="${s.id}" ${busy ? 'disabled' : ''}>삭제</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="al-empty">등록된 예약 메시지가 없어요.</div>`;
+
+  const histHTML = history.length ? history.map(h => {
+    const kind = h.kind === 'scheduled' ? '예약' : '즉시';
+    return `<div class="al-hist-item">
+      <div class="al-hist-main">
+        <div class="al-hist-title"><span class="al-chip${h.kind === 'scheduled' ? ' off' : ''}" style="margin-right:4px;">${kind}</span>${esc(h.title || '')}</div>
+        <div class="al-hist-sub">발송 ${Number(h.sent) || 0}명 · 실패 ${Number(h.failed) || 0}명 · 관리자 ${Number(h.excluded_admin) || 0}명 제외</div>
+      </div>
+      <div class="al-hist-time">${esc(alKstShort(h.created_at))}</div>
+    </div>`;
+  }).join('') : `<div class="al-empty">발송 기록이 없어요.</div>`;
+
+  $('#app').innerHTML = `
+    <div class="card al-card" id="alBroadcastCard">
+      <div class="card-title"><span>팀원 알림 보내기</span><span class="al-sub" id="alSubInfo">팀원 ${alertsState.memberCount}명 · 관리자 ${alertsState.adminCount}명 제외</span></div>
+      <div class="al-field"><label for="alBTitle">제목</label><input type="text" id="alBTitle" maxlength="80" placeholder="예: 오늘 로딩바 마감 안내" value="${esc(b.title)}"></div>
+      <div class="al-field"><label for="alBBody">메시지 내용</label><textarea id="alBBody" rows="3" maxlength="500" placeholder="팀원에게 보낼 내용을 입력하세요">${esc(b.body)}</textarea></div>
+      <div class="al-actions"><button type="button" class="al-btn primary" id="alBSend" ${b.busy ? 'disabled' : ''}>${b.busy ? '발송 중…' : '팀원 전체 발송'}</button></div>
+      <div class="al-result ${b.err ? 'err' : ''}" id="alBResult">${esc(b.result || '')}</div>
+      <div class="al-note">관리자 기기에는 보내지 않고, 알림을 켠 일반 팀원에게만 즉시 발송돼요.</div>
+    </div>
+
+    <div class="card al-card" id="alFormCard">
+      <div class="card-title"><span>${isEdit ? '예약 메시지 수정' : '예약 메시지 등록'}</span><span class="al-sub">시작 날짜·시간은 KST(한국시간) 기준</span></div>
+      <div class="al-field"><label for="alTitle">제목</label><input type="text" id="alTitle" maxlength="80" placeholder="예: 내일 로딩바 입력 안내" value="${esc(f.title)}"></div>
+      <div class="al-field"><label for="alBody">메시지 내용</label><textarea id="alBody" rows="3" maxlength="500" placeholder="반복해서 보낼 메시지를 입력하세요">${esc(f.body)}</textarea></div>
+      <div class="al-field"><label for="alRepeat">반복 주기</label>
+        <select id="alRepeat">${AL_REPEAT_OPTS.map(([v, l]) => `<option value="${v}"${f.repeat_type === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+      </div>
+      <div class="al-field${isInterval ? '' : ' hidden'}" id="alIntervalRow"><label for="alInterval">N일 간격</label>
+        <div class="al-inline"><input type="number" id="alInterval" min="1" max="365" step="1" inputmode="numeric" value="${esc(f.interval_days)}"><span>일마다 반복</span></div>
+      </div>
+      <div class="al-grid2">
+        <div class="al-field"><label for="alStartDate">시작 날짜</label><input type="date" id="alStartDate" value="${esc(f.start_date)}"></div>
+        <div class="al-field"><label for="alStartTime">시작 시간</label><input type="time" id="alStartTime" value="${esc(f.start_time)}"></div>
+      </div>
+      <div class="al-field${isOnce ? ' hidden' : ''}" id="alEndRow"><label for="alEndDate">반복 종료 날짜 <span class="al-opt">(선택 · 비우면 계속)</span></label><input type="date" id="alEndDate" value="${esc(f.end_date || '')}"></div>
+      <div class="al-actions${isEdit ? ' al-split' : ''}">
+        ${isEdit ? '<button type="button" class="al-btn" id="alCancelEdit">취소</button>' : ''}
+        <button type="button" class="al-btn primary" id="alSave" ${alertsState.saving ? 'disabled' : ''}>${alertsState.saving ? '저장 중…' : (isEdit ? '수정 저장' : '예약 등록')}</button>
+      </div>
+      <div class="al-result ${alertsState.formErr ? 'err' : ''}" id="alFormMsg">${esc(alertsState.formMsg || '')}</div>
+    </div>
+
+    <div class="card al-card" id="alListCard">
+      <div class="card-title"><span>등록된 예약</span><span class="al-sub">${schedules.length}개</span></div>
+      <div id="alList">${alertsState.loading && !alertsState.loaded ? '<div class="al-empty">불러오는 중…</div>' : (alertsState.error ? `<div class="al-result err" id="alErrorMsg">${esc(alertsState.error)}</div><div class="al-actions" style="margin-top:6px;"><button type="button" class="al-btn" id="alRetry">다시 불러오기</button></div>` : listHTML)}</div>
+    </div>
+
+    <div class="card al-card" id="alHistCard">
+      <div class="card-title"><span>최근 발송 기록</span><span class="al-sub">최근 ${history.length}건</span></div>
+      <div id="alHist">${histHTML}</div>
+    </div>`;
+
+  const bTitle = $('#alBTitle'), bBody = $('#alBBody');
+  if (bTitle) bTitle.addEventListener('input', () => { alertsState.bcast.title = bTitle.value; alertsState.bcast.result = ''; alertsState.bcast.err = false; const r = $('#alBResult'); if (r){ r.textContent = ''; r.classList.remove('err'); } });
+  if (bBody) bBody.addEventListener('input', () => { alertsState.bcast.body = bBody.value; alertsState.bcast.result = ''; alertsState.bcast.err = false; const r = $('#alBResult'); if (r){ r.textContent = ''; r.classList.remove('err'); } });
+  const repeatSel = $('#alRepeat');
+  if (repeatSel) repeatSel.addEventListener('change', () => {
+    alReadForm();
+    const t = alertsState.form.repeat_type;
+    const ir = $('#alIntervalRow'); if (ir) ir.classList.toggle('hidden', t !== 'interval_days');
+    const er = $('#alEndRow'); if (er) er.classList.toggle('hidden', t === 'once');
+  });
+  const saveBtn = $('#alSave');
+  if (saveBtn) saveBtn.addEventListener('click', alSaveSchedule);
+  const cancelBtn = $('#alCancelEdit');
+  if (cancelBtn) cancelBtn.addEventListener('click', () => {
+    alertsState.editingId = null; alertsState.form = alNewForm();
+    alertsState.formMsg = ''; alertsState.formErr = false;
+    renderAlerts();
+  });
+  const sendBtn = $('#alBSend');
+  if (sendBtn) sendBtn.addEventListener('click', alSendBroadcast);
+  const retryBtn = $('#alRetry');
+  if (retryBtn) retryBtn.addEventListener('click', () => { alertsState.error = ''; alertsState.loading = false; renderAlerts(); });
+  const listBox = $('#alList');
+  if (listBox) listBox.addEventListener('click', (e) => {
+    if (e.target.closest('#alRetry')) return;
+    const tg = e.target.closest('[data-al-toggle]');
+    const ed = e.target.closest('[data-al-edit]');
+    const dl = e.target.closest('[data-al-del]');
+    if (tg){ alToggleSchedule(Number(tg.dataset.alToggle)); return; }
+    if (ed){ alStartEdit(Number(ed.dataset.alEdit)); return; }
+    if (dl){ alDeleteSchedule(Number(dl.dataset.alDel)); return; }
   });
 }
 
@@ -4005,6 +4502,7 @@ function dayCardHTML(d){
 $$('.tabbtn').forEach(b => b.addEventListener('click', () => {
   state.tab = b.dataset.tab;
   if (b.dataset.tab === 'electroless') state.elView = 'records';
+  if (b.dataset.tab === 'alerts' && typeof alertsState === 'object' && alertsState && alertsState.error){ alertsState.error = ''; alertsState.loading = false; }
   render();
   animateTabEnter();
   window.scrollTo(0, 0);
@@ -4264,13 +4762,15 @@ if ('serviceWorker' in navigator){
 try {
   const sp = new URLSearchParams(location.search);
   const qtab = sp.get('tab');
-  const allowed = ['electroless','silver','sarc','loading','defects','edu','options'];
+  const allowed = ['electroless','silver','sarc','loading','defects','edu','options','alerts'];
   if (qtab === 'bath'){ state.tab = 'electroless'; state.elView = 'stats'; }
   else if (qtab && allowed.includes(qtab)) state.tab = qtab;
   const did = sp.get('defect');
   if (did && /^\d+$/.test(did)){ DF.pendingOpenId = Number(did); if (!qtab) state.tab = 'defects'; }
 } catch(e){}
 syncAdminExcelBtn();
+syncAlertsTab();
+positionTabIndicator(false);
 loadData();
 })();
 </script>
