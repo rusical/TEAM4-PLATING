@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-28.9">
+<meta name="team4-version" content="2026-12-28.10">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -350,14 +350,15 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .lb-grid-row.today .lb-date{font-weight:800;}
 .lb-grid-row.today .lb-date-d{font-weight:900;font-size:12px;letter-spacing:-.04em;}
 .lb-grid-row.today .lb-date .dow{font-weight:800;}
-.lb-inp{width:100%;min-width:0;max-width:100%;height:31px;padding:0 1px;margin:0;border-radius:6px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13.5px;font-weight:700;text-align:center;outline:none;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
+.lb-inp{width:100%;min-width:0;max-width:100%;height:31px;padding:0 1px;margin:0;border-radius:6px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13.5px;font-weight:400;text-align:center;outline:none;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
 .lb-inp.lb-s{background:var(--lb-s-bg);border-color:var(--lb-s-line);}
 .lb-inp.lb-e{background:var(--lb-e-bg);border-color:var(--lb-e-line);}
 .lb-inp:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
-.lb-inp.auto{color:var(--muted);font-weight:600;}
-/* 수동 입력(manual)은 굵기만 표시하고 은도금(파랑)·무전해(초록) 색을 그대로 유지한다.
+.lb-inp.auto{color:var(--muted);font-weight:400;}
+/* v2026-12-28.10: 로딩바 기록 칸(이전 기록·자동·수동·빈 칸 모두) 글자 굵기를 일반 굵기(400)로 통일.
+   굵기 강조(700/800/600) 제거 — 구분은 색으로만 유지: 은도금(파랑)·무전해(초록) 배경, amber(주황)는 수작업(lb-m) 전용.
    amber(주황)는 수작업(lb-m) 전용 — 무전해 오전/오후/잔업 칸이 수작업 색으로 보이던 버그 수정 */
-.lb-inp.manual{font-weight:800;}
+.lb-inp.manual{font-weight:400;}
 .lb-inp.lb-s.manual{background:var(--lb-s-bg);border-color:var(--lb-s-line);color:var(--text);}
 .lb-inp.lb-e.manual{background:var(--lb-e-bg);border-color:var(--lb-e-line);color:var(--text);}
 .lb-inp.lb-m{background:var(--lb-m-bg);border-color:var(--lb-m-line);}
@@ -366,7 +367,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .lb-inp.lb-m:focus{border-color:var(--lb-m-focus);box-shadow:0 0 0 2px var(--lb-m-ring);}
 .lb-subhdr .lb-m-hd{color:var(--warn);font-weight:800;}
 .lb-inp.dirty{box-shadow:inset 0 0 0 1px var(--focus);}
-.lb-inp::placeholder{color:var(--placeholder);font-weight:500;}
+.lb-inp::placeholder{color:var(--placeholder);font-weight:400;}
 .lb-inp::-webkit-outer-spin-button,.lb-inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
 .lb-rev{width:13px;height:13px;border-radius:50%;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:8.5px;font-weight:900;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
 .lb-stat-table .lb-man-row th,.lb-stat-table .lb-man-row td{color:var(--warn);}
@@ -895,7 +896,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-28.9';   // 2026-12-28: 로딩바 요약 카드 표 구분 실선(가로·세로·헤더 밑줄) 전부 제거
+const TEAM4_VERSION = '2026-12-28.10';   // 2026-12-28: 로딩바 기록 칸 글자 굵기 일반(400) 통일 — 은도금 이전 기록 굵은 글씨 제거
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
 function applyTheme(theme, persist){
