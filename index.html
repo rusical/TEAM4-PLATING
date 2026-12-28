@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
+<meta name="team4-version" content="2026-12-28.1">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -379,6 +380,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .opt-lbl small{font-size:11px;font-weight:600;color:var(--muted);}
 .opt-lbl small.opt-state{color:var(--muted);font-weight:700;}
 .opt-lbl small.opt-state.on{color:var(--accent);}
+.opt-auth-badge{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 8px;border-radius:999px;background:var(--tint-10);border:1px solid var(--tint-line-40);color:var(--accent);font-size:11px;font-weight:800;line-height:1;white-space:nowrap;}
 .opt-val{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
 .opt-sw{position:relative;flex:0 0 auto;width:44px;height:26px;border-radius:999px;border:1px solid var(--line);background:var(--seg-track);padding:0;cursor:pointer;-webkit-appearance:none;appearance:none;transition:background .15s ease,border-color .15s ease;-webkit-tap-highlight-color:transparent;}
 .opt-sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(14,26,36,.3);transition:transform .15s ease;}
@@ -402,6 +404,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .opt-link:disabled{opacity:.45;}
 .opt-foot{display:flex;justify-content:flex-end;gap:2px;margin-top:4px;padding-top:2px;border-top:1px solid var(--line-soft);}
 .opt-pin-inp{width:88px;height:32px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);text-align:center;font-size:13.5px;font-weight:800;letter-spacing:6px;padding:0;}
+.opt-pin-inp::placeholder{font-size:11px;font-weight:700;letter-spacing:0;color:var(--muted);}
 .opt-result{font-size:11px;color:var(--accent);font-weight:700;margin-top:4px;white-space:pre-wrap;line-height:1.4;}
 .opt-result.err{color:var(--danger);}
 .opt-result:empty{display:none;}
@@ -752,6 +755,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
+const TEAM4_VERSION = '2026-12-28.1';   // 2026-12-28: 관리자 인증 옵션 통일(단일 localStorage 상태) + EDU iframe 동기화(EDU v1.5.2)
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
 function applyTheme(theme, persist){
@@ -877,7 +881,8 @@ function render(){
 }
 
 const EDU_URL = 'https://rusical.github.io/COTEC-PLATING-EDU/';
-const EDU_VERSION = '1.4.7';
+const EDU_ORIGIN = 'https://rusical.github.io';
+const EDU_VERSION = '1.5.2';
 function eduFrameUrl(){
   return EDU_URL + '?embed=1&theme=' + encodeURIComponent(getTheme()) + '&v=' + EDU_VERSION;
 }
@@ -885,13 +890,33 @@ function syncFrameTheme(fr){
   if (!fr) return;
   try{ fr.contentWindow.postMessage({ type: 'team4-theme', theme: getTheme() }, '*'); }catch(e){}
 }
+// TEAM 4 EDU에는 자체 PIN 잠금이 없다 — 관리자 인증은 TEAM 4 옵션 한 곳에서만 하고,
+// 그 상태(불리언)만 검증된 origin으로 iframe에 보낸다. (PIN·해시는 iframe·URL 어디에도 넣지 않는다)
+function eduIsAdmin(){ return !!adminHashGet(); }
+function syncEduFrame(fr){
+  if (!fr || !fr.contentWindow) return;
+  try{ fr.contentWindow.postMessage({ type: 'team4-theme', theme: getTheme() }, EDU_ORIGIN); }catch(e){}
+  try{ fr.contentWindow.postMessage({ type: 'team4-admin', admin: eduIsAdmin() }, EDU_ORIGIN); }catch(e){}
+}
+function notifyEduAdmin(){
+  const fr = $('#eduFrame');
+  if (fr && fr.contentWindow) syncEduFrame(fr);
+}
 function renderEdu(){
   $('#app').innerHTML = `<div class="edu-wrap">
     <iframe id="eduFrame" src="${eduFrameUrl()}" title="TEAM 4 EDU" referrerpolicy="no-referrer-when-downgrade" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
   </div>`;
   const fr = $('#eduFrame');
-  if (fr) fr.addEventListener('load', () => syncFrameTheme(fr));
+  if (fr) fr.addEventListener('load', () => syncEduFrame(fr));
 }
+// EDU(iframe)가 로드되면 'team4-admin-ready' 핸드셰이크를 보내온다 → 현재 테마·관리자 상태를 즉시 회신
+window.addEventListener('message', (e) => {
+  if (!e || e.origin !== EDU_ORIGIN) return;
+  const fr = $('#eduFrame');
+  if (!fr || !fr.contentWindow || e.source !== fr.contentWindow) return;
+  const d = e.data || {};
+  if (d.type === 'team4-admin-ready') syncEduFrame(fr);
+});
 
 function renderSarc(){
   $('#app').innerHTML = `<iframe id="sarcFrame" src="/sarc" title="S.A.R.C 표면적 & 보충량 계산기" style="width:100%;height:calc(100dvh - var(--topbar-total-h) - var(--tabbar-total));border:none;display:block;background:var(--bg);"></iframe>`;
@@ -2359,9 +2384,31 @@ function renderOptions(){
 /* ============================================================
    4-5. 🔔 라인별 브리핑 알림 (관리자 전용 자체 Web Push)
    ============================================================ */
-const PUSH_PIN_KEY = 'team4_push_pin_hash';
+const PUSH_PIN_KEY = 'team4_push_pin_hash';   // 레거시 sessionStorage 키 — 최초 1회 localStorage로 이전
+const ADMIN_HASH_KEY = 'team4_admin_hash';    // localStorage — 옵션에서 한 번 인증하면 앱을 닫았다 열어도 유지 (관리자 인증 단일 상태)
+function adminHashGet(){
+  let h = '';
+  try { h = localStorage.getItem(ADMIN_HASH_KEY) || ''; } catch(e){}
+  if (!h){
+    try {
+      const old = sessionStorage.getItem(PUSH_PIN_KEY) || '';
+      if (old){ h = old; try { localStorage.setItem(ADMIN_HASH_KEY, old); } catch(e2){} }
+      sessionStorage.removeItem(PUSH_PIN_KEY);
+    } catch(e){}
+  }
+  return h;
+}
+function adminHashSet(h){
+  h = String(h || '').trim().toLowerCase();
+  try { if (h) localStorage.setItem(ADMIN_HASH_KEY, h); else localStorage.removeItem(ADMIN_HASH_KEY); } catch(e){}
+  try { sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
+  if (typeof pushState === 'object' && pushState) pushState.hash = h;
+  if (typeof syncAdminExcelBtn === 'function') syncAdminExcelBtn();
+  if (typeof notifyEduAdmin === 'function') notifyEduAdmin();
+  return h;
+}
 const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false, endpoint: '', synced: false, diag: '' };
-try { pushState.hash = sessionStorage.getItem(PUSH_PIN_KEY) || ''; } catch(e){}
+pushState.hash = adminHashGet();
 
 function isStandaloneMode(){
   return (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
@@ -2397,7 +2444,7 @@ function pushCardInnerHTML(){
   const standalone = isStandaloneMode();
   const generalOn = !!deviceRole;          // member · admin 모두 이 기기로 불량 알림을 받는다
   const adminOn = deviceRole === 'admin';
-  const statusTxt = pendingConfirm ? '확인 중…' : (adminOn ? '관리자 구독 중' : (deviceRole === 'member' ? '구독 중' : '꺼짐'));
+  const statusTxt = pendingConfirm ? '확인 중…' : (adminOn ? '구독 중 (관리자)' : (deviceRole === 'member' ? '구독 중' : '꺼짐'));
   const mode = c && c.mode === 'schedule' ? 'schedule' : 'both_ready';
   const curT = pushTimeStr(Number(c && c.hour) || 0, Number(c && c.minute) || 0);
   const times = ['07:00','08:00','09:00','12:00','17:00','18:00','20:00'];
@@ -2413,20 +2460,26 @@ function pushCardInnerHTML(){
   if (!pushState.hash){
     html += `
       <div class="opt-row">
-        <span class="opt-lbl">🔐 관리자 <small>PIN 4자리</small></span>
+        <span class="opt-lbl">🔐 관리자 <small class="opt-state">잠김</small></span>
         <span class="opt-val">
-          <input type="password" inputmode="numeric" maxlength="4" id="pushPin" placeholder="••••" autocomplete="off" class="opt-pin-inp">
-          <button type="button" class="opt-mini" id="pushUnlockBtn">해제</button>
+          <input type="password" inputmode="numeric" maxlength="4" id="pushPin" placeholder="PIN 4자리" autocomplete="off" aria-label="관리자 PIN 4자리" class="opt-pin-inp">
+          <button type="button" class="opt-mini primary" id="pushUnlockBtn">인증</button>
         </span>
       </div>
+      <div class="opt-track">PIN은 옵션에서 한 번만 인증하면 이 기기에 유지돼요.</div>
       <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
       <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>`;
     return html;
   }
-  if (!c) return html + `<div class="opt-row"><span class="opt-lbl">🔐 관리자</span><span class="opt-track" style="margin:0;">불러오는 중…</span></div>`;
+  html += `
+    <div class="opt-row" id="pushAuthRow">
+      <span class="opt-lbl">🔐 관리자 <span class="opt-auth-badge" id="pushAuthBadge">✓ 관리자 인증됨</span></span>
+      <span class="opt-val"><button type="button" class="opt-mini" id="pushLockBtn">잠금</button></span>
+    </div>`;
+  if (!c) return html + `<div class="opt-row"><span class="opt-lbl">🔔 관리자 알림</span><span class="opt-track" style="margin:0;">불러오는 중…</span></div>`;
   html += `
     <div class="opt-row">
-      <span class="opt-lbl">🔐 관리자 알림 <small id="pushAdminCount">관리자 ${Number(c.adminCount) || 0} · 일반 ${Number(c.memberCount) || 0}</small></span>
+      <span class="opt-lbl">🔔 관리자 알림 <small id="pushAdminCount">관리자 ${Number(c.adminCount) || 0} · 일반 ${Number(c.memberCount) || 0}</small></span>
       <button type="button" class="opt-sw ${adminOn ? 'on' : ''}" role="switch" aria-checked="${adminOn}" aria-label="관리자 알림" ${adminOn ? 'id="pushOffBtnAdmin"' : 'id="pushAdminOnBtn"'}></button>
     </div>
     <div class="opt-row">
@@ -2444,7 +2497,6 @@ function pushCardInnerHTML(){
     <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
     <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>
     <div class="opt-foot">
-      <button type="button" class="opt-link opt-lock-link" id="pushLockBtn" aria-label="관리자 잠금">🔒 관리자 잠금</button>
       <button type="button" class="opt-link" id="pushResetBtn">초기화</button>
       <button type="button" class="opt-link" id="pushTestBtn">테스트</button>
     </div>`;
@@ -2613,9 +2665,8 @@ async function refreshPushConfig(preferEndpoint){
     const res = await fetch('/api/push/config' + q, { headers: pushHeaders(), cache: 'no-store' });
     if (res.status === 401){
       if (seq === pushConfigSeq){
-        pushState.hash = ''; pushState.unlocked = false;
-        try { sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
-        syncAdminExcelBtn();
+        pushState.unlocked = false;
+        adminHashSet('');
       }
       return false;
     }
@@ -2796,21 +2847,19 @@ function initPushCard(){
       catch(err){ setMsg('PIN 확인 실패: ' + err.message, true); return; }
       const ok = await refreshPushConfig();
       if (!ok){ pushState.hash = ''; pushState.config = null; pushState.msg = 'PIN이 맞지 않아요'; pushState.msgErr = true; drawBody(); return; }
-      try { sessionStorage.setItem(PUSH_PIN_KEY, pushState.hash); } catch(err){}
+      adminHashSet(pushState.hash);   // localStorage에 유지 + EDU iframe에 관리자 상태 동기화
       pushState.msg = ''; pushState.msgErr = false;
       drawBody();
-      syncAdminExcelBtn();
       // 이 기기가 일반(member) 구독이면 PIN 인증된 관리자 기기이므로 관리자 알림으로 전환한다
       const upgraded = await upgradePushToAdminFromMember();
       toast(upgraded ? '관리자 알림으로 전환했어요' : '알림 설정 잠금을 해제했어요');
       return;
     }
     if (btn.id === 'pushLockBtn'){
-      dfSetAdminHash('');
+      adminHashSet('');
       pushState.unlocked = false; pushState.msg = ''; pushState.msgErr = false;
       drawBody();
-      syncAdminExcelBtn();
-      toast('관리자 잠금을 걸었어요');
+      toast('관리자를 잠갔어요');
       return;
     }
     if (btn.id === 'pushSaveBtn'){
@@ -2879,15 +2928,11 @@ const DF = {
 };
 
 function dfAdminHash(){
-  let h = '';
-  try { h = sessionStorage.getItem(PUSH_PIN_KEY) || ''; } catch(e){}
-  if (!h && typeof pushState === 'object' && pushState && pushState.hash) h = pushState.hash;
-  return h;
+  if (typeof pushState === 'object' && pushState && pushState.hash) return pushState.hash;
+  return adminHashGet();
 }
 function dfSetAdminHash(h){
-  try { if (h) sessionStorage.setItem(PUSH_PIN_KEY, h); else sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
-  if (typeof pushState === 'object' && pushState) pushState.hash = h || '';
-  syncAdminExcelBtn();
+  adminHashSet(h);
 }
 function dfPinHeaders(){
   const h = { 'Content-Type': 'application/json' };
