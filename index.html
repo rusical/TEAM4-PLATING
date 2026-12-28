@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-28.2">
+<meta name="team4-version" content="2026-12-28.3">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -248,22 +248,23 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
   padding:0 10px var(--tabbar-safe-b);
 }
 .tabbar-track{
-  position:relative;
+  position:relative;isolation:isolate;
   display:flex;align-items:center;gap:2px;width:100%;max-width:none;height:44px;padding:3px 4px;
   pointer-events:auto;border-radius:13px;background:var(--panel);border:1px solid rgba(14,26,36,0.14);
   box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16), 0 1px 3px rgba(14,26,36,0.10);
 }
 :root[data-theme="dark"] .tabbar-track{border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);}
 .tab-indicator{
-  position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:10px;background:var(--accent);
+  position:absolute;top:0;bottom:0;left:0;width:0;border-radius:10px;background:var(--accent);
   box-shadow:0 2px 6px rgba(15,157,80,0.32);opacity:0;pointer-events:none;z-index:0;
-  transform:translateX(0);will-change:transform,width;
+  transform:translateX(0);
   transition:transform .34s cubic-bezier(.22,1,.36,1), width .34s cubic-bezier(.22,1,.36,1), opacity .2s ease;
 }
 :root[data-theme="dark"] .tab-indicator{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
 .tabbar-track.ind-ready .tab-indicator{opacity:1;}
 .tabbar-track.ind-noanim .tab-indicator{transition:none !important;}
-.tabbar-track.has-indicator .tabbtn.active{background:transparent;box-shadow:none;}
+/* 활성 버튼은 기본으로 자체 초록 알약 배경을 유지한다. 인디케이터가 실제 배치 완료(ind-ready)됐을 때만 투명으로 바꿔 흰 글자 위에 초록 알약이 반드시 깔리게 한다 */
+.tabbar-track.ind-ready.has-indicator .tabbtn.active{background:transparent;box-shadow:none;}
 .tabbtn{
   position:relative;z-index:1;
   flex:1 1 0;min-width:0;height:36px;border:none;border-radius:10px;background:transparent;color:var(--muted);padding:0 2px;
@@ -774,7 +775,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-28.2';   // 2026-12-28: EDU v1.5.3(관리자 탭 정리) + 하단 탭 알약 슬라이드 전환
+const TEAM4_VERSION = '2026-12-28.3';   // 2026-12-28: 하단 탭 활성 버튼 투명 버그 핫픽스(ind-ready 안전 폴백·인라인 opacity 제거) + EDU v1.5.4
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
 function applyTheme(theme, persist){
@@ -873,25 +874,38 @@ function computeElectrolessSummary(){
 }
 
 let _indReady = false;
+function resetTabIndicator(track){
+  // 배치 불가(활성 탭 없음·레이아웃 전·폭 0): 인디케이터를 숨기지 않고 클래스만 걷어 안전 폴백(.tabbtn.active 자체 초록 배경)으로 되돌린다
+  if (track) track.classList.remove('ind-ready', 'has-indicator', 'ind-noanim');
+  _indReady = false;
+}
 function positionTabIndicator(animate){
   const track = document.querySelector('.tabbar-track');
   const ind = track ? track.querySelector('.tab-indicator') : null;
   if (!track || !ind) return;
   const active = track.querySelector('.tabbtn.active');
   const tr = track.getBoundingClientRect();
-  if (!active || !tr.width){ ind.style.opacity = '0'; return; }
-  const ar = active.getBoundingClientRect();
-  if (!ar.width) return;
+  const ar = active ? active.getBoundingClientRect() : null;
+  if (!active || !ar || !(tr.width > 1) || !(ar.width > 1) || !(ar.height > 1)){ resetTabIndicator(track); return; }
   const x = ar.left - tr.left - track.clientLeft;
+  const y = ar.top - tr.top - track.clientTop;
+  if (x < -1 || x + ar.width > track.clientWidth + 2){ resetTabIndicator(track); return; }
   if (!animate) track.classList.add('ind-noanim');
   ind.style.width = ar.width + 'px';
+  ind.style.height = ar.height + 'px';
+  ind.style.top = y + 'px';
+  ind.style.bottom = 'auto';
   ind.style.transform = 'translateX(' + x + 'px)';
+  // 실제 계산값 확인: 폭 0 또는 트랙 밖이면 인디케이터를 쓰지 않고 안전 폴백 유지
+  const cs = getComputedStyle(ind);
+  if (!(parseFloat(cs.width) > 1)){ resetTabIndicator(track); return; }
   track.classList.add('has-indicator');
+  track.classList.add('ind-ready');
   if (!animate){
     void track.offsetWidth;
-    requestAnimationFrame(() => { track.classList.remove('ind-noanim'); track.classList.add('ind-ready'); });
-  } else {
-    track.classList.add('ind-ready');
+    const done = () => track.classList.remove('ind-noanim');
+    if (window.requestAnimationFrame) requestAnimationFrame(done);
+    setTimeout(done, 80);
   }
   _indReady = true;
 }
