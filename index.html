@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.1">
+<meta name="team4-version" content="2026-12-29.2">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -815,10 +815,24 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .accent-strip .accent-sw.active .accent-check{opacity:1;transform:scale(1);}
 .accent-strip .accent-sw.active::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.92);pointer-events:none;}
 .accent-track{font-size:11px;color:var(--muted);font-weight:500;margin-top:7px;line-height:1.4;}
-.opt-pin-row{display:flex;align-items:center;gap:6px;margin-top:6px;}
-.opt-pin-row .opt-pin-inp{flex:1 1 auto;min-width:0;}
-.opt-pin-row .opt-mini{flex:0 0 auto;}
-.opt-divider{border-top:1px solid var(--line-soft);margin:12px 0 4px;}
+/* ===== 2026-12-29.2: 옵션 — 알림·PIN 인증 단일 카드 (한 줄 컴팩트 행) ===== */
+.opt-unified-sep{border-top:1px solid var(--line-soft);margin:7px 0 6px;}
+.opt-pin-line{display:flex;align-items:center;gap:6px;min-height:32px;}
+.opt-pin-line ~ .opt-pin-line{margin-top:6px;}
+.opt-pin-lbl{flex:1 1 auto;min-width:0;font-size:12px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.opt-pin-lbl small{font-size:10.5px;font-weight:700;color:var(--muted);}
+.opt-pin-lbl small.on{color:var(--accent);}
+.opt-pin-line .opt-pin-inp{flex:0 0 96px;width:96px;height:32px;}
+.opt-pin-line .opt-mini{flex:0 0 auto;height:32px;padding:0 10px;}
+.opt-pin-line .opt-link{flex:0 0 auto;height:28px;padding:0 4px;font-size:11px;}
+.opt-pin-line .opt-auth-badge{flex:0 0 auto;}
+.opt-pin-sub{flex:1 1 auto;min-width:0;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.opt-pin-details{margin-top:6px;border-top:1px solid var(--line-soft);padding-top:2px;}
+.opt-pin-details > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;height:30px;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--muted);-webkit-tap-highlight-color:transparent;user-select:none;}
+.opt-pin-details > summary::-webkit-details-marker{display:none;}
+.opt-pin-details > summary::after{content:"▾";font-size:11px;line-height:1;transition:transform .15s ease;}
+.opt-pin-details[open] > summary::after{transform:rotate(180deg);}
+.opt-pin-details .opt-pin-inp{flex:0 0 88px;width:88px;}
 
 /* ===== 2026-12-29: 📅 달력 오버레이 (TEAM 4 스타일 · iOS 월간 그리드 형식) ===== */
 .cal-overlay{position:fixed;inset:0;z-index:120;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
@@ -1059,7 +1073,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.1';   // 2026-12-29: 달력(D1 일정·07:00 관리자·라인장 알림) · 라인장 PIN(엑셀 전용) · 관리자/라인장 PIN 변경 · 아이콘 헤더 · 강조 색상 · 엣지 스와이프
+const TEAM4_VERSION = '2026-12-29.2';   // 2026-12-29: 옵션 알림·PIN 인증 단일 카드 통합(컴팩트 한 줄 PIN 행 · 관리자 PIN 변경 접기)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2799,13 +2813,7 @@ function renderOptions(){
       <div class="accent-track">메뉴 버튼·토글·오늘 표시 등 앱의 강조 색을 바꿔요.</div>
     </div>
 
-    <div class="card opt-card" id="pushCard">
-      <div id="pushBody"></div>
-    </div>
-
-    <div class="card opt-card" id="pinCard">
-      <div id="leadPinBody"></div>
-    </div>
+    <div class="card opt-card opt-alert-card" id="pushCard" data-unified="1"></div>
 
     <div class="card opt-card">
       <div class="card-title"><span>은도금 Ah 기본값</span></div>
@@ -3217,36 +3225,15 @@ function pushCardInnerHTML(){
   if (!standalone){
     html += `<div class="opt-track">📱 아이폰은 <b>Safari 공유 → 홈 화면에 추가</b>한 앱에서만 알림을 받을 수 있어요.</div>`;
   }
-  if (!pushState.hash){
-    html += `
-      <div class="opt-row">
-        <span class="opt-lbl">🔐 관리자 PIN <small class="opt-state">잠김</small></span>
-        <span class="opt-val">
-          <input type="password" inputmode="numeric" maxlength="4" id="pushPin" placeholder="PIN 4자리" autocomplete="off" aria-label="관리자 PIN 4자리" class="opt-pin-inp">
-          <button type="button" class="opt-mini primary" id="pushUnlockBtn">인증</button>
-        </span>
-      </div>
-      <div class="opt-track">PIN은 옵션에서 한 번만 인증하면 이 기기에 유지돼요.</div>
-      <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
-      <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>`;
-    return html;
-  }
-  html += `
-    <div class="opt-row" id="pushAuthRow">
-      <span class="opt-lbl">🔐 관리자 PIN <span class="opt-auth-badge" id="pushAuthBadge">✓ 관리자 인증됨</span></span>
-      <span class="opt-val"><button type="button" class="opt-mini" id="pushLockBtn">잠금</button></span>
-    </div>`;
+  // 2026-12-29.2: 관리자 PIN 입력·인증 행은 아래 PIN 섹션(leadPinBody)에서 알림 카드와 한 카드로 함께 그린다.
+  if (!pushState.hash) return html;
   if (!c) return html + `<div class="opt-row"><span class="opt-lbl">🔔 관리자 알림</span><span class="opt-track" style="margin:0;">불러오는 중…</span></div>`;
   html += `
     <div class="opt-row">
       <span class="opt-lbl">🔔 관리자 알림 <small id="pushAdminCount">관리자 ${Number(c.adminCount) || 0} · 라인장 ${Number(c.leadCount) || 0} · 일반 ${Number(c.memberCount) || 0}</small></span>
       <button type="button" class="opt-sw ${adminOn ? 'on' : ''}" role="switch" aria-checked="${adminOn}" aria-label="관리자 알림" ${adminOn ? 'id="pushOffBtnAdmin"' : 'id="pushAdminOnBtn"'}></button>
     </div>
-    <div class="opt-row">
-      <span class="opt-lbl">자동 알림</span>
-      <span class="opt-val" style="font-size:11px;color:var(--muted);font-weight:700;text-align:right;line-height:1.4;">로딩바 1라인·양라인<br>매일 18:30 통합 브리핑</span>
-    </div>
-    <div class="opt-track">· 로딩바: 한 라인만 등록돼도 알림 → 두 라인 다 입력되면 통합 알림 1회<br>· 매일 18:30: 은도금 Ah · 무전해 턴수 · 로딩바 수 · 공표/작표<br>· 교육일·시험일 08:00 팀원 알림 · 시험 마감/전원 응시 시 관리자 브리핑</div>
+    <div class="opt-track">로딩바 1·양라인 즉시 · 매일 18:30 통합 · 시험일 08:00 · 시험 마감</div>
     <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
     <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>
     <div class="opt-foot">
@@ -3454,14 +3441,14 @@ function bindPushVisibilityRefresh(){
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || state.tab !== 'options') return;
     if (!$('#pushCard')) return;
-    refreshPushConfig().then(() => { const b = $('#pushBody'); if (b){ b.innerHTML = pushCardInnerHTML(); b.dataset.synced = pushState.synced ? '1' : '0'; } });
+    refreshPushConfig().then(() => { drawOptAlertCard(); });
   });
 }
 
 function initPushCard(){
   const card = $('#pushCard');
   if (!card) return;
-  const drawBody = () => { const b = $('#pushBody'); if (b){ b.innerHTML = pushCardInnerHTML(); b.dataset.synced = pushState.synced ? '1' : '0'; } };
+  const drawBody = () => { drawOptAlertCard(); };
   const setMsg = (text, isErr) => {
     pushState.msg = text || ''; pushState.msgErr = !!isErr;
     const m = $('#pushMsg');
@@ -3613,6 +3600,7 @@ function initPushCard(){
       return;
     }
     if (btn.id === 'pushLockBtn'){
+      if (typeof leadPinState === 'object' && leadPinState){ leadPinState.changeOpen = false; leadPinState.adminMsg = ''; leadPinState.adminErr = false; leadPinState.leadMsg = ''; leadPinState.leadErr = false; }
       adminHashSet('');
       pushState.unlocked = false; pushState.msg = ''; pushState.msgErr = false;
       drawBody();
@@ -3669,59 +3657,89 @@ function initPushCard(){
 
 
 /* ============================================================
-   4-5B. 🔑 PIN 카드 — 관리자 PIN 변경 + 라인장 PIN (관리자: 설정/변경, 비관리자: 인증/잠금)
+   4-5B. 🔔 알림 · 🔑 PIN 인증 — 옵션 단일 카드 (2026-12-29.2)
+   · 알림 카드와 PIN 카드를 한 카드로 통일하고 PIN 입력/저장은 한 줄 컴팩트 행으로 그린다
+   · 관리자: ✓ 관리자 인증됨 + 잠금 + 접는 PIN 변경(관리자/라인장)
+   · 라인장: ✓ 라인장 인증됨(엑셀·달력 알림) + 잠금 + 관리자 PIN 행
+   · 일반: 관리자 PIN [인증] 한 줄 + 라인장 PIN [인증] 한 줄
    ============================================================ */
-const leadPinState = { hash: '', loading: false, loaded: false, adminCustom: false, leadCustom: false, adminMsg: '', adminErr: false, leadMsg: '', leadErr: false };
+const leadPinState = { hash: '', loading: false, loaded: false, changeOpen: false, adminCustom: false, leadCustom: false, adminMsg: '', adminErr: false, leadMsg: '', leadErr: false };
 function pinStatusText(custom){ return leadPinState.loading ? '확인 중…' : (custom ? '변경됨' : '기본 PIN'); }
-function drawLeadPinCard(){
-  const host = $('#leadPinBody'); if (!host) return;
+function pinCardInnerHTML(){
   const admin = (typeof isAdminRole === 'function') ? isAdminRole() : !!adminHashGet();
+  const lead = !admin && !!(typeof leadHashGet === 'function' && leadHashGet());
   const st = leadPinState;
+  const pushMsgHtml = `<div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>`;
+  const pushDiagHtml = `<div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>`;
+  const adminAuthRow = `
+    <div class="opt-pin-line">
+      <span class="opt-pin-lbl">관리자 PIN</span>
+      <input type="password" inputmode="numeric" maxlength="4" id="pushPin" placeholder="PIN 4자리" autocomplete="off" aria-label="관리자 PIN 4자리" class="opt-pin-inp">
+      <button type="button" class="opt-mini primary" id="pushUnlockBtn">인증</button>
+    </div>`;
   if (admin){
-    host.innerHTML = `
-      <div class="opt-row" style="border-top:none;">
-        <span class="opt-lbl">🔑 관리자 PIN 변경 <small class="opt-state ${st.adminCustom ? 'on' : ''}" id="adminPinStatus">${pinStatusText(st.adminCustom)}</small></span>
-        ${st.adminCustom ? `<span class="opt-val"><button type="button" class="opt-mini" id="adminPinResetBtn">기본으로</button></span>` : ''}
+    return `
+      <div class="opt-pin-line" id="pushAuthRow">
+        <span class="opt-auth-badge" id="pushAuthBadge">✓ 관리자 인증됨</span>
+        <span class="opt-pin-sub"></span>
+        <button type="button" class="opt-mini" id="pushLockBtn">잠금</button>
       </div>
-      <div class="opt-pin-row">
-        <input type="password" inputmode="numeric" maxlength="4" id="adminPinNewInput" placeholder="새 관리자 PIN 4자리" autocomplete="off" aria-label="새 관리자 PIN 4자리" class="opt-pin-inp">
-        <button type="button" class="opt-mini primary" id="adminPinChangeBtn">변경</button>
-      </div>
-      <div class="opt-result ${st.adminErr ? 'err' : ''}" id="adminPinMsg">${esc(st.adminMsg || '')}</div>
-      <div class="opt-divider"></div>
-      <div class="opt-row" style="border-top:none;">
-        <span class="opt-lbl">🔑 라인장 PIN <small class="opt-state ${st.leadCustom ? 'on' : ''}" id="leadPinStatus">${pinStatusText(st.leadCustom)}</small></span>
-        ${st.leadCustom ? `<span class="opt-val"><button type="button" class="opt-mini" id="leadPinClearBtn">초기화</button></span>` : ''}
-      </div>
-      <div class="opt-pin-row">
-        <input type="password" inputmode="numeric" maxlength="4" id="leadPinSetInput" placeholder="라인장 PIN 4자리" autocomplete="off" aria-label="라인장 PIN 4자리 설정" class="opt-pin-inp">
-        <button type="button" class="opt-mini primary" id="leadPinSetBtn">${st.leadCustom ? '변경' : '설정'}</button>
-      </div>
-      <div class="opt-result ${st.leadErr ? 'err' : ''}" id="leadPinMsg">${esc(st.leadMsg || '')}</div>
-      <div class="opt-track">라인장 PIN 은 <b>엑셀 내보내기</b>만 열려요(나머지는 일반 팀원과 동일). 라인장은 매일 07:00 달력 일정 알림도 받아요.</div>`;
-    return;
+      <details class="opt-pin-details" id="pinChangeDetails"${st.changeOpen ? ' open' : ''}>
+        <summary id="pinChangeSummary">PIN 변경</summary>
+        <div class="opt-pin-line">
+          <span class="opt-pin-lbl">관리자 PIN <small class="${st.adminCustom ? 'on' : ''}" id="adminPinStatus">${pinStatusText(st.adminCustom)}</small></span>
+          <input type="password" inputmode="numeric" maxlength="4" id="adminPinNewInput" placeholder="새 4자리" autocomplete="off" aria-label="새 관리자 PIN 4자리" class="opt-pin-inp">
+          <button type="button" class="opt-mini primary" id="adminPinChangeBtn">저장</button>
+          ${st.adminCustom ? `<button type="button" class="opt-link" id="adminPinResetBtn">기본값</button>` : ''}
+        </div>
+        <div class="opt-result ${st.adminErr ? 'err' : ''}" id="adminPinMsg">${esc(st.adminMsg || '')}</div>
+        <div class="opt-pin-line">
+          <span class="opt-pin-lbl">라인장 PIN <small class="${st.leadCustom ? 'on' : ''}" id="leadPinStatus">${pinStatusText(st.leadCustom)}</small></span>
+          <input type="password" inputmode="numeric" maxlength="4" id="leadPinSetInput" placeholder="새 4자리" autocomplete="off" aria-label="라인장 PIN 4자리 설정" class="opt-pin-inp">
+          <button type="button" class="opt-mini primary" id="leadPinSetBtn">저장</button>
+          ${st.leadCustom ? `<button type="button" class="opt-link" id="leadPinClearBtn">기본값</button>` : ''}
+        </div>
+        <div class="opt-result ${st.leadErr ? 'err' : ''}" id="leadPinMsg">${esc(st.leadMsg || '')}</div>
+      </details>`;
   }
-  if (leadHashGet()){
-    host.innerHTML = `
-      <div class="opt-row" style="border-top:none;">
-        <span class="opt-lbl">🔑 라인장 PIN <span class="opt-auth-badge" id="leadPinBadge">✓ 라인장 인증됨</span></span>
-        <span class="opt-val"><button type="button" class="opt-mini" id="leadPinLockBtn">잠금</button></span>
+  if (lead){
+    return `
+      <div class="opt-pin-line">
+        <span class="opt-auth-badge" id="leadPinBadge">✓ 라인장 인증됨</span>
+        <span class="opt-pin-sub">엑셀·달력 알림</span>
+        <button type="button" class="opt-mini" id="leadPinLockBtn">잠금</button>
       </div>
-      <div class="opt-result ${st.leadErr ? 'err' : ''}" id="leadPinMsg">${esc(st.leadMsg || '')}</div>
-      <div class="opt-track">엑셀 내보내기만 추가로 열려 있어요. 알림 탭·EDU 관리자·불량 승인·삭제는 일반 팀원과 똑같아요.</div>`;
-    return;
+      ${adminAuthRow}
+      ${pushMsgHtml}${pushDiagHtml}`;
   }
-  host.innerHTML = `
-    <div class="opt-row" style="border-top:none;">
-      <span class="opt-lbl">🔑 라인장 PIN <small class="opt-state">잠김</small></span>
-    </div>
-    <div class="opt-pin-row">
-      <input type="password" inputmode="numeric" maxlength="4" id="leadPinInput" placeholder="라인장 PIN 4자리" autocomplete="off" aria-label="라인장 PIN 4자리" class="opt-pin-inp">
+  return `
+    ${adminAuthRow}
+    ${pushMsgHtml}
+    <div class="opt-pin-line">
+      <span class="opt-pin-lbl">라인장 PIN</span>
+      <input type="password" inputmode="numeric" maxlength="4" id="leadPinInput" placeholder="PIN 4자리" autocomplete="off" aria-label="라인장 PIN 4자리" class="opt-pin-inp">
       <button type="button" class="opt-mini primary" id="leadPinVerifyBtn">인증</button>
     </div>
     <div class="opt-result ${st.leadErr ? 'err' : ''}" id="leadPinMsg">${esc(st.leadMsg || '')}</div>
-    <div class="opt-track">라인장 PIN 은 <b>엑셀 내보내기</b>만 열려요(나머지는 일반 팀원과 동일). 라인장은 매일 07:00 달력 일정 알림도 받아요.</div>`;
+    ${pushDiagHtml}`;
 }
+function optAlertCardInnerHTML(){
+  return `<div id="pushBody" data-synced="${pushState.synced ? '1' : '0'}">${pushCardInnerHTML()}</div>`
+    + `<div class="opt-unified-sep"></div>`
+    + `<div id="leadPinBody">${pinCardInnerHTML()}</div>`;
+}
+function drawOptAlertCard(){
+  const card = $('#pushCard'); if (!card) return;
+  // 다시 그릴 때 입력 중이던 PIN 값은 유지한다
+  const keep = {};
+  ['pushPin','leadPinInput','adminPinNewInput','leadPinSetInput'].forEach(id => { const el = $('#' + id); if (el && el.value) keep[id] = el.value; });
+  card.innerHTML = optAlertCardInnerHTML();
+  Object.keys(keep).forEach(id => { const el = $('#' + id); if (el) el.value = keep[id]; });
+  const b = $('#pushBody'); if (b) b.dataset.synced = pushState.synced ? '1' : '0';
+  const det = $('#pinChangeDetails');
+  if (det) det.addEventListener('toggle', () => { leadPinState.changeOpen = !!det.open; });
+}
+function drawLeadPinCard(){ drawOptAlertCard(); }
 async function loadPinStatus(){
   if (!isAdminRole()) return;
   leadPinState.loading = true;
@@ -3733,7 +3751,7 @@ async function loadPinStatus(){
   if (state.tab === 'options' && isAdminRole()) drawLeadPinCard();
 }
 function initLeadPinCard(){
-  const card = $('#pinCard'); if (!card) return;
+  const card = $('#pushCard'); if (!card) return;
   const readPin = (id) => { const el = $('#' + id); return el ? el.value.replace(/\D/g, '').slice(0, 4) : ''; };
   const showMsg = (id, msg, err) => { const el = $('#' + id); if (el){ el.textContent = msg; el.classList.toggle('err', !!err); } };
   const setBusy = (btn, busy, label) => { if (!btn) return; btn.disabled = !!busy; if (label) btn.textContent = label; };
@@ -3757,12 +3775,12 @@ function initLeadPinCard(){
         const res = await fetch('/api/auth/lead/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lead-Pin-Hash': hash }, body: JSON.stringify({ pinHash: hash }) });
         const j = await res.json().catch(() => ({}));
         if (!res.ok || !j.ok) throw new Error(j.message || '라인장 PIN이 맞지 않아요');
+        pushState.msg = ''; pushState.msgErr = false;   // 이전 관리자 PIN 오류 메시지가 라인장 인증 화면에 남지 않게
         leadHashSet(hash);
         leadPinState.leadMsg = '라인장 PIN 인증 완료 — 엑셀 내보내기가 열렸어요.'; leadPinState.leadErr = false;
         let upgraded = false;
         try { upgraded = await upgradePushToLead(); } catch(err){}
         toast(upgraded ? '라인장 인증 · 엑셀 열림 · 달력 알림 구독을 라인장으로 전환했어요' : '라인장 인증됐어요 · 엑셀 내보내기가 열렸어요');
-        const pb = $('#pushBody'); if (pb) pb.innerHTML = pushCardInnerHTML();
         drawLeadPinCard();
       } catch(err){ leadPinState.leadMsg = err.message || '라인장 PIN이 맞지 않아요'; leadPinState.leadErr = true; btn.disabled = false; showMsg('leadPinMsg', leadPinState.leadMsg, true); }
       return;
@@ -3771,7 +3789,6 @@ function initLeadPinCard(){
       leadHashSet('');
       leadPinState.leadMsg = ''; leadPinState.leadErr = false;
       toast('라인장 PIN을 잠갔어요');
-      const pb = $('#pushBody'); if (pb) pb.innerHTML = pushCardInnerHTML();
       drawLeadPinCard();
       return;
     }
@@ -3786,6 +3803,7 @@ function initLeadPinCard(){
         if (res.status === 401){ adminHashSet(''); renderOptions(); return; }
         if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
         leadPinState.leadCustom = true; leadPinState.leadErr = false; leadPinState.leadMsg = '라인장 PIN을 변경했어요.';
+        const lsi = $('#leadPinSetInput'); if (lsi) lsi.value = '';
         toast('라인장 PIN을 설정했어요');
         drawLeadPinCard();
       } catch(err){ leadPinState.leadMsg = err.message || '저장 실패'; leadPinState.leadErr = true; btn.disabled = false; showMsg('leadPinMsg', leadPinState.leadMsg, true); }
@@ -3816,6 +3834,7 @@ function initLeadPinCard(){
         if (!res.ok || !j.ok) throw new Error(j.message || '변경 실패');
         adminHashSet(hash); // 새 해시로 이 기기 세션 유지(잠금 방지)
         leadPinState.adminCustom = true; leadPinState.adminErr = false; leadPinState.adminMsg = '관리자 PIN을 변경했어요. 이 기기는 새 PIN으로 계속 인증돼 있어요.';
+        const api = $('#adminPinNewInput'); if (api) api.value = '';
         toast('관리자 PIN을 변경했어요');
         drawLeadPinCard();
       } catch(err){ leadPinState.adminMsg = err.message || '변경 실패'; leadPinState.adminErr = true; btn.disabled = false; showMsg('adminPinMsg', leadPinState.adminMsg, true); }
@@ -3828,7 +3847,7 @@ function initLeadPinCard(){
         const j = await res.json().catch(() => ({}));
         if (!res.ok || !j.ok) throw new Error(j.message || '초기화 실패');
         adminHashSet('');
-        leadPinState.adminCustom = false; leadPinState.adminMsg = ''; leadPinState.adminErr = false; leadPinState.leadMsg = ''; leadPinState.leadErr = false;
+        leadPinState.adminCustom = false; leadPinState.changeOpen = false; leadPinState.adminMsg = ''; leadPinState.adminErr = false; leadPinState.leadMsg = ''; leadPinState.leadErr = false;
         toast('관리자 PIN을 기본값으로 되돌렸어요. 다시 인증해 주세요.');
         renderOptions();
       } catch(err){ leadPinState.adminMsg = err.message || '초기화 실패'; leadPinState.adminErr = true; btn.disabled = false; showMsg('adminPinMsg', leadPinState.adminMsg, true); }
