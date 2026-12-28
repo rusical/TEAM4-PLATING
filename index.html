@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-28.6">
+<meta name="team4-version" content="2026-12-28.7">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -110,7 +110,9 @@ input[type="date"],input[type="number"],input[type="time"],select,table,.lb-inp,
    화면 전환 애니메이션은 스크롤 영역 안의 #app/#framePane 에만 걸고, 하단바의 어떤 조상에도 transform 을 걸지 않는다. */
 html{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;}
 body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column;}
-#mainScroll{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:var(--tabbar-total);}
+#mainScroll{position:relative;flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:var(--tabbar-total);}
+/* v2026-12-28.7: 나가는 화면 고스트(교차 전환) — 스크롤 컨테이너 안에서만 보이고 pointer-events 없음, 하단바·#mainScroll 는 건드리지 않는다 */
+.tab-exit-ghost{pointer-events:none;will-change:transform,opacity;}
 /* 상단 헤더 — 앱 셸의 흐름 첫 자식(static). 문서가 스크롤되지 않으므로 iOS 26/27 홈화면 PWA 의 fixed/sticky 'scroll pocket' 블러 확장도 생기지 않는다.
    완전 불투명 단색 background-color 는 그대로 유지한다(gradient·rgba·backdrop-filter·transform 금지). */
 :root{ --topbar-h:60px; --topbar-safe:env(safe-area-inset-top, 0px); --topbar-extra:0px; --topbar-total-h:calc(var(--topbar-h) + var(--topbar-safe) + var(--topbar-extra)); }
@@ -278,11 +280,11 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .tabbtn span{white-space:nowrap;line-height:1;display:block;}
 .tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:10px;box-shadow:0 2px 6px rgba(15,157,80,0.32);}
 :root[data-theme="dark"] .tabbtn.active{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
-/* 화면 전환: 새 콘텐츠가 진행 방향(오른쪽 탭으로 = +18px / 왼쪽 탭으로 = -18px)에서 밀려 들어오며 페이드 (기본은 JS WAAPI, 미지원 시 CSS 폴백) */
-@keyframes tabInRight{from{opacity:.25;transform:translate3d(18px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
-@keyframes tabInLeft{from{opacity:.25;transform:translate3d(-18px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
-#app.tab-in-right,#framePane.tab-in-right{animation:tabInRight .375s cubic-bezier(.22,1,.36,1) both;}
-#app.tab-in-left,#framePane.tab-in-left{animation:tabInLeft .375s cubic-bezier(.22,1,.36,1) both;}
+/* 화면 전환(v2026-12-28.7): 새 콘텐츠가 진행 방향(오른쪽 탭으로 = +38px / 왼쪽 탭으로 = -38px)에서 420ms 로 부드럽게 미끄러지며 페이드 인(0→1) · 나가는 화면은 고스트로 반대 방향 22px 페이드아웃 (기본은 JS WAAPI, 미지원 시 CSS 폴백) · 하단 알약 .45s 와 같은 리듬 */
+@keyframes tabInRight{from{opacity:0;transform:translate3d(38px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
+@keyframes tabInLeft{from{opacity:0;transform:translate3d(-38px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
+#app.tab-in-right,#framePane.tab-in-right{animation:tabInRight .42s cubic-bezier(.25,.85,.30,1) both;}
+#app.tab-in-left,#framePane.tab-in-left{animation:tabInLeft .42s cubic-bezier(.25,.85,.30,1) both;}
 @media (prefers-reduced-motion: reduce){
   .tab-indicator{transition:opacity .01s linear !important;-webkit-transition:opacity .01s linear !important;}
   #app.tab-in-right,#app.tab-in-left,#framePane.tab-in-right,#framePane.tab-in-left{animation:none !important;}
@@ -751,6 +753,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .al-hist-main{min-width:0;flex:1 1 auto;}
 .al-hist-title{font-size:12px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .al-hist-sub{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px;}
+.al-hist-body{font-size:11px;color:var(--text);font-weight:500;margin-top:3px;white-space:pre-line;line-height:1.45;opacity:.88;word-break:break-word;}
 .al-hist-time{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;flex:0 0 auto;padding-top:2px;}
 
 </style>
@@ -892,7 +895,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-28.6';   // 2026-12-28: iOS 앱 셸(#mainScroll 스크롤 + 본문 고정 + 하단바 absolute)로 하단바 딸려 올라감 수정 · 전환 20% 감속(알약 .45s, 화면 375ms)
+const TEAM4_VERSION = '2026-12-28.7';   // 2026-12-28: 자동 알림 4종(로딩바 1라인/양라인 · 18:30 통합 브리핑 · 08:00 교육/시험 · 시험 결과 브리핑) + 화면 교차 전환(고스트 페이드아웃 240ms · 새 화면 ±38px→0 420ms)
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
 function applyTheme(theme, persist){
@@ -1064,39 +1067,138 @@ function renderTabChrome(){
 function activeContentPane(){
   return (state.tab === 'sarc' || state.tab === 'edu') ? $('#framePane') : $('#app');
 }
-function playContentEnter(dir){
-  const el = activeContentPane();
+/* ---------- v2026-12-28.7: 화면 교차 전환 ----------
+   · 나가는 화면: 지금 보이던 그대로 고스트(복제)로 240ms 페이드아웃 + 반대 방향 22px — 스크롤 위치까지 맞춰 스냅샷
+   · 새 화면: opacity 0→1 · ±38px→0 을 420ms · cubic-bezier(0.25,0.85,0.30,1) 로 미끄러져 들어옴 (하단 알약 .45s 와 같은 리듬)
+   · Calc/EDU(#framePane)는 복제하면 iframe 이 다시 로드되므로 실제 요소를 그대로 페이드아웃/인 한다
+   · #mainScroll · .tabbar 에는 transform 을 걸지 않는다 (하단바 0px 고정 유지) */
+const TAB_ANIM = { inMs: 420, outMs: 240, inDx: 38, outDx: 22, ease: 'cubic-bezier(0.25, 0.85, 0.30, 1)' };
+let _tabExitGhost = null, _tabExitGhostAnim = null, _frameExitAnim = null, _frameExitTimer = 0;
+function tabReducedMotion(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function isFrameTab(t){ return t === 'sarc' || t === 'edu'; }
+function clearTabExitGhosts(){
+  if (_tabExitGhost){
+    try{ if (_tabExitGhostAnim) _tabExitGhostAnim.cancel(); }catch(e){}
+    try{ _tabExitGhost.remove(); }catch(e){}
+  }
+  _tabExitGhost = null; _tabExitGhostAnim = null;
+  $$('.tab-exit-ghost').forEach(g => { try{ g.remove(); }catch(e){} });
+}
+function resetFramePaneAnim(){
+  if (_frameExitAnim){ try{ _frameExitAnim.cancel(); }catch(e){} _frameExitAnim = null; }
+  if (_frameExitTimer){ clearTimeout(_frameExitTimer); _frameExitTimer = 0; }
+  const pane = $('#framePane');
+  if (pane){ try{ pane.style.willChange = ''; pane.style.pointerEvents = ''; pane.style.zIndex = ''; pane.style.transition = ''; pane.style.opacity = ''; pane.style.transform = ''; }catch(e){} }
+}
+function snapshotExitGhost(dir){
+  clearTabExitGhosts();
+  if (!dir || tabReducedMotion()) return;
+  const ms = $('#mainScroll'), app = $('#app');
+  if (!ms || !app) return;
+  if (app.classList.contains('hidden') || !app.firstElementChild) return;
+  try{
+    const S = Math.max(0, ms.scrollTop || 0);
+    const H = Math.max(1, ms.clientHeight || window.innerHeight || 1);
+    const ghost = document.createElement('div');
+    ghost.className = 'tab-exit-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.cssText = 'position:absolute;left:0;right:0;top:0;overflow:hidden;pointer-events:none;z-index:40;height:' + H + 'px;';
+    const clone = app.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    clone.querySelectorAll('input,textarea,select,button,a,label,option').forEach(n => { try{ n.setAttribute('tabindex', '-1'); }catch(e){} try{ n.setAttribute('inert', ''); }catch(e){} });
+    clone.style.position = 'absolute';
+    clone.style.left = '0'; clone.style.right = '0';
+    clone.style.top = (-S) + 'px';
+    clone.style.marginLeft = 'auto'; clone.style.marginRight = 'auto';
+    clone.style.pointerEvents = 'none';
+    ghost.appendChild(clone);
+    ms.appendChild(ghost);
+    _tabExitGhost = ghost;
+  }catch(e){}
+}
+function animateGhostOut(ghost, dir){
+  if (!ghost) return;
+  const dx = dir > 0 ? -TAB_ANIM.outDx : TAB_ANIM.outDx;
+  try{
+    if (typeof ghost.animate === 'function'){
+      const a = ghost.animate(
+        [{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: 'translate3d(' + dx + 'px,0,0)' }],
+        { duration: TAB_ANIM.outMs, easing: TAB_ANIM.ease, fill: 'forwards' }
+      );
+      _tabExitGhostAnim = a;
+      const done = () => {
+        try{ ghost.remove(); }catch(e){}
+        if (_tabExitGhost === ghost){ _tabExitGhost = null; _tabExitGhostAnim = null; }
+      };
+      if (a.finished && a.finished.then) a.finished.then(done, done); else a.onfinish = done;
+    } else {
+      ghost.style.transition = 'opacity ' + TAB_ANIM.outMs + 'ms ease, transform ' + TAB_ANIM.outMs + 'ms ease';
+      requestAnimationFrame(() => { ghost.style.opacity = '0'; ghost.style.transform = 'translate3d(' + dx + 'px,0,0)'; });
+      setTimeout(() => { try{ ghost.remove(); }catch(e){} if (_tabExitGhost === ghost){ _tabExitGhost = null; } }, TAB_ANIM.outMs + 40);
+    }
+  }catch(e){ try{ ghost.remove(); }catch(e2){} }
+}
+// 실제 #framePane(Calc/EDU iframe 포함)은 복제하지 않고 그대로 페이드아웃한 뒤 숨긴다 (iframe 재로드 없음)
+function animateFramePaneOut(pane, dir){
+  if (!pane) return;
+  if (pane._tabAnim){ try{ pane._tabAnim.cancel(); }catch(e){} pane._tabAnim = null; }
+  const dx = dir > 0 ? -TAB_ANIM.outDx : TAB_ANIM.outDx;
+  pane.style.pointerEvents = 'none';
+  pane.style.zIndex = '1';
+  const finish = () => {
+    try{ pane.style.willChange = ''; pane.style.pointerEvents = ''; pane.style.zIndex = ''; pane.style.transition = ''; pane.style.opacity = ''; pane.style.transform = ''; }catch(e){}
+    if (state.tab !== 'sarc' && state.tab !== 'edu') pane.classList.add('hidden');
+    _frameExitAnim = null;
+  };
+  try{
+    if (typeof pane.animate === 'function'){
+      pane.style.willChange = 'transform, opacity';
+      const a = pane.animate(
+        [{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: 'translate3d(' + dx + 'px,0,0)' }],
+        { duration: TAB_ANIM.outMs, easing: TAB_ANIM.ease, fill: 'forwards' }
+      );
+      _frameExitAnim = a;
+      if (a.finished && a.finished.then) a.finished.then(finish, finish); else a.onfinish = finish;
+    } else {
+      pane.style.transition = 'opacity ' + TAB_ANIM.outMs + 'ms ease, transform ' + TAB_ANIM.outMs + 'ms ease';
+      requestAnimationFrame(() => { pane.style.opacity = '0'; pane.style.transform = 'translate3d(' + dx + 'px,0,0)'; });
+      _frameExitTimer = setTimeout(finish, TAB_ANIM.outMs + 40);
+    }
+  }catch(e){ try{ pane.classList.add('hidden'); }catch(e2){} }
+}
+function animatePaneIn(el, dir){
   if (!el || !dir) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const dx = dir > 0 ? 18 : -18;
+  if (tabReducedMotion()) return;
+  const dx = dir > 0 ? TAB_ANIM.inDx : -TAB_ANIM.inDx;
   try{
     if (el._tabAnim){ try{ el._tabAnim.cancel(); }catch(e){} el._tabAnim = null; }
     if (typeof el.animate === 'function'){
+      el.style.willChange = 'transform, opacity';
       const a = el.animate(
-        [{ opacity: 0.25, transform: 'translate3d(' + dx + 'px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }],
-        { duration: 375, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        [{ opacity: 0, transform: 'translate3d(' + dx + 'px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }],
+        { duration: TAB_ANIM.inMs, easing: TAB_ANIM.ease, fill: 'both' }
       );
       el._tabAnim = a;
-      const done = () => { if (el._tabAnim === a) el._tabAnim = null; };
-      if (a.finished && a.finished.then) a.finished.then(done, () => {});
-      else a.onfinish = done;
+      const done = () => { if (el._tabAnim === a) el._tabAnim = null; try{ el.style.willChange = ''; }catch(e){} };
+      if (a.finished && a.finished.then) a.finished.then(done, done); else a.onfinish = done;
     } else {
-      // WAAPI 미지원 브라우저용 CSS 폴백
       el.classList.remove('tab-in-right', 'tab-in-left');
       void el.offsetWidth;
       el.classList.add(dir > 0 ? 'tab-in-right' : 'tab-in-left');
-      clearTimeout(playContentEnter._t);
-      playContentEnter._t = setTimeout(() => el.classList.remove('tab-in-right', 'tab-in-left'), 410);
+      clearTimeout(animatePaneIn._t);
+      animatePaneIn._t = setTimeout(() => el.classList.remove('tab-in-right', 'tab-in-left'), TAB_ANIM.inMs + 40);
     }
   }catch(e){}
 }
+function playContentEnter(dir){ animatePaneIn(activeContentPane(), dir); }
 function cancelScheduledTabRender(){
   if (_tabRaf1){ cancelAnimationFrame(_tabRaf1); _tabRaf1 = 0; }
   if (_tabRaf2){ cancelAnimationFrame(_tabRaf2); _tabRaf2 = 0; }
 }
-function scheduleTabRender(dir){
+function scheduleTabRender(dir, prevTab){
   cancelScheduledTabRender();
-  const run = () => { _tabRaf2 = 0; renderContent(); playContentEnter(dir); };
+  const run = () => { _tabRaf2 = 0; applyTabRender(prevTab, dir); };
   if (!window.requestAnimationFrame){ run(); return; }
   // rAF 1: 알약이 출발한 첫 프레임을 먼저 그리게 두고, rAF 2에서 콘텐츠를 교체한다
   _tabRaf1 = requestAnimationFrame(() => {
@@ -1104,17 +1206,38 @@ function scheduleTabRender(dir){
     _tabRaf2 = requestAnimationFrame(run);
   });
 }
+function applyTabRender(prevTab, dir){
+  const nextTab = state.tab;
+  const anim = !!dir && nextTab !== prevTab && !tabReducedMotion();
+  const prevFrame = isFrameTab(prevTab), nextFrame = isFrameTab(nextTab);
+  const pane = $('#framePane'), wrap = $('#app');
+  // Calc/EDU → 일반 탭: 실제 #framePane 은 복제하지 않고 그대로 페이드아웃한 뒤 숨김
+  const frameOut = (anim && prevFrame && !nextFrame && pane && !pane.classList.contains('hidden')) ? pane : null;
+  if (anim && nextFrame) resetFramePaneAnim();
+  renderContent({ keepFramePane: !!frameOut });
+  if (anim){
+    if (frameOut) animateFramePaneOut(frameOut, dir);
+    const incoming = nextFrame ? pane : wrap;
+    if (incoming) animatePaneIn(incoming, dir);
+    if (!frameOut && _tabExitGhost) animateGhostOut(_tabExitGhost, dir);
+  } else {
+    clearTabExitGhosts();
+  }
+}
 function goTab(tab){
+  const prevTab = state.tab;
   const dir = tabMoveDir(tab);
   state.tab = tab;
   if (tab === 'electroless') state.elView = 'records';
   if (tab === 'alerts' && typeof alertsState === 'object' && alertsState && alertsState.error){ alertsState.error = ''; alertsState.loading = false; }
+  // 0) 나가는 화면을 지금 보이는 그대로(스크롤 위치 포함) 고스트로 스냅샷 — 스크롤 초기화·DOM 교체 전에
+  if (prevTab !== tab) snapshotExitGhost(dir); else clearTabExitGhosts();
   // 1) 하단바 알약을 먼저 움직인다(가벼운 스타일 변경 → 컴포지터에서 즉시 출발)
   renderTabChrome();
   // 2) 스크롤은 슬라이드와 겹치지 않게 즉시 맨 위로 (#mainScroll 이 유일한 스크롤 컨테이너)
   scrollMainTop();
-  // 3) 무거운 DOM 교체는 다음 프레임으로 미루고, 새 화면은 방향성 슬라이드+페이드로 들여온다
-  scheduleTabRender(dir);
+  // 3) 무거운 DOM 교체는 다음 프레임으로 미루고, 나가는 화면은 페이드아웃 · 새 화면은 슬라이드+페이드로 들여온다
+  scheduleTabRender(dir, prevTab);
 }
 // v2026-12-28.6: 앱 셸 스크롤은 #mainScroll 하나뿐 — 탭을 바꿔도 맨 위로.
 function scrollMainTop(){
@@ -1162,13 +1285,16 @@ function render(){
   renderTabChrome();
   renderContent();
 }
-function renderContent(){
+function renderContent(opt){
+  opt = opt || {};
   const wrap = $('#app');
   const pane = $('#framePane');
   const isFrame = state.tab === 'sarc' || state.tab === 'edu';
   // Calc·EDU는 상시 마운트된 #framePane을 보이고 #app은 숨긴다(iframe 재로드 없음)
-  if (pane) pane.classList.toggle('hidden', !isFrame);
+  // keepFramePane: Calc/EDU → 일반 탭 전환 중에는 #framePane 이 240ms 페이드아웃을 마칠 때까지 보이게 둔다
+  if (pane) pane.classList.toggle('hidden', !isFrame && !opt.keepFramePane);
   if (wrap) wrap.classList.toggle('hidden', isFrame);
+  if (isFrame && _frameExitAnim) resetFramePaneAnim();
   if (isFrame){
     if (state.tab === 'sarc') renderSarc(); else renderEdu();
     return;
@@ -2864,17 +2990,10 @@ function pushCardInnerHTML(){
       <button type="button" class="opt-sw ${adminOn ? 'on' : ''}" role="switch" aria-checked="${adminOn}" aria-label="관리자 알림" ${adminOn ? 'id="pushOffBtnAdmin"' : 'id="pushAdminOnBtn"'}></button>
     </div>
     <div class="opt-row">
-      <span class="opt-lbl">브리핑</span>
-      <div class="push-seg" role="radiogroup" aria-label="브리핑 발송 방식">
-        <label class="push-seg-btn ${mode === 'both_ready' ? 'active' : ''}" data-push-mode="both_ready"><input type="radio" name="pushMode" value="both_ready" ${mode === 'both_ready' ? 'checked' : ''}>기본</label>
-        <label class="push-seg-btn ${mode === 'schedule' ? 'active' : ''}" data-push-mode="schedule"><input type="radio" name="pushMode" value="schedule" ${mode === 'schedule' ? 'checked' : ''}>시간지정</label>
-      </div>
+      <span class="opt-lbl">자동 알림</span>
+      <span class="opt-val" style="font-size:11px;color:var(--muted);font-weight:700;text-align:right;line-height:1.4;">로딩바 1라인·양라인<br>매일 18:30 통합 브리핑</span>
     </div>
-    <div class="push-sched-row" id="pushSchedBox" style="${mode === 'schedule' ? '' : 'display:none;'}">
-      <select id="pushHourSel" aria-label="알림 시각">${times.map(t => `<option value="${t}"${t === curT ? ' selected' : ''}>${t}</option>`).join('')}</select>
-      <label class="push-check"><input type="checkbox" id="pushWeekdaysChk" ${c.weekdaysOnly ? 'checked' : ''}>평일만</label>
-      <button type="button" class="opt-mini primary" id="pushSaveBtn">저장</button>
-    </div>
+    <div class="opt-track">· 로딩바: 한 라인만 등록돼도 알림 → 두 라인 다 입력되면 통합 알림 1회<br>· 매일 18:30: 은도금 Ah · 무전해 턴수 · 로딩바 수 · 공표/작표<br>· 교육일·시험일 08:00 팀원 알림 · 시험 마감/전원 응시 시 관리자 브리핑</div>
     <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
     <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>
     <div class="opt-foot">
@@ -3523,12 +3642,22 @@ function renderAlerts(){
     </div>`;
   }).join('') : `<div class="al-empty">등록된 예약 메시지가 없어요.</div>`;
 
+  const AL_KIND_MAP = {
+    scheduled: ['예약', false], immediate: ['즉시', false],
+    lb: ['로딩바', true], briefing1830: ['18:30 브리핑', true], edu0800: ['교육·시험', false], exambrief: ['시험 브리핑', true]
+  };
   const histHTML = history.length ? history.map(h => {
-    const kind = h.kind === 'scheduled' ? '예약' : '즉시';
+    const kd = AL_KIND_MAP[h.kind] || ['자동', true];
+    const kind = kd[0];
+    const adminTarget = kd[1];
+    const sub = adminTarget
+      ? ('관리자 발송 ' + (Number(h.sent) || 0) + '명' + (Number(h.failed) ? ' · 실패 ' + Number(h.failed) + '명' : ''))
+      : ('발송 ' + (Number(h.sent) || 0) + '명 · 실패 ' + (Number(h.failed) || 0) + '명 · 관리자 ' + (Number(h.excluded_admin) || 0) + '명 제외');
     return `<div class="al-hist-item">
       <div class="al-hist-main">
         <div class="al-hist-title"><span class="al-chip${h.kind === 'scheduled' ? ' off' : ''}" style="margin-right:4px;">${kind}</span>${esc(h.title || '')}</div>
-        <div class="al-hist-sub">발송 ${Number(h.sent) || 0}명 · 실패 ${Number(h.failed) || 0}명 · 관리자 ${Number(h.excluded_admin) || 0}명 제외</div>
+        <div class="al-hist-sub">${sub}</div>
+        ${h.body ? `<div class="al-hist-body">${esc(h.body)}</div>` : ''}
       </div>
       <div class="al-hist-time">${esc(alKstShort(h.created_at))}</div>
     </div>`;

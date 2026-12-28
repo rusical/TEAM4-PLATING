@@ -621,6 +621,8 @@ const PUSH_SCHED_D1_SCHEMA = [
   "CREATE INDEX IF NOT EXISTS idx_sched_push_due ON scheduled_pushes(enabled, next_run_at)",
   "CREATE TABLE IF NOT EXISTS push_history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'immediate', schedule_id INTEGER, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, excluded_admin INTEGER NOT NULL DEFAULT 0, member_count INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_push_history_created ON push_history(created_at DESC, id DESC)",
+  // 자동 알림 하루 1회 중복 방지 상태 (lb_notify_state:날짜 · briefing_1830:날짜 · edu_0800:날짜 · edu_exam_briefed:회차)
+  "CREATE TABLE IF NOT EXISTS notify_state (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)",
 ];
 const REPEAT_TYPES = ["once", "daily", "weekly", "biweekly", "monthly", "interval_days"];
 let schedSchemaReady = false;
@@ -771,7 +773,7 @@ async function addPushHistory(env, entry) {
   try {
     if (!(await ensureSchedSchema(env))) return;
     await env.DB.prepare("INSERT INTO push_history (kind, schedule_id, title, body, sent, failed, excluded_admin, member_count, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
-      .bind(entry.kind || "immediate", (entry.schedule_id === undefined || entry.schedule_id === null) ? null : Number(entry.schedule_id), String(entry.title || "").slice(0, 120), String(entry.body || "").slice(0, 500), Number(entry.sent) || 0, Number(entry.failed) || 0, Number(entry.excluded_admin) || 0, Number(entry.member_count) || 0, new Date().toISOString()).run();
+      .bind(entry.kind || "immediate", (entry.schedule_id === undefined || entry.schedule_id === null) ? null : Number(entry.schedule_id), String(entry.title || "").slice(0, 120), String(entry.body || "").slice(0, 1500), Number(entry.sent) || 0, Number(entry.failed) || 0, Number(entry.excluded_admin) || 0, Number(entry.member_count) || 0, new Date().toISOString()).run();
     await env.DB.prepare("DELETE FROM push_history WHERE id NOT IN (SELECT id FROM push_history ORDER BY id DESC LIMIT 200)").run();
   } catch (e) {}
 }
@@ -1104,84 +1106,497 @@ function parseLastSent(raw) {
   }
 }
 
-// ---------- 입력 직후 즉시 알림 ----------
-// 평일(비공휴일): 무전해+은도금 둘 다 완료 시 1회 / 주말·공휴일: 한 라인만 완료돼도 라인별 1회씩
-async function maybeSendEntryPush(env, dateStr) {
+// ---------- 자동 알림 중복 방지 상태 (D1 notify_state · KV 폴백) ----------
+async function getNotifyState(env, key) {
+  if (dbReady(env)) {
+    try {
+      if (await ensureSchedSchema(env)) {
+        const row = await env.DB.prepare("SELECT value FROM notify_state WHERE key = ?").bind(key).first();
+        if (row && row.value !== undefined && row.value !== null) { try { return JSON.parse(row.value); } catch (e) { return null; } }
+        return null;
+      }
+    } catch (e) {}
+  }
+  if (env && env.CMTS_DATA && typeof env.CMTS_DATA.get === "function") {
+    try { const raw = await env.CMTS_DATA.get("ns:" + key); if (raw) return JSON.parse(raw); } catch (e) {}
+  }
+  return null;
+}
+async function setNotifyState(env, key, value) {
+  const val = JSON.stringify(value === undefined ? true : value);
+  if (dbReady(env)) {
+    try {
+      if (await ensureSchedSchema(env)) {
+        await env.DB.prepare("INSERT INTO notify_state (key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(key, val, new Date().toISOString()).run();
+        return true;
+      }
+    } catch (e) {}
+  }
+  if (env && env.CMTS_DATA && typeof env.CMTS_DATA.put === "function") {
+    try { await env.CMTS_DATA.put("ns:" + key, val); return true; } catch (e) {}
+  }
+  return false;
+}
+async function deleteNotifyState(env, key) {
+  if (dbReady(env)) {
+    try { if (await ensureSchedSchema(env)) await env.DB.prepare("DELETE FROM notify_state WHERE key = ?").bind(key).run(); } catch (e) {}
+  }
+  if (env && env.CMTS_DATA && typeof env.CMTS_DATA.delete === "function") {
+    try { await env.CMTS_DATA.delete("ns:" + key); } catch (e) {}
+  }
+}
+
+// ---------- 로딩바 등록 알림 (관리자 전용 · 1라인/양라인 · 하루 1회씩) ----------
+// PUT /api/loading-bars 저장 뒤 당일(KST) 로딩바가 등록된 라인을 보고
+//  · 한 라인만 있으면 그 라인 알림 1회 · 두 라인이 모두 있으면 통합 알림 1회 (기존 라인 알림은 발송하지 않음)
+//  · 같은 날 다시 저장·수정해도 이미 보낸 알림은 반복하지 않는다.
+function lbPartsText(p, withManual) {
+  if (!p) return "";
+  const bits = [];
+  if (p.am) bits.push("오전 " + p.am);
+  if (p.pm) bits.push("오후 " + p.pm);
+  if (p.ot) bits.push("잔업 " + p.ot);
+  if (withManual && p.manual) bits.push("수작업 " + p.manual);
+  return bits.length ? " (" + bits.join(" · ") + ")" : "";
+}
+function loadingBarDayStatus(ag, el, dateStr) {
+  const agI = agDayInfo(ag, dateStr);
+  const elI = elDayInfo(el, dateStr);
+  const elP = elLoadingParts(el, dateStr);
+  let elParts = null, elTotal = 0;
+  if (elP) { elParts = { am: elP.am, pm: elP.pm, ot: elP.ot, manual: elP.manual }; elTotal = elP.sum; }
+  else if (elI.lbHas || elI.lbSum > 0) { elTotal = elI.lbSum; }
+  const sTotal = agI.lbSum;
+  return {
+    silver: { total: sTotal, parts: agI.lbParts || null, has: sTotal > 0 },
+    electroless: { total: elTotal, parts: elParts, has: elTotal > 0 },
+  };
+}
+async function notifyLoadingBarState(env, dateStr) {
   try {
-    if (!env.CMTS_DATA || !dateStr) return { sent: false, reason: "no_date" };
+    if (!env || !dateStr) return { sent: false, reason: "no_date" };
     const today = kstDateStr();
     if (dateStr !== today) return { sent: false, reason: "not_today" };
     const cfg = await getPushConfig(env);
     if (cfg.enabled === false) return { sent: false, reason: "disabled" };
-    if (cfg.mode === "schedule") return { sent: false, reason: "schedule_mode" };
-    const [adminSubs, lastRaw] = await Promise.all([
-      getPushSubsByRole(env, "admin"),
-      env.CMTS_DATA.get("push:last_sent_date"),
-    ]);
-    if (!adminSubs.length) return { sent: false, reason: "no_sub" };
-    const [el, ag] = await Promise.all([getEl(env), getAg(env)]);
-    const elDone = elDayInfo(el, dateStr).done;
-    const agDone = agDayInfo(ag, dateStr).done;
-    const last = parseLastSent(lastRaw);
-    const sameDay = !!(last && last.date === dateStr);
-    const lines = sameDay ? last.lines.slice() : [];
-    const offDay = isKoreanOffDay(dateStr);
-
-    if (!offDay) {
-      // 평일: 둘 다 입력 완료됐을 때 하루 1회 · 브리핑 알림은 admin 구독자에게만
-      if (!(elDone && agDone)) return { sent: false, reason: "not_both_ready" };
-      if (sameDay && lines.length > 0) return { sent: false, reason: "already_sent" };
-      const payload = await buildBriefingPayload(env, dateStr, { offDay: false });
-      const results = await sendPushToSubs(env, adminSubs, payload);
-      const res = results.find((r) => r.ok) || results[0] || { ok: false, status: 0, error: "no_sub" };
-      if (res.ok) await env.CMTS_DATA.put("push:last_sent_date", JSON.stringify({ date: dateStr, lines: ["both"], at: new Date().toISOString() }));
-      return { sent: res.ok, reason: res.ok ? "sent_both_ready" : "push_failed", status: res.status, error: res.error || "" };
+    const [ag, el] = await Promise.all([getAg(env), getEl(env)]);
+    const st = loadingBarDayStatus(ag, el, today);
+    if (!st.silver.has && !st.electroless.has) return { sent: false, reason: "not_registered" };
+    const stateKey = "lb_notify_state:" + today;
+    let stRaw = await getNotifyState(env, stateKey);
+    let state = {
+      silverNotified: !!(stRaw && stRaw.silverNotified),
+      elecNotified: !!(stRaw && stRaw.elecNotified),
+      bothNotified: !!(stRaw && stRaw.bothNotified),
+    };
+    let kind = "";
+    if (st.silver.has && st.electroless.has) {
+      if (!state.bothNotified) kind = "both";
+    } else if (st.silver.has) {
+      if (!state.silverNotified && !state.bothNotified) kind = "silver";
+    } else if (st.electroless.has) {
+      if (!state.elecNotified && !state.bothNotified) kind = "electroless";
     }
-
-    // 주말·공휴일: 하나만 입력돼도 즉시 · 같은 라인 재수정은 중복 발송 안 함 (admin 에게만)
-    const newly = [];
-    if (elDone && !lines.includes("el")) newly.push("el");
-    if (agDone && !lines.includes("ag")) newly.push("ag");
-    if (!newly.length) return { sent: false, reason: (elDone || agDone) ? "already_sent_line" : "not_ready" };
-    const nextLines = lines.concat(newly);
-    const payload = await buildBriefingPayload(env, dateStr, { offDay: true });
+    if (!kind) return { sent: false, reason: "already_notified" };
+    const adminSubs = await getPushSubsByRole(env, "admin");
+    if (!adminSubs.length) return { sent: false, reason: "no_admin_sub" };
+    let payload;
+    if (kind === "silver") {
+      payload = {
+        title: "로딩바 등록 (은도금)",
+        body: "은도금 로딩바 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false),
+        url: "/?tab=loading", tag: "team4-lb-ag-" + today, type: "loading_bar",
+        icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+      };
+    } else if (kind === "electroless") {
+      payload = {
+        title: "로딩바 등록 (무전해)",
+        body: "무전해 로딩바 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true),
+        url: "/?tab=loading", tag: "team4-lb-el-" + today, type: "loading_bar",
+        icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+      };
+    } else {
+      payload = {
+        title: "로딩바 양라인 입력 완료",
+        body: "은도금 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false) +
+          "\n무전해 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true) +
+          "\n총계 " + (st.silver.total + st.electroless.total) + "개",
+        url: "/?tab=loading", tag: "team4-lb-both-" + today, type: "loading_bar",
+        icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+      };
+    }
     const results = await sendPushToSubs(env, adminSubs, payload);
-    const res = results.find((r) => r.ok) || results[0] || { ok: false, status: 0, error: "no_sub" };
-    if (res.ok) await env.CMTS_DATA.put("push:last_sent_date", JSON.stringify({ date: dateStr, lines: nextLines, at: new Date().toISOString() }));
-    return { sent: res.ok, reason: res.ok ? ("sent_offday_" + newly.join("_")) : "push_failed", status: res.status, error: res.error || "", lines: nextLines };
+    const sent = results.filter((r) => r.ok).length;
+    if (!sent) return { sent: false, reason: "push_failed" };
+    if (kind === "silver") state.silverNotified = true;
+    else if (kind === "electroless") state.elecNotified = true;
+    else state = { silverNotified: true, elecNotified: true, bothNotified: true };
+    state.updatedAt = new Date().toISOString();
+    await setNotifyState(env, stateKey, state);
+    await addPushHistory(env, { kind: "lb", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: 0 });
+    return { sent: true, kind, sentCount: sent };
   } catch (e) {
     return { sent: false, reason: "error", error: String((e && e.message) || e) };
   }
 }
 
-// ---------- 크론(매시 정각 · mode === "schedule" 일 때만 발송) ----------
-async function runScheduledPush(env, nowMs) {
+// ---------- 18:30 KST 통합 브리핑 (관리자 전용 · 하루 1회) ----------
+// 오늘 데이터: 은도금 Ah / 무전해 턴수 / 로딩바 수 / 공표·작표(은도금·무전해). 없으면 "미입력" 그대로 표기.
+function buildIntegratedBriefingPayload(ag, el, dateStr, opts) {
+  opts = opts || {};
+  const agI = agDayInfo(ag, dateStr);
+  const elI = elDayInfo(el, dateStr);
+  const agDoc = dayDocInfo(ag, dateStr);
+  const elDoc = dayDocInfo(el, dateStr);
+  const elP = elLoadingParts(el, dateStr);
+  const mmdd = dateStr.slice(5, 7) + "/" + dateStr.slice(8, 10);
+  const title = "TEAM 4 통합 브리핑 (" + mmdd + ")" + (opts.test === true ? " · 테스트" : "");
+
+  // 1) 은도금 Ah
+  const agAh = (agI.hasDay && (agI.itemsCount > 0 || agI.totalAh > 0)) ? (fmtAh(agI.totalAh) + "Ah") : "미입력";
+  // 2) 무전해 턴수
+  const elTurns = elI.hasEntry ? (elI.turns !== null ? (fmtTurns(elI.turns) + "턴") : "미입력") : "미입력";
+  // 3) 로딩바 수 (은도금 합계 / 무전해 합계(수작업 포함) / 합계)
+  const agLbNum = (agI.lbSum > 0 || agI.hasDay) ? agI.lbSum : null;
+  const agLbTxt = agLbNum === null ? "미입력" : (agLbNum + "개" + (agI.lbParts ? lbPartsText(agI.lbParts, false) : ""));
+  let elLbNum = null, elLbTxt = "미입력";
+  if (elP) { elLbNum = elP.sum; elLbTxt = elP.sum + "개" + lbPartsText(elP, true); }
+  else if (elI.lbHas) { elLbNum = elI.lbSum; elLbTxt = elI.lbSum + "개" + lbPartsText({ manual: elI.lbManual }, true); }
+  const lbParts = ["은도금 " + agLbTxt, "무전해 " + elLbTxt];
+  if (agLbNum !== null && elLbNum !== null) lbParts.push("합 " + (agLbNum + elLbNum) + "개");
+  const lbLine = lbParts.join(" · ");
+  // 4) 공표 / 작표 (은도금·무전해 각각 loadingBarsDoc[date])
+  const docTxt = (d) => d ? (d.gongpyo + "/" + d.jakpyo) : "미입력";
+  const docLine = (agDoc || elDoc) ? ("은도금 " + docTxt(agDoc) + " · 무전해 " + docTxt(elDoc)) : "미입력";
+
+  const body = "은도금 Ah: " + agAh + "\n무전해 턴수: " + elTurns + "\n로딩바 수: " + lbLine + "\n공표/작표: " + docLine;
+  return {
+    title,
+    body,
+    url: "/?tab=loading",
+    tag: "team4-briefing-1830",
+    icon: "/icon-512.png?v=20261225",
+    badge: "/icon-512.png?v=20261225",
+    date: dateStr,
+  };
+}
+async function runDaily1830Briefing(env, at, today) {
   try {
     if (!env.CMTS_DATA) return { sent: false, reason: "no_kv" };
     const cfg = await getPushConfig(env);
     if (cfg.enabled === false) return { sent: false, reason: "disabled" };
-    if (cfg.mode !== "schedule") return { sent: false, reason: "both_ready_mode" };
-    const at = nowMs === undefined || nowMs === null ? Date.now() : nowMs;
-    // 크론이 5분 간격(*/5)이어도 그 시각의 첫 틱(0~4분)에서만 발송한다 (한 시간에 여러 번 중복 발송 방지)
-    if (kstHour(at) !== cfg.hour || kstMinute(at) >= 5) return { sent: false, reason: "not_hour" };
-    const dateStr = kstDateStr(at);
-    const dow = dayOfWeek(dateStr);
-    if (cfg.weekdaysOnly && (dow === 0 || dow === 6)) return { sent: false, reason: "weekend" };
-    const [adminSubs, lastSched] = await Promise.all([
-      getPushSubsByRole(env, "admin"),
-      env.CMTS_DATA.get("push:last_sched_date"),
-    ]);
-    if (lastSched === dateStr) return { sent: false, reason: "already_sent" };
-    if (!adminSubs.length) return { sent: false, reason: "no_sub" };
-    const payload = await buildBriefingPayload(env, dateStr, { offDay: isKoreanOffDay(dateStr) });
+    const stateKey = "briefing_1830:" + today;
+    if (await getNotifyState(env, stateKey)) return { sent: false, reason: "already_sent" };
+    const adminSubs = await getPushSubsByRole(env, "admin");
+    if (!adminSubs.length) return { sent: false, reason: "no_admin_sub" };
+    const [ag, el] = await Promise.all([getAg(env), getEl(env)]);
+    const payload = buildIntegratedBriefingPayload(ag, el, today);
     const results = await sendPushToSubs(env, adminSubs, payload);
-    const res = results.find((r) => r.ok) || results[0] || { ok: false, status: 0, error: "no_sub" };
-    if (res.ok) await env.CMTS_DATA.put("push:last_sched_date", dateStr);
-    return { sent: res.ok, reason: res.ok ? "sent_schedule" : "push_failed", status: res.status, error: res.error || "" };
+    const sent = results.filter((r) => r.ok).length;
+    if (!sent) return { sent: false, reason: "push_failed" };
+    await setNotifyState(env, stateKey, { sent: true, at: new Date(at).toISOString(), title: payload.title });
+    await addPushHistory(env, { kind: "briefing1830", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: 0 });
+    return { sent: true, sentCount: sent, title: payload.title, body: payload.body };
   } catch (e) {
     return { sent: false, reason: "error", error: String((e && e.message) || e) };
   }
 }
+
+// ---------- TEAM 4 EDU 연동 (교육일·시험일 08:00 팀원 알림 · 시험 결과 관리자 브리핑) ----------
+// EDU Apps Script URL 은 공개 저장소에 두지 않는다 — KV(defect_authors_source_url, EDU 명단 원본) 또는 Worker 변수 env.EDU_API_URL.
+const EDU_AUTO_START_DEFAULT = "2027-01-04";
+const EDU_LEGACY_START = "2026-12-07";
+const EDU_OPEN_HOUR = 6; // 06:00 KST 자동 오픈
+function eduTruthy(v, dflt) {
+  if (v === true || v === "true" || v === 1 || v === "1") return true;
+  if (v === false || v === "false" || v === 0 || v === "0") return false;
+  return dflt === undefined ? false : !!dflt;
+}
+function eduNormDate(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v == null ? "" : v).trim());
+  if (!m) return "";
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return "";
+  return m[1] + "-" + m[2] + "-" + m[3];
+}
+function eduKstMsOf(y, mo, d, hh) { return Date.UTC(y, mo - 1, d, hh || 0, 0, 0) - KST_MS; }
+function eduMonthMondays(y, mo) {
+  const firstDow = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay();
+  const firstMonday = 1 + ((8 - firstDow) % 7);
+  const dim = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const out = []; let nth = 0;
+  for (let d = firstMonday; d <= dim; d += 7) {
+    nth++;
+    out.push({ nth, date: y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0"), y, m: mo, d });
+  }
+  return out;
+}
+function eduWeekRole(nth) { return nth <= 2 ? "edu" : (nth === 3 ? "exam" : "skip"); }
+function eduResolveStart(cfg) {
+  const s = eduNormDate(cfg && cfg.autoStudyStart) || EDU_AUTO_START_DEFAULT;
+  return s === EDU_LEGACY_START ? EDU_AUTO_START_DEFAULT : s;
+}
+function eduExamPeriodOfMonth(y, mo, durationDays, startDate) {
+  const mons = eduMonthMondays(y, mo);
+  let exam = null;
+  for (const m of mons) if (m.nth === 3) exam = m;
+  if (!exam) return null;
+  if (exam.date < startDate) return null;
+  const days = Math.max(1, Math.min(14, parseInt(durationDays, 10) || 2));
+  const openMs = eduKstMsOf(exam.y, exam.m, exam.d, EDU_OPEN_HOUR);
+  return { monthKey: y + "-" + String(mo).padStart(2, "0"), openDate: exam.date, openMs, closeMs: openMs + days * 86400000, durationDays: days };
+}
+function eduParseDateTimeMs(v, isClose) {
+  const s = String(v == null ? "" : v).trim();
+  if (!s) return 0;
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+  if (!m) return 0;
+  const hasTime = !!m[4];
+  const hh = hasTime ? Number(m[4]) : (isClose ? 23 : 0);
+  const mm = hasTime ? Number(m[5]) : (isClose ? 59 : 0);
+  const ss = hasTime ? Number(m[6] || 0) : (isClose ? 59 : 0);
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), hh, mm, ss) - KST_MS + (isClose ? 999 : 0);
+}
+function eduDefaultSession(ms) {
+  const d = new Date((ms === undefined ? Date.now() : ms) + KST_MS);
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const dayNum = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dayNum);
+  const y = t.getUTCFullYear();
+  const yearStart = new Date(Date.UTC(y, 0, 1));
+  const week = Math.ceil((((t - yearStart) / 86400000) + 1) / 7);
+  return y + "-W" + String(week).padStart(2, "0");
+}
+function eduNormalizeLine(v) {
+  const s = String(v == null ? "" : v).trim();
+  if (!s) return "기타";
+  if (s.indexOf("라인장") >= 0) return "라인장";
+  if (s.indexOf("은도금") >= 0 || (s.indexOf("은") >= 0 && s.indexOf("도금") >= 0)) return "은도금";
+  if (s.indexOf("무전해") >= 0) return "무전해";
+  return "기타";
+}
+async function getEduApiUrl(env) {
+  if (env && env.EDU_API_URL) return String(env.EDU_API_URL);
+  if (env && env.CMTS_DATA && typeof env.CMTS_DATA.get === "function") {
+    try {
+      const s = validAuthorSourceUrl(await env.CMTS_DATA.get(DEFECT_AUTHORS_SOURCE_KEY));
+      if (s) return s;
+    } catch (e) {}
+  }
+  return "";
+}
+async function fetchEduJson(env, action) {
+  const base = await getEduApiUrl(env);
+  if (!base) return null;
+  let target;
+  try { target = new URL(base); target.searchParams.set("action", action); } catch (e) { return null; }
+  let timer = null;
+  try {
+    const ctrl = new AbortController();
+    timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 8000);
+    const res = await fetch(target.toString(), { method: "GET", redirect: "follow", headers: { "Accept": "application/json" }, signal: ctrl.signal });
+    if (!res.ok) return null;
+    const text = await res.text();
+    let j; try { j = JSON.parse(text); } catch (e) { return null; }
+    if (!j || j.ok === false) return null;
+    return j;
+  } catch (e) { return null; } finally { if (timer) clearTimeout(timer); }
+}
+function normEduConfig(raw) {
+  const c = (raw && raw.config) || {};
+  return {
+    autoStudySchedule: eduTruthy(c.autoStudySchedule, true),
+    studyManualOverride: eduTruthy(c.studyManualOverride, false),
+    autoStudyStart: eduResolveStart(c),
+    autoQuizSchedule: eduTruthy(c.autoQuizSchedule, true),
+    quizManualOverride: eduTruthy(c.quizManualOverride, false),
+    quizDurationDays: Math.max(1, Math.min(14, Number(c.quizDurationDays) || 2)),
+    quizOpen: eduTruthy(c.quizOpen, false),
+    quizOpenAt: String(c.quizOpenAt || "").trim(),
+    quizCloseAt: String(c.quizCloseAt || "").trim(),
+    session: String(c.session || "").trim(),
+    examType: String(c.examType || "").trim(),
+  };
+}
+function isEduOpenDay(cfg, at, today) {
+  if (!(cfg.autoStudySchedule && !cfg.studyManualOverride)) return false;
+  const start = cfg.autoStudyStart || EDU_AUTO_START_DEFAULT;
+  if (today < start) return false;
+  const y = Number(today.slice(0, 4)), mo = Number(today.slice(5, 7));
+  const hit = eduMonthMondays(y, mo).find((m) => m.date === today);
+  if (!hit || eduWeekRole(hit.nth) !== "edu") return false;
+  return eduKstMsOf(hit.y, hit.m, hit.d, EDU_OPEN_HOUR) <= at;
+}
+function isEduExamOpenDay(cfg, at, today) {
+  if (cfg.autoQuizSchedule && !cfg.quizManualOverride) {
+    const y = Number(today.slice(0, 4)), mo = Number(today.slice(5, 7));
+    const p = eduExamPeriodOfMonth(y, mo, cfg.quizDurationDays, cfg.autoStudyStart || EDU_AUTO_START_DEFAULT);
+    if (p && p.openDate === today && p.openMs <= at) return true;
+  }
+  if (cfg.quizOpen) {
+    const openMs = eduParseDateTimeMs(cfg.quizOpenAt, false);
+    if (openMs && kstDateStr(openMs) === today) return true;
+  }
+  return false;
+}
+function buildExamCycleCandidate(cfg, at, today) {
+  const autoQuiz = cfg.autoQuizSchedule && !cfg.quizManualOverride;
+  const y = Number(today.slice(0, 4)), mo = Number(today.slice(5, 7));
+  let autoActive = null, autoLast = null;
+  if (autoQuiz) {
+    for (let i = -2; i <= 2; i++) {
+      let yy = y, mm = mo + i;
+      while (mm < 1) { mm += 12; yy--; }
+      while (mm > 12) { mm -= 12; yy++; }
+      const p = eduExamPeriodOfMonth(yy, mm, cfg.quizDurationDays, cfg.autoStudyStart || EDU_AUTO_START_DEFAULT);
+      if (!p) continue;
+      if (p.openMs <= at && at < p.closeMs) autoActive = p;
+      else if (p.closeMs <= at && (!autoLast || p.closeMs > autoLast.closeMs)) autoLast = p;
+    }
+  }
+  if (!autoQuiz && cfg.quizOpen) {
+    const openMs = eduParseDateTimeMs(cfg.quizOpenAt, false);
+    const closeMs = eduParseDateTimeMs(cfg.quizCloseAt, true);
+    const sess = cfg.session || eduDefaultSession(at);
+    return {
+      key: "manual:" + sess + ":" + cfg.quizOpenAt + ":" + cfg.quizCloseAt,
+      label: sess, session: sess, openMs: openMs || 0, closeMs: closeMs || 0,
+      active: (!openMs || at >= openMs) && (!closeMs || at <= closeMs), manual: true,
+    };
+  }
+  if (autoActive) return { key: "auto:" + autoActive.monthKey, label: autoActive.monthKey, session: autoActive.monthKey, openMs: autoActive.openMs, closeMs: autoActive.closeMs, active: true, manual: false };
+  if (autoLast) return { key: "auto:" + autoLast.monthKey, label: autoLast.monthKey, session: autoLast.monthKey, openMs: autoLast.openMs, closeMs: autoLast.closeMs, active: false, manual: false };
+  return null;
+}
+function fmtExamScore(n) { const v = Math.round((Number(n) || 0) * 10) / 10; return String(v); }
+
+// 08:00 KST — 교육일·시험일 팀원(role === "member") 전용 알림. 일반 날짜에는 보내지 않는다.
+async function runEduDayAlert(env, at, today) {
+  try {
+    const stateKey = "edu_0800:" + today;
+    if (await getNotifyState(env, stateKey)) return { sent: false, reason: "already_sent" };
+    const cfg = normEduConfig(await fetchEduJson(env, "config"));
+    const isEdu = isEduOpenDay(cfg, at, today);
+    const isExam = isEduExamOpenDay(cfg, at, today);
+    if (!isEdu && !isExam) return { sent: false, reason: "not_edu_or_exam_day", isEdu, isExam };
+    let title, body;
+    if (isExam && isEdu) {
+      title = "[TEAM 4] 오늘 도금 교육·시험";
+      body = "오늘 도금 교육이 열렸고 시험이 시작되었습니다. EDU 탭에서 확인해 주세요.";
+    } else if (isExam) {
+      title = "[TEAM 4 시험] 오늘 시험이 시작되었습니다";
+      body = "오늘 월간/통합 시험이 시작되었습니다. 마감 전 EDU 탭에서 응시해 주세요.";
+    } else {
+      title = "[TEAM 4 교육] 오늘 도금 교육이 열렸습니다";
+      body = "앱의 EDU 탭에서 확인해 주세요.";
+    }
+    const out = await sendMemberOnly(env, title, body, { url: "/?tab=edu", tag: "team4-edu-0800-" + today, type: "edu_0800" });
+    if (!out.memberCount) return { sent: false, reason: "no_member_sub", isEdu, isExam };
+    if (out.sent > 0) {
+      await setNotifyState(env, stateKey, { sent: true, isEdu, isExam, at: new Date(at).toISOString() });
+      await addPushHistory(env, { kind: "edu0800", title, body, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
+    }
+    return { sent: out.sent > 0, title, isEdu, isExam, sentCount: out.sent, failed: out.failed, memberCount: out.memberCount };
+  } catch (e) {
+    return { sent: false, reason: "error", error: String((e && e.message) || e) };
+  }
+}
+
+// 매 크론 틱 — 시험 기간이 끝났거나 모든 인원이 응시를 마치면 관리자에게 1회 브리핑 (총 응시/미응시/개인 점수)
+async function runExamBriefingCheck(env, at, today) {
+  try {
+    const cfgRaw = await fetchEduJson(env, "config");
+    if (!cfgRaw) return { sent: false, reason: "edu_unavailable" };
+    const cfg = normEduConfig(cfgRaw);
+    let cycle = buildExamCycleCandidate(cfg, at, today);
+    if (cycle && cycle.active && cycle.manual) {
+      const live = await getNotifyState(env, "edu_exam_live");
+      if (!live || live.key !== cycle.key) await setNotifyState(env, "edu_exam_live", cycle);
+    }
+    if (!cycle) {
+      // 수동 시험이 관리자에 의해 닫힌(quizOpen=false) 뒤에도 직전 회차를 이어서 평가 (닫힘 = 시험 종료)
+      const live = await getNotifyState(env, "edu_exam_live");
+      if (live && live.key && live.manual) cycle = Object.assign({}, live, { active: false, closedByAdmin: true });
+    }
+    if (!cycle) return { sent: false, reason: "no_exam" };
+    if (cycle.openMs && at < cycle.openMs) return { sent: false, reason: "before_exam_start" };
+    if (!cycle.active && !cycle.manual && at < (Number(cycle.closeMs) || 0)) return { sent: false, reason: "before_exam_end" };
+    const briefKey = "edu_exam_briefed:" + cycle.key;
+    if (await getNotifyState(env, briefKey)) return { sent: false, reason: "already_briefed" };
+    const periodEnded = !!cycle.closedByAdmin || (!!cycle.closeMs && at >= cycle.closeMs);
+    const session = String(cycle.session || "").trim();
+    const [rosterRes, listRes] = await Promise.all([fetchEduJson(env, "roster"), fetchEduJson(env, "list")]);
+    if (!rosterRes || !Array.isArray(rosterRes.roster)) return { sent: false, reason: "roster_unavailable" };
+    const roster = rosterRes.roster.filter((r) => r && String(r.name || "").trim());
+    if (!roster.length) return { sent: false, reason: "empty_roster" };
+    const results = (listRes && Array.isArray(listRes.results)) ? listRes.results : [];
+    const latest = new Map();
+    for (const r of results) {
+      if (!r) continue;
+      if (session && String(r.session || "") !== session) continue;
+      const nm = String(r.name || "").trim();
+      if (!nm) continue;
+      const k = nm + "|" + eduNormalizeLine(r.line);
+      const prev = latest.get(k);
+      if (!prev || String(r.timestamp || "") >= String(prev.timestamp || "")) latest.set(k, r);
+    }
+    const rows = roster.map((m) => {
+      const nm = String(m.name || "").trim();
+      const ln = eduNormalizeLine(m.line);
+      let rec = latest.get(nm + "|" + ln) || null;
+      if (!rec) { for (const [k, v] of latest.entries()) { if (k.indexOf(nm + "|") === 0) { rec = v; break; } } }
+      return { name: nm, line: ln, rec };
+    });
+    const submittedRows = rows.filter((x) => x.rec);
+    const absent = rows.filter((x) => !x.rec).map((x) => x.name);
+    const allDone = rows.length > 0 && absent.length === 0;
+    if (!allDone && !periodEnded) {
+      return { sent: false, reason: "in_progress", submitted: submittedRows.length, total: rows.length };
+    }
+    const adminSubs = await getPushSubsByRole(env, "admin");
+    if (!adminSubs.length) return { sent: false, reason: "no_admin_sub" };
+    const header = allDone ? "시험 완료 브리핑 (전원 응시)" : "시험 마감 브리핑";
+    const title = header + (cycle.label ? " · " + cycle.label : "");
+    const scores = submittedRows.map((x) => x.name + " " + fmtExamScore(x.rec.score) + "점");
+    const avg = submittedRows.length ? (submittedRows.reduce((s, x) => s + (Number(x.rec.score) || 0), 0) / submittedRows.length) : 0;
+    const body = [
+      "응시: " + submittedRows.length + " / " + rows.length + "명" + (submittedRows.length ? " · 평균 " + fmtExamScore(avg) + "점" : ""),
+      "미응시: " + (absent.length ? absent.join(", ") : "없음"),
+      "개인 점수: " + (scores.length ? scores.join(" · ") : "없음"),
+    ].join("\n");
+    const payload = {
+      title, body, url: "/?tab=edu", tag: "team4-exam-briefing", type: "exam_briefing",
+      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+    };
+    const results2 = await sendPushToSubs(env, adminSubs, payload);
+    const sent = results2.filter((r) => r.ok).length;
+    if (!sent) return { sent: false, reason: "push_failed" };
+    await setNotifyState(env, briefKey, { sent: true, at: new Date(at).toISOString(), allDone, submitted: submittedRows.length, total: rows.length });
+    if (cycle.manual) {
+      const live = await getNotifyState(env, "edu_exam_live");
+      if (live && live.key === cycle.key) await setNotifyState(env, "edu_exam_live", Object.assign({}, live, { active: false, briefed: true }));
+    }
+    await addPushHistory(env, { kind: "exambrief", title, body, sent, failed: results2.length - sent, excluded_admin: 0, member_count: 0 });
+    return { sent: true, title, body, allDone, submitted: submittedRows.length, total: rows.length, absentCount: absent.length, sentCount: sent };
+  } catch (e) {
+    return { sent: false, reason: "error", error: String((e && e.message) || e) };
+  }
+}
+
+// 크론(*/5) 1회 호출: 08:00 교육·시험일 팀원 알림 · 18:30 통합 브리핑 · 시험 브리핑
+async function runAutomatedNotifications(env, at) {
+  const hh = kstHour(at), mi = kstMinute(at), today = kstDateStr(at);
+  const out = {};
+  if (hh === 8 && mi < 5) out.edu0800 = await runEduDayAlert(env, at, today);
+  if (hh === 18 && mi >= 30 && mi < 35) out.briefing1830 = await runDaily1830Briefing(env, at, today);
+  out.examBriefing = await runExamBriefingCheck(env, at, today);
+  return out;
+}
+
+// (레거시) 예전 both_ready/시간지정 브리핑 — 2026-12-28.7부터 로딩바 알림 + 18:30 통합 브리핑이 대신한다.
+async function maybeSendEntryPush(env, dateStr) { return { sent: false, reason: "replaced_by_loadingbar_alert" }; }
+async function runScheduledPush(env, nowMs) { return { sent: false, reason: "replaced_by_1830_briefing" }; }
 
 /* ============================================================
    불량 공유 API
@@ -1650,7 +2065,7 @@ export default {
         const todayK = kstDateStr();
         const touched = new Set();
         for (const it of [...silverList, ...elList]) { const d = String((it && it.date) || "").trim(); if (d === todayK) touched.add(d); }
-        for (const d of touched) ctx.waitUntil(maybeSendEntryPush(env, d));
+        for (const d of touched) ctx.waitUntil(notifyLoadingBarState(env, d));
       }
       return jsonResp({ ok: true, silver: ag, electroless: el, saved: { silver: silverList.length, electroless: elList.length, docDate: docDate || null } });
     }
@@ -1729,7 +2144,7 @@ export default {
       el.records = recs;
       recalcEl(el);
       if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
-      if (ctx && ctx.waitUntil) ctx.waitUntil(maybeSendEntryPush(env, dateStr));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
       return jsonResp({ ok: true, electroless: el });
     }
 
@@ -1820,7 +2235,7 @@ export default {
 
       ag.days = days;
       if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
-      if (ctx && ctx.waitUntil) ctx.waitUntil(maybeSendEntryPush(env, dateStr));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
       return jsonResp({ ok: true, silver: ag, added: validItems.length });
     }
 
@@ -1932,7 +2347,8 @@ export default {
       const adminSubs = await getPushSubsByRole(env, "admin");
       if (!adminSubs.length) return jsonResp({ ok: false, message: "먼저 옵션에서 관리자 알림을 켜 주세요" }, 400);
       const today = kstDateStr();
-      const payload = await buildBriefingPayload(env, today, { offDay: isKoreanOffDay(today), test: true });
+      const [agT, elT] = await Promise.all([getAg(env), getEl(env)]);
+      const payload = buildIntegratedBriefingPayload(agT, elT, today, { test: true });
       const results = await sendPushToSubs(env, adminSubs, payload);
       const okRes = results.find((r) => r.ok);
       if (!okRes) {
@@ -1966,7 +2382,7 @@ export default {
       const allSubs = await readPushSubs(env);
       return jsonResp({
         ok: true, schedules,
-        history: await readPushHistory(env, 12),
+        history: await readPushHistory(env, 20),
         memberCount: allSubs.filter((s) => s.role === "member").length,
         adminCount: allSubs.filter((s) => s.role === "admin").length,
         serverNow: Date.now(),
@@ -2047,6 +2463,9 @@ export default {
     if (p === "/api/push/last-sent" && request.method === "DELETE") {
       if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (env.CMTS_DATA) await env.CMTS_DATA.delete("push:last_sent_date");
+      const todayR = kstDateStr();
+      await deleteNotifyState(env, "lb_notify_state:" + todayR);
+      await deleteNotifyState(env, "briefing_1830:" + todayR);
       return jsonResp({ ok: true });
     }
 
@@ -2061,9 +2480,9 @@ export default {
   async scheduled(event, env, ctx) {
     const at = event && event.scheduledTime ? event.scheduledTime : Date.now();
     const p = (async () => {
-      const briefing = await runScheduledPush(env, at);
+      const auto = await runAutomatedNotifications(env, at);
       const messages = await runScheduledMessagePush(env, at);
-      return { briefing, messages };
+      return { auto, messages };
     })();
     if (ctx && ctx.waitUntil) ctx.waitUntil(p);
     else await p;

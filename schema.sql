@@ -54,6 +54,14 @@ CREATE TABLE IF NOT EXISTS push_subs (
 CREATE INDEX IF NOT EXISTS idx_push_subs_role ON push_subs(role);
 CREATE INDEX IF NOT EXISTS idx_push_subs_device ON push_subs(device_key_hash);
 
+-- 자동 알림(로딩바 · 18:30 통합 브리핑 · 08:00 교육/시험 · 시험 결과 브리핑) 하루 1회 중복 방지 상태.
+-- worker_template.js ensureSchedSchema()가 첫 접근 시 자동 생성한다.
+CREATE TABLE IF NOT EXISTS notify_state (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL
+);
+
 INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES
   ('밀착불량', '2026-12-01T00:00:00.000Z'),
   ('핀홀', '2026-12-01T00:00:00.000Z'),
