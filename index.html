@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-28.4">
+<meta name="team4-version" content="2026-12-28.5">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -257,28 +257,33 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 .tab-indicator{
   position:absolute;top:0;bottom:0;left:0;width:0;border-radius:10px;background:var(--accent);
   box-shadow:0 2px 6px rgba(15,157,80,0.32);opacity:0;pointer-events:none;z-index:0;
-  transform:translateX(0);
-  transition:transform .34s cubic-bezier(.22,1,.36,1), width .34s cubic-bezier(.22,1,.36,1), opacity .2s ease;
+  transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);
+  -webkit-transition:-webkit-transform .36s cubic-bezier(.22,1,.36,1), width .36s cubic-bezier(.22,1,.36,1), background-color .24s ease, opacity .2s ease;
+  transition:transform .36s cubic-bezier(.22,1,.36,1), width .36s cubic-bezier(.22,1,.36,1), background-color .24s ease, opacity .2s ease;
 }
 :root[data-theme="dark"] .tab-indicator{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
-.tabbar-track.ind-ready .tab-indicator{opacity:1;}
-.tabbar-track.ind-noanim .tab-indicator{transition:none !important;}
+.tabbar-track.ind-ready .tab-indicator{opacity:1;will-change:transform;}
+.tabbar-track.ind-away .tab-indicator{opacity:0;}
+.tabbar-track.ind-noanim .tab-indicator{transition:none !important;-webkit-transition:none !important;}
 /* 활성 버튼은 기본으로 자체 초록 알약 배경을 유지한다. 인디케이터가 실제 배치 완료(ind-ready)됐을 때만 투명으로 바꿔 흰 글자 위에 초록 알약이 반드시 깔리게 한다 */
 .tabbar-track.ind-ready.has-indicator .tabbtn.active{background:transparent;box-shadow:none;}
 .tabbtn{
   position:relative;z-index:1;
   flex:1 1 0;min-width:0;height:36px;border:none;border-radius:10px;background:transparent;color:var(--muted);padding:0 2px;
   display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;font-size:11.2px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .18s ease,color .22s ease;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .18s ease,color .36s cubic-bezier(.22,1,.36,1);
 }
 .tabbtn span{white-space:nowrap;line-height:1;display:block;}
 .tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:10px;box-shadow:0 2px 6px rgba(15,157,80,0.32);}
 :root[data-theme="dark"] .tabbtn.active{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
-@keyframes tabEnter{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
-#app.tab-enter > *{animation:tabEnter .2s cubic-bezier(.22,1,.36,1) both;}
+/* 화면 전환: 새 콘텐츠가 진행 방향(오른쪽 탭으로 = +18px / 왼쪽 탭으로 = -18px)에서 밀려 들어오며 페이드 (기본은 JS WAAPI, 미지원 시 CSS 폴백) */
+@keyframes tabInRight{from{opacity:.25;transform:translate3d(18px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
+@keyframes tabInLeft{from{opacity:.25;transform:translate3d(-18px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
+#app.tab-in-right,#framePane.tab-in-right{animation:tabInRight .3s cubic-bezier(.22,1,.36,1) both;}
+#app.tab-in-left,#framePane.tab-in-left{animation:tabInLeft .3s cubic-bezier(.22,1,.36,1) both;}
 @media (prefers-reduced-motion: reduce){
-  .tab-indicator{transition:opacity .01s linear !important;}
-  #app.tab-enter > *{animation:none !important;}
+  .tab-indicator{transition:opacity .01s linear !important;-webkit-transition:opacity .01s linear !important;}
+  #app.tab-in-right,#app.tab-in-left,#framePane.tab-in-right,#framePane.tab-in-left{animation:none !important;}
 }
 .tabbtn svg{width:12px;height:12px;flex:0 0 auto;stroke-width:2.4;}
 @media (max-width:335px){ .tabbtn{font-size:10px;gap:1.5px;} .tabbtn svg{width:10px;height:10px;} }
@@ -518,6 +523,9 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 /* EDU 탭 (TEAM 4 EDU iframe — iframe 자체 최상단 알약 메뉴 바, 위쪽 별도 줄 없음) */
 .edu-wrap{position:relative;width:100%;height:calc(100dvh - var(--topbar-total-h) - var(--tabbar-total));background:var(--bg);display:flex;flex-direction:column;}
 .edu-wrap iframe{width:100%;flex:1 1 auto;min-height:0;border:none;display:block;background:var(--bg);}
+/* Calc·EDU 프레임 전용 상시 마운트 영역 — 탭을 오갈 때 iframe을 파괴/재로드하지 않고 숨김만 바꾼다 */
+.frame-pane{padding:0;max-width:100%;}
+.frame-pane > iframe{width:100%;height:calc(100dvh - var(--topbar-total-h) - var(--tabbar-total));border:none;display:block;background:var(--bg);}
 
 /* 로딩바 당일 공표/작표 — 위 표와 같은 8열 트랙(일자 40px + 은도금 3열 + 무전해 4열)을 그대로 공유: 은도금은 2~4열(오전~잔업), 무전해는 5~8열(오전~수작업) 안쪽에만 놓아 구분선을 넘지 않음.
    4개 입력칸은 같은 clamp 폭(높이 27px)이라 은도금·무전해 크기 편차 0px, 좁은 화면에서도 은도금 3열 안에 라벨·구분자와 함께 들어가도록 vw로 줄어듦(최대 40px). */
@@ -762,6 +770,10 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 <div class="topbar-gap" id="topbarGap" aria-hidden="true"></div>
 
 <main class="wrap" id="app"></main>
+<div class="wrap frame-pane hidden" id="framePane" aria-hidden="true">
+  <div class="edu-wrap hidden" id="eduHost"></div>
+  <iframe id="sarcFrame" class="hidden" title="S.A.R.C 표면적 & 보충량 계산기" aria-hidden="true"></iframe>
+</div>
 
 <nav class="tabbar" aria-label="주요 메뉴">
  <div class="tabbar-track">
@@ -878,7 +890,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-28.4';   // 2026-12-28: 로딩바 날짜 역순·미래 숨김 + 상단 카드 공표/작표 분할 + 알림 탭(즉시·예약) + 수동입력 색상 버그 수정
+const TEAM4_VERSION = '2026-12-28.5';   // 2026-12-28: 하단바 알약 GPU(translate3d) 슬라이드 + 화면 전환 방향성 슬라이드/페이드 + Calc·EDU iframe 상시 마운트
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
 function applyTheme(theme, persist){
@@ -887,8 +899,9 @@ function applyTheme(theme, persist){
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1117' : '#f2f4f7');
   if (persist){ try{ localStorage.setItem(THEME_KEY, theme); }catch(e){} }
-  const fr = document.querySelector('#app iframe');
-  if (fr && fr.contentWindow){ try{ fr.contentWindow.postMessage({ type: 'team4-theme', theme }, '*'); }catch(e){} }
+  $$('#sarcFrame, #eduFrame').forEach((fr) => {
+    if (fr && fr.contentWindow){ try{ fr.contentWindow.postMessage({ type: 'team4-theme', theme }, '*'); }catch(e){} }
+  });
 }
 applyTheme(getTheme(), false);
 
@@ -978,7 +991,7 @@ function computeElectrolessSummary(){
 
 let _indReady = false;
 function resetTabIndicator(track){
-  // 배치 불가(활성 탭 없음·레이아웃 전·폭 0): 인디케이터를 숨기지 않고 클래스만 걷어 안전 폴백(.tabbtn.active 자체 초록 배경)으로 되돌린다
+  // 배치 불가(레이아웃 전·폭 0 등): 인디케이터를 숨기지 않고 클래스만 걷어 안전 폴백(.tabbtn.active 자체 초록 배경)으로 되돌린다
   if (track) track.classList.remove('ind-ready', 'has-indicator', 'ind-noanim');
   _indReady = false;
 }
@@ -987,18 +1000,24 @@ function positionTabIndicator(animate){
   const ind = track ? track.querySelector('.tab-indicator') : null;
   if (!track || !ind) return;
   const active = track.querySelector('.tabbtn.active');
+  // 옵션 화면 등 활성 탭이 없을 때: 알약은 ind-away로 투명하게 숨기고 마지막 위치를 그대로 둔다(탭으로 돌아올 때 그 자리에서 이어서 미끄러지도록)
+  if (!active) return;
   const tr = track.getBoundingClientRect();
-  const ar = active ? active.getBoundingClientRect() : null;
-  if (!active || !ar || !(tr.width > 1) || !(ar.width > 1) || !(ar.height > 1)){ resetTabIndicator(track); return; }
-  const x = ar.left - tr.left - track.clientLeft;
-  const y = ar.top - tr.top - track.clientTop;
-  if (x < -1 || x + ar.width > track.clientWidth + 2){ resetTabIndicator(track); return; }
+  const ar = active.getBoundingClientRect();
+  if (!(tr.width > 1) || !(ar.width > 1) || !(ar.height > 1)){ resetTabIndicator(track); return; }
+  const x = Math.round((ar.left - tr.left - track.clientLeft) * 100) / 100;
+  const y = Math.round((ar.top - tr.top - track.clientTop) * 100) / 100;
+  const w = Math.round(ar.width * 100) / 100;
+  const h = Math.round(ar.height * 100) / 100;
+  if (x < -1 || x + w > track.clientWidth + 2){ resetTabIndicator(track); return; }
   if (!animate) track.classList.add('ind-noanim');
-  ind.style.width = ar.width + 'px';
-  ind.style.height = ar.height + 'px';
+  ind.style.width = w + 'px';
+  ind.style.height = h + 'px';
   ind.style.top = y + 'px';
   ind.style.bottom = 'auto';
-  ind.style.transform = 'translateX(' + x + 'px)';
+  // translate3d: GPU 컴포지터에서 이동하므로 메인 스레드가 콘텐츠를 그리는 동안에도 알약이 끊기지 않는다
+  ind.style.transform = 'translate3d(' + x + 'px,0,0)';
+  ind.style.webkitTransform = 'translate3d(' + x + 'px,0,0)';
   // 실제 계산값 확인: 폭 0 또는 트랙 밖이면 인디케이터를 쓰지 않고 안전 폴백 유지
   const cs = getComputedStyle(ind);
   if (!(parseFloat(cs.width) > 1)){ resetTabIndicator(track); return; }
@@ -1012,15 +1031,88 @@ function positionTabIndicator(animate){
   }
   _indReady = true;
 }
-function animateTabEnter(){
-  const wrap = document.getElementById('app');
-  if (!wrap) return;
+
+/* ---------- 탭 전환: 알약은 그 프레임에 바로 출발, 무거운 콘텐츠는 다음 프레임에 교체 + 방향성 슬라이드/페이드 ---------- */
+let _lastTabPos = null;
+let _tabRaf1 = 0, _tabRaf2 = 0;
+function visibleTabOrder(){
+  return $$('.tabbtn').filter(b => !b.classList.contains('hidden')).map(b => b.dataset.tab);
+}
+function tabMoveDir(tab){
+  const order = visibleTabOrder();
+  // 옵션은 맨 오른쪽 탭보다도 오른쪽(위 헤더 우측)으로 본다
+  const pos = tab === 'options' ? order.length : Math.max(0, order.indexOf(tab));
+  const prev = _lastTabPos;
+  _lastTabPos = pos;
+  if (prev === null || prev === pos) return 0;
+  return pos > prev ? 1 : -1;
+}
+function renderTabChrome(){
+  syncAlertsTab();
+  $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  const track = document.querySelector('.tabbar-track');
+  if (track){
+    track.classList.toggle('alerts-active', state.tab === 'alerts');
+    track.classList.toggle('ind-away', state.tab === 'options');
+  }
+  const optBtn = $('#optionsBtn');
+  if (optBtn) optBtn.classList.toggle('active', state.tab === 'options');
+  positionTabIndicator(_indReady);
+}
+function activeContentPane(){
+  return (state.tab === 'sarc' || state.tab === 'edu') ? $('#framePane') : $('#app');
+}
+function playContentEnter(dir){
+  const el = activeContentPane();
+  if (!el || !dir) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  wrap.classList.remove('tab-enter');
-  void wrap.offsetWidth;
-  wrap.classList.add('tab-enter');
-  clearTimeout(animateTabEnter._t);
-  animateTabEnter._t = setTimeout(() => wrap.classList.remove('tab-enter'), 240);
+  const dx = dir > 0 ? 18 : -18;
+  try{
+    if (el._tabAnim){ try{ el._tabAnim.cancel(); }catch(e){} el._tabAnim = null; }
+    if (typeof el.animate === 'function'){
+      const a = el.animate(
+        [{ opacity: 0.25, transform: 'translate3d(' + dx + 'px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }],
+        { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+      );
+      el._tabAnim = a;
+      const done = () => { if (el._tabAnim === a) el._tabAnim = null; };
+      if (a.finished && a.finished.then) a.finished.then(done, () => {});
+      else a.onfinish = done;
+    } else {
+      // WAAPI 미지원 브라우저용 CSS 폴백
+      el.classList.remove('tab-in-right', 'tab-in-left');
+      void el.offsetWidth;
+      el.classList.add(dir > 0 ? 'tab-in-right' : 'tab-in-left');
+      clearTimeout(playContentEnter._t);
+      playContentEnter._t = setTimeout(() => el.classList.remove('tab-in-right', 'tab-in-left'), 330);
+    }
+  }catch(e){}
+}
+function cancelScheduledTabRender(){
+  if (_tabRaf1){ cancelAnimationFrame(_tabRaf1); _tabRaf1 = 0; }
+  if (_tabRaf2){ cancelAnimationFrame(_tabRaf2); _tabRaf2 = 0; }
+}
+function scheduleTabRender(dir){
+  cancelScheduledTabRender();
+  const run = () => { _tabRaf2 = 0; renderContent(); playContentEnter(dir); };
+  if (!window.requestAnimationFrame){ run(); return; }
+  // rAF 1: 알약이 출발한 첫 프레임을 먼저 그리게 두고, rAF 2에서 콘텐츠를 교체한다
+  _tabRaf1 = requestAnimationFrame(() => {
+    _tabRaf1 = 0;
+    _tabRaf2 = requestAnimationFrame(run);
+  });
+}
+function goTab(tab){
+  const dir = tabMoveDir(tab);
+  state.tab = tab;
+  if (tab === 'electroless') state.elView = 'records';
+  if (tab === 'alerts' && typeof alertsState === 'object' && alertsState && alertsState.error){ alertsState.error = ''; alertsState.loading = false; }
+  // 1) 하단바 알약을 먼저 움직인다(가벼운 스타일 변경 → 컴포지터에서 즉시 출발)
+  renderTabChrome();
+  // 2) 스크롤은 슬라이드와 겹치지 않게 즉시 맨 위로
+  try{ window.scrollTo(0, 0); }catch(e){}
+  // 3) 무거운 DOM 교체는 다음 프레임으로 미루고, 새 화면은 방향성 슬라이드+페이드로 들여온다
+  scheduleTabRender(dir);
 }
 window.addEventListener('resize', () => positionTabIndicator(false));
 window.addEventListener('orientationchange', () => setTimeout(() => positionTabIndicator(false), 120));
@@ -1043,27 +1135,21 @@ function syncAlertsTab(){
   return on;
 }
 function render(){
-  syncAlertsTab();
-  $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
-  const track = document.querySelector('.tabbar-track');
-  if (track) track.classList.toggle('alerts-active', state.tab === 'alerts');
-  positionTabIndicator(_indReady);
-  const optBtn = $('#optionsBtn');
-  if (optBtn) optBtn.classList.toggle('active', state.tab === 'options');
+  renderTabChrome();
+  renderContent();
+}
+function renderContent(){
   const wrap = $('#app');
+  const pane = $('#framePane');
+  const isFrame = state.tab === 'sarc' || state.tab === 'edu';
+  // Calc·EDU는 상시 마운트된 #framePane을 보이고 #app은 숨긴다(iframe 재로드 없음)
+  if (pane) pane.classList.toggle('hidden', !isFrame);
+  if (wrap) wrap.classList.toggle('hidden', isFrame);
+  if (isFrame){
+    if (state.tab === 'sarc') renderSarc(); else renderEdu();
+    return;
+  }
   wrap.classList.toggle('el-compact', state.tab === 'electroless');
-  if (state.tab === 'sarc'){
-    wrap.style.padding = '0';
-    wrap.style.maxWidth = '100%';
-    renderSarc();
-    return;
-  }
-  if (state.tab === 'edu'){
-    wrap.style.padding = '0';
-    wrap.style.maxWidth = '100%';
-    renderEdu();
-    return;
-  }
   wrap.style.padding = '12px 14px';
   wrap.style.maxWidth = state.tab === 'defects' ? '900px' : '640px';
   if (state.tab === 'electroless') renderElectroless();
@@ -1076,7 +1162,7 @@ function render(){
 
 const EDU_URL = 'https://rusical.github.io/COTEC-PLATING-EDU/';
 const EDU_ORIGIN = 'https://rusical.github.io';
-const EDU_VERSION = '1.5.4';
+const EDU_VERSION = '1.5.5';
 function eduFrameUrl(){
   return EDU_URL + '?embed=1&theme=' + encodeURIComponent(getTheme()) + '&v=' + EDU_VERSION;
 }
@@ -1096,12 +1182,33 @@ function notifyEduAdmin(){
   const fr = $('#eduFrame');
   if (fr && fr.contentWindow) syncEduFrame(fr);
 }
-function renderEdu(){
-  $('#app').innerHTML = `<div class="edu-wrap">
-    <iframe id="eduFrame" src="${eduFrameUrl()}" title="TEAM 4 EDU" referrerpolicy="no-referrer-when-downgrade" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
-  </div>`;
-  const fr = $('#eduFrame');
+function ensureEduFrame(){
+  let fr = $('#eduFrame');
+  if (fr) return fr;
+  const host = $('#eduHost');
+  if (!host) return null;
+  host.innerHTML = `<iframe id="eduFrame" src="${eduFrameUrl()}" title="TEAM 4 EDU" referrerpolicy="no-referrer-when-downgrade" allow="clipboard-read; clipboard-write; fullscreen"></iframe>`;
+  fr = $('#eduFrame');
   if (fr) fr.addEventListener('load', () => syncEduFrame(fr));
+  return fr;
+}
+function ensureSarcFrame(){
+  const fr = $('#sarcFrame');
+  if (!fr) return null;
+  if (!fr.dataset.loaded){
+    fr.dataset.loaded = '1';
+    fr.addEventListener('load', () => syncFrameTheme(fr));
+    fr.src = '/sarc';
+  }
+  return fr;
+}
+function renderEdu(){
+  const sfr = $('#sarcFrame');
+  if (sfr){ sfr.classList.add('hidden'); sfr.setAttribute('aria-hidden', 'true'); }
+  const host = $('#eduHost');
+  if (host) host.classList.remove('hidden');
+  const fr = ensureEduFrame();
+  if (fr) syncEduFrame(fr);
 }
 // EDU(iframe)가 로드되면 'team4-admin-ready' 핸드셰이크를 보내온다 → 현재 테마·관리자 상태를 즉시 회신
 window.addEventListener('message', (e) => {
@@ -1113,9 +1220,10 @@ window.addEventListener('message', (e) => {
 });
 
 function renderSarc(){
-  $('#app').innerHTML = `<iframe id="sarcFrame" src="/sarc" title="S.A.R.C 표면적 & 보충량 계산기" style="width:100%;height:calc(100dvh - var(--topbar-total-h) - var(--tabbar-total));border:none;display:block;background:var(--bg);"></iframe>`;
-  const fr = $('#sarcFrame');
-  if (fr) fr.addEventListener('load', () => syncFrameTheme(fr));
+  const host = $('#eduHost');
+  if (host) host.classList.add('hidden');
+  const fr = ensureSarcFrame();
+  if (fr){ fr.classList.remove('hidden'); fr.setAttribute('aria-hidden', 'false'); syncFrameTheme(fr); }
 }
 
 /* ============================================================
@@ -4500,19 +4608,11 @@ function dayCardHTML(d){
 }
 
 $$('.tabbtn').forEach(b => b.addEventListener('click', () => {
-  state.tab = b.dataset.tab;
-  if (b.dataset.tab === 'electroless') state.elView = 'records';
-  if (b.dataset.tab === 'alerts' && typeof alertsState === 'object' && alertsState && alertsState.error){ alertsState.error = ''; alertsState.loading = false; }
-  render();
-  animateTabEnter();
-  window.scrollTo(0, 0);
+  goTab(b.dataset.tab);
 }));
 const optHeaderBtn = $('#optionsBtn');
 if (optHeaderBtn) optHeaderBtn.addEventListener('click', () => {
-  state.tab = 'options';
-  render();
-  animateTabEnter();
-  window.scrollTo(0, 0);
+  goTab('options');
 });
 
 function buildExcelAoa(){
@@ -4771,6 +4871,7 @@ try {
 syncAdminExcelBtn();
 syncAlertsTab();
 positionTabIndicator(false);
+try { const _o = visibleTabOrder(); const _i = _o.indexOf(state.tab); _lastTabPos = _i >= 0 ? _i : (state.tab === 'options' ? _o.length : 0); } catch(e){ _lastTabPos = 0; }
 loadData();
 })();
 </script>

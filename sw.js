@@ -1,4 +1,4 @@
-// TEAM 4 서비스 워커 (v2026-12-28.4) — 자체 Web Push 브리핑 알림 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// TEAM 4 서비스 워커 (v2026-12-28.5) — 자체 Web Push 브리핑 알림 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
 
