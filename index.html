@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-28.1">
+<meta name="team4-version" content="2026-12-28.2">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -248,19 +248,37 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
   padding:0 10px var(--tabbar-safe-b);
 }
 .tabbar-track{
+  position:relative;
   display:flex;align-items:center;gap:2px;width:100%;max-width:none;height:44px;padding:3px 4px;
   pointer-events:auto;border-radius:13px;background:var(--panel);border:1px solid rgba(14,26,36,0.14);
   box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16), 0 1px 3px rgba(14,26,36,0.10);
 }
 :root[data-theme="dark"] .tabbar-track{border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);}
+.tab-indicator{
+  position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:10px;background:var(--accent);
+  box-shadow:0 2px 6px rgba(15,157,80,0.32);opacity:0;pointer-events:none;z-index:0;
+  transform:translateX(0);will-change:transform,width;
+  transition:transform .34s cubic-bezier(.22,1,.36,1), width .34s cubic-bezier(.22,1,.36,1), opacity .2s ease;
+}
+:root[data-theme="dark"] .tab-indicator{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
+.tabbar-track.ind-ready .tab-indicator{opacity:1;}
+.tabbar-track.ind-noanim .tab-indicator{transition:none !important;}
+.tabbar-track.has-indicator .tabbtn.active{background:transparent;box-shadow:none;}
 .tabbtn{
+  position:relative;z-index:1;
   flex:1 1 0;min-width:0;height:36px;border:none;border-radius:10px;background:transparent;color:var(--muted);padding:0 2px;
   display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;font-size:11.2px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s ease,color .12s ease;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .18s ease,color .22s ease;
 }
 .tabbtn span{white-space:nowrap;line-height:1;display:block;}
 .tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:10px;box-shadow:0 2px 6px rgba(15,157,80,0.32);}
 :root[data-theme="dark"] .tabbtn.active{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
+@keyframes tabEnter{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+#app.tab-enter > *{animation:tabEnter .2s cubic-bezier(.22,1,.36,1) both;}
+@media (prefers-reduced-motion: reduce){
+  .tab-indicator{transition:opacity .01s linear !important;}
+  #app.tab-enter > *{animation:none !important;}
+}
 .tabbtn svg{width:12px;height:12px;flex:0 0 auto;stroke-width:2.4;}
 @media (max-width:335px){ .tabbtn{font-size:10px;gap:1.5px;} .tabbtn svg{width:10px;height:10px;} }
 
@@ -647,6 +665,7 @@ body{display:flex;flex-direction:column;padding-bottom:var(--tabbar-total);}
 
 <nav class="tabbar" aria-label="주요 메뉴">
  <div class="tabbar-track">
+  <span class="tab-indicator" aria-hidden="true"></span>
   <button class="tabbtn active" data-tab="electroless">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 3v18M5 8h14M7 14h10"/></svg>
     <span>무전해</span>
@@ -755,7 +774,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-28.1';   // 2026-12-28: 관리자 인증 옵션 통일(단일 localStorage 상태) + EDU iframe 동기화(EDU v1.5.2)
+const TEAM4_VERSION = '2026-12-28.2';   // 2026-12-28: EDU v1.5.3(관리자 탭 정리) + 하단 탭 알약 슬라이드 전환
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
 function applyTheme(theme, persist){
@@ -853,8 +872,47 @@ function computeElectrolessSummary(){
   return baths;
 }
 
+let _indReady = false;
+function positionTabIndicator(animate){
+  const track = document.querySelector('.tabbar-track');
+  const ind = track ? track.querySelector('.tab-indicator') : null;
+  if (!track || !ind) return;
+  const active = track.querySelector('.tabbtn.active');
+  const tr = track.getBoundingClientRect();
+  if (!active || !tr.width){ ind.style.opacity = '0'; return; }
+  const ar = active.getBoundingClientRect();
+  if (!ar.width) return;
+  const x = ar.left - tr.left - track.clientLeft;
+  if (!animate) track.classList.add('ind-noanim');
+  ind.style.width = ar.width + 'px';
+  ind.style.transform = 'translateX(' + x + 'px)';
+  track.classList.add('has-indicator');
+  if (!animate){
+    void track.offsetWidth;
+    requestAnimationFrame(() => { track.classList.remove('ind-noanim'); track.classList.add('ind-ready'); });
+  } else {
+    track.classList.add('ind-ready');
+  }
+  _indReady = true;
+}
+function animateTabEnter(){
+  const wrap = document.getElementById('app');
+  if (!wrap) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  wrap.classList.remove('tab-enter');
+  void wrap.offsetWidth;
+  wrap.classList.add('tab-enter');
+  clearTimeout(animateTabEnter._t);
+  animateTabEnter._t = setTimeout(() => wrap.classList.remove('tab-enter'), 240);
+}
+window.addEventListener('resize', () => positionTabIndicator(false));
+window.addEventListener('orientationchange', () => setTimeout(() => positionTabIndicator(false), 120));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => positionTabIndicator(false)).catch(() => {});
+if (window.ResizeObserver){ try { const _tt = document.querySelector('.tabbar-track'); if (_tt) new ResizeObserver(() => positionTabIndicator(false)).observe(_tt); } catch(e){} }
+
 function render(){
   $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  positionTabIndicator(_indReady);
   const optBtn = $('#optionsBtn');
   if (optBtn) optBtn.classList.toggle('active', state.tab === 'options');
   const wrap = $('#app');
@@ -882,7 +940,7 @@ function render(){
 
 const EDU_URL = 'https://rusical.github.io/COTEC-PLATING-EDU/';
 const EDU_ORIGIN = 'https://rusical.github.io';
-const EDU_VERSION = '1.5.2';
+const EDU_VERSION = '1.5.3';
 function eduFrameUrl(){
   return EDU_URL + '?embed=1&theme=' + encodeURIComponent(getTheme()) + '&v=' + EDU_VERSION;
 }
@@ -3934,12 +3992,14 @@ $$('.tabbtn').forEach(b => b.addEventListener('click', () => {
   state.tab = b.dataset.tab;
   if (b.dataset.tab === 'electroless') state.elView = 'records';
   render();
+  animateTabEnter();
   window.scrollTo(0, 0);
 }));
 const optHeaderBtn = $('#optionsBtn');
 if (optHeaderBtn) optHeaderBtn.addEventListener('click', () => {
   state.tab = 'options';
   render();
+  animateTabEnter();
   window.scrollTo(0, 0);
 });
 
