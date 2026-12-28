@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-28.8">
+<meta name="team4-version" content="2026-12-28.9">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -321,7 +321,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .lb-stat-table tbody th{text-align:left;font-weight:700;color:var(--text);font-size:12px;padding-left:2px;width:26%;}
 .lb-stat-table td{font-weight:700;font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums;}
 .lb-stat-table td.na{color:var(--muted);font-weight:600;}
-.lb-part-table th,.lb-part-table td{padding:2px 2px;font-size:11px;}
+.lb-part-table th,.lb-part-table td{padding:2px 2px;font-size:11px;border:none;}
 .lb-part-table td{font-size:12px;}
 .lb-month-nav{display:flex;align-items:center;gap:6px;margin-bottom:9px;}
 .lb-nav-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:11.5px;font-weight:800;line-height:1;padding:0;flex:0 0 auto;}
@@ -661,24 +661,24 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .df-edit-panel{border:1.5px solid var(--warn-line);border-radius:12px;padding:11px;margin:10px 0;background:var(--warn-bg);}
 .df-edit-panel h4{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--warn);}
 /* ===== v2026-12-28.4: 상단 축약 카드 좌(로딩바 수 평균) / 우(공표·작표 월·총 누적) 분할 ===== */
+/* v2026-12-28.9: 요약 카드 표 구분 실선 전부 제거(가로 행선·헤더 밑줄·세로 그룹선) — 여백·굵기·색으로만 구분 */
 .lb-split-table{width:100%;border-collapse:collapse;table-layout:fixed;}
-.lb-split-table th,.lb-split-table td{text-align:center;padding:3px 1px;font-size:11px;border-bottom:1px solid var(--line-soft);}
-.lb-split-table tr:last-child th,.lb-split-table tr:last-child td{border-bottom:none;}
+.lb-split-table th,.lb-split-table td{text-align:center;padding:3px 1px;font-size:11px;border:none;}
 .lb-split-table thead th{color:var(--muted);font-weight:700;font-size:10.5px;letter-spacing:-.03em;padding:0 1px 2px;white-space:nowrap;}
 .lb-split-table thead th.lb-th-corner{padding:0;}
 .lb-split-table thead th.lb-grp{font-size:10.5px;font-weight:800;padding:1px 0 1px;}
 .lb-split-table thead th.lb-grp-left{color:var(--muted);}
-.lb-split-table thead th.lb-grp-right{color:var(--accent);border-left:1px solid var(--line);}
+.lb-split-table thead th.lb-grp-right{color:var(--accent);}
 .lb-split-table tbody th{text-align:left;font-weight:700;color:var(--text);font-size:11.5px;padding-left:2px;white-space:nowrap;letter-spacing:-.03em;}
 .lb-split-table td{font-weight:700;font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .lb-split-table td.na{color:var(--muted);font-weight:600;}
-.lb-split-table td.lb-doc-v{color:var(--text);font-weight:800;border-left:1px solid var(--line-soft);}
+.lb-split-table td.lb-doc-v{color:var(--text);font-weight:800;padding-left:4px;}
 .lb-split-table td.lb-doc-v.na{color:var(--muted);font-weight:600;}
-.lb-split-table thead th.lb-doc-h{border-left:1px solid var(--line-soft);}
+.lb-split-table thead th.lb-doc-h{padding-left:4px;}
 .lb-split-table .lb-man-row th,.lb-split-table .lb-man-row td{color:var(--warn);}
 .lb-split-table .lb-man-row th{font-weight:800;}
 .lb-split-table .lb-man-row td.na{color:var(--muted);}
-.lb-split-table .lb-man-row td.lb-doc-v{border-left:1px solid var(--line-soft);}
+.lb-split-table .lb-man-row td.lb-doc-v{padding-left:4px;}
 .lb-doc-part-table tbody th{width:26%;}
 .lb-future-msg{padding:18px 8px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:10px;margin-top:10px;}
 
@@ -895,7 +895,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-28.8';   // 2026-12-28: 하단 메뉴 Calc ↔ 로딩바 위치 변경(무전해·은도금·로딩바·Calc·불량·EDU·알림) + 자동 알림 4종 + 화면 교차 전환
+const TEAM4_VERSION = '2026-12-28.9';   // 2026-12-28: 로딩바 요약 카드 표 구분 실선(가로·세로·헤더 밑줄) 전부 제거
 const THEME_KEY = 'team4_theme';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
 function applyTheme(theme, persist){
