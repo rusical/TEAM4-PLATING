@@ -4,7 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#f2f4f7">
-<script>try{if(localStorage.getItem('team4_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<script>
+/* 2026-12-29: 첫 페인트 전에 테마·강조 색상을 적용해 초록색 깜빡임이 없게 한다. */
+(function(){
+  try{ if(localStorage.getItem('team4_theme')==='dark') document.documentElement.setAttribute('data-theme','dark'); }catch(e){}
+  var P={
+    green:{l:['#0f9d50','#0b7f40','#ffffff','15,157,80'],d:['#35d07a','#22b366','#041a0c','53,208,122']},
+    blue:{l:['#2563eb','#1d4ed8','#ffffff','37,99,235'],d:['#60a5fa','#3b82f6','#08152e','96,165,250']},
+    teal:{l:['#0d9488','#0f766e','#ffffff','13,148,136'],d:['#2dd4bf','#14b8a6','#04201d','45,212,191']},
+    indigo:{l:['#4f46e5','#4338ca','#ffffff','79,70,229'],d:['#818cf8','#6366f1','#0d1030','129,140,248']},
+    purple:{l:['#7c3aed','#6d28d9','#ffffff','124,58,237'],d:['#a78bfa','#8b5cf6','#1c1038','167,139,250']},
+    pink:{l:['#db2777','#be185d','#ffffff','219,39,119'],d:['#f472b6','#ec4899','#38081f','244,114,182']},
+    red:{l:['#dc2626','#b91c1c','#ffffff','220,38,38'],d:['#f87171','#ef4444','#3a0a0a','248,113,113']},
+    orange:{l:['#ea580c','#c2410c','#ffffff','234,88,12'],d:['#fb923c','#f97316','#331a04','251,146,60']},
+    amber:{l:['#f59e0b','#d97706','#3b2600','245,158,11'],d:['#fbbf24','#f59e0b','#2e2000','251,191,36']},
+    slate:{l:['#475569','#334155','#ffffff','71,85,105'],d:['#94a3b8','#64748b','#0f172a','148,163,184']}
+  };
+  window.__T4_ACCENTS=P;
+  window.__t4ApplyAccent=function(key){
+    var root=document.documentElement, k=(key&&P[key])?key:'green';
+    var names=['--accent','--accent2','--accent-ink','--on-accent','--focus','--focus-ring','--accent-grad','--tint-soft','--tint-mid','--tint-10','--tint-12','--tint-line','--tint-line-25','--tint-line-35','--tint-line-40','--tint-line-45','--seg-active-bg','--seg-active-ink','--accent-shadow','--accent-shadow-strong'];
+    root.setAttribute('data-accent',k);
+    if(k==='green'){ names.forEach(function(n){ root.style.removeProperty(n); }); return; }
+    var dark=root.getAttribute('data-theme')==='dark';
+    var p=dark?P[k].d:P[k].l, a=p[0], a2=p[1], ink=p[2], rgb=p[3];
+    var set=function(n,v){ root.style.setProperty(n,v); };
+    set('--accent',a); set('--accent2',a2); set('--accent-ink',ink); set('--on-accent',ink);
+    set('--focus',a); set('--focus-ring','rgba('+rgb+',.18)');
+    set('--accent-grad','linear-gradient(135deg,'+a+','+a2+')');
+    set('--tint-soft','rgba('+rgb+',.07)'); set('--tint-mid','rgba('+rgb+',.09)'); set('--tint-10','rgba('+rgb+',.12)'); set('--tint-12','rgba('+rgb+',.14)');
+    set('--tint-line','rgba('+rgb+',.25)'); set('--tint-line-25','rgba('+rgb+',.27)'); set('--tint-line-35','rgba('+rgb+',.36)'); set('--tint-line-40','rgba('+rgb+',.42)'); set('--tint-line-45','rgba('+rgb+',.47)');
+    set('--seg-active-bg',a); set('--seg-active-ink',ink);
+    set('--accent-shadow','rgba('+rgb+',.32)'); set('--accent-shadow-strong','rgba('+rgb+',.38)');
+  };
+  var acc=''; try{ acc=localStorage.getItem('team4_accent')||''; }catch(e){}
+  window.__t4ApplyAccent(acc||'green');
+})();
+</script>
 <title>TEAM 4 · 무전해·은도금 관리</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -12,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-28.11">
+<meta name="team4-version" content="2026-12-29.1">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -21,6 +57,8 @@
   color-scheme:light;
   --bg:#f2f4f7; --panel:#ffffff; --panel2:#f4f7fa; --line:#ccd8e2;
   --text:#0e1a24; --muted:#566878; --accent:#0f9d50; --accent2:#0b7f40;
+  --accent-shadow:rgba(15,157,80,.32); --accent-shadow-strong:rgba(15,157,80,.38); --sat:#2563eb;
+  --cal-green:#0f9d50; --cal-blue:#2563eb; --cal-orange:#d97706; --cal-red:#dc2626; --cal-gray:#64748b;
   --warn:#9a6200; --danger:#c62828; --weekend:#c62828; --radius:14px;
   --input:#f8fafc; --input-line:#ccd8e2;
   --shadow:0 1px 2px rgba(14,26,36,.05), 0 1px 3px rgba(14,26,36,.04);
@@ -64,6 +102,8 @@
   color-scheme:dark;
   --bg:#0b1117; --panel:#121b24; --panel2:#18232e; --line:#243342;
   --text:#e7eef5; --muted:#8fa2b3; --accent:#35d07a; --accent2:#22b366;
+  --accent-shadow:rgba(53,208,122,.35); --accent-shadow-strong:rgba(53,208,122,.35); --sat:#60a5fa;
+  --cal-green:#35d07a; --cal-blue:#60a5fa; --cal-orange:#fb923c; --cal-red:#f87171; --cal-gray:#94a3b8;
   --warn:#f2b23e; --danger:#ff6b6b; --weekend:#ff6b6b;
   --input:#18232e; --input-line:#243342;
   --shadow:none;
@@ -129,12 +169,20 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .brand-sub-txt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .header-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
 .header-actions .excel-btn{height:29px;padding:0 9px 0 7px;font-size:11.5px;font-weight:700;border-radius:8px;white-space:nowrap;}
+/* 2026-12-29: 상단 아이콘 전용 버튼(달력 · 엑셀 · 옵션) — 굵고 선명한 컬러 SVG, 38×36 탭 영역 */
+.header-actions{gap:6px;}
+.header-actions .excel-btn.hdr-icon{width:38px;height:36px;padding:0;gap:0;justify-content:center;border-radius:10px;background:var(--btn-bg);border:1px solid var(--line);color:var(--text);}
+.header-actions .excel-btn.hdr-icon svg{width:25px;height:25px;display:block;flex:0 0 auto;}
+.header-actions .excel-btn.hdr-icon:active{transform:scale(.94);}
+.header-actions .excel-btn.hdr-icon.active{border-color:var(--accent);background:var(--tint-10);}
+.hdr-ico-gear{fill:#3b82f6;}
+:root[data-theme="dark"] .hdr-ico-gear{fill:#93c5fd;}
 .excel-btn.active{background:var(--tint-10);color:var(--accent);border-color:var(--accent);}
 .sync-dot{position:relative;display:inline-block;flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 2.5px rgba(148,163,184,.16);transition:background .25s ease, box-shadow .25s ease;}
 .sync-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(255,255,255,0) 60%);}
-.sync-dot.ok{background:#0f9d50;box-shadow:0 0 0 2.5px rgba(15,157,80,.18);}
+.sync-dot.ok{background:var(--accent);box-shadow:0 0 0 2.5px var(--focus-ring);}
 .sync-dot.err{background:#c62828;box-shadow:0 0 0 2.5px rgba(198,40,40,.18);}
-:root[data-theme="dark"] .sync-dot.ok{background:#35d07a;box-shadow:0 0 0 2.5px rgba(53,208,122,.22);}
+:root[data-theme="dark"] .sync-dot.ok{background:var(--accent);box-shadow:0 0 0 2.5px var(--focus-ring);}
 :root[data-theme="dark"] .sync-dot.err{background:#ff6b6b;box-shadow:0 0 0 2.5px rgba(255,107,107,.22);}
 .sync-dot.loading{animation:syncPulse 1.1s ease-in-out infinite;}
 @keyframes syncPulse{0%,100%{opacity:.45;}50%{opacity:1;}}
@@ -260,12 +308,12 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 :root[data-theme="dark"] .tabbar-track{border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);}
 .tab-indicator{
   position:absolute;top:0;bottom:0;left:0;width:0;border-radius:10px;background:var(--accent);
-  box-shadow:0 2px 6px rgba(15,157,80,0.32);opacity:0;pointer-events:none;z-index:0;
+  box-shadow:0 2px 6px var(--accent-shadow);opacity:0;pointer-events:none;z-index:0;
   transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);
   -webkit-transition:-webkit-transform .45s cubic-bezier(.22,1,.36,1), width .45s cubic-bezier(.22,1,.36,1), background-color .30s ease, opacity .25s ease;
   transition:transform .45s cubic-bezier(.22,1,.36,1), width .45s cubic-bezier(.22,1,.36,1), background-color .30s ease, opacity .25s ease;
 }
-:root[data-theme="dark"] .tab-indicator{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
+:root[data-theme="dark"] .tab-indicator{box-shadow:0 2px 8px var(--accent-shadow-strong);}
 .tabbar-track.ind-ready .tab-indicator{opacity:1;will-change:transform;}
 .tabbar-track.ind-away .tab-indicator{opacity:0;}
 .tabbar-track.ind-noanim .tab-indicator{transition:none !important;-webkit-transition:none !important;}
@@ -278,8 +326,8 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .225s ease,color .45s cubic-bezier(.22,1,.36,1);
 }
 .tabbtn span{white-space:nowrap;line-height:1;display:block;}
-.tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:10px;box-shadow:0 2px 6px rgba(15,157,80,0.32);}
-:root[data-theme="dark"] .tabbtn.active{box-shadow:0 2px 8px rgba(53,208,122,0.35);}
+.tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:10px;box-shadow:0 2px 6px var(--accent-shadow);}
+:root[data-theme="dark"] .tabbtn.active{box-shadow:0 2px 8px var(--accent-shadow-strong);}
 /* 화면 전환(v2026-12-28.7): 새 콘텐츠가 진행 방향(오른쪽 탭으로 = +38px / 왼쪽 탭으로 = -38px)에서 420ms 로 부드럽게 미끄러지며 페이드 인(0→1) · 나가는 화면은 고스트로 반대 방향 22px 페이드아웃 (기본은 JS WAAPI, 미지원 시 CSS 폴백) · 하단 알약 .45s 와 같은 리듬 */
 @keyframes tabInRight{from{opacity:0;transform:translate3d(38px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
 @keyframes tabInLeft{from{opacity:0;transform:translate3d(-38px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
@@ -757,6 +805,112 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .al-hist-body{font-size:11px;color:var(--text);font-weight:500;margin-top:3px;white-space:pre-line;line-height:1.45;opacity:.88;word-break:break-word;}
 .al-hist-time{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;flex:0 0 auto;padding-top:2px;}
 
+/* ===== 2026-12-29: 옵션 강조 색상 — 한 줄 직각 스트립 (구분선·여백·둥근 모서리 없음) ===== */
+.accent-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;}
+.accent-head .opt-lbl{font-size:12.5px;font-weight:700;color:var(--text);}
+.accent-name{font-size:11px;font-weight:700;color:var(--muted);}
+.accent-strip{display:flex;flex-wrap:nowrap;gap:0;border-radius:0;overflow:hidden;height:38px;border:1px solid var(--line);}
+.accent-strip .accent-sw{flex:1 1 0;min-width:0;height:100%;padding:0;margin:0;border:0;border-radius:0;cursor:pointer;position:relative;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;line-height:1;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;}
+.accent-strip .accent-sw .accent-check{opacity:0;transform:scale(.6);transition:opacity .12s ease,transform .12s ease;pointer-events:none;line-height:1;}
+.accent-strip .accent-sw.active .accent-check{opacity:1;transform:scale(1);}
+.accent-strip .accent-sw.active::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.92);pointer-events:none;}
+.accent-track{font-size:11px;color:var(--muted);font-weight:500;margin-top:7px;line-height:1.4;}
+.opt-pin-row{display:flex;align-items:center;gap:6px;margin-top:6px;}
+.opt-pin-row .opt-pin-inp{flex:1 1 auto;min-width:0;}
+.opt-pin-row .opt-mini{flex:0 0 auto;}
+.opt-divider{border-top:1px solid var(--line-soft);margin:12px 0 4px;}
+
+/* ===== 2026-12-29: 📅 달력 오버레이 (TEAM 4 스타일 · iOS 월간 그리드 형식) ===== */
+.cal-overlay{position:fixed;inset:0;z-index:120;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+.cal-topbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top, 0px)) 14px 8px;background:var(--topbar-bg);border-bottom:1px solid var(--line-soft);}
+.cal-topbar-l{display:flex;align-items:center;gap:6px;min-width:0;}
+.cal-topbar-title{font-size:15px;font-weight:800;letter-spacing:-.01em;}
+.cal-topbar-r{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
+.cal-ibtn{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--btn-bg);color:var(--text);font-size:16px;font-weight:800;line-height:1;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.cal-ibtn svg{width:19px;height:19px;display:block;}
+.cal-ibtn:active{transform:scale(.94);}
+.cal-ibtn[aria-pressed="true"]{border-color:var(--accent);background:var(--tint-10);color:var(--accent);}
+.cal-back{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--btn-bg);color:var(--text);font-size:15px;font-weight:800;padding:0;line-height:1;cursor:pointer;}
+.cal-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(18px + env(safe-area-inset-bottom, 0px));}
+.cal-inner{max-width:560px;margin:0 auto;padding:10px 12px 0;}
+.cal-searchbar{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.cal-searchbar input{flex:1 1 auto;min-width:0;height:40px;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 12px;font-size:13px;}
+.cal-searchbar input:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring);}
+.cal-searchbar .cal-ibtn{width:40px;height:40px;}
+.cal-monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px;}
+.cal-monthbar button{width:38px;height:38px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--text);font-size:22px;font-weight:700;line-height:1;padding:0;cursor:pointer;}
+.cal-monthbar button:active{background:var(--tint-10);}
+.cal-month-title{font-size:18px;font-weight:800;letter-spacing:-.01em;text-align:center;flex:1 1 auto;}
+.cal-card{margin-bottom:10px;padding:10px 10px 12px;}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:2px;}
+.cal-wd{text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);padding:4px 0 6px;}
+.cal-wd.sun{color:var(--weekend);} .cal-wd.sat{color:var(--sat);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:2px;}
+.cal-day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-height:50px;padding:4px 0 3px;border:none;border-radius:10px;background:transparent;color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.cal-day:active{background:var(--tint-soft);}
+.cal-day.cal-blank{pointer-events:none;cursor:default;}
+.cal-num{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:14.5px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;border:1.5px solid transparent;box-sizing:border-box;}
+.cal-day.sun .cal-num{color:var(--weekend);}
+.cal-day.sat .cal-num{color:var(--sat);}
+.cal-day.today .cal-num{background:var(--accent);color:var(--accent-ink);font-weight:800;}
+.cal-day.sel .cal-num{border-color:var(--text);font-weight:800;}
+.cal-day.today.sel .cal-num{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-shadow);}
+.cal-dots{display:flex;align-items:center;justify-content:center;gap:2px;height:7px;min-width:12px;}
+.cal-dot{display:inline-block;width:4.8px;height:4.8px;border-radius:50%;background:var(--cal-green);flex:0 0 auto;}
+.cal-dot.c-green{background:var(--cal-green);} .cal-dot.c-blue{background:var(--cal-blue);} .cal-dot.c-orange{background:var(--cal-orange);} .cal-dot.c-red{background:var(--cal-red);} .cal-dot.c-gray{background:var(--cal-gray);}
+.cal-day .cal-plus{font-size:9px;font-weight:900;line-height:1;color:var(--muted);margin-left:1px;}
+.cal-agenda-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 10px;border-bottom:1px solid var(--line-soft);margin-bottom:4px;}
+.cal-agenda-date{font-size:16px;font-weight:800;letter-spacing:-.01em;}
+.cal-dday{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--tint-10);color:var(--accent);border:1px solid var(--tint-line);}
+.cal-dday.today{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+.cal-dday.before{background:var(--tint-soft);}
+.cal-empty{font-size:12.5px;color:var(--muted);font-weight:600;padding:14px 4px 4px;}
+.cal-ev-list{display:flex;flex-direction:column;}
+.cal-ev{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;padding:10px 4px;border:none;border-bottom:1px solid var(--line-soft);background:transparent;color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.cal-ev:last-child{border-bottom:none;}
+.cal-ev:active{background:var(--tint-soft);border-radius:8px;}
+.cal-ev > .cal-dot{margin-top:5px;width:8px;height:8px;}
+.cal-ev-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}
+.cal-ev-top{display:flex;align-items:baseline;gap:6px;min-width:0;}
+.cal-ev-time{font-size:11.5px;font-weight:800;color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.cal-ev-title{font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.cal-ev-meta{font-size:11.5px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cal-ev-chev{color:var(--muted);font-size:16px;line-height:1;padding-top:1px;flex:0 0 auto;}
+.cal-list-row{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;padding:10px 4px;border:none;border-bottom:1px solid var(--line-soft);background:transparent;color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.cal-list-row:last-child{border-bottom:none;}
+.cal-list-date{flex:0 0 44px;display:flex;flex-direction:column;align-items:center;line-height:1.15;padding-top:1px;}
+.cal-list-date b{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;}
+.cal-list-date small{font-size:10px;color:var(--muted);font-weight:700;}
+.cal-list-date small.sun{color:var(--weekend);} .cal-list-date small.sat{color:var(--sat);}
+.cal-list-row > .cal-dot{margin-top:6px;}
+.cal-list-hd{font-size:11.5px;color:var(--muted);font-weight:700;padding:2px 4px 8px;}
+.cal-loading,.cal-error{padding:22px 6px;text-align:center;font-size:12.5px;font-weight:600;color:var(--muted);}
+.cal-error{color:var(--danger-ink);}
+#calEditHost{position:fixed;inset:0;z-index:130;display:flex;align-items:flex-end;justify-content:center;}
+#calEditHost:empty{display:none;}
+.cal-sheet-backdrop{position:absolute;inset:0;background:rgba(8,15,22,.5);}
+.cal-sheet{position:relative;z-index:1;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--panel);color:var(--text);border:1px solid var(--line);border-bottom:none;border-radius:16px 16px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom, 0px));box-shadow:0 -10px 30px rgba(0,0,0,.25);}
+.cal-sheet-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-sheet-title{font-size:15px;font-weight:800;}
+.cal-sheet .field{margin-bottom:9px;}
+.cal-sheet .field input[type="text"],.cal-sheet .field input[type="date"],.cal-sheet .field input[type="time"],.cal-sheet .field textarea{width:100%;min-height:40px;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:8px 11px;font-size:13px;}
+.cal-sheet .field textarea{resize:vertical;line-height:1.45;}
+.cal-sheet .field input:focus,.cal-sheet .field textarea:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px var(--focus-ring);}
+.cal-req{color:var(--danger);}
+.cal-time-wrap{display:flex;align-items:center;gap:6px;}
+.cal-time-wrap input{flex:1 1 auto;min-width:0;}
+.cal-time-wrap .btn-sm{height:40px;padding:0 12px;flex:0 0 auto;}
+.cal-colors{display:flex;align-items:center;gap:8px;}
+.cal-color-pick{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);padding:0;cursor:pointer;}
+.cal-color-pick .cal-color-dot{width:20px;height:20px;display:block;border-radius:50%;}
+.cal-color-dot.c-green{background:var(--cal-green);} .cal-color-dot.c-blue{background:var(--cal-blue);} .cal-color-dot.c-orange{background:var(--cal-orange);} .cal-color-dot.c-red{background:var(--cal-red);} .cal-color-dot.c-gray{background:var(--cal-gray);}
+.cal-color-pick.active{border-color:var(--text);box-shadow:0 0 0 2px var(--focus-ring);}
+.cal-sheet-actions{display:flex;align-items:center;gap:8px;margin-top:12px;}
+.cal-sheet-actions .btn{height:44px;font-size:13.5px;}
+.cal-sheet-actions #calEditDelete{flex:0 0 auto;color:var(--danger-ink);border-color:var(--danger-line);background:var(--danger-bg);}
+.cal-sheet-actions #calEditCancel{flex:1 1 0;}
+.cal-sheet-actions .cal-save-btn{flex:1.6 1 0;width:auto;}
+
 </style>
 </head>
 <body>
@@ -768,9 +922,16 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
       <span class="brand-sub"><span class="sync-dot loading" id="syncDot" role="status" aria-label="불러오는 중" title="불러오는 중"></span><span class="brand-sub-txt">무전해 · 은도금 공정관리</span></span>
     </div>
   </div>
-  <div class="header-actions">
-    <button class="excel-btn hidden" id="excelBtn" hidden aria-hidden="true"><span class="ico" aria-hidden="true">📥</span>엑셀</button>
-    <button class="excel-btn" id="optionsBtn"><span class="ico" aria-hidden="true">⚙️</span>옵션</button>
+  <div class="header-actions" id="headerActions" data-role="member">
+    <button class="excel-btn hdr-icon" id="calBtn" type="button" aria-label="달력" title="달력">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="t4CalClip"><rect x="2.5" y="4.5" width="19" height="17" rx="3.2"/></clipPath></defs><rect x="2.5" y="4.5" width="19" height="17" rx="3.2" fill="#ffffff"/><g clip-path="url(#t4CalClip)"><rect x="2.5" y="4.5" width="19" height="5.4" fill="#ef4444"/><rect x="2.5" y="4.5" width="19" height="17" rx="3.2" fill="none" stroke="#94a3b8" stroke-width="1.15"/></g><rect x="6.9" y="2.5" width="2.5" height="4.4" rx="1.25" fill="#475569"/><rect x="14.6" y="2.5" width="2.5" height="4.4" rx="1.25" fill="#475569"/><rect x="5.8" y="12.1" width="2.7" height="2.2" rx=".55" fill="#ef4444"/><rect x="10.7" y="12.1" width="2.7" height="2.2" rx=".55" fill="#64748b"/><rect x="15.6" y="12.1" width="2.7" height="2.2" rx=".55" fill="#64748b"/><rect x="5.8" y="16.1" width="2.7" height="2.2" rx=".55" fill="#64748b"/><rect x="10.7" y="16.1" width="2.7" height="2.2" rx=".55" fill="#64748b"/><rect x="15.6" y="16.1" width="2.7" height="2.2" rx=".55" fill="#f59e0b"/></svg>
+    </button>
+    <button class="excel-btn hdr-icon hidden" id="excelBtn" type="button" hidden aria-hidden="true" aria-label="엑셀" title="엑셀">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.6h11.2a2.3 2.3 0 0 1 2.3 2.3v13.8a2.3 2.3 0 0 1-2.3 2.3H7z" fill="#107c41"/><path d="M12.4 9h6M12.4 12.2h6M12.4 15.4h6" stroke="#86efac" stroke-width="1.15" stroke-linecap="round"/><rect x="2.2" y="5.1" width="11.6" height="13.8" rx="2.5" fill="#16a34a"/><path d="M5.7 9.3l4.6 5.5M10.3 9.3l-4.6 5.5" stroke="#ffffff" stroke-width="2.45" stroke-linecap="round"/></svg>
+    </button>
+    <button class="excel-btn hdr-icon" id="optionsBtn" type="button" aria-label="옵션" title="옵션">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="hdr-ico-gear" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.25.42.5.42h3.84c.25 0 .45-.18.5-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+    </button>
   </div>
 </header>
 <div class="main-scroll" id="mainScroll">
@@ -818,6 +979,8 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 <div class="toast" id="toast"></div>
 <div id="dfModalHost"></div>
 <div id="exModalHost"></div>
+<div id="calHost"></div>
+<div id="calEditHost"></div>
 
 <script>
 (function(){
@@ -896,20 +1059,51 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-28.11';   // 2026-12-28: EDU_VERSION 1.6.0 연동(문제은행 1,040·난이도 3/5/2·9/15/6 배정)
+const TEAM4_VERSION = '2026-12-29.1';   // 2026-12-29: 달력(D1 일정·07:00 관리자·라인장 알림) · 라인장 PIN(엑셀 전용) · 관리자/라인장 PIN 변경 · 아이콘 헤더 · 강조 색상 · 엣지 스와이프
 const THEME_KEY = 'team4_theme';
+const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
+function getAccent(){ try{ const k = localStorage.getItem(ACCENT_KEY) || 'green'; return (window.__T4_ACCENTS && window.__T4_ACCENTS[k]) ? k : 'green'; }catch(e){ return 'green'; } }
+function applyAccent(key, persist){
+  key = (key && window.__T4_ACCENTS && window.__T4_ACCENTS[key]) ? key : 'green';
+  if (persist){ try{ localStorage.setItem(ACCENT_KEY, key); }catch(e){} }
+  try{ window.__t4ApplyAccent(key); }catch(e){}
+  return key;
+}
 function applyTheme(theme, persist){
   theme = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', theme);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1117' : '#f2f4f7');
   if (persist){ try{ localStorage.setItem(THEME_KEY, theme); }catch(e){} }
+  // 테마마다 강조 색상(짝)이 달라지므로 함께 다시 적용한다
+  try{ window.__t4ApplyAccent(getAccent()); }catch(e){}
   $$('#sarcFrame, #eduFrame').forEach((fr) => {
     if (fr && fr.contentWindow){ try{ fr.contentWindow.postMessage({ type: 'team4-theme', theme }, '*'); }catch(e){} }
   });
 }
 applyTheme(getTheme(), false);
+applyAccent(getAccent(), false);
+function accentKeys(){ return ['green','blue','teal','indigo','purple','pink','red','orange','amber','slate']; }
+function accentLabelOf(k){ return ({green:'초록',blue:'파랑',teal:'청록',indigo:'남색',purple:'보라',pink:'분홍',red:'빨강',orange:'주황',amber:'노랑',slate:'회색'})[k] || '초록'; }
+function accentStripHTML(){
+  const cur = getAccent(); const dark = getTheme() === 'dark';
+  return accentKeys().map(k => {
+    const pal = window.__T4_ACCENTS && window.__T4_ACCENTS[k]; if (!pal) return '';
+    const p = pal[dark ? 'd' : 'l']; const on = k === cur;
+    return `<button type="button" class="accent-sw${on ? ' active' : ''}" data-accent-key="${k}" role="radio" aria-checked="${on}" aria-label="${accentLabelOf(k)} 색상" title="${accentLabelOf(k)}" style="background:${p[0]};color:${p[2]}"><span class="accent-check" aria-hidden="true">✓</span></button>`;
+  }).join('');
+}
+function refreshAccentStrip(){
+  const strip = $('#accentStrip'); if (!strip) return;
+  const dark = getTheme() === 'dark'; const cur = getAccent();
+  $$('.accent-sw', strip).forEach(b => {
+    const k = b.dataset.accentKey; const pal = window.__T4_ACCENTS && window.__T4_ACCENTS[k];
+    if (pal){ const p = pal[dark ? 'd' : 'l']; b.style.background = p[0]; b.style.color = p[2]; }
+    const on = k === cur; b.classList.toggle('active', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  const nm = $('#accentName'); if (nm) nm.textContent = accentLabelOf(cur);
+}
 
 function setSyncState(mode){
   const dot = $('#syncDot');
@@ -2599,8 +2793,18 @@ function renderOptions(){
       </div>
     </div>
 
+    <div class="card opt-card" id="accentCard">
+      <div class="accent-head"><span class="opt-lbl">강조 색상</span><span class="accent-name" id="accentName">${esc(accentLabelOf(getAccent()))}</span></div>
+      <div class="accent-strip" role="radiogroup" aria-label="강조 색상 선택" id="accentStrip">${accentStripHTML()}</div>
+      <div class="accent-track">메뉴 버튼·토글·오늘 표시 등 앱의 강조 색을 바꿔요.</div>
+    </div>
+
     <div class="card opt-card" id="pushCard">
       <div id="pushBody"></div>
+    </div>
+
+    <div class="card opt-card" id="pinCard">
+      <div id="leadPinBody"></div>
     </div>
 
     <div class="card opt-card">
@@ -2841,8 +3045,19 @@ function renderOptions(){
     const picked = b.dataset.themeOpt === 'dark' ? 'dark' : 'light';
     applyTheme(picked, true);
     $$('.theme-opt').forEach(x => x.classList.toggle('active', x.dataset.themeOpt === picked));
+    refreshAccentStrip();
     toast(picked === 'dark' ? '🌙 다크 모드로 전환했어요' : '☀️ 라이트 모드로 전환했어요');
   }));
+
+  const accentStrip = $('#accentStrip');
+  if (accentStrip) accentStrip.addEventListener('click', (e) => {
+    const sw = e.target.closest('.accent-sw'); if (!sw) return;
+    const key = sw.dataset.accentKey; if (!key) return;
+    applyAccent(key, true);
+    $$('.accent-sw', accentStrip).forEach(x => { const on = x.dataset.accentKey === key; x.classList.toggle('active', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    const nm = $('#accentName'); if (nm) nm.textContent = accentLabelOf(key);
+    toast('강조 색상을 ' + accentLabelOf(key) + '(으)로 변경했어요');
+  });
 
   $('#optResetBtn').addEventListener('click', () => {
     $('#optDefM').value = 12;
@@ -2881,6 +3096,9 @@ function renderOptions(){
   });
 
   initPushCard();
+  drawLeadPinCard();
+  initLeadPinCard();
+  if (isAdminRole()) loadPinStatus();
 }
 
 /* ============================================================
@@ -2905,6 +3123,7 @@ function adminHashSet(h){
   try { if (h) localStorage.setItem(ADMIN_HASH_KEY, h); else localStorage.removeItem(ADMIN_HASH_KEY); } catch(e){}
   try { sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
   if (typeof pushState === 'object' && pushState) pushState.hash = h;
+  if (typeof syncHeaderButtons === 'function') syncHeaderButtons();
   if (typeof syncAdminExcelBtn === 'function') syncAdminExcelBtn();
   if (typeof notifyEduAdmin === 'function') notifyEduAdmin();
   if (typeof syncAlertsTab === 'function'){
@@ -2914,6 +3133,38 @@ function adminHashSet(h){
   }
   if (h && typeof alertsState === 'object' && alertsState) alertsState.loaded = false;
   return h;
+}
+// 2026-12-29: 라인장 PIN — 관리자 PIN 과 별도. 엑셀 내보내기만 추가로 열리고 나머지는 일반 팀원과 동일하다.
+const LEAD_HASH_KEY = 'team4_lead_hash';
+function leadHashGet(){
+  try { const h = (localStorage.getItem(LEAD_HASH_KEY) || '').trim().toLowerCase(); return /^[0-9a-f]{64}$/.test(h) ? h : ''; } catch(e){ return ''; }
+}
+function leadHashSet(h){
+  h = String(h || '').trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) h = '';
+  try { if (h) localStorage.setItem(LEAD_HASH_KEY, h); else localStorage.removeItem(LEAD_HASH_KEY); } catch(e){}
+  if (typeof syncHeaderButtons === 'function') syncHeaderButtons();
+  if (typeof syncAdminExcelBtn === 'function') syncAdminExcelBtn();
+  if (typeof leadPinState === 'object' && leadPinState) leadPinState.hash = h;
+  if (state.tab === 'options' && typeof drawLeadPinCard === 'function'){ try{ drawLeadPinCard(); }catch(e){} }
+  return h;
+}
+function isAdminRole(){ return !!adminHashGet(); }
+function isLeadRole(){ return !!leadHashGet(); }
+function canUseExcelRole(){ return isAdminRole() || isLeadRole(); }
+// 상단 헤더 아이콘(달력 · 엑셀 · 옵션) — 엑셀은 관리자·라인장에게만 보이고 달력·옵션은 모두에게 보인다.
+function syncHeaderButtons(){
+  const admin = isAdminRole();
+  const lead = !admin && isLeadRole();
+  const excel = $('#excelBtn');
+  if (excel){
+    const show = admin || lead;
+    excel.classList.toggle('hidden', !show);
+    excel.hidden = !show;
+    excel.setAttribute('aria-hidden', show ? 'false' : 'true');
+  }
+  const hdr = $('#headerActions');
+  if (hdr) hdr.setAttribute('data-role', admin ? 'admin' : (lead ? 'lead' : 'member'));
 }
 const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false, endpoint: '', synced: false, diag: '' };
 pushState.hash = adminHashGet();
@@ -2936,6 +3187,7 @@ async function sha256HexClient(str){
 function pushHeaders(){
   const h = { 'Content-Type': 'application/json' };
   if (pushState.hash) h['X-Admin-Pin-Hash'] = pushState.hash;
+  else { const lh = (typeof leadHashGet === 'function') ? leadHashGet() : ''; if (lh) h['X-Lead-Pin-Hash'] = lh; }
   return h;
 }
 function pushTimeStr(h, m){ return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0'); }
@@ -2952,7 +3204,7 @@ function pushCardInnerHTML(){
   const standalone = isStandaloneMode();
   const generalOn = !!deviceRole;          // member · admin 모두 이 기기로 불량 알림을 받는다
   const adminOn = deviceRole === 'admin';
-  const statusTxt = pendingConfirm ? '확인 중…' : (adminOn ? '구독 중 (관리자)' : (deviceRole === 'member' ? '구독 중' : '꺼짐'));
+  const statusTxt = pendingConfirm ? '확인 중…' : (adminOn ? '구독 중 (관리자)' : (deviceRole === 'lead' ? '구독 중 (라인장)' : (deviceRole === 'member' ? '구독 중' : '꺼짐')));
   const mode = c && c.mode === 'schedule' ? 'schedule' : 'both_ready';
   const curT = pushTimeStr(Number(c && c.hour) || 0, Number(c && c.minute) || 0);
   const times = ['07:00','08:00','09:00','12:00','17:00','18:00','20:00'];
@@ -2968,7 +3220,7 @@ function pushCardInnerHTML(){
   if (!pushState.hash){
     html += `
       <div class="opt-row">
-        <span class="opt-lbl">🔐 관리자 <small class="opt-state">잠김</small></span>
+        <span class="opt-lbl">🔐 관리자 PIN <small class="opt-state">잠김</small></span>
         <span class="opt-val">
           <input type="password" inputmode="numeric" maxlength="4" id="pushPin" placeholder="PIN 4자리" autocomplete="off" aria-label="관리자 PIN 4자리" class="opt-pin-inp">
           <button type="button" class="opt-mini primary" id="pushUnlockBtn">인증</button>
@@ -2981,13 +3233,13 @@ function pushCardInnerHTML(){
   }
   html += `
     <div class="opt-row" id="pushAuthRow">
-      <span class="opt-lbl">🔐 관리자 <span class="opt-auth-badge" id="pushAuthBadge">✓ 관리자 인증됨</span></span>
+      <span class="opt-lbl">🔐 관리자 PIN <span class="opt-auth-badge" id="pushAuthBadge">✓ 관리자 인증됨</span></span>
       <span class="opt-val"><button type="button" class="opt-mini" id="pushLockBtn">잠금</button></span>
     </div>`;
   if (!c) return html + `<div class="opt-row"><span class="opt-lbl">🔔 관리자 알림</span><span class="opt-track" style="margin:0;">불러오는 중…</span></div>`;
   html += `
     <div class="opt-row">
-      <span class="opt-lbl">🔔 관리자 알림 <small id="pushAdminCount">관리자 ${Number(c.adminCount) || 0} · 일반 ${Number(c.memberCount) || 0}</small></span>
+      <span class="opt-lbl">🔔 관리자 알림 <small id="pushAdminCount">관리자 ${Number(c.adminCount) || 0} · 라인장 ${Number(c.leadCount) || 0} · 일반 ${Number(c.memberCount) || 0}</small></span>
       <button type="button" class="opt-sw ${adminOn ? 'on' : ''}" role="switch" aria-checked="${adminOn}" aria-label="관리자 알림" ${adminOn ? 'id="pushOffBtnAdmin"' : 'id="pushAdminOnBtn"'}></button>
     </div>
     <div class="opt-row">
@@ -3016,10 +3268,10 @@ function savePushEndpoint(ep){
   try { if (ep) localStorage.setItem(PUSH_EP_KEY, ep); else localStorage.removeItem(PUSH_EP_KEY); } catch(e){}
 }
 function savedPushRole(){
-  try { const r = localStorage.getItem(PUSH_ROLE_KEY) || ''; return (r === 'admin' || r === 'member') ? r : ''; } catch(e){ return ''; }
+  try { const r = localStorage.getItem(PUSH_ROLE_KEY) || ''; return (r === 'admin' || r === 'lead' || r === 'member') ? r : ''; } catch(e){ return ''; }
 }
 function savePushRole(role){
-  try { if (role === 'admin' || role === 'member') localStorage.setItem(PUSH_ROLE_KEY, role); else localStorage.removeItem(PUSH_ROLE_KEY); } catch(e){}
+  try { if (role === 'admin' || role === 'lead' || role === 'member') localStorage.setItem(PUSH_ROLE_KEY, role); else localStorage.removeItem(PUSH_ROLE_KEY); } catch(e){}
 }
 function markPushConfirmed(){
   try { localStorage.setItem(PUSH_CONFIRMED_KEY, String(Date.now())); } catch(e){}
@@ -3082,13 +3334,16 @@ async function readPushSubscription(maxWaitMs){
 // 서버 /api/push/subscribe 등록(역할 · oldEndpoint · deviceKey 전달). 성공하면 저장값 갱신 후 서버가 확정한 role 을 돌려준다.
 async function postPushSubscription(sub, role, oldEndpoint){
   const sj = (sub && sub.toJSON) ? sub.toJSON() : { endpoint: sub && sub.endpoint, keys: sub && sub.keys };
+  // 라인장 PIN 이 열려 있으면(관리자 PIN 이 아닐 때) 일반 구독 요청도 role 'lead' 로 올린다
+  let reqRole = role || 'member';
+  if (reqRole === 'member' && !adminHashGet() && typeof leadHashGet === 'function' && leadHashGet()) reqRole = 'lead';
   const res = await fetch('/api/push/subscribe', {
     method: 'POST', headers: pushHeaders(),
-    body: JSON.stringify({ role: role || 'member', oldEndpoint: oldEndpoint || '', deviceKey: pushDeviceKey(true), subscription: { endpoint: sj.endpoint, keys: sj.keys } })
+    body: JSON.stringify({ role: reqRole, oldEndpoint: oldEndpoint || '', deviceKey: pushDeviceKey(true), subscription: { endpoint: sj.endpoint, keys: sj.keys } })
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok || !j.ok) return { ok: false, status: res.status, message: j.message || '' };
-  const finalRole = (j.role === 'admin' || j.role === 'member') ? j.role : (role || 'member');
+  const finalRole = (j.role === 'admin' || j.role === 'lead' || j.role === 'member') ? j.role : reqRole;
   savePushEndpoint(sj.endpoint);
   savePushRole(finalRole);
   markPushConfirmed();
@@ -3176,7 +3431,7 @@ async function refreshPushConfig(preferEndpoint){
     if (seq !== pushConfigSeq) return true;   // 늦게 도착한 옛 응답이 최신 상태를 덮어쓰지 않게
     pushState.config = j; pushState.unlocked = !!pushState.hash; pushState.synced = true;
     // 서버가 이 endpoint 의 역할을 돌려주면 기기에도 저장해 두어, 다음 콜드 스타트·구독 재발급 때 역할을 승계한다.
-    if (j.deviceRole === 'admin' || j.deviceRole === 'member'){
+    if (j.deviceRole === 'admin' || j.deviceRole === 'lead' || j.deviceRole === 'member'){
       savePushRole(j.deviceRole); if (pushState.endpoint) savePushEndpoint(pushState.endpoint);
       markPushConfirmed();
       pushState.diag = '';
@@ -3353,6 +3608,7 @@ function initPushCard(){
       drawBody();
       // 이 기기가 일반(member) 구독이면 PIN 인증된 관리자 기기이므로 관리자 알림으로 전환한다
       const upgraded = await upgradePushToAdminFromMember();
+      if (typeof drawLeadPinCard === 'function'){ drawLeadPinCard(); if (typeof loadPinStatus === 'function') loadPinStatus(); }
       toast(upgraded ? '관리자 알림으로 전환했어요' : '알림 설정 잠금을 해제했어요');
       return;
     }
@@ -3360,6 +3616,7 @@ function initPushCard(){
       adminHashSet('');
       pushState.unlocked = false; pushState.msg = ''; pushState.msgErr = false;
       drawBody();
+      if (typeof drawLeadPinCard === 'function') drawLeadPinCard();
       toast('관리자를 잠갔어요');
       return;
     }
@@ -3410,6 +3667,196 @@ function initPushCard(){
   });
 }
 
+
+/* ============================================================
+   4-5B. 🔑 PIN 카드 — 관리자 PIN 변경 + 라인장 PIN (관리자: 설정/변경, 비관리자: 인증/잠금)
+   ============================================================ */
+const leadPinState = { hash: '', loading: false, loaded: false, adminCustom: false, leadCustom: false, adminMsg: '', adminErr: false, leadMsg: '', leadErr: false };
+function pinStatusText(custom){ return leadPinState.loading ? '확인 중…' : (custom ? '변경됨' : '기본 PIN'); }
+function drawLeadPinCard(){
+  const host = $('#leadPinBody'); if (!host) return;
+  const admin = (typeof isAdminRole === 'function') ? isAdminRole() : !!adminHashGet();
+  const st = leadPinState;
+  if (admin){
+    host.innerHTML = `
+      <div class="opt-row" style="border-top:none;">
+        <span class="opt-lbl">🔑 관리자 PIN 변경 <small class="opt-state ${st.adminCustom ? 'on' : ''}" id="adminPinStatus">${pinStatusText(st.adminCustom)}</small></span>
+        ${st.adminCustom ? `<span class="opt-val"><button type="button" class="opt-mini" id="adminPinResetBtn">기본으로</button></span>` : ''}
+      </div>
+      <div class="opt-pin-row">
+        <input type="password" inputmode="numeric" maxlength="4" id="adminPinNewInput" placeholder="새 관리자 PIN 4자리" autocomplete="off" aria-label="새 관리자 PIN 4자리" class="opt-pin-inp">
+        <button type="button" class="opt-mini primary" id="adminPinChangeBtn">변경</button>
+      </div>
+      <div class="opt-result ${st.adminErr ? 'err' : ''}" id="adminPinMsg">${esc(st.adminMsg || '')}</div>
+      <div class="opt-divider"></div>
+      <div class="opt-row" style="border-top:none;">
+        <span class="opt-lbl">🔑 라인장 PIN <small class="opt-state ${st.leadCustom ? 'on' : ''}" id="leadPinStatus">${pinStatusText(st.leadCustom)}</small></span>
+        ${st.leadCustom ? `<span class="opt-val"><button type="button" class="opt-mini" id="leadPinClearBtn">초기화</button></span>` : ''}
+      </div>
+      <div class="opt-pin-row">
+        <input type="password" inputmode="numeric" maxlength="4" id="leadPinSetInput" placeholder="라인장 PIN 4자리" autocomplete="off" aria-label="라인장 PIN 4자리 설정" class="opt-pin-inp">
+        <button type="button" class="opt-mini primary" id="leadPinSetBtn">${st.leadCustom ? '변경' : '설정'}</button>
+      </div>
+      <div class="opt-result ${st.leadErr ? 'err' : ''}" id="leadPinMsg">${esc(st.leadMsg || '')}</div>
+      <div class="opt-track">라인장 PIN 은 <b>엑셀 내보내기</b>만 열려요(나머지는 일반 팀원과 동일). 라인장은 매일 07:00 달력 일정 알림도 받아요.</div>`;
+    return;
+  }
+  if (leadHashGet()){
+    host.innerHTML = `
+      <div class="opt-row" style="border-top:none;">
+        <span class="opt-lbl">🔑 라인장 PIN <span class="opt-auth-badge" id="leadPinBadge">✓ 라인장 인증됨</span></span>
+        <span class="opt-val"><button type="button" class="opt-mini" id="leadPinLockBtn">잠금</button></span>
+      </div>
+      <div class="opt-result ${st.leadErr ? 'err' : ''}" id="leadPinMsg">${esc(st.leadMsg || '')}</div>
+      <div class="opt-track">엑셀 내보내기만 추가로 열려 있어요. 알림 탭·EDU 관리자·불량 승인·삭제는 일반 팀원과 똑같아요.</div>`;
+    return;
+  }
+  host.innerHTML = `
+    <div class="opt-row" style="border-top:none;">
+      <span class="opt-lbl">🔑 라인장 PIN <small class="opt-state">잠김</small></span>
+    </div>
+    <div class="opt-pin-row">
+      <input type="password" inputmode="numeric" maxlength="4" id="leadPinInput" placeholder="라인장 PIN 4자리" autocomplete="off" aria-label="라인장 PIN 4자리" class="opt-pin-inp">
+      <button type="button" class="opt-mini primary" id="leadPinVerifyBtn">인증</button>
+    </div>
+    <div class="opt-result ${st.leadErr ? 'err' : ''}" id="leadPinMsg">${esc(st.leadMsg || '')}</div>
+    <div class="opt-track">라인장 PIN 은 <b>엑셀 내보내기</b>만 열려요(나머지는 일반 팀원과 동일). 라인장은 매일 07:00 달력 일정 알림도 받아요.</div>`;
+}
+async function loadPinStatus(){
+  if (!isAdminRole()) return;
+  leadPinState.loading = true;
+  try {
+    const res = await fetch('/api/auth/pins', { headers: pushHeaders(), cache: 'no-store' });
+    if (res.ok){ const j = await res.json().catch(() => ({})); if (j && j.ok){ leadPinState.adminCustom = !!j.admin_custom; leadPinState.leadCustom = !!j.lead_custom; leadPinState.loaded = true; } }
+  } catch(e){}
+  leadPinState.loading = false;
+  if (state.tab === 'options' && isAdminRole()) drawLeadPinCard();
+}
+function initLeadPinCard(){
+  const card = $('#pinCard'); if (!card) return;
+  const readPin = (id) => { const el = $('#' + id); return el ? el.value.replace(/\D/g, '').slice(0, 4) : ''; };
+  const showMsg = (id, msg, err) => { const el = $('#' + id); if (el){ el.textContent = msg; el.classList.toggle('err', !!err); } };
+  const setBusy = (btn, busy, label) => { if (!btn) return; btn.disabled = !!busy; if (label) btn.textContent = label; };
+
+  card.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const id = e.target && e.target.id;
+    const map = { leadPinInput: 'leadPinVerifyBtn', leadPinSetInput: 'leadPinSetBtn', adminPinNewInput: 'adminPinChangeBtn' };
+    if (map[id]){ e.preventDefault(); const b = $('#' + map[id]); if (b) b.click(); }
+  });
+
+  card.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button'); if (!btn) return;
+
+    if (btn.id === 'leadPinVerifyBtn'){
+      const pin = readPin('leadPinInput');
+      if (pin.length !== 4){ leadPinState.leadMsg = '4자리 PIN을 입력해 주세요'; leadPinState.leadErr = true; showMsg('leadPinMsg', leadPinState.leadMsg, true); return; }
+      let hash = ''; try { hash = await sha256HexClient(pin); } catch(err){ showMsg('leadPinMsg', 'PIN 확인 실패: ' + err.message, true); return; }
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/lead/verify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lead-Pin-Hash': hash }, body: JSON.stringify({ pinHash: hash }) });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error(j.message || '라인장 PIN이 맞지 않아요');
+        leadHashSet(hash);
+        leadPinState.leadMsg = '라인장 PIN 인증 완료 — 엑셀 내보내기가 열렸어요.'; leadPinState.leadErr = false;
+        let upgraded = false;
+        try { upgraded = await upgradePushToLead(); } catch(err){}
+        toast(upgraded ? '라인장 인증 · 엑셀 열림 · 달력 알림 구독을 라인장으로 전환했어요' : '라인장 인증됐어요 · 엑셀 내보내기가 열렸어요');
+        const pb = $('#pushBody'); if (pb) pb.innerHTML = pushCardInnerHTML();
+        drawLeadPinCard();
+      } catch(err){ leadPinState.leadMsg = err.message || '라인장 PIN이 맞지 않아요'; leadPinState.leadErr = true; btn.disabled = false; showMsg('leadPinMsg', leadPinState.leadMsg, true); }
+      return;
+    }
+    if (btn.id === 'leadPinLockBtn'){
+      leadHashSet('');
+      leadPinState.leadMsg = ''; leadPinState.leadErr = false;
+      toast('라인장 PIN을 잠갔어요');
+      const pb = $('#pushBody'); if (pb) pb.innerHTML = pushCardInnerHTML();
+      drawLeadPinCard();
+      return;
+    }
+    if (btn.id === 'leadPinSetBtn'){
+      const pin = readPin('leadPinSetInput');
+      if (pin.length !== 4){ leadPinState.leadMsg = '4자리 PIN을 입력해 주세요'; leadPinState.leadErr = true; showMsg('leadPinMsg', leadPinState.leadMsg, true); return; }
+      let hash = ''; try { hash = await sha256HexClient(pin); } catch(err){ showMsg('leadPinMsg', 'PIN 확인 실패: ' + err.message, true); return; }
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/lead', { method: 'PUT', headers: pushHeaders(), body: JSON.stringify({ pinHash: hash }) });
+        const j = await res.json().catch(() => ({}));
+        if (res.status === 401){ adminHashSet(''); renderOptions(); return; }
+        if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
+        leadPinState.leadCustom = true; leadPinState.leadErr = false; leadPinState.leadMsg = '라인장 PIN을 변경했어요.';
+        toast('라인장 PIN을 설정했어요');
+        drawLeadPinCard();
+      } catch(err){ leadPinState.leadMsg = err.message || '저장 실패'; leadPinState.leadErr = true; btn.disabled = false; showMsg('leadPinMsg', leadPinState.leadMsg, true); }
+      return;
+    }
+    if (btn.id === 'leadPinClearBtn'){
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/lead', { method: 'DELETE', headers: pushHeaders() });
+        const j = await res.json().catch(() => ({}));
+        if (res.status === 401){ adminHashSet(''); renderOptions(); return; }
+        if (!res.ok || !j.ok) throw new Error(j.message || '초기화 실패');
+        leadPinState.leadCustom = false; leadPinState.leadErr = false; leadPinState.leadMsg = '라인장 PIN을 기본값으로 되돌렸어요.';
+        toast('라인장 PIN을 기본값으로 되돌렸어요');
+        drawLeadPinCard();
+      } catch(err){ leadPinState.leadMsg = err.message || '초기화 실패'; leadPinState.leadErr = true; btn.disabled = false; showMsg('leadPinMsg', leadPinState.leadMsg, true); }
+      return;
+    }
+    if (btn.id === 'adminPinChangeBtn'){
+      const pin = readPin('adminPinNewInput');
+      if (pin.length !== 4){ leadPinState.adminMsg = '4자리 PIN을 입력해 주세요'; leadPinState.adminErr = true; showMsg('adminPinMsg', leadPinState.adminMsg, true); return; }
+      let hash = ''; try { hash = await sha256HexClient(pin); } catch(err){ showMsg('adminPinMsg', 'PIN 확인 실패: ' + err.message, true); return; }
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/admin', { method: 'PUT', headers: pushHeaders(), body: JSON.stringify({ pinHash: hash }) });
+        const j = await res.json().catch(() => ({}));
+        if (res.status === 401){ adminHashSet(''); renderOptions(); return; }
+        if (!res.ok || !j.ok) throw new Error(j.message || '변경 실패');
+        adminHashSet(hash); // 새 해시로 이 기기 세션 유지(잠금 방지)
+        leadPinState.adminCustom = true; leadPinState.adminErr = false; leadPinState.adminMsg = '관리자 PIN을 변경했어요. 이 기기는 새 PIN으로 계속 인증돼 있어요.';
+        toast('관리자 PIN을 변경했어요');
+        drawLeadPinCard();
+      } catch(err){ leadPinState.adminMsg = err.message || '변경 실패'; leadPinState.adminErr = true; btn.disabled = false; showMsg('adminPinMsg', leadPinState.adminMsg, true); }
+      return;
+    }
+    if (btn.id === 'adminPinResetBtn'){
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/admin', { method: 'DELETE', headers: pushHeaders() });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error(j.message || '초기화 실패');
+        adminHashSet('');
+        leadPinState.adminCustom = false; leadPinState.adminMsg = ''; leadPinState.adminErr = false; leadPinState.leadMsg = ''; leadPinState.leadErr = false;
+        toast('관리자 PIN을 기본값으로 되돌렸어요. 다시 인증해 주세요.');
+        renderOptions();
+      } catch(err){ leadPinState.adminMsg = err.message || '초기화 실패'; leadPinState.adminErr = true; btn.disabled = false; showMsg('adminPinMsg', leadPinState.adminMsg, true); }
+      return;
+    }
+  });
+}
+
+// 라인장 PIN 인증된 기기: 이미 알림 구독이 있으면 role 'lead' 로 승격한다(관리자는 절대 내리지 않음).
+async function upgradePushToLead(){
+  try {
+    if (!adminHashGet() && !leadHashGet()) return false;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return false;
+    if (Notification.permission !== 'granted') return false;
+    const c = pushState.config || {};
+    if (c.deviceRole === 'admin' || savedPushRole() === 'admin') return false;
+    if (c.deviceRole !== 'lead' && c.deviceRole !== 'member' && !savedPushRole()) return false;
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return false;
+    const pr = await postPushSubscription(sub, 'lead', '');
+    if (!pr.ok || pr.role !== 'lead') return false;
+    pushState.endpoint = sub.endpoint;
+    if (pushState.config) pushState.config.deviceRole = 'lead';
+    await refreshPushConfig(sub.endpoint);
+    return true;
+  } catch(e){ return false; }
+}
 
 /* ============================================================
    4-6B. 🔔 알림 탭 (관리자 전용 — 팀원 즉시 발송 · 예약/반복 메시지)
@@ -3769,6 +4216,11 @@ function dfPinHeaders(){
   const h = { 'Content-Type': 'application/json' };
   const hash = dfAdminHash();
   if (hash) h['X-Admin-Pin-Hash'] = hash;
+  else {
+    // 라인장 PIN 은 엑셀 내보내기(export-meta)에만 쓰인다 — 승인·삭제·수정은 서버가 관리자 PIN 만 받는다
+    const lh = (typeof leadHashGet === 'function') ? leadHashGet() : '';
+    if (lh) h['X-Lead-Pin-Hash'] = lh;
+  }
   return h;
 }
 function dfAuthorList(){
@@ -4848,7 +5300,7 @@ const EX_ITEMS = [
 ];
 const EX = { open: false, busy: false, msg: '', err: false, sel: { el: true, bath: true, agDay: true, agItem: true, agSum: true, lb: true, defects: false } };
 
-function exAdmin(){ return !!dfAdminHash(); }
+function exAdmin(){ return (typeof canUseExcelRole === 'function') ? canUseExcelRole() : !!dfAdminHash(); }
 function syncAdminExcelBtn(){
   const admin = exAdmin();
   const btn = $('#excelBtn');
@@ -5007,8 +5459,451 @@ async function exportExcelSelected(){
   }
 }
 
+/* ============================================================
+   5. 📅 TEAM 4 달력 (D1 team_calendar_events · 누구나 조회/등록/수정/삭제)
+   · 상단 월간 그리드: 일정 1개 = 점 1개 · 1~3개는 그 개수만큼 · 4개 이상은 •••+
+   · 하단: 선택한 날의 일정 목록 + D-N / D+N / 오늘 · 상단 아이콘: 목록 · 검색 · +
+   ============================================================ */
+const CAL_COLOR_OPTS = [
+  { key: 'green', label: '초록' }, { key: 'blue', label: '파랑' }, { key: 'orange', label: '주황' }, { key: 'red', label: '빨강' }, { key: 'gray', label: '회색' }
+];
+const CAL_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const CAL = {
+  open: false, view: 'month', searchOpen: false, searchQ: '', searchLoading: false, searchError: '',
+  y: 0, m: 0, selected: '', events: [], searchEvents: [], loading: false, error: '', seq: 0, searchSeq: 0, searchTimer: null,
+  editing: null, editBusy: false, editMsg: '', editErr: false,
+  rosterLoaded: false, roster: []
+};
+function calKstToday(){ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10); }
+function calDateParts(ds){ const s = String(ds || ''); return [Number(s.slice(0, 4)), Number(s.slice(5, 7)), Number(s.slice(8, 10))]; }
+function calDow(ds){ return new Date(ds + 'T00:00:00Z').getUTCDay(); }
+function calUtcDay(ds){ const p = calDateParts(ds); return Date.UTC(p[0], p[1] - 1, p[2]); }
+function calDaysBetween(a, b){ return Math.round((calUtcDay(b) - calUtcDay(a)) / 86400000); }
+function calDday(ds){ const diff = calDaysBetween(calKstToday(), ds); if (diff === 0) return { cls: 'today', txt: '오늘' }; if (diff > 0) return { cls: 'before', txt: 'D-' + diff }; return { cls: 'after', txt: 'D+' + (-diff) }; }
+function calFindEvent(id){ const all = CAL.searchEvents.concat(CAL.events); const hit = all.find(x => Number(x.id) === Number(id)); return hit || null; }
+function calColorLabel(k){ const o = CAL_COLOR_OPTS.find(c => c.key === k); return o ? o.label : '초록'; }
+
+function calEventRowHTML(ev){
+  const color = ev.color || 'green';
+  const time = ev.event_time ? `<span class="cal-ev-time">${esc(ev.event_time)}</span>` : '';
+  const meta = [ev.author ? esc(ev.author) : '', ev.memo ? esc(ev.memo) : ''].filter(Boolean).join(' · ');
+  return `<button type="button" class="cal-ev" data-cal-ev="${ev.id}">
+    <span class="cal-dot c-${esc(color)}"></span>
+    <span class="cal-ev-main">
+      <span class="cal-ev-top">${time}<span class="cal-ev-title">${esc(ev.title)}</span></span>
+      ${meta ? `<span class="cal-ev-meta">${esc(meta)}</span>` : ''}
+    </span>
+    <span class="cal-ev-chev" aria-hidden="true">›</span>
+  </button>`;
+}
+function calListRowsHTML(events){
+  if (!events || !events.length) return '';
+  return events.map(ev => {
+    const p = calDateParts(ev.event_date); const dow = calDow(ev.event_date);
+    const dowCls = dow === 0 ? 'sun' : (dow === 6 ? 'sat' : '');
+    const time = ev.event_time ? `<span class="cal-ev-time">${esc(ev.event_time)}</span>` : '';
+    const meta = [ev.author ? esc(ev.author) : '', ev.memo ? esc(ev.memo) : ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="cal-list-row" data-cal-ev="${ev.id}">
+      <span class="cal-list-date"><b>${p[1]}/${p[2]}</b><small class="${dowCls}">${CAL_DOW[dow]}</small></span>
+      <span class="cal-dot c-${esc(ev.color || 'green')}"></span>
+      <span class="cal-ev-main">
+        <span class="cal-ev-top">${time}<span class="cal-ev-title">${esc(ev.title)}</span></span>
+        ${meta ? `<span class="cal-ev-meta">${esc(meta)}</span>` : ''}
+      </span>
+      <span class="cal-ev-chev" aria-hidden="true">›</span>
+    </button>`;
+  }).join('');
+}
+function calMonthMainHTML(){
+  const map = new Map();
+  for (const ev of (CAL.events || [])){ if (!map.has(ev.event_date)) map.set(ev.event_date, []); map.get(ev.event_date).push(ev); }
+  const firstDow = new Date(Date.UTC(CAL.y, CAL.m - 1, 1)).getUTCDay();
+  const daysInMonth = new Date(Date.UTC(CAL.y, CAL.m, 0)).getUTCDate();
+  const today = calKstToday();
+  const mm = String(CAL.m).padStart(2, '0');
+  let cells = '';
+  for (let i = 0; i < firstDow; i++) cells += '<div class="cal-day cal-blank" aria-hidden="true"></div>';
+  for (let d = 1; d <= daysInMonth; d++){
+    const ds = `${CAL.y}-${mm}-${String(d).padStart(2, '0')}`;
+    const dow = (firstDow + d - 1) % 7;
+    const evs = map.get(ds) || [];
+    const n = evs.length;
+    let dots = '';
+    if (n > 0){
+      const show = Math.min(n, 3);
+      for (let i = 0; i < show; i++) dots += `<span class="cal-dot c-${esc(evs[i].color || 'green')}"></span>`;
+      if (n > 3) dots += '<span class="cal-plus" aria-hidden="true">+</span>';
+    }
+    const cls = ['cal-day'];
+    if (dow === 0) cls.push('sun'); if (dow === 6) cls.push('sat');
+    if (ds === today) cls.push('today'); if (ds === CAL.selected) cls.push('sel');
+    cells += `<button type="button" class="${cls.join(' ')}" data-cal-date="${ds}" aria-label="${CAL.m}월 ${d}일 ${CAL_DOW[dow]}요일${n ? ', 일정 ' + n + '건' : ''}" aria-pressed="${ds === CAL.selected}">
+      <span class="cal-num">${d}</span>
+      <span class="cal-dots" data-cal-count="${n}">${dots}</span>
+    </button>`;
+  }
+  const tail = (7 - ((firstDow + daysInMonth) % 7)) % 7;
+  for (let i = 0; i < tail; i++) cells += '<div class="cal-day cal-blank" aria-hidden="true"></div>';
+  const weekdays = CAL_DOW.map((w, i) => `<div class="cal-wd${i === 0 ? ' sun' : (i === 6 ? ' sat' : '')}">${w}</div>`).join('');
+  const selParts = calDateParts(CAL.selected);
+  const selEvs = map.get(CAL.selected) || [];
+  const dd = calDday(CAL.selected);
+  const evHtml = selEvs.length ? selEvs.map(calEventRowHTML).join('') : '<div class="cal-empty">일정 없음</div>';
+  return `<section class="card cal-card cal-grid-card" aria-label="월간 달력">
+      <div class="cal-weekdays">${weekdays}</div>
+      <div class="cal-grid">${cells}</div>
+    </section>
+    <section class="card cal-card cal-agenda-card" aria-label="선택한 날 일정">
+      <div class="cal-agenda-head">
+        <div class="cal-agenda-date">${selParts[1]}월 ${selParts[2]}일 (${CAL_DOW[calDow(CAL.selected)]})</div>
+        <span class="cal-dday ${dd.cls}">${dd.txt}</span>
+      </div>
+      <div class="cal-ev-list">${evHtml}</div>
+    </section>`;
+}
+function calListMainHTML(events){
+  return `<section class="card cal-card cal-list-card" aria-label="월간 일정 목록">
+    <div class="cal-list-hd">${CAL.y}년 ${CAL.m}월 일정 ${events.length}건</div>
+    ${calListRowsHTML(events) || '<div class="cal-empty">일정 없음</div>'}
+  </section>`;
+}
+function calSearchMainHTML(){
+  const q = CAL.searchQ.trim();
+  if (!q) return '<section class="card cal-card"><div class="cal-empty">검색어를 입력해 주세요.</div></section>';
+  if (CAL.searchLoading) return '<div class="cal-loading">검색 중…</div>';
+  if (CAL.searchError) return `<div class="cal-error">검색 실패: ${esc(CAL.searchError)}</div>`;
+  return `<section class="card cal-card cal-list-card" aria-label="일정 검색 결과">
+    <div class="cal-list-hd">'${esc(q)}' 검색 결과 ${CAL.searchEvents.length}건</div>
+    ${calListRowsHTML(CAL.searchEvents) || '<div class="cal-empty">검색 결과 없음</div>'}
+  </section>`;
+}
+function renderCalMain(){
+  const main = $('#calMain'); if (!main) return;
+  const title = $('#calMonthTitle'); if (title) title.textContent = `${CAL.y}년 ${CAL.m}월`;
+  const searching = CAL.searchOpen && !!CAL.searchQ.trim();
+  const listBtn = $('#calListBtn'); if (listBtn) listBtn.setAttribute('aria-pressed', (CAL.view === 'list' && !searching) ? 'true' : 'false');
+  const searchBtn = $('#calSearchBtn'); if (searchBtn) searchBtn.setAttribute('aria-pressed', CAL.searchOpen ? 'true' : 'false');
+  if (searching){ main.innerHTML = calSearchMainHTML(); return; }
+  if (CAL.loading && !CAL.events.length){ main.innerHTML = '<div class="cal-loading">일정을 불러오는 중…</div>'; return; }
+  if (CAL.error && !CAL.events.length){ main.innerHTML = `<div class="cal-error">일정을 불러오지 못했어요: ${esc(CAL.error)}</div>`; return; }
+  if (CAL.view === 'list') main.innerHTML = calListMainHTML(CAL.events);
+  else main.innerHTML = calMonthMainHTML();
+}
+function updateCalToolbar(){
+  const bar = $('#calSearchBar'); if (bar) bar.classList.toggle('hidden', !CAL.searchOpen);
+  const inp = $('#calSearchInput'); if (inp && document.activeElement !== inp && inp.value !== CAL.searchQ) inp.value = CAL.searchQ;
+}
+async function calLoadMonth(){
+  if (!CAL.open) return;
+  const seq = ++CAL.seq;
+  CAL.loading = true; CAL.error = '';
+  const month = String(CAL.y) + '-' + String(CAL.m).padStart(2, '0');
+  try {
+    const res = await fetch('/api/calendar?month=' + encodeURIComponent(month), { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (seq !== CAL.seq) return;
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    CAL.events = Array.isArray(j.events) ? j.events : [];
+  } catch(e){ if (seq === CAL.seq){ CAL.events = []; CAL.error = e.message || '불러오기 실패'; } }
+  if (seq !== CAL.seq) return;
+  CAL.loading = false;
+  renderCalMain();
+}
+async function calSearchFetch(q){
+  const seq = ++CAL.searchSeq;
+  CAL.searchLoading = true; CAL.searchError = '';
+  try {
+    const res = await fetch('/api/calendar?q=' + encodeURIComponent(q), { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (seq !== CAL.searchSeq) return;
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    CAL.searchEvents = Array.isArray(j.events) ? j.events : [];
+  } catch(e){ if (seq === CAL.searchSeq){ CAL.searchEvents = []; CAL.searchError = e.message || '검색 실패'; } }
+  if (seq !== CAL.searchSeq) return;
+  CAL.searchLoading = false;
+  if (CAL.open && CAL.searchOpen && CAL.searchQ.trim() === q) renderCalMain();
+}
+function calShiftMonth(delta){
+  let y = CAL.y, m = CAL.m + delta;
+  if (m < 1){ m = 12; y--; } else if (m > 12){ m = 1; y++; }
+  CAL.y = y; CAL.m = m; CAL.loading = true; CAL.error = ''; CAL.events = [];
+  const ym = `${y}-${String(m).padStart(2, '0')}`;
+  const today = calKstToday();
+  if (CAL.selected.slice(0, 7) !== ym) CAL.selected = (today.slice(0, 7) === ym) ? today : (ym + '-01');
+  renderCalMain();
+  calLoadMonth();
+}
+function closeCalendar(){
+  CAL.open = false; CAL.editing = null; CAL.seq++; CAL.searchSeq++;
+  clearTimeout(CAL.searchTimer);
+  const h = $('#calHost'); if (h) h.innerHTML = '';
+  const eh = $('#calEditHost'); if (eh) eh.innerHTML = '';
+}
+function calOnSearchInput(e){
+  const v = (e.target && e.target.value ? e.target.value : '').trim();
+  CAL.searchQ = v;
+  clearTimeout(CAL.searchTimer);
+  if (!v){ CAL.searchEvents = []; CAL.searchLoading = false; CAL.searchError = ''; renderCalMain(); return; }
+  CAL.searchLoading = true; CAL.searchError = '';
+  renderCalMain();
+  CAL.searchTimer = setTimeout(() => { calSearchFetch(v); }, 220);
+}
+function calOnClick(e){
+  const t = e.target; if (!t || !t.closest) return;
+  if (t.closest('#calCloseBtn')){ closeCalendar(); return; }
+  const day = t.closest('[data-cal-date]');
+  if (day){ CAL.selected = day.dataset.calDate; renderCalMain(); return; }
+  const ev = t.closest('[data-cal-ev]');
+  if (ev){ const found = calFindEvent(ev.dataset.calEv); if (found) openCalEdit(found); return; }
+  if (t.closest('#calAddBtn')){ openCalEdit(null); return; }
+  if (t.closest('#calListBtn')){ if (CAL.searchOpen && CAL.searchQ.trim()){ CAL.searchOpen = false; updateCalToolbar(); } CAL.view = CAL.view === 'list' ? 'month' : 'list'; renderCalMain(); return; }
+  if (t.closest('#calSearchBtn')){ CAL.searchOpen = !CAL.searchOpen; updateCalToolbar(); if (CAL.searchOpen){ setTimeout(() => { const i = $('#calSearchInput'); if (i) try{ i.focus(); }catch(err){} }, 40); } renderCalMain(); return; }
+  if (t.closest('#calPrevMonth')){ calShiftMonth(-1); return; }
+  if (t.closest('#calNextMonth')){ calShiftMonth(1); return; }
+  if (t.closest('#calSearchClear')){ CAL.searchQ = ''; CAL.searchEvents = []; CAL.searchError = ''; const i = $('#calSearchInput'); if (i){ i.value = ''; try{ i.focus(); }catch(err){} } renderCalMain(); return; }
+}
+function drawCalShell(){
+  const host = $('#calHost'); if (!host) return;
+  host.innerHTML = `<div class="cal-overlay" id="calOverlay" role="dialog" aria-modal="true" aria-label="TEAM 4 달력">
+    <div class="cal-topbar">
+      <div class="cal-topbar-l">
+        <button type="button" class="cal-back" id="calCloseBtn" aria-label="달력 닫기" title="닫기">✕</button>
+        <span class="cal-topbar-title">달력</span>
+      </div>
+      <div class="cal-topbar-r">
+        <button type="button" class="cal-ibtn" id="calListBtn" aria-label="목록 보기" title="목록 보기" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button>
+        <button type="button" class="cal-ibtn" id="calSearchBtn" aria-label="검색" title="검색" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+        <button type="button" class="cal-ibtn" id="calAddBtn" aria-label="일정 추가" title="일정 추가"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+    </div>
+    <div class="cal-scroll" id="calScroll">
+      <div class="cal-inner">
+        <div class="cal-searchbar hidden" id="calSearchBar">
+          <input type="search" id="calSearchInput" placeholder="제목·메모 검색" aria-label="일정 검색" autocomplete="off">
+          <button type="button" class="cal-ibtn" id="calSearchClear" aria-label="검색어 지우기">✕</button>
+        </div>
+        <div class="cal-monthbar">
+          <button type="button" id="calPrevMonth" aria-label="이전 달" title="이전 달">‹</button>
+          <div class="cal-month-title" id="calMonthTitle"></div>
+          <button type="button" id="calNextMonth" aria-label="다음 달" title="다음 달">›</button>
+        </div>
+        <div id="calMain"></div>
+      </div>
+    </div>
+  </div>`;
+  const overlay = $('#calOverlay');
+  if (overlay) overlay.addEventListener('click', calOnClick);
+  const si = $('#calSearchInput');
+  if (si) si.addEventListener('input', calOnSearchInput);
+  updateCalToolbar();
+  renderCalMain();
+}
+function openCalendar(dateStr){
+  const ds = (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) ? String(dateStr) : calKstToday();
+  const p = calDateParts(ds);
+  CAL.open = true; CAL.selected = ds; CAL.y = p[0]; CAL.m = p[1];
+  CAL.view = 'month'; CAL.searchOpen = false; CAL.searchQ = ''; CAL.searchEvents = []; CAL.searchError = ''; CAL.searchLoading = false;
+  CAL.events = []; CAL.error = ''; CAL.loading = true; CAL.seq++; CAL.searchSeq++; clearTimeout(CAL.searchTimer);
+  CAL.editing = null; CAL.editMsg = ''; CAL.editErr = false; CAL.editBusy = false;
+  const eh = $('#calEditHost'); if (eh) eh.innerHTML = '';
+  drawCalShell();
+  calLoadMonth();
+  if (!CAL.rosterLoaded) calLoadRoster();
+}
+
+/* ---------- 일정 추가/수정 바텀시트 ---------- */
+let _calEditBound = false;
+function bindCalEditHost(){
+  if (_calEditBound) return;
+  const host = $('#calEditHost'); if (!host) return;
+  _calEditBound = true;
+  host.addEventListener('click', (e) => {
+    const t = e.target; if (!t || !t.closest) return;
+    if (t.id === 'calEditBackdrop' || t.closest('#calEditClose') || t.closest('#calEditCancel')){ closeCalEdit(); return; }
+    if (t.closest('#calEditSave')){ saveCalEdit(); return; }
+    if (t.closest('#calEditDelete')){ deleteCalEdit(); return; }
+    if (t.closest('#calTimeClear')){ const i = $('#calFTime'); if (i) i.value = ''; return; }
+    const cp = t.closest('.cal-color-pick');
+    if (cp && CAL.editing){
+      CAL.editing.color = cp.dataset.calColor || 'green';
+      $$('.cal-color-pick', host).forEach(b => { const on = b.dataset.calColor === CAL.editing.color; b.classList.toggle('active', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+    }
+  });
+}
+function calRosterOptionsHTML(){
+  return (CAL.roster || []).map(n => `<option value="${esc(n)}"></option>`).join('');
+}
+function drawCalEditSheet(){
+  const host = $('#calEditHost'); const ed = CAL.editing; if (!host || !ed) return;
+  const isEdit = !!ed.id;
+  const curColor = ed.color || 'green';
+  host.innerHTML = `<div class="cal-sheet-backdrop" id="calEditBackdrop"></div>
+    <div class="cal-sheet" role="dialog" aria-modal="true" aria-label="${isEdit ? '일정 수정' : '일정 추가'}">
+      <div class="cal-sheet-hd">
+        <div class="cal-sheet-title">${isEdit ? '일정 수정' : '일정 추가'}</div>
+        <button type="button" class="cal-ibtn" id="calEditClose" aria-label="닫기" title="닫기">✕</button>
+      </div>
+      <div class="field"><label for="calFDate">날짜</label><input type="date" id="calFDate" value="${esc(ed.event_date || calKstToday())}"></div>
+      <div class="field"><label for="calFTitle">제목 <span class="cal-req">*</span></label><input type="text" id="calFTitle" maxlength="80" value="${esc(ed.title || '')}" placeholder="일정 제목" autocomplete="off"></div>
+      <div class="field"><label for="calFTime">시간 (선택)</label><div class="cal-time-wrap"><input type="time" id="calFTime" value="${esc(ed.event_time || '')}"><button type="button" class="btn-sm" id="calTimeClear">지우기</button></div></div>
+      <div class="field"><label for="calFMemo">메모 (선택)</label><textarea id="calFMemo" rows="2" maxlength="500" placeholder="메모">${esc(ed.memo || '')}</textarea></div>
+      <div class="field"><label>색상</label><div class="cal-colors" role="radiogroup" aria-label="일정 색상">${CAL_COLOR_OPTS.map(c => `<button type="button" class="cal-color-pick${c.key === curColor ? ' active' : ''}" data-cal-color="${c.key}" role="radio" aria-checked="${c.key === curColor ? 'true' : 'false'}" aria-label="${c.label}" title="${c.label}"><span class="cal-color-dot c-${c.key}"></span></button>`).join('')}</div></div>
+      <div class="field"><label for="calFAuthor">작성자 (선택)</label><input type="text" id="calFAuthor" list="calRosterList" maxlength="20" value="${esc(ed.author || '')}" placeholder="이름" autocomplete="off"><datalist id="calRosterList">${calRosterOptionsHTML()}</datalist></div>
+      <div class="df-form-msg ${CAL.editErr ? 'err' : ''}" id="calEditMsg">${esc(CAL.editMsg || '')}</div>
+      <div class="cal-sheet-actions">
+        ${isEdit ? '<button type="button" class="btn btn-sm" id="calEditDelete">삭제</button>' : ''}
+        <button type="button" class="btn btn-sm" id="calEditCancel">취소</button>
+        <button type="button" class="btn btn-primary cal-save-btn" id="calEditSave">${isEdit ? '수정 저장' : '일정 추가'}</button>
+      </div>
+    </div>`;
+}
+function openCalEdit(ev){
+  CAL.editing = ev ? { id: ev.id, event_date: ev.event_date, event_time: ev.event_time || '', title: ev.title || '', memo: ev.memo || '', color: ev.color || 'green', author: ev.author || '' }
+                    : { id: null, event_date: CAL.selected || calKstToday(), event_time: '', title: '', memo: '', color: 'green', author: '' };
+  CAL.editMsg = ''; CAL.editErr = false; CAL.editBusy = false;
+  drawCalEditSheet();
+  if (!CAL.rosterLoaded) calLoadRoster();
+  if (!ev){ setTimeout(() => { const ti = $('#calFTitle'); if (ti) try{ ti.focus(); }catch(e){} }, 80); }
+}
+function closeCalEdit(){
+  CAL.editing = null; CAL.editBusy = false; CAL.editMsg = ''; CAL.editErr = false;
+  const host = $('#calEditHost'); if (host) host.innerHTML = '';
+}
+function calEditError(msg){
+  CAL.editMsg = msg; CAL.editErr = true;
+  const el = $('#calEditMsg'); if (el){ el.textContent = msg; el.classList.add('err'); }
+  const b = $('#calEditSave'); if (b){ b.disabled = false; b.textContent = (CAL.editing && CAL.editing.id) ? '수정 저장' : '일정 추가'; }
+}
+async function saveCalEdit(){
+  const ed = CAL.editing; if (!ed || CAL.editBusy) return;
+  const event_date = ($('#calFDate') ? $('#calFDate').value : '').trim();
+  const title = ($('#calFTitle') ? $('#calFTitle').value : '').trim();
+  const event_time = ($('#calFTime') ? $('#calFTime').value : '').trim();
+  const memo = ($('#calFMemo') ? $('#calFMemo').value : '').trim();
+  const author = ($('#calFAuthor') ? $('#calFAuthor').value : '').trim();
+  const color = ed.color || 'green';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(event_date)){ calEditError('날짜를 선택해 주세요'); return; }
+  if (!title){ calEditError('제목을 입력해 주세요'); return; }
+  CAL.editBusy = true; CAL.editMsg = ''; CAL.editErr = false;
+  const saveBtn = $('#calEditSave'); if (saveBtn){ saveBtn.disabled = true; saveBtn.textContent = '저장 중…'; }
+  const isEdit = !!ed.id;
+  try {
+    const res = await fetch(isEdit ? ('/api/calendar/' + ed.id) : '/api/calendar', {
+      method: isEdit ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event_date, event_time, title, memo, color, author })
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    const saved = j.event || {};
+    CAL.editBusy = false;
+    closeCalEdit();
+    const savedDate = (saved.event_date && /^\d{4}-\d{2}-\d{2}$/.test(saved.event_date)) ? saved.event_date : event_date;
+    const p = calDateParts(savedDate);
+    if (p[0] !== CAL.y || p[1] !== CAL.m){ CAL.y = p[0]; CAL.m = p[1]; CAL.events = []; }
+    CAL.selected = savedDate;
+    toast(isEdit ? '일정을 수정했어요' : '일정을 추가했어요');
+    calLoadMonth();
+  } catch(err){ CAL.editBusy = false; calEditError(err.message || '저장 실패'); }
+}
+async function deleteCalEdit(){
+  const ed = CAL.editing; if (!ed || !ed.id || CAL.editBusy) return;
+  if (!window.confirm('이 일정을 삭제할까요?')) return;
+  CAL.editBusy = true;
+  try {
+    const res = await fetch('/api/calendar/' + ed.id, { method: 'DELETE' });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    CAL.editBusy = false;
+    closeCalEdit();
+    toast('일정을 삭제했어요');
+    calLoadMonth();
+  } catch(err){ CAL.editBusy = false; calEditError(err.message || '삭제 실패'); }
+}
+async function calLoadRoster(){
+  if (CAL.rosterLoaded) return;
+  CAL.rosterLoaded = true;
+  try {
+    const res = await fetch('/api/defects/authors', { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j.ok && Array.isArray(j.authors)){
+      const names = []; const seen = new Set();
+      for (const a of j.authors){ const n = String((a && a.name) || '').trim(); if (n && !seen.has(n)){ seen.add(n); names.push(n); } }
+      CAL.roster = names;
+      const dl = $('#calRosterList'); if (dl) dl.innerHTML = calRosterOptionsHTML();
+    } else { CAL.rosterLoaded = false; }
+  } catch(e){ CAL.rosterLoaded = false; }
+}
+
 $('#excelBtn').addEventListener('click', openExcelModal);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && EX.open) closeExcelModal(); });
+const calHeaderBtn = $('#calBtn');
+if (calHeaderBtn) calHeaderBtn.addEventListener('click', () => { openCalendar(CAL.selected || calKstToday()); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (EX.open) closeExcelModal(); else if (CAL.editing) closeCalEdit(); else if (CAL.open) closeCalendar(); } });
+
+/* ============================================================
+   6. 양쪽 끝단 스와이프로 탭 전환 (관리자 7탭 · 일반/라인장 6탭 순서, 양 끝에서 멈춤)
+   · 시작점이 화면 좌우 28px 안쪽일 때만 무장 · 오버레이·입력칸·가로 스크롤 영역에서는 무시
+   ============================================================ */
+const EDGE_SWIPE_ZONE = 28;
+const EDGE_SWIPE_MIN_DX = 55;
+let _edgeSwipe = null;
+function edgeSwipeBlocked(target){
+  if (CAL.open || EX.open) return true;
+  if (typeof DF === 'object' && DF && (DF.modal || DF.detailId)) return true;
+  if (document.querySelector('.df-modal-host, #exHost, #calEditHost .cal-sheet, #calOverlay')) return true;
+  if (!target || !target.closest) return false;
+  if (target.closest('input,textarea,select,[contenteditable="true"],.accent-strip,.tabbar,.topbar,#calHost,#calEditHost,#exModalHost,#dfModalHost')) return true;
+  let el = target;
+  while (el && el !== document.body){
+    try { const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 4) return true; } catch(e){}
+    el = el.parentElement;
+  }
+  return false;
+}
+function edgeSwipeStart(e){
+  _edgeSwipe = null;
+  if (!e.touches || e.touches.length !== 1) return;
+  const order = visibleTabOrder();
+  const idx = order.indexOf(state.tab);
+  if (idx < 0) return;   // 옵션 화면 등 하단 탭이 아닌 화면은 전환 대상 아님
+  const t = e.touches[0];
+  const w = window.innerWidth || document.documentElement.clientWidth || 0;
+  let dir = 0;
+  if (t.clientX <= EDGE_SWIPE_ZONE) dir = -1;          // 왼쪽 끝 → 오른쪽 스와이프 = 이전 탭
+  else if (t.clientX >= w - EDGE_SWIPE_ZONE) dir = 1;  // 오른쪽 끝 → 왼쪽 스와이프 = 다음 탭
+  if (!dir) return;
+  const target = (e.target && e.target.nodeType === 1) ? e.target : (e.target && e.target.parentElement);
+  if (edgeSwipeBlocked(target)) return;
+  _edgeSwipe = { x: t.clientX, y: t.clientY, dir, idx, blocked: false };
+}
+function edgeSwipeMove(e){
+  if (!_edgeSwipe || !e.touches || !e.touches.length) return;
+  const t = e.touches[0];
+  const dx = t.clientX - _edgeSwipe.x, dy = t.clientY - _edgeSwipe.y;
+  if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) _edgeSwipe.blocked = true;
+}
+function edgeSwipeEnd(e){
+  const s = _edgeSwipe; _edgeSwipe = null;
+  if (!s || s.blocked) return;
+  const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+  if (!t) return;
+  const dx = t.clientX - s.x, dy = t.clientY - s.y;
+  if (Math.abs(dx) < EDGE_SWIPE_MIN_DX || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+  if ((s.dir === -1 && dx < 0) || (s.dir === 1 && dx > 0)) return;   // 스와이프 방향 반대
+  const order = visibleTabOrder();
+  const curIdx = order.indexOf(state.tab);
+  if (curIdx < 0 || curIdx !== s.idx) return;
+  const nextIdx = s.idx + s.dir;
+  if (nextIdx < 0 || nextIdx >= order.length) return;   // 첫/끝 탭에서 멈춤(순환 없음)
+  goTab(order[nextIdx]);
+}
+(function initEdgeSwipe(){
+  const ms = $('#mainScroll'); if (!ms) return;
+  ms.addEventListener('touchstart', edgeSwipeStart, { passive: true });
+  ms.addEventListener('touchmove', edgeSwipeMove, { passive: true });
+  ms.addEventListener('touchend', edgeSwipeEnd, { passive: true });
+  ms.addEventListener('touchcancel', () => { _edgeSwipe = null; }, { passive: true });
+})();
 
 if ('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
@@ -5022,11 +5917,14 @@ try {
   const did = sp.get('defect');
   if (did && /^\d+$/.test(did)){ DF.pendingOpenId = Number(did); if (!qtab) state.tab = 'defects'; }
 } catch(e){}
+syncHeaderButtons();
 syncAdminExcelBtn();
 syncAlertsTab();
+bindCalEditHost();
 positionTabIndicator(false);
 try { const _o = visibleTabOrder(); const _i = _o.indexOf(state.tab); _lastTabPos = _i >= 0 ? _i : (state.tab === 'options' ? _o.length : 0); } catch(e){ _lastTabPos = 0; }
 loadData();
+try { const sp2 = new URLSearchParams(location.search); if (sp2.get('open') === 'calendar') openCalendar(sp2.get('date') || ''); } catch(e){}
 })();
 </script>
 </body>

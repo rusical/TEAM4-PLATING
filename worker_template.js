@@ -384,12 +384,36 @@ function safeEqualStr(a, b) {
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
 }
-async function isAdminPin(request, body) {
-  const raw = (request && request.headers && request.headers.get("X-Admin-Pin-Hash")) || (body && body.pinHash) || "";
-  return safeEqualStr(String(raw).trim().toLowerCase(), ADMIN_PIN_SHA256);
+// 관리자 PIN — D1 app_settings('admin_pin_hash')/KV(auth:admin_pin_hash) 사용자 변경값 우선, 없으면 기존 기본 해시.
+const APP_SETTING_ADMIN_PIN = "admin_pin_hash";
+const ADMIN_PIN_KEY = "auth:admin_pin_hash";
+async function getAdminPinCustomHash(env) {
+  if (!env) return "";
+  const direct = String(await getAppSetting(env, APP_SETTING_ADMIN_PIN)).trim().toLowerCase();
+  if (/^[0-9a-f]{64}$/.test(direct)) return direct;
+  if (env.CMTS_DATA && typeof env.CMTS_DATA.get === "function") {
+    try {
+      const kv = String((await env.CMTS_DATA.get(ADMIN_PIN_KEY)) || "").trim().toLowerCase();
+      if (/^[0-9a-f]{64}$/.test(kv)) return kv;
+    } catch (e) {}
+  }
+  return "";
 }
-
-// ---------- 푸시 구독 저장·역할(member/admin) ----------
+async function getAdminPinHash(env) {
+  const custom = await getAdminPinCustomHash(env);
+  if (custom) return custom;
+  const envHash = String((env && env.ADMIN_PIN_HASH) || "").trim().toLowerCase();
+  if (/^[0-9a-f]{64}$/.test(envHash)) return envHash;
+  return ADMIN_PIN_SHA256;
+}
+async function isAdminPin(request, env, body) {
+  const raw = (request && request.headers && request.headers.get("X-Admin-Pin-Hash")) || (body && body.pinHash) || "";
+  const stored = await getAdminPinHash(env);
+  const h = String(raw).trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) return false;
+  return safeEqualStr(h, stored);
+}
+// ---------- 푸시 구독 저장·역할(member/lead/admin) ----------
 // 1순위 저장소는 D1(SQLite) `push_subs` 테이블 — 쓰기 직후 같은 요청/다른 요청에서 읽어도 최신 상태가 보장된다(강한 일관성).
 //   기존 KV(push:subs · push:admin_sub) 는 첫 조회 때 D1 로 1회 마이그레이션하고, D1 을 못 쓸 때만 폴백으로 읽는다.
 //   KV(push:subs)는 롤백 안전망으로만 미러링한다(읽기에는 쓰지 않음 → KV 최종 일관성으로 토글이 OFF 로 튀지 않음).
@@ -403,7 +427,7 @@ function normalizePushSub(s) {
   if (!/^https:\/\//.test(endpoint) || endpoint.length > 2048 || !p256dh || !auth || p256dh.length > 256 || auth.length > 128) return null;
   return {
     endpoint, keys: { p256dh, auth },
-    role: s.role === "member" ? "member" : "admin",
+    role: (s.role === "member" || s.role === "lead") ? s.role : "admin",
     ua: String(s.ua || "").slice(0, 120),
     updatedAt: String(s.updatedAt || ""),
     deviceKeyHash: /^[0-9a-f]{64}$/.test(String(s.deviceKeyHash || "")) ? String(s.deviceKeyHash) : "",
@@ -639,6 +663,213 @@ async function ensureSchedSchema(env) {
   }
   return schedSchemaPromise;
 }
+/* ---------- 달력(일정) · 라인장 PIN · 앱 설정 (D1 team_calendar_events · app_settings) ---------- */
+// 2026-12-29: 달력 일정은 팀원 모두 등록/수정/삭제할 수 있고, 라인장 PIN 은 엑셀 내보내기만 허용한다.
+const CAL_COLOR_KEYS = ["green", "blue", "orange", "red", "gray"];
+const LEAD_PIN_KEY = "auth:lead_pin_hash";        // KV 미러(고정 키 — .list() 금지)
+const APP_SETTING_LEAD_PIN = "lead_pin_hash";
+const APP_SETTING_LAST_CAL = "last_calendar_notify_date";
+const CALENDAR_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS team_calendar_events (id INTEGER PRIMARY KEY AUTOINCREMENT, event_date TEXT NOT NULL, event_time TEXT NOT NULL DEFAULT '', title TEXT NOT NULL, memo TEXT NOT NULL DEFAULT '', color TEXT NOT NULL DEFAULT 'green', author TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_calendar_date ON team_calendar_events(event_date, event_time, id)",
+  "CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)",
+];
+let calendarSchemaReady = false;
+let calendarSchemaPromise = null;
+async function ensureCalendarSchema(env) {
+  if (!dbReady(env)) return false;
+  if (calendarSchemaReady) return true;
+  if (!calendarSchemaPromise) {
+    calendarSchemaPromise = (async () => {
+      for (const sql of CALENDAR_D1_SCHEMA) await env.DB.prepare(sql).run();
+      calendarSchemaReady = true;
+      return true;
+    })().catch((e) => { calendarSchemaPromise = null; throw e; });
+  }
+  return calendarSchemaPromise;
+}
+function normalizeCalendarEvent(r) {
+  if (!r) return null;
+  return {
+    id: Number(r.id),
+    event_date: String(r.event_date || ""),
+    event_time: String(r.event_time || ""),
+    title: String(r.title || ""),
+    memo: String(r.memo || ""),
+    color: CAL_COLOR_KEYS.includes(r.color) ? r.color : "green",
+    author: String(r.author || ""),
+    created_at: String(r.created_at || ""),
+    updated_at: String(r.updated_at || ""),
+  };
+}
+function validateCalendarBody(body) {
+  const b = body || {};
+  const event_date = String(b.event_date || "").trim();
+  if (!validDateStr(event_date)) return { error: "날짜 형식이 올바르지 않아요 (YYYY-MM-DD)" };
+  const title = cleanStr(b.title, 80);
+  if (!title) return { error: "제목을 입력해 주세요" };
+  const event_time = cleanStr(b.event_time, 5);
+  if (event_time && !validTimeStr(event_time)) return { error: "시간 형식이 올바르지 않아요 (HH:MM)" };
+  const memo = cleanStr(b.memo, 1000);
+  const rawColor = cleanStr(b.color, 20);
+  if (rawColor && !CAL_COLOR_KEYS.includes(rawColor)) return { error: "색상 값이 올바르지 않아요" };
+  const color = rawColor || "green";
+  const author = cleanStr(b.author, 20);
+  return { value: { event_date, event_time, title, memo, color, author } };
+}
+async function listCalendarEvents(env, f) {
+  f = f || {};
+  const where = [];
+  const params = [];
+  if (f.month) { where.push("event_date LIKE ?"); params.push(f.month + "-%"); }
+  if (f.date) { where.push("event_date = ?"); params.push(f.date); }
+  if (f.q) {
+    const like = "%" + escapeLike(f.q) + "%";
+    where.push("(title LIKE ? ESCAPE '\\' OR memo LIKE ? ESCAPE '\\' OR author LIKE ? ESCAPE '\\')");
+    params.push(like, like, like);
+  }
+  let sql = "SELECT * FROM team_calendar_events";
+  if (where.length) sql += " WHERE " + where.join(" AND ");
+  if (f.q || f.date) sql += " ORDER BY event_date DESC, CASE WHEN event_time = '' THEN 1 ELSE 0 END ASC, event_time ASC, id DESC";
+  else sql += " ORDER BY event_date ASC, CASE WHEN event_time = '' THEN 1 ELSE 0 END ASC, event_time ASC, id ASC";
+  sql += " LIMIT " + (f.q ? 200 : 1000);
+  const res = await env.DB.prepare(sql).bind(...params).all();
+  return ((res && res.results) || []).map(normalizeCalendarEvent).filter(Boolean);
+}
+async function getCalendarEventById(env, id) {
+  const row = await env.DB.prepare("SELECT * FROM team_calendar_events WHERE id = ?").bind(id).first();
+  return row ? normalizeCalendarEvent(row) : null;
+}
+async function handleCalendarApi(request, env, ctx, url, p) {
+  const method = request.method;
+  if (!dbReady(env)) return jsonResp({ ok: false, code: "STORAGE_NOT_READY", missing: ["D1"], message: "달력 저장소(D1)가 아직 연결되지 않았습니다" }, 503);
+  await ensureCalendarSchema(env);
+  if (p === "/api/calendar" && method === "GET") {
+    const sp = url.searchParams;
+    const month = cleanStr(sp.get("month") || "", 7);
+    const date = cleanStr(sp.get("date") || "", 10);
+    const q = cleanStr(sp.get("q") || "", 100);
+    if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return jsonResp({ ok: false, message: "월 형식이 올바르지 않아요 (YYYY-MM)" }, 400);
+    if (date && !validDateStr(date)) return jsonResp({ ok: false, message: "날짜 형식이 올바르지 않아요 (YYYY-MM-DD)" }, 400);
+    const events = await listCalendarEvents(env, { month, date, q });
+    return jsonResp({ ok: true, count: events.length, events });
+  }
+  if (p === "/api/calendar" && method === "POST") {
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    const v = validateCalendarBody(body);
+    if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
+    const now = nowIso();
+    const s = v.value;
+    const ins = await env.DB.prepare("INSERT INTO team_calendar_events (event_date, event_time, title, memo, color, author, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
+      .bind(s.event_date, s.event_time, s.title, s.memo, s.color, s.author, now, now).run();
+    const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
+    const ev = id ? await getCalendarEventById(env, id) : null;
+    if (!ev) return jsonResp({ ok: false, message: "일정 저장 후 조회에 실패했어요" }, 500);
+    return jsonResp({ ok: true, event: ev, id: ev.id }, 201);
+  }
+  const mDetail = /^\/api\/calendar\/(\d+)$/.exec(p);
+  if (mDetail) {
+    const id = Number(mDetail[1]);
+    if (method === "GET") {
+      const ev = await getCalendarEventById(env, id);
+      if (!ev) return jsonResp({ ok: false, message: "일정을 찾을 수 없습니다" }, 404);
+      return jsonResp({ ok: true, event: ev });
+    }
+    if (method === "PUT") {
+      let body;
+      try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+      const cur = await getCalendarEventById(env, id);
+      if (!cur) return jsonResp({ ok: false, message: "일정을 찾을 수 없습니다" }, 404);
+      const v = validateCalendarBody(body);
+      if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
+      const s = v.value;
+      const now = nowIso();
+      await env.DB.prepare("UPDATE team_calendar_events SET event_date = ?, event_time = ?, title = ?, memo = ?, color = ?, author = ?, updated_at = ? WHERE id = ?")
+        .bind(s.event_date, s.event_time, s.title, s.memo, s.color, s.author, now, id).run();
+      const ev = await getCalendarEventById(env, id);
+      return jsonResp({ ok: true, event: ev });
+    }
+    if (method === "DELETE") {
+      await env.DB.prepare("DELETE FROM team_calendar_events WHERE id = ?").bind(id).run();
+      return jsonResp({ ok: true, deleted: true, id });
+    }
+    return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
+  }
+  return jsonResp({ ok: false, message: "Not Found" }, 404);
+}
+/* ---------- D1 app_settings(key/value) + KV 미러 · 라인장 PIN ---------- */
+async function getAppSetting(env, key) {
+  if (dbReady(env)) {
+    try {
+      if (await ensureCalendarSchema(env)) {
+        const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(key).first();
+        if (row && row.value !== undefined && row.value !== null) return String(row.value);
+        return "";
+      }
+    } catch (e) {}
+  }
+  if (env && env.CMTS_DATA && typeof env.CMTS_DATA.get === "function") {
+    try { return (await env.CMTS_DATA.get("app:" + key)) || ""; } catch (e) {}
+  }
+  return "";
+}
+async function setAppSetting(env, key, value) {
+  const v = String(value === undefined || value === null ? "" : value);
+  const now = new Date().toISOString();
+  if (dbReady(env)) {
+    try {
+      if (await ensureCalendarSchema(env)) {
+        await env.DB.prepare("INSERT INTO app_settings (key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(key, v, now).run();
+      }
+    } catch (e) {}
+  }
+  if (env && env.CMTS_DATA && typeof env.CMTS_DATA.put === "function") {
+    try { await env.CMTS_DATA.put("app:" + key, v); } catch (e) {}
+  }
+  return true;
+}
+async function deleteAppSetting(env, key) {
+  if (dbReady(env)) {
+    try { if (await ensureCalendarSchema(env)) await env.DB.prepare("DELETE FROM app_settings WHERE key = ?").bind(key).run(); } catch (e) {}
+  }
+  if (env && env.CMTS_DATA && typeof env.CMTS_DATA.delete === "function") {
+    try { await env.CMTS_DATA.delete("app:" + key); } catch (e) {}
+  }
+}
+// 기본 라인장 PIN 해시(SHA-256) — 평문 PIN 은 소스·저장소 어디에도 두지 않는다. 관리자가 옵션에서 변경/초기화할 수 있다.
+const LEAD_PIN_DEFAULT_SHA256 = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
+async function getLeadPinCustomHash(env) {
+  const direct = String(await getAppSetting(env, APP_SETTING_LEAD_PIN)).trim().toLowerCase();
+  if (/^[0-9a-f]{64}$/.test(direct)) return direct;
+  if (env && env.CMTS_DATA && typeof env.CMTS_DATA.get === "function") {
+    try {
+      const kv = String((await env.CMTS_DATA.get(LEAD_PIN_KEY)) || "").trim().toLowerCase();
+      if (/^[0-9a-f]{64}$/.test(kv)) return kv;
+    } catch (e) {}
+  }
+  return "";
+}
+async function getLeadPinHash(env) {
+  const custom = await getLeadPinCustomHash(env);
+  return custom || LEAD_PIN_DEFAULT_SHA256;
+}
+async function verifyLeadHash(env, raw) {
+  const h = String(raw || "").trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(h)) return false;
+  const stored = await getLeadPinHash(env);
+  if (!stored) return false;
+  return safeEqualStr(h, stored);
+}
+async function isLeadPin(request, env, body) {
+  const raw = (request && request.headers && request.headers.get && request.headers.get("X-Lead-Pin-Hash")) || (body && body.leadPinHash) || "";
+  return verifyLeadHash(env, raw);
+}
+async function isAdminOrLead(request, env, body) {
+  if (await isAdminPin(request, env, body)) return true;
+  return isLeadPin(request, env, body);
+}
+
 function validDateStr(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ""));
   if (!m) return false;
@@ -1584,10 +1815,64 @@ async function runExamBriefingCheck(env, at, today) {
   }
 }
 
-// 크론(*/5) 1회 호출: 08:00 교육·시험일 팀원 알림 · 18:30 통합 브리핑 · 시험 브리핑
+/* ---------- 매일 07:00 KST 달력 일정 알림 (관리자 + 라인장 전용 · 일반 팀원 제외 · 하루 1회) ---------- */
+function buildCalendarDayPushPayload(events, dateStr) {
+  const mmdd = dateStr.slice(5, 7) + "/" + dateStr.slice(8, 10);
+  const count = events.length;
+  const title = "📅 오늘(" + mmdd + ") 일정 " + count + "건";
+  const lines = events.slice(0, 6).map((ev) => {
+    const t = ev.event_time ? ev.event_time + " " : "";
+    return t + ev.title + (ev.author ? " · " + ev.author : "");
+  });
+  if (count > 6) lines.push("외 " + (count - 6) + "건");
+  return {
+    title,
+    body: lines.join("\n"),
+    url: "/?open=calendar&date=" + dateStr,
+    tag: "team4-calendar-" + dateStr,
+    icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+    type: "calendar", date: dateStr,
+  };
+}
+async function runCalendarDayAlert(env, at, today) {
+  try {
+    if (!dbReady(env)) return { sent: false, reason: "no_db" };
+    if (!(await ensureCalendarSchema(env))) return { sent: false, reason: "no_schema" };
+    const cfg = await getPushConfig(env);
+    if (cfg.enabled === false) return { sent: false, reason: "disabled" };
+    const stateKey = "calendar_0700:" + today;
+    if (await getNotifyState(env, stateKey)) return { sent: false, reason: "already_notified", date: today };
+    const res = await env.DB.prepare("SELECT * FROM team_calendar_events WHERE event_date = ? ORDER BY CASE WHEN event_time = '' THEN 1 ELSE 0 END ASC, event_time ASC, id ASC").bind(today).all();
+    const events = ((res && res.results) || []).map(normalizeCalendarEvent).filter(Boolean);
+    if (!events.length) {
+      await setNotifyState(env, stateKey, { sent: false, reason: "no_events", count: 0, at: new Date(at).toISOString() });
+      return { sent: false, reason: "no_events", count: 0 };
+    }
+    // 발송 대상: 관리자(admin) + 라인장(lead)만. 일반 팀원(member)은 절대 포함하지 않는다.
+    const subs = await readPushSubs(env);
+    const targets = subs.filter((s) => s.role === "admin" || s.role === "lead");
+    if (!targets.length) {
+      await setNotifyState(env, stateKey, { sent: false, reason: "no_target_sub", count: events.length, at: new Date(at).toISOString() });
+      return { sent: false, reason: "no_target_sub", count: events.length };
+    }
+    const payload = buildCalendarDayPushPayload(events, today);
+    const results = await sendPushToSubs(env, targets, payload);
+    const sent = results.filter((r) => r.ok).length;
+    await setNotifyState(env, stateKey, { sent: sent > 0, count: events.length, at: new Date(at).toISOString(), title: payload.title });
+    await setAppSetting(env, APP_SETTING_LAST_CAL, today);
+    await addPushHistory(env, { kind: "calendar0700", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: 0 });
+    return { sent: sent > 0, sentCount: sent, count: events.length, title: payload.title, body: payload.body, roles: targets.map((s) => s.role) };
+  } catch (e) {
+    return { sent: false, reason: "error", error: String((e && e.message) || e) };
+  }
+}
+
+// 크론(*/5) 1회 호출: 07:00 달력 일정(관리자·라인장) · 08:00 교육·시험일 팀원 알림 · 18:30 통합 브리핑 · 시험 브리핑
 async function runAutomatedNotifications(env, at) {
   const hh = kstHour(at), mi = kstMinute(at), today = kstDateStr(at);
   const out = {};
+  // 07:00~07:29 첫 틱에 1회만 — notify_state(calendar_0700:날짜)로 중복 방지
+  if (hh === 7 && mi < 30) out.calendar0700 = await runCalendarDayAlert(env, at, today);
   if (hh === 8 && mi < 5) out.edu0800 = await runEduDayAlert(env, at, today);
   if (hh === 18 && mi >= 30 && mi < 35) out.briefing1830 = await runDaily1830Briefing(env, at, today);
   out.examBriefing = await runExamBriefingCheck(env, at, today);
@@ -1610,7 +1895,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     await ensureDefectSchema(env);
     return true;
   };
-  const pinOk = async (body) => await isAdminPin(request, body);
+  const pinOk = async (body) => await isAdminPin(request, env, body);
 
   // 스키마 초기화(관리자 PIN) — 첫 요청에서도 자동 실행됨
   if (p === "/api/defects/init" && method === "POST") {
@@ -1691,7 +1976,8 @@ async function handleDefectsApi(request, env, ctx, url, p) {
   }
 
   if (p === "/api/defects/export-meta" && method === "GET") {
-    if (!(await pinOk())) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+    // 엑셀 내보내기용 메타 — 관리자 PIN 또는 라인장 PIN 모두 허용 (엑셀만 추가 부여)
+    if (!(await isAdminOrLead(request, env))) return jsonResp({ ok: false, message: "관리자 또는 라인장 PIN이 맞지 않아요" }, 401);
     if (!(await ensure())) return storageNotReadyResp(env);
     const f = parseDefectFilter(url);
     const defects = await listDefects(env, f, 2000);
@@ -2245,13 +2531,14 @@ export default {
       const pinHdr = request.headers.get("X-Admin-Pin-Hash");
       let authorized = false, lastSent = null;
       if (pinHdr) {
-        if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+        if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
         authorized = true;
         const rawLast = env.CMTS_DATA ? await env.CMTS_DATA.get("push:last_sent_date") : null;
         if (rawLast) { try { lastSent = parseLastSent(rawLast); } catch (e) { lastSent = null; } }
       }
       const subs = await readPushSubs(env);
       const adminCount = subs.filter((s) => s.role === "admin").length;
+      const leadCount = subs.filter((s) => s.role === "lead").length;
       const memberCount = subs.filter((s) => s.role === "member").length;
       const ep = String(url.searchParams.get("endpoint") || "").trim();
       let deviceRole = null;
@@ -2261,7 +2548,7 @@ export default {
         enabled: cfg.enabled, mode: cfg.mode, hour: cfg.hour, minute: cfg.minute, weekdaysOnly: cfg.weekdaysOnly,
         publicKey: env.VAPID_PUBLIC_KEY || "",
         subscribed: adminCount > 0,
-        adminCount, memberCount, deviceRole,
+        adminCount, leadCount, memberCount, deviceRole,
         authorized, lastSent,
         store: pushSubsLastStore || "",
       });
@@ -2269,10 +2556,12 @@ export default {
 
     if (p === "/api/push/subscribe" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      // role 미지정(구버전 클라이언트)은 PIN 필수 + admin 으로 처리. member 는 PIN 없이 구독 가능.
-      const roleReq = body.role === "member" ? "member" : (body.role === "admin" ? "admin" : "");
-      const pinOk = await isAdminPin(request, body);
+      // role 미지정(구버전 클라이언트)은 PIN 필수 + admin 으로 처리. member 는 PIN 없이, lead 는 라인장 PIN 으로 구독.
+      const roleReq = (body.role === "member" || body.role === "lead") ? body.role : (body.role === "admin" ? "admin" : "");
+      const pinOk = await isAdminPin(request, env, body);
+      const leadOk = pinOk ? false : await isLeadPin(request, env, body);
       if ((roleReq === "admin" || !roleReq) && !pinOk) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (roleReq === "lead" && !pinOk && !leadOk) return jsonResp({ ok: false, message: "라인장 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env) && !env.CMTS_DATA) return jsonResp({ ok: false, message: "저장소가 연결되지 않았습니다" }, 500);
       const sub = body.subscription || {};
       const endpoint = String(sub.endpoint || "").trim();
@@ -2286,15 +2575,23 @@ export default {
       const deviceKey = String(body.deviceKey || "").trim().slice(0, 128);
       const deviceKeyHash = deviceKey ? await sha256Hex(deviceKey) : "";
       // 역할 결정:
-      //  ① PIN 이 인증된 기기(관리자 잠금 해제 상태)에서 알림을 켜면 일반 토글이어도 admin — 관리자 폰이 토글 재등록·구독 재발급을 거치며 member 로 내려앉지 않게
-      //  ② PIN 이 없으면 같은 기기(같은 endpoint · oldEndpoint · deviceKey)의 기존 admin 역할을 승계한다
-      //  ③ 그 외에는 요청대로(member).
-      let role = pinOk ? "admin" : (roleReq || "admin");
+      //  ① 관리자 PIN 이 인증된 기기(관리자 잠금 해제 상태)에서 알림을 켜면 일반 토글이어도 admin — 관리자 폰이 토글 재등록·구독 재발급을 거치며 member 로 내려앉지 않게
+      //  ② 라인장 PIN 이 인증된 기기는 lead — 단, 같은 기기가 이미 admin 이면 절대 lead 로 내리지 않는다
+      //  ③ PIN 이 없으면 같은 기기(같은 endpoint · oldEndpoint · deviceKey)의 기존 admin/lead 역할을 승계한다
+      //  ④ 그 외에는 요청대로(member).
       const prevSubs = await readPushSubs(env);
       const prev = prevSubs.find((s) => s.endpoint === endpoint)
         || (oldEndpoint ? prevSubs.find((s) => s.endpoint === oldEndpoint) : null)
         || (deviceKeyHash ? prevSubs.find((s) => s.deviceKeyHash && s.deviceKeyHash === deviceKeyHash) : null);
-      if (!pinOk && roleReq === "member" && prev && prev.role === "admin") role = "admin";
+      let role;
+      if (pinOk) role = "admin";
+      else if (roleReq === "lead" && leadOk) role = (prev && prev.role === "admin") ? "admin" : "lead";
+      else if (roleReq === "member") {
+        if (prev && prev.role === "admin") role = "admin";
+        else if (leadOk || (prev && prev.role === "lead")) role = "lead";
+        else role = "member";
+      }
+      else role = "admin";
       const record = {
         endpoint, keys: { p256dh, auth }, role,
         ua: String(request.headers.get("User-Agent") || "").slice(0, 120),
@@ -2314,7 +2611,7 @@ export default {
         await removePushSubByEndpoint(env, ep);
         return jsonResp({ ok: true, subscribed: false });
       }
-      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (env.CMTS_DATA) {
         await env.CMTS_DATA.delete("push:admin_sub");
         const subs = await readPushSubs(env);
@@ -2325,7 +2622,7 @@ export default {
 
     if (p === "/api/push/settings" && request.method === "PUT") {
       const body = await request.json().catch(() => ({}));
-      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!env.CMTS_DATA) return jsonResp({ ok: false, message: "KV 저장소가 연결되지 않았습니다" }, 500);
       const cur = await getPushConfig(env);
       const mode = body.mode === "schedule" ? "schedule" : (body.mode === "both_ready" ? "both_ready" : cur.mode);
@@ -2343,7 +2640,7 @@ export default {
 
     if (p === "/api/push/test" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       const adminSubs = await getPushSubsByRole(env, "admin");
       if (!adminSubs.length) return jsonResp({ ok: false, message: "먼저 옵션에서 관리자 알림을 켜 주세요" }, 400);
       const today = kstDateStr();
@@ -2361,7 +2658,7 @@ export default {
     /* ---------- 팀원 전체 알림(즉시) · 예약/반복 메시지 (관리자 PIN 필수 · 발송 대상은 일반 팀원만) ---------- */
     if (p === "/api/push/broadcast" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env) && !env.CMTS_DATA) return jsonResp({ ok: false, message: "저장소가 연결되지 않았습니다" }, 500);
       const title = cleanStr(body.title, 80);
       const text = cleanStr(body.body, 500);
@@ -2374,7 +2671,7 @@ export default {
     }
 
     if (p === "/api/push/schedules" && request.method === "GET") {
-      if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       await ensureSchedSchema(env);
       const res = await env.DB.prepare("SELECT * FROM scheduled_pushes ORDER BY enabled DESC, CASE WHEN next_run_at > 0 THEN next_run_at ELSE 9000000000000 END ASC, id DESC").all();
@@ -2391,7 +2688,7 @@ export default {
 
     if (p === "/api/push/schedules" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       await ensureSchedSchema(env);
       const v = validateScheduleBody(body);
@@ -2413,7 +2710,7 @@ export default {
     }
 
     if (p === "/api/push/history" && request.method === "GET") {
-      if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       return jsonResp({ ok: true, history: await readPushHistory(env, 30) });
     }
 
@@ -2421,7 +2718,7 @@ export default {
     if (schedM && request.method === "PUT") {
       const id = Number(schedM[1]);
       const body = await request.json().catch(() => ({}));
-      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       await ensureSchedSchema(env);
       const curRaw = await env.DB.prepare("SELECT * FROM scheduled_pushes WHERE id = ?").bind(id).first();
@@ -2453,7 +2750,7 @@ export default {
     if (schedM && request.method === "DELETE") {
       const id = Number(schedM[1]);
       const body = await request.json().catch(() => ({}));
-      if (!(await isAdminPin(request, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       await ensureSchedSchema(env);
       await env.DB.prepare("DELETE FROM scheduled_pushes WHERE id = ?").bind(id).run();
@@ -2461,12 +2758,72 @@ export default {
     }
 
     if (p === "/api/push/last-sent" && request.method === "DELETE") {
-      if (!(await isAdminPin(request))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (env.CMTS_DATA) await env.CMTS_DATA.delete("push:last_sent_date");
       const todayR = kstDateStr();
       await deleteNotifyState(env, "lb_notify_state:" + todayR);
       await deleteNotifyState(env, "briefing_1830:" + todayR);
+      await deleteNotifyState(env, "calendar_0700:" + todayR);
       return jsonResp({ ok: true });
+    }
+
+    /* ---------- 인증: 라인장 PIN(엑셀 전용) · 관리자 PIN 변경 — 평문 PIN 은 저장하지 않는다 ---------- */
+    if (p === "/api/auth/lead/verify" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const raw = request.headers.get("X-Lead-Pin-Hash") || body.pinHash || body.leadPinHash || "";
+      if (!(await verifyLeadHash(env, raw))) return jsonResp({ ok: false, message: "라인장 PIN이 맞지 않아요" }, 401);
+      return jsonResp({ ok: true, role: "lead" });
+    }
+    if (p === "/api/auth/lead") {
+      if (request.method === "GET") {
+        const custom = await getLeadPinCustomHash(env);
+        return jsonResp({ ok: true, set: true, custom: !!custom });
+      }
+      if (request.method === "PUT") {
+        const body = await request.json().catch(() => ({}));
+        if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+        const h = String(body.pinHash || "").trim().toLowerCase();
+        if (!/^[0-9a-f]{64}$/.test(h)) return jsonResp({ ok: false, message: "PIN 해시 형식이 올바르지 않아요" }, 400);
+        if (h === (await getAdminPinHash(env))) return jsonResp({ ok: false, message: "관리자 PIN과 라인장 PIN은 서로 다르게 설정해 주세요" }, 400);
+        await setAppSetting(env, APP_SETTING_LEAD_PIN, h);
+        if (env.CMTS_DATA) { try { await env.CMTS_DATA.put(LEAD_PIN_KEY, h); } catch (e) {} }
+        return jsonResp({ ok: true, set: true, custom: true });
+      }
+      if (request.method === "DELETE") {
+        if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+        await deleteAppSetting(env, APP_SETTING_LEAD_PIN);
+        if (env.CMTS_DATA) { try { await env.CMTS_DATA.delete(LEAD_PIN_KEY); } catch (e) {} }
+        return jsonResp({ ok: true, set: true, custom: false });
+      }
+      return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
+    }
+    if (p === "/api/auth/admin") {
+      if (request.method === "PUT") {
+        const body = await request.json().catch(() => ({}));
+        if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "현재 관리자 PIN이 맞지 않아요" }, 401);
+        const h = String(body.pinHash || "").trim().toLowerCase();
+        if (!/^[0-9a-f]{64}$/.test(h)) return jsonResp({ ok: false, message: "PIN 해시 형식이 올바르지 않아요" }, 400);
+        if (h === (await getLeadPinHash(env))) return jsonResp({ ok: false, message: "관리자 PIN과 라인장 PIN은 서로 다르게 설정해 주세요" }, 400);
+        await setAppSetting(env, APP_SETTING_ADMIN_PIN, h);
+        if (env.CMTS_DATA) { try { await env.CMTS_DATA.put(ADMIN_PIN_KEY, h); } catch (e) {} }
+        return jsonResp({ ok: true, custom: true });
+      }
+      if (request.method === "DELETE") {
+        if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "현재 관리자 PIN이 맞지 않아요" }, 401);
+        await deleteAppSetting(env, APP_SETTING_ADMIN_PIN);
+        if (env.CMTS_DATA) { try { await env.CMTS_DATA.delete(ADMIN_PIN_KEY); } catch (e) {} }
+        return jsonResp({ ok: true, custom: false });
+      }
+      return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
+    }
+    if (p === "/api/auth/pins" && request.method === "GET") {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      return jsonResp({ ok: true, admin_custom: !!(await getAdminPinCustomHash(env)), lead_custom: !!(await getLeadPinCustomHash(env)) });
+    }
+
+    /* ---------- 달력(일정) API — 누구나 조회·등록·수정·삭제 ---------- */
+    if (p === "/api/calendar" || p.startsWith("/api/calendar/")) {
+      return await handleCalendarApi(request, env, ctx, url, p);
     }
 
     /* ---------- 불량 공유 API (사진 R2 · 메타 D1 · 관리자 PIN 검증) ---------- */

@@ -62,6 +62,28 @@ CREATE TABLE IF NOT EXISTS notify_state (
   updated_at TEXT NOT NULL
 );
 
+-- 2026-12-29: TEAM 4 달력 일정(누구나 등록/수정/삭제 · 매일 07:00 관리자·라인장 알림) + 앱 설정(PIN 해시 저장).
+-- worker_template.js ensureCalendarSchema()가 첫 접근 시 자동 생성한다.
+CREATE TABLE IF NOT EXISTS team_calendar_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_date TEXT NOT NULL,
+  event_time TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL,
+  memo TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT 'green',
+  author TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_calendar_date ON team_calendar_events(event_date, event_time, id);
+
+-- app_settings: admin_pin_hash · lead_pin_hash · last_calendar_notify_date (값은 SHA-256 해시 등 — 평문 PIN 저장 안 함)
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL
+);
+
 INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES
   ('밀착불량', '2026-12-01T00:00:00.000Z'),
   ('핀홀', '2026-12-01T00:00:00.000Z'),
