@@ -10,7 +10,7 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
 const TEAM4_VERSION = "2026-12-29.8";
-const TEAM4_UPDATE_NOTE = "약품 탱크 2열 카드·작성자 내 이름 고정·미확인 메뉴 깜빡임 수정";
+const TEAM4_UPDATE_NOTE = "하위 화면 뒤로/앞으로 스와이프·하단 메뉴 순서·알림 탭 깜빡임 제외·카드 끌어 배치·공정 연결";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
