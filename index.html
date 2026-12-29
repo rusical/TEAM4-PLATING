@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.10">
+<meta name="team4-version" content="2026-12-29.11">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1159,7 +1159,8 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-section-title{font-size:13px;font-weight:800;color:var(--text);letter-spacing:-.01em;}
 .chem-section-cnt{font-size:11px;font-weight:700;color:var(--muted);}
 /* 2026-12-29.7: 탱크 목록 2열 컴팩트 카드 그리드 (편집 모드만 1열) */
-.chem-tank-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+/* 2026-12-29.11: 카드 좌우 폭 축소 — 중앙 column-gap 22px(연결선 통로) + 좌우 여백 4px */
+.chem-tank-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;row-gap:8px;}
 /* 2026-12-29.9: 기본 배치 — 세로로 먼저 채우고 2열(1열 1..rows ↓ → 2열 rows+1..n ↓) */
 .chem-tank-list.is-col-major{grid-auto-flow:column;}
 .chem-tank-list.is-edit{display:flex;flex-direction:column;gap:6px;}
@@ -1169,7 +1170,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-hide-btn{flex:0 0 auto;height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chem-hide-btn.is-hidden{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn);}
 .chem-hide-btn:active{transform:scale(.95);}
-.chem-tcard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;width:100%;min-width:0;text-align:left;padding:8px 9px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;}
+.chem-tcard{position:relative;z-index:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;width:100%;min-width:0;text-align:left;padding:8px 9px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;}
 .chem-tcard:active{background:var(--tint-soft);}
 .chem-tcard-main{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:2px;}
 .chem-tcard-top{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap;}
@@ -1181,6 +1182,9 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-tcard-no{font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .chem-tcard-code{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;}
 .chem-tcard-name{font-size:12px;font-weight:800;color:var(--text);line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:30px;}
+/* 2026-12-29.11: 괄호가 있는 이름 — 괄호 앞 1줄 · 괄호 부분은 2줄째로 분리 (각 줄 한 줄 고정, 넘치면 말줄임) */
+.chem-tcard-name.is-split{display:block;}
+.chem-tcard-name.is-split .chem-name-l1,.chem-tcard-name.is-split .chem-name-l2{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .chem-tcard-meta{font-size:10.5px;color:var(--muted);font-weight:700;line-height:1.3;display:flex;flex-wrap:wrap;gap:1px 5px;align-items:center;font-variant-numeric:tabular-nums;}
 .chem-tcard-bath{display:flex;align-items:center;margin-top:1px;min-width:0;}
 .chem-tcard-bath .chem-bath-badge{padding:2px 6px;font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
@@ -1191,13 +1195,20 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-edit-toggle.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
 /* 2026-12-29.9: 라인 토글(전체|은도금|무전해) 오른쪽 컴팩트 옵션(톱니) 아이콘 — 관리자 전용 배치/명칭·공정 연결 편집 */
 .chem-row + .chem-row{margin-top:6px;}
-.chem-row-line{flex-wrap:nowrap;}
+/* 2026-12-29.11: 상단 컨트롤 배열 = [탱크별|전체 기록] → [전체|은도금|무전해] → [⚙] (＋ 기록 위) · 좁으면 순서 그대로 줄바꿈 */
+.chem-row-controls{flex-wrap:wrap;row-gap:5px;column-gap:6px;}
 .chem-line-seg{flex:0 1 auto;min-width:0;}
+.chem-view-seg .chem-seg-btn{padding:0 9px;}
 .chem-line-seg .chem-seg-btn{padding:0 9px;}
 .chem-edit-gear{width:34px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chem-edit-gear svg{width:20px;height:20px;display:block;}
 .chem-edit-gear:active{transform:scale(.94);}
 .chem-edit-gear.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+@media (max-width:400px){
+  .chem-row-controls .chem-seg-btn{padding:0 7px;}
+  .chem-row-controls .chem-line-seg .chem-seg-btn{padding:0 7px;}
+  .chem-row-controls .chem-edit-gear{width:32px;}
+}
 @media (max-width:359px){ .chem-line-seg .chem-seg-btn{padding:0 6px;font-size:11.5px;} }
 .chem-edit-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--tint-soft);border:1px solid var(--tint-line);border-radius:10px;padding:6px 8px;margin-bottom:8px;}
 .chem-edit-note{flex:1 1 140px;font-size:11px;font-weight:700;color:var(--text);line-height:1.35;}
@@ -1247,21 +1258,13 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-val-none{font-size:11px;color:var(--muted);font-weight:600;text-align:center;padding:6px 2px 2px;}
 .chem-hist-tank{font-size:10.5px;font-weight:700;color:var(--muted);background:var(--panel2);border:1px solid var(--line-soft);border-radius:6px;padding:1px 5px;white-space:nowrap;}
 
-/* ===== 2026-12-29.8: 약품 카드 길게 눌러 끼워넣기 재정렬(점선 자리표시) · 공정 연결 SVG 라인 · 연결 편집 ===== */
-.chem-tank-list-wrap{position:relative;}
-.chem-link-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible;}
-.chem-link-svg .chem-link-path{fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.62;}
-/* 2026-12-29.9: 기본 순차 연결선(커스텀 chem_links 없음) — 살짝 더 연하게 */
-.chem-link-svg .chem-link-path.chem-link-auto{opacity:.5;stroke-dasharray:0;}
-.chem-link-svg .chem-link-arrow.chem-link-auto{opacity:.58;}
-.chem-link-svg[data-line="silver"] .chem-link-path{stroke:#3b82f6;}
-.chem-link-svg[data-line="electroless"] .chem-link-path{stroke:#16a34a;}
-.chem-link-svg[data-line="silver"] .chem-link-arrow{fill:#3b82f6;opacity:.72;}
-.chem-link-svg[data-line="electroless"] .chem-link-arrow{fill:#16a34a;opacity:.72;}
-:root[data-theme="dark"] .chem-link-svg[data-line="silver"] .chem-link-path{stroke:#60a5fa;}
-:root[data-theme="dark"] .chem-link-svg[data-line="silver"] .chem-link-arrow{fill:#60a5fa;}
-:root[data-theme="dark"] .chem-link-svg[data-line="electroless"] .chem-link-path{stroke:#34d399;}
-:root[data-theme="dark"] .chem-link-svg[data-line="electroless"] .chem-link-arrow{fill:#34d399;}
+/* ===== 2026-12-29.8: 약품 카드 길게 눌러 끼워넣기 재정렬(점선 자리표시) · 공정 연결 SVG 라인 ===== */
+/* 2026-12-29.11: 연결선 — 화살표 없음 · 라이트 검은색(#111827) / 다크 #e5e7eb · 카드 뒤(z-index:0)에 직교(꺾인) 선 · 랩퍼 상하 6px 여백 안에서만 그림 */
+.chem-tank-list-wrap{position:relative;padding:6px 4px;}
+.chem-link-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;overflow:visible;}
+.chem-link-svg .chem-link-path{fill:none;stroke:#111827;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.85;}
+:root[data-theme="dark"] .chem-link-svg .chem-link-path{stroke:#e5e7eb;}
+.chem-link-svg .chem-link-arrow{display:none;}
 .chem-tcard.chem-drag-src{display:none;}
 .chem-drag-ph{box-sizing:border-box;border:2px dashed var(--accent);border-radius:12px;background:var(--tint-soft);min-height:84px;}
 .chem-drag-clone{position:fixed;z-index:260;pointer-events:none;margin:0;box-sizing:border-box;box-shadow:0 16px 32px rgba(14,26,36,.30),0 4px 10px rgba(14,26,36,.18);transform:scale(1.04);opacity:.96;will-change:left,top;overflow:hidden;}
@@ -1584,7 +1587,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.10';   // 2026-12-29.10: 약품 그래프 색상점·관리기준/규격이탈·접힘 분석표·컬러 하단아이콘·keep-alive 탭 전환·MES 탱크 diff 알림·알림 활성 문구
+const TEAM4_VERSION = '2026-12-29.11';   // 2026-12-29.11: 약품 탱크 카드 폭 축소·괄호 이름 2줄 분리·검은 직교 연결선(화살표 없음)·상단 컨트롤 배열(토글·옵션을 기록 버튼 위로)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2096,6 +2099,8 @@ function renderContent(opt){
   const sig = paneSig(state.tab);
   const need = !target._rendered || target._ver !== RENDER_VER || target._sig !== sig || state.tab === 'options' || state.tab === 'alerts';
   if (need) renderPane(state.tab);
+  // 2026-12-29.11: keep-alive 로 다시 보여준 약품 탭도 숨김 중에 바뀐 폭(리사이즈·회전)에 맞춰 연결선을 다시 그린다
+  else if (state.tab === 'chem'){ try { drawChemLinks(); } catch(e){} }
 }
 function renderPane(tab){
   const target = paneElFor(tab);
@@ -7818,6 +7823,21 @@ function chemDiffDays(a, b){
 function chemLow(s){ return String(s == null ? '' : s).trim().toLowerCase(); }
 function chemLineLabel(l){ return l === 'electroless' ? '무전해니켈' : (l === 'all' ? '전체' : '은도금'); }
 function chemTankDisplayName(t){ if (!t) return ''; const dn = String(t.display_name || '').trim(); return dn || String(t.tank_name || '') || String(t.tank_no || ''); }
+/* 2026-12-29.11: 카드 표시 전용 이름 포맷 — 괄호(반각/전각)가 있으면 괄호 앞은 1줄, 괄호 부분은 2줄째로 분리한다(DB 값은 그대로) */
+function chemSplitTankName(name){
+  const raw = String(name == null ? '' : name).trim();
+  const m = raw.match(/^([\s\S]*?)\s*([(（][\s\S]*)$/);
+  if (!m) return { main: raw, paren: '' };
+  const main = String(m[1] || '').trim(), paren = String(m[2] || '').trim();
+  if (!main || !paren) return { main: raw, paren: '' };
+  return { main: main, paren: paren };
+}
+function chemTankNameHTML(name){
+  const p = chemSplitTankName(name);
+  if (!p.paren) return esc(p.main);
+  return `<span class="chem-name-l1">${esc(p.main)}</span><span class="chem-name-l2">${esc(p.paren)}</span>`;
+}
+function chemTankNameClass(name){ return chemSplitTankName(name).paren ? ' is-split' : ''; }
 function chemFmtVal(v){
   const n = Number(v);
   if (!Number.isFinite(n)) return '—';
@@ -8170,21 +8190,22 @@ function renderChem(){
   let html = `<div id="chemRoot">`;
   // 2026-12-29.9: 보기 토글 + ＋기록을 첫 줄에, 라인 토글(전체·은도금·무전해) + 관리자 옵션(톱니) 아이콘을 바로 아래 한 줄에 배치
   const chemGearBtn = `<button type="button" class="chem-edit-gear${CHEM.editMode ? ' active' : ''}" id="chemEditBtn" aria-label="배치/명칭·공정 연결 편집" title="배치/명칭 편집" aria-pressed="${CHEM.editMode ? 'true' : 'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.25.42.5.42h3.84c.25 0 .45-.18.5-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>`;
+  // 2026-12-29.11: 상단 컨트롤 = [탱크별|전체 기록] → [전체|은도금|무전해] → [⚙] (모두 ＋ 기록 버튼 위) / ＋ 기록 버튼은 맨 아래 줄
   html += `<div class="card chem-top-card">
-    <div class="chem-row chem-row-top">
-      <div class="chem-seg" role="group" aria-label="보기 선택">
+    <div class="chem-row chem-row-top chem-row-controls">
+      <div class="chem-seg chem-view-seg" role="group" aria-label="보기 선택">
         <button type="button" class="chem-seg-btn${CHEM.view === 'tanks' ? ' active' : ''}" data-chem-view="tanks" aria-pressed="${CHEM.view === 'tanks'}">탱크별</button>
         <button type="button" class="chem-seg-btn${CHEM.view === 'history' ? ' active' : ''}" data-chem-view="history" aria-pressed="${CHEM.view === 'history'}">전체 기록</button>
       </div>
-      <button type="button" class="btn btn-primary chem-add-btn" id="chemAddBtn">＋ 기록</button>
-    </div>
-    <div class="chem-row chem-row-line">
       <div class="chem-seg chem-line-seg" role="group" aria-label="라인 선택">
         <button type="button" class="chem-seg-btn${line === 'all' ? ' active' : ''}" data-chem-line="all" aria-pressed="${line === 'all'}">전체</button>
         <button type="button" class="chem-seg-btn${line === 'silver' ? ' active' : ''}" data-chem-line="silver" aria-pressed="${line === 'silver'}">은도금</button>
         <button type="button" class="chem-seg-btn${line === 'electroless' ? ' active' : ''}" data-chem-line="electroless" aria-pressed="${line === 'electroless'}">무전해</button>
       </div>
       ${(CHEM.view === 'tanks' && adminHashGet()) ? chemGearBtn : ''}
+    </div>
+    <div class="chem-row chem-row-top chem-row-add">
+      <button type="button" class="btn btn-primary chem-add-btn" id="chemAddBtn">＋ 기록</button>
     </div>
   </div>`;
 
@@ -8257,7 +8278,7 @@ function renderChem(){
           html += `<button type="button" class="chem-tcard" data-chem-tank="${esc(t.tank_no)}" data-chem-tline="${esc(t.line_id)}" data-chem-tkey="${esc(t.tank_key)}" aria-label="${esc(lineShort)} ${esc(t.tank_no)} ${esc(chemTankDisplayName(t))}${code ? ' ' + esc(code) : ''} 상세 보기">
             <div class="chem-tcard-main">
               <div class="chem-tcard-top"><span class="chem-line-badge line-${esc(t.line_id === 'electroless' ? 'electroless' : 'silver')}">${esc(lineShort)}</span><span class="chem-tcard-no">${esc(t.tank_no)}</span></div>
-              <div class="chem-tcard-name">${esc(chemTankDisplayName(t))}</div>
+              <div class="chem-tcard-name${chemTankNameClass(chemTankDisplayName(t))}">${chemTankNameHTML(chemTankDisplayName(t))}</div>
               <div class="chem-tcard-meta"><span>${its.length}항목</span><span>${latest ? esc(latest.slice(5).replace('-', '/')) : '분석 -'}</span></div>
               <div class="chem-tcard-bath"><span class="${esc(bathCls)}" title="${esc(bi.main + (bi.alert ? ' · ' + bi.alert : ''))}">${esc(bathShort)}</span></div>
             </div>
@@ -8330,10 +8351,12 @@ function renderChem(){
   try { navSync(); } catch(e){}
 }
 
-/* ---------- 2026-12-29.9: 메인 그리드 기본 공정 순서 연결선 (자동 · 탱크 순서 그대로) ----------
+/* ---------- 2026-12-29.9 → 2026-12-29.11: 메인 그리드 기본 공정 순서 연결선 (자동 · 탱크 순서 그대로) ----------
    · 탱크 순서(배치)가 유일한 기준 — 편집 패널의 ▲▼ 또는 메인 카드 길게 눌러 끌기로 순서를 바꾸면 즉시 다시 그려진다
-   · 세로 먼저 2열 배치: 1열 1→2→…→rows (세로 아래 화살표), rows→rows+1 (1열 맨 아래 → 2열 맨 위로 넘어가는 곡선),
-     2열 rows+1→…→n (세로 아래 화살표)
+   · 세로 먼저 2열 배치: 1열 1→2→…→rows (세로 아래 직선), rows→rows+1 (1열 맨 아래 → 2열 맨 위: 가운데 gutter 로 도는 직교 꺾인 선),
+     2열 rows+1→…→n (세로 아래 직선)
+   · 2026-12-29.11: 화살표(삼각형 마커) 없음 · 라이트 검은색(#111827) / 다크 #e5e7eb · 카드 뒤(z-index:0) 레이어
+     모든 선분은 카드 사각형 바깥(세로 gap · 가운데 gutter · 랩퍼 상하 6px 여백)만 지난다 — 어떤 카드도 가로지르지 않는다
    · 서버의 chem_links 테이블/API 는 그대로 두고 프론트에서는 사용하지 않는다 */
 function drawChemLinks(){
   try {
@@ -8343,52 +8366,48 @@ function drawChemLinks(){
       const cardsArr = $$('.chem-tcard', wrap);
       const wr = wrap.getBoundingClientRect();
       if (!(wr.width > 1) || !(wr.height > 1)) return;
+      if (!cardsArr.length){ svg.innerHTML = ''; return; }
       const r1 = (n) => Math.round(n * 10) / 10;
+      const rects = cardsArr.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left - wr.left, t: r.top - wr.top, r: r.right - wr.left, b: r.bottom - wr.top, w: r.width, h: r.height }; });
+      const first = rects[0];
+      // 가운데 gutter(두 열 사이 통로) 한가운데 x — 1열 오른쪽 끝과 2열 왼쪽 끝의 정중앙
+      let gutterX = null;
+      const col1 = rects.filter(rc => rc.l < first.l + first.w * 0.5);
+      const firstCol2 = rects.find(rc => rc.l > first.l + first.w * 0.5);
+      if (col1.length && firstCol2){
+        const col1Right = Math.max.apply(null, col1.map(rc => rc.r));
+        gutterX = (col1Right + firstCol2.l) / 2;
+      }
+      const wrapH = wr.height;
+      const PAD = 5;   // 랩퍼 상하 여백(6px) 안쪽 — 선이 랩퍼 밖(섹션 헤더·＋ 탱크 추가 버튼)으로 넘어가지 않는다
       const parts = [];
       for (let i = 0; i < cardsArr.length - 1; i++){
         const a = cardsArr[i], b = cardsArr[i + 1];
-        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-        if (!(ra.width > 1) || !(rb.width > 1)) continue;
-        const ax = ra.left + ra.width / 2 - wr.left, ay = ra.top + ra.height / 2 - wr.top;
-        const bx = rb.left + rb.width / 2 - wr.left, by = rb.top + rb.height / 2 - wr.top;
-        const dx = bx - ax, dy = by - ay;
-        const GAP = 2;
-        const isBridge = (rb.top < ra.top - 4) && (rb.left > ra.left + 4);   // 1열 맨 아래 → 2열 맨 위
-        let sx, sy, ex, ey, c1x, c1y, c2x, c2y, tdx, tdy;
-        if (isBridge){
-          sx = ax; sy = ra.bottom - wr.top + GAP;
-          ex = bx; ey = rb.top - wr.top - GAP;
-          const k = Math.min(26, Math.max(12, Math.abs(ex - sx) * 0.24));
-          c1x = sx; c1y = sy + k;
-          c2x = ex; c2y = ey - k;
-          tdx = 0; tdy = 1;
-        } else if (Math.abs(dx) >= Math.abs(dy)){
-          const dirX = dx >= 0 ? 1 : -1;
-          sx = (dirX > 0 ? ra.right : ra.left) - wr.left + dirX * GAP;
-          sy = ay;
-          ex = (dirX > 0 ? rb.left : rb.right) - wr.left - dirX * GAP;
-          ey = by;
-          const k = Math.min(60, Math.max(16, Math.abs(ex - sx) * 0.5));
-          c1x = sx + dirX * k; c1y = sy;
-          c2x = ex - dirX * k; c2y = ey;
-          tdx = dirX; tdy = 0;
+        const ra = rects[i], rb = rects[i + 1];
+        if (!(ra.w > 1) || !(rb.w > 1)) continue;
+        const ax = ra.l + ra.w / 2, bx = rb.l + rb.w / 2;
+        const isBridge = (rb.t < ra.t - 4) && (rb.l > ra.l + 4);   // 1열 맨 아래 → 2열 맨 위 (열 전환)
+        let d = '';
+        if (isBridge && gutterX !== null){
+          // 1열 마지막 카드 하단 중앙 → 아래 여백 → 가운데 gutter 수직 상승 → 위 여백 → 2열 첫 카드 상단 중앙
+          const yB = ra.b, yT = rb.t;
+          const pB = Math.min(PAD, Math.max(2, (wrapH - yB) - 1));
+          const pT = Math.min(PAD, Math.max(2, yT - 1));
+          const yLow = Math.min(wrapH - 0.5, yB + pB);
+          const yHigh = Math.max(0.5, yT - pT);
+          d = 'M' + r1(ax) + ' ' + r1(yB) + ' V' + r1(yLow) + ' H' + r1(gutterX) + ' V' + r1(yHigh) + ' H' + r1(bx) + ' V' + r1(yT);
+        } else if (Math.abs(ra.l - rb.l) < 4 && rb.t >= ra.b - 1){
+          // 같은 열 위→아래: 앞 카드 하단 중앙 → 다음 카드 상단 중앙 (세로 gap 만 통과하는 짧은 수직 직선)
+          d = 'M' + r1(ax) + ' ' + r1(ra.b) + ' V' + r1(rb.t);
+        } else if (Math.abs(ra.t - rb.t) < 4 && rb.l >= ra.r - 1){
+          // (예외) 같은 행 왼쪽→오른쪽: 가운데 gutter 를 가로로만 지난다
+          const my = ra.t + ra.h / 2;
+          d = 'M' + r1(ra.r) + ' ' + r1(my) + ' H' + r1(rb.l);
         } else {
-          const dirY = dy >= 0 ? 1 : -1;
-          sx = ax;
-          sy = (dirY > 0 ? ra.bottom : ra.top) - wr.top + dirY * GAP;
-          ex = bx;
-          ey = (dirY > 0 ? rb.top : rb.bottom) - wr.top - dirY * GAP;
-          const k = Math.min(60, Math.max(16, Math.abs(ey - sy) * 0.5));
-          c1x = sx; c1y = sy + dirY * k;
-          c2x = ex; c2y = ey - dirY * k;
-          tdx = 0; tdy = dirY;
+          continue;
         }
         const aid = 'auto-' + (i + 1);
-        parts.push(`<path class="chem-link-path chem-link-auto" data-chem-link-path="${aid}" data-chem-link-auto="1" data-from="${esc(a.dataset.chemTank || '')}" data-to="${esc(b.dataset.chemTank || '')}" d="M${r1(sx)} ${r1(sy)} C${r1(c1x)} ${r1(c1y)} ${r1(c2x)} ${r1(c2y)} ${r1(ex)} ${r1(ey)}"/>`);
-        const hl = 7, hw = 3.3;
-        const b1x = ex - tdx * hl, b1y = ey - tdy * hl;
-        const px = -tdy, py = tdx;
-        parts.push(`<polygon class="chem-link-arrow chem-link-auto" data-chem-link-arrow="${aid}" points="${r1(ex)},${r1(ey)} ${r1(b1x + px * hw)},${r1(b1y + py * hw)} ${r1(b1x - px * hw)},${r1(b1y - py * hw)}"/>`);
+        parts.push('<path class="chem-link-path chem-link-auto" data-chem-link-path="' + aid + '" data-chem-link-auto="1" data-from="' + esc(a.dataset.chemTank || '') + '" data-to="' + esc(b.dataset.chemTank || '') + '" d="' + d + '"/>');
       }
       svg.innerHTML = parts.join('');
     });

@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.10";
-const TEAM4_UPDATE_NOTE = "약품 그래프 색상점·관리기준·규격이탈·분석값 접힘표·컬러 하단아이콘·탭 전환 개선·MES 탱크 변경 알림";
+const TEAM4_VERSION = "2026-12-29.11";
+const TEAM4_UPDATE_NOTE = "약품 탱크 카드 폭 축소·괄호 이름 2줄·검은 직교 연결선·상단 토글/옵션 배열";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
