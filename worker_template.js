@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.17";
-const TEAM4_UPDATE_NOTE = "탱크 상세 분석항목 롱프레스 순서 변경(전원 서버 공유) · 상부 최근 기록 기본 접힘(10개+이전 기록 내부 스크롤) · 로딩바 저장 팝업(임시저장 알림 없음 / 최종저장 라인 선택 알림)";
+const TEAM4_VERSION = "2026-12-29.18";
+const TEAM4_UPDATE_NOTE = "용액 분석 경고등 판정 정리 — 규격하~규격상 안쪽(관리기준 위·아래 무관) 경고 없음, 규격 바깥만 규격 이탈 경고·알림";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -2413,6 +2413,22 @@ function normalizeChemItem(r) {
     sort_order: r.sort_order === null || r.sort_order === undefined || r.sort_order === "" ? null : Number(r.sort_order),
   };
 }
+/* 2026-12-29.18: 용액 분석 경고등/이탈 판정 단일 규칙 (프론트 index.html chemSpecStatus 와 동일)
+   · 규격하 <= 분석값 <= 규격상 → 정상(경고 없음) — 관리기준(control_line)·control_min/control_max 위·아래 무관하게 판정에 쓰지 않는다
+   · 분석값 > 규격상 → ▲ 규격이탈(dir high) / 분석값 < 규격하 → ▼ 규격이탈(dir low)
+   · 경계값(= 규격하, = 규격상)은 정상 · 규격이 아예 없는 항목은 na(—) */
+function chemSpecStatus(item, value) {
+  const bnd = (x) => (x === null || x === undefined || x === "" ? NaN : Number(x));
+  const sMin = bnd(item && item.spec_min);
+  const sMax = bnd(item && item.spec_max);
+  const val = Number(value);
+  if (Number.isFinite(val)) {
+    if (Number.isFinite(sMax) && val > sMax) return { cls: "out-spec", dir: "high", label: "▲ 규격이탈", out: true };
+    if (Number.isFinite(sMin) && val < sMin) return { cls: "out-spec", dir: "low", label: "▼ 규격이탈", out: true };
+  }
+  const any = Number.isFinite(sMin) || Number.isFinite(sMax);
+  return any ? { cls: "ok", dir: null, label: "정상", out: false } : { cls: "na", dir: null, label: "—", out: false };
+}
 function normalizeChemAnalysis(r) {
   if (!r) return null;
   return {
@@ -3120,6 +3136,8 @@ async function handleChemApi(request, env, ctx, url, p) {
       out.items++;
     }
 
+    // 2026-12-29.18: 이번 sync 로 들어온 항목별 최신 분석값을 모아 규격 판정(규격 바깥만 규격 이탈 알림)
+    const latestSynced = new Map();
     for (const a of analysesIn) {
       if (!a || typeof a !== "object") { out.skipped++; continue; }
       const tankNo = normChemTankNo(a.tank_no !== undefined ? a.tank_no : (a.tankNo !== undefined ? a.tankNo : (a.tank !== undefined ? a.tank : "")));
@@ -3142,6 +3160,23 @@ async function handleChemApi(request, env, ctx, url, p) {
       await env.DB.prepare("INSERT INTO chem_analyses (line_id, tank_no, item_name, unit, measured_at, value, source, imported_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(line_id, tank_no, item_name, measured_at) DO UPDATE SET value = excluded.value, unit = excluded.unit, source = excluded.source, imported_at = excluded.imported_at")
         .bind(line_id, tankNo, item_name, unitFinal, measured_at, value, source, now).run();
       out.analyses++;
+      if (itRow) {
+        const prevS = latestSynced.get(ik);
+        if (!prevS || measured_at >= prevS.measured_at) {
+          latestSynced.set(ik, { line_id, tank_no: tankNo, item_name, unit: unitFinal, measured_at, value, itemRow: itRow });
+        }
+      }
+    }
+    // 2026-12-29.18: 규격 판정 — 규격하~규격상 안쪽(관리기준 위·아래 무관)은 정상, 규격 바깥만 규격 이탈
+    const oosList = [];
+    for (const e of latestSynced.values()) {
+      const jud = chemSpecStatus(e.itemRow, e.value);
+      if (!jud.out) continue;
+      oosList.push({
+        line_id: e.line_id, tank_no: e.tank_no, item_name: e.item_name, unit: e.unit,
+        measured_at: e.measured_at, value: e.value, dir: jud.dir, label: jud.label,
+        spec_min: chemNumOrNull(e.itemRow.spec_min), spec_max: chemNumOrNull(e.itemRow.spec_max),
+      });
     }
 
     for (const ev of eventsIn) {
@@ -3167,7 +3202,7 @@ async function handleChemApi(request, env, ctx, url, p) {
 
     const touched = out.tanks + out.items + out.analyses + out.events;
     if (touched > 0) await bumpSyncRev(env);
-    if (hasDiff) {
+    if (hasDiff || oosList.length) {
       // 2026-12-29.10: 삭제 후보(missing)는 지우지 않고 계속 남으므로, 마지막으로 알린 집합과 같으면 다시 알리지 않는다(KV 서명)
       let realMissing = diff.missing;
       if (realMissing.length && env.CMTS_DATA) {
@@ -3182,8 +3217,17 @@ async function handleChemApi(request, env, ctx, url, p) {
       if (diff.added.length) parts.push("추가 " + diff.added.map((x) => x.tank_no + (x.tank_name ? " " + x.tank_name : "")).join(", "));
       if (diff.renamed.length) parts.push("이름 변경 " + diff.renamed.map((x) => x.tank_no + " " + (x.from || "?") + " → " + x.to).join(", "));
       if (realMissing.length) parts.push("MES 삭제 후보 " + realMissing.map((x) => x.tank_no + (x.tank_name ? " " + x.tank_name : "")).join(", ") + " (이력 보존)");
+      // 2026-12-29.18: 규격 바깥 값만 규격 이탈로 알림 문구에 추가 (규격 안쪽·관리기준 위/아래는 문구 없음)
+      if (oosList.length) {
+        parts.push("규격 이탈 " + oosList.map((x) => {
+          const rng = (x.spec_min !== null || x.spec_max !== null)
+            ? " (규격 " + (x.spec_min === null ? "" : x.spec_min) + "~" + (x.spec_max === null ? "" : x.spec_max) + (x.dir === "high" ? " 초과" : " 미만") + ")"
+            : "";
+          return x.tank_no + " " + x.item_name + " " + x.value + (x.unit ? " " + x.unit : "") + " " + x.label + rng;
+        }).join(", "));
+      }
       if (parts.length) {
-      const title = "🧪 MES 약품 탱크 변경";
+      const title = (diff.added.length || diff.renamed.length || realMissing.length) ? "🧪 MES 약품 탱크 변경" : "🧪 MES 약품 규격 이탈";
       const noticeBody = parts.join(" · ").slice(0, 1500);
       let dup = false;
       try {
@@ -3201,7 +3245,7 @@ async function handleChemApi(request, env, ctx, url, p) {
       }
       }
     }
-    return jsonResp({ ok: true, source: cleanStr(body.source, 40) || "cmts", synced: out, total: touched, diff });
+    return jsonResp({ ok: true, source: cleanStr(body.source, 40) || "cmts", synced: out, total: touched, diff, outOfSpec: oosList });
   }
 
   return jsonResp({ ok: false, message: "Not Found" }, 404);
@@ -4362,3 +4406,6 @@ export default {
     else await p;
   }
 };
+
+// 2026-12-29.18: 단일 규격 판정 함수 (단위 테스트에서 직접 검증 · 프론트 chemSpecStatus 와 동일 규칙)
+export { chemSpecStatus };

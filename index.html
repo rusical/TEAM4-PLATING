@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.17">
+<meta name="team4-version" content="2026-12-29.18">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1354,7 +1354,6 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chem-val-more{font-size:10.5px;color:var(--muted);font-weight:600;text-align:right;margin-top:3px;}
 .chem-spec-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;line-height:1.2;white-space:nowrap;}
 .chem-spec-badge.ok{background:var(--ok-bg);color:var(--accent);border:1px solid var(--ok-line);}
-.chem-spec-badge.out-ctl{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line);}
 /* 2026-12-29.10: 규격이탈 — 상한 초과(빨강)·하한 미달(파랑) 깜빡임 (관리 기준 이탈 표시는 삭제) */
 .chem-spec-badge.out-spec{font-weight:900;}
 .chem-spec-badge.out-spec.high{background:rgba(239,68,68,.12);color:#dc2626;border:1px solid rgba(239,68,68,.5);animation:chemSpecBlinkRed 1s ease-in-out infinite;}
@@ -1716,7 +1715,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.17';   // 2026-12-29.17: 탱크 상세 분석항목 롱프레스 순서 변경(전원 서버 공유) · 상부 최근 기록 기본 접힘(10개+이전 기록 내부 스크롤)
+const TEAM4_VERSION = '2026-12-29.18';   // 2026-12-29.18: 용액 분석 경고등 판정 정리 — 규격하~규격상 안쪽(관리기준 위·아래 무관) 경고 없음 · 규격 바깥만 규격 이탈 경고·알림
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -8546,13 +8545,12 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   if (pts.length){
     const coords = pts.map(p => xAt(p.measured_at).toFixed(1) + ',' + yAt(Number(p.value)).toFixed(1)).join(' ');
     if (pts.length > 1) out += `<polyline class="chem-line-data" points="${coords}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    const sMin = (item.spec_min !== null && item.spec_min !== undefined) ? Number(item.spec_min) : NaN;
-    const sMax = (item.spec_max !== null && item.spec_max !== undefined) ? Number(item.spec_max) : NaN;
+    // 2026-12-29.18: 점 강조도 단일 판정 함수(chemSpecStatus) 사용 — 규격 바깥(상한 초과 빨강 · 하한 미달 파랑)만 강조
     pts.forEach((p, idx) => {
       const cx = xAt(p.measured_at).toFixed(1), cy = yAt(Number(p.value)).toFixed(1);
-      const pv = Number(p.value);
-      const col = (Number.isFinite(sMax) && pv > sMax) ? '#ef4444' : ((Number.isFinite(sMin) && pv < sMin) ? '#3b82f6' : 'var(--accent)');
-      out += `<g class="chem-pt" data-chem-point="${idx}" data-chem-date="${esc(p.measured_at)}" data-chem-val="${esc(p.value)}">`
+      const st = chemSpecStatus(item, Number(p.value));
+      const col = st.cls === 'out-spec' ? (st.dir === 'high' ? '#ef4444' : '#3b82f6') : 'var(--accent)';
+      out += `<g class="chem-pt" data-chem-point="${idx}" data-chem-date="${esc(p.measured_at)}" data-chem-val="${esc(p.value)}" data-chem-spec-state="${st.cls}">`
         + `<circle cx="${cx}" cy="${cy}" r="2.7" fill="${col}" stroke="var(--panel)" stroke-width="0.8"/></g>`;
     });
   } else {
@@ -8679,12 +8677,18 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   out += `</svg>`;
   return out;
 }
-/* 2026-12-29.10: 판정은 MES 규격만 — 정상 / ▲ 규격이탈(상한 초과 · 빨강 깜빡임) / ▼ 규격이탈(하한 미달 · 파랑 깜빡임). 관리 기준 이탈 문구는 사용하지 않는다 */
+/* 2026-12-29.18: 용액 분석 경고등 판정 단일 규칙 (서버 worker_template.js chemSpecStatus 와 동일)
+   · 규격하 <= 분석값 <= 규격상 → 정상(경고등 없음) — 관리기준(control_line) 위·아래 무관하게 판정에 쓰지 않는다
+   · 분석값 > 규격상 → ▲ 규격이탈(빨강 깜빡임) / 분석값 < 규격하 → ▼ 규격이탈(파랑 깜빡임)
+   · 경계값(= 규격하, = 규격상)은 정상 · 관리기준은 그래프 검은 점선 표시에만 쓴다 */
 function chemSpecStatus(it, v){
-  const sMin = it.spec_min !== null && it.spec_min !== undefined ? Number(it.spec_min) : NaN;
-  const sMax = it.spec_max !== null && it.spec_max !== undefined ? Number(it.spec_max) : NaN;
-  if (Number.isFinite(sMax) && v > sMax) return { cls: 'out-spec', dir: 'high', label: '▲ 규격이탈' };
-  if (Number.isFinite(sMin) && v < sMin) return { cls: 'out-spec', dir: 'low', label: '▼ 규격이탈' };
+  const bnd = x => (x === null || x === undefined || x === '') ? NaN : Number(x);
+  const sMin = bnd(it.spec_min), sMax = bnd(it.spec_max);
+  const val = Number(v);
+  if (Number.isFinite(val)){
+    if (Number.isFinite(sMax) && val > sMax) return { cls: 'out-spec', dir: 'high', label: '▲ 규격이탈' };
+    if (Number.isFinite(sMin) && val < sMin) return { cls: 'out-spec', dir: 'low', label: '▼ 규격이탈' };
+  }
   const any = Number.isFinite(sMin) || Number.isFinite(sMax);
   return any ? { cls: 'ok', label: '정상' } : { cls: 'na', label: '—' };
 }
@@ -9792,7 +9796,7 @@ function drawChemControlModal(){
       <div class="field"><label for="chemCtrlVal">관리 기준${m.unit ? ' (' + esc(m.unit) + ')' : ''}</label>
         <input type="number" id="chemCtrlVal" inputmode="decimal" step="any" placeholder="예: 35" value="${esc(m.value)}" autocomplete="off">
       </div>
-      <div class="chem-ctrl-hint">저장하면 그래프에 빨간 점선(<b>관리기준</b> 값)으로 표시돼요. 규격 기준은 MES 값을 그대로 씁니다.</div>
+      <div class="chem-ctrl-hint">저장하면 그래프에 검은 점선(<b>관리기준</b> 값)으로 표시돼요. 규격 기준은 MES 값을 그대로 씁니다. 관리기준은 경고등 판정에 쓰지 않아요.</div>
       <div class="df-form-msg${CHEM.controlModalErr ? ' err' : ''}" id="chemCtrlMsg">${esc(CHEM.controlModalErr || '')}</div>
       <div class="cal-sheet-actions">
         <button type="button" class="btn btn-sm" id="chemCtrlClear">초기화</button>
