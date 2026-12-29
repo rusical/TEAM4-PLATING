@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.15";
-const TEAM4_UPDATE_NOTE = "하단 메뉴 확장 손잡이를 바 우측 끝단에 일체형으로 정렬(이음새 없음)";
+const TEAM4_VERSION = "2026-12-29.16";
+const TEAM4_UPDATE_NOTE = "회장님 출몰 긴급 알림 발송 대상을 전 팀원(관리자·라인장·일반)으로 변경";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -3786,7 +3786,7 @@ export default {
     }
 
     /* ---------- Web Push API (관리자 PIN 해시 필요 · KV 고정 키만 사용) ---------- */
-    /* ---------- 🚨 긴급 사이렌 (누구나 호출 · 관리자+라인장에게 즉시 병렬 발송 · 60초 쿨다운) ---------- */
+    /* ---------- 🚨 긴급 사이렌 (누구나 호출 · 전 팀원(관리자·라인장·일반)에게 즉시 병렬 발송 · 60초 쿨다운) ---------- */
     // 2026-12-29.3: "회장님 출몰" — 최소 지연을 위해 Urgency:high · TTL:60 · 병렬 발송 · 기록/상태 저장은 응답 뒤 waitUntil
     if (p === "/api/push/siren" && request.method === "POST") {
       try {
@@ -3803,8 +3803,9 @@ export default {
           const retryAfterSec = Math.max(1, Math.ceil((SIREN_COOLDOWN_MS - (now - lastAt)) / 1000));
           return jsonResp({ ok: false, cooldown: true, retryAfterSec, message: "🚨 긴급 알림은 1분에 한 번만 보낼 수 있어요 · " + retryAfterSec + "초 후에 다시" }, 429);
         }
-        const targets = await getPushSubsByRoles(env, ["admin", "lead"]);
-        if (!targets.length) return jsonResp({ ok: false, message: "관리자·라인장 알림 구독이 없어요" }, 400);
+        // 2026-12-29.16: "회장님 출몰" 긴급 알림 발송 대상을 전 팀원(관리자·라인장·일반)으로 변경 — 모든 활성 구독 기기
+        const targets = await readPushSubs(env);
+        if (!targets.length) return jsonResp({ ok: false, message: "전 팀원 알림 구독이 없어요" }, 400);
         // 2026-12-29.6: "회장님 출몰" 은 2회 · 30초 간격 — 1차 즉시, 2차는 ctx.waitUntil 로 30초 뒤 재발송
         // 태그를 siren-1-<ts> / siren-2-<ts> 로 달리해 iOS 가 두 알림을 모두 표시(덮어쓰기 방지)한다.
         const payload = {
@@ -3827,7 +3828,8 @@ export default {
           try { await addPushHistory(env, { kind: "siren", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: 0 }); } catch (e) {}
           try {
             await new Promise((r) => setTimeout(r, secondDelayMs));
-            const targets2 = await getPushSubsByRoles(env, ["admin", "lead"]);
+            // 2026-12-29.16: 2차 재발송도 전 팀원(관리자·라인장·일반) 구독 기기 전부
+            const targets2 = await readPushSubs(env);
             if (!targets2.length) return;
             const payload2 = Object.assign({}, payload, { tag: "team4-siren-2-" + (now + secondDelayMs) });
             const res2 = await sendPushToSubsParallel(env, targets2, payload2, { ttl: 60, urgency: "high" });
