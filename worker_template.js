@@ -9,7 +9,7 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.7";
+const TEAM4_VERSION = "2026-12-29.8";
 const TEAM4_UPDATE_NOTE = "약품 탱크 2열 카드·작성자 내 이름 고정·미확인 메뉴 깜빡임 수정";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
@@ -2148,6 +2148,8 @@ const CHEM_D1_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS chem_events (id TEXT PRIMARY KEY, line_id TEXT NOT NULL DEFAULT 'silver', tank_key TEXT NOT NULL DEFAULT '', tank_no TEXT NOT NULL DEFAULT '', event_type TEXT NOT NULL DEFAULT 'dose', event_date TEXT NOT NULL DEFAULT '', chemical_name TEXT NOT NULL DEFAULT '', amount REAL, unit TEXT NOT NULL DEFAULT '', memo TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')",
   "CREATE INDEX IF NOT EXISTS idx_chem_events_date ON chem_events(line_id, tank_no, event_date)",
   "CREATE INDEX IF NOT EXISTS idx_chem_events_tankkey ON chem_events(tank_key, event_date)",
+  "CREATE TABLE IF NOT EXISTS chem_links (id INTEGER PRIMARY KEY AUTOINCREMENT, line_id TEXT NOT NULL DEFAULT 'silver', from_tank TEXT NOT NULL DEFAULT '', to_tank TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT '', UNIQUE(line_id, from_tank, to_tank))",
+  "CREATE INDEX IF NOT EXISTS idx_chem_links_line ON chem_links(line_id, sort_order)",
 ];
 let chemSchemaReady = false;
 let chemSchemaPromise = null;
@@ -2314,6 +2316,25 @@ function normalizeChemEvent(r) {
   };
 }
 
+function normalizeChemLink(r) {
+  if (!r) return null;
+  return {
+    id: Number(r.id) || 0,
+    line_id: String(r.line_id || "silver"),
+    from_tank: String(r.from_tank || ""),
+    to_tank: String(r.to_tank || ""),
+    sort_order: Number(r.sort_order) || 0,
+    created_at: String(r.created_at || ""),
+  };
+}
+async function chemListLinks(env, line) {
+  const sql = line && line !== "all"
+    ? "SELECT * FROM chem_links WHERE line_id = ? ORDER BY sort_order ASC, id ASC"
+    : "SELECT * FROM chem_links ORDER BY CASE WHEN line_id = 'silver' THEN 0 ELSE 1 END ASC, sort_order ASC, id ASC";
+  const res = line && line !== "all" ? await env.DB.prepare(sql).bind(line).all() : await env.DB.prepare(sql).all();
+  return ((res && res.results) || []).map(normalizeChemLink).filter(Boolean);
+}
+
 async function chemFindTank(env, tankKey, tankNo, lineId) {
   if (tankKey) {
     const row = await env.DB.prepare("SELECT * FROM chem_tanks WHERE tank_key = ?").bind(tankKey).first();
@@ -2431,7 +2452,11 @@ async function handleChemApi(request, env, ctx, url, p) {
     const todayChemCount = Number((todayRow && todayRow.cnt) || 0);
     const todayLatest = String((todayRow && todayRow.latest) || "");
 
-    return jsonResp({ ok: true, today, days, from, to, tanks, items, analyses, events, todayChemCount, todayLatest, serverNow: Date.now() });
+    // 2026-12-29.8: 공정 연결(chem_links) — 탱크 카드 사이 연결선 (없으면 빈 배열)
+    let links = [];
+    try { links = await chemListLinks(env, line); } catch (e) { links = []; }
+
+    return jsonResp({ ok: true, today, days, from, to, tanks, items, analyses, events, links, todayChemCount, todayLatest, serverNow: Date.now() });
   }
 
   /* ---------- GET /api/chem/history?line=&tank_no=&item_name=&from=&to= — 전체 기간 이력 ---------- */
@@ -2571,6 +2596,87 @@ async function handleChemApi(request, env, ctx, url, p) {
     const res = await env.DB.prepare("SELECT * FROM chem_tanks ORDER BY CASE WHEN line_id = 'silver' THEN 0 ELSE 1 END ASC, CASE WHEN sort_order IS NULL THEN 1 ELSE 0 END ASC, sort_order ASC, tank_no ASC").all();
     const tanks = ((res && res.results) || []).map(normalizeChemTank).filter(Boolean);
     return jsonResp({ ok: true, updated: n, tanks });
+  }
+
+  /* ---------- 2026-12-29.8: 공정 연결(chem_links) — GET 은 누구나, POST/PUT/DELETE 는 관리자 PIN ---------- */
+  if (p === "/api/chem/links" && method === "GET") {
+    const lineRaw = cleanStr(sp.get("line") || "all", 20);
+    const isAll = chemSlug(lineRaw) === "all" || chemSlug(lineRaw) === "";
+    const line = isAll ? "all" : normChemLine(lineRaw);
+    if (!line) return jsonResp({ ok: false, message: "라인 값이 올바르지 않아요 (silver|electroless|all)" }, 400);
+    const links = await chemListLinks(env, line);
+    return jsonResp({ ok: true, line, links, count: links.length });
+  }
+  if (p === "/api/chem/links" && method === "POST") {
+    if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞아야 공정 연결을 바꿀 수 있어요" }, 401);
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    const line = normChemLine(body.line_id !== undefined ? body.line_id : body.line);
+    if (!line) return jsonResp({ ok: false, message: "라인 값이 올바르지 않아요 (silver|electroless)" }, 400);
+    const fromT = normChemTankNo(body.from_tank !== undefined ? body.from_tank : body.fromTank);
+    const toT = normChemTankNo(body.to_tank !== undefined ? body.to_tank : body.toTank);
+    if (!fromT || !toT) return jsonResp({ ok: false, message: "출발·도착 탱크를 선택해 주세요" }, 400);
+    if (fromT === toT) return jsonResp({ ok: false, message: "같은 탱크는 연결할 수 없어요" }, 400);
+    const fromTank = await chemFindTank(env, "", fromT, line);
+    const toTank = await chemFindTank(env, "", toT, line);
+    if (!fromTank || !toTank) return jsonResp({ ok: false, message: "탱크를 찾을 수 없어요" }, 400);
+    const dup = await env.DB.prepare("SELECT id FROM chem_links WHERE line_id = ? AND from_tank = ? AND to_tank = ?").bind(line, fromTank.tank_no, toTank.tank_no).first();
+    if (dup) return jsonResp({ ok: false, message: "이미 연결된 공정이에요", duplicate: true }, 409);
+    const mxRow = await env.DB.prepare("SELECT COALESCE(MAX(sort_order), 0) AS mx FROM chem_links WHERE line_id = ?").bind(line).first();
+    const sort_order = Number((mxRow && mxRow.mx) || 0) + 1;
+    const now = nowIso();
+    const ins = await env.DB.prepare("INSERT INTO chem_links (line_id, from_tank, to_tank, sort_order, created_at) VALUES (?,?,?,?,?)").bind(line, fromTank.tank_no, toTank.tank_no, sort_order, now).run();
+    await bumpSyncRev(env);
+    const id = Number((ins && ins.meta && ins.meta.last_row_id) || 0);
+    const links = await chemListLinks(env, "all");
+    const link = links.find((l) => String(l.id) === String(id)) || { id, line_id: line, from_tank: fromTank.tank_no, to_tank: toTank.tank_no, sort_order, created_at: now };
+    return jsonResp({ ok: true, link, links }, 201);
+  }
+  if (p === "/api/chem/links" && method === "PUT") {
+    // 한 라인의 연결 목록 전체 교체(replace) — 관리자 PIN 필요
+    if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞아야 공정 연결을 바꿀 수 있어요" }, 401);
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    const line = normChemLine(body.line_id !== undefined ? body.line_id : body.line);
+    if (!line) return jsonResp({ ok: false, message: "라인 값이 올바르지 않아요 (silver|electroless)" }, 400);
+    const rawList = Array.isArray(body.links) ? body.links : [];
+    if (rawList.length > 100) return jsonResp({ ok: false, message: "한 번에 100개까지 저장할 수 있어요" }, 400);
+    const clean = []; const seen = new Set();
+    for (const raw of rawList) {
+      if (!raw || typeof raw !== "object") continue;
+      const fromT = normChemTankNo(raw.from_tank !== undefined ? raw.from_tank : raw.fromTank);
+      const toT = normChemTankNo(raw.to_tank !== undefined ? raw.to_tank : raw.toTank);
+      if (!fromT || !toT || fromT === toT) return jsonResp({ ok: false, message: "연결은 서로 다른 두 탱크여야 해요: " + fromT + " → " + toT }, 400);
+      const fromTank = await chemFindTank(env, "", fromT, line);
+      const toTank = await chemFindTank(env, "", toT, line);
+      if (!fromTank || !toTank) return jsonResp({ ok: false, message: "탱크를 찾을 수 없어요: " + fromT + " → " + toT }, 400);
+      const key = fromTank.tank_no + "→" + toTank.tank_no;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      clean.push([fromTank.tank_no, toTank.tank_no]);
+    }
+    const now = nowIso();
+    await env.DB.prepare("DELETE FROM chem_links WHERE line_id = ?").bind(line).run();
+    let n = 0;
+    for (const [a, b] of clean) {
+      await env.DB.prepare("INSERT INTO chem_links (line_id, from_tank, to_tank, sort_order, created_at) VALUES (?,?,?,?,?)").bind(line, a, b, n + 1, now).run();
+      n++;
+    }
+    await bumpSyncRev(env);
+    const links = await chemListLinks(env, "all");
+    return jsonResp({ ok: true, line, updated: n, links });
+  }
+  if (p.startsWith("/api/chem/links/") && method === "DELETE") {
+    if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞아야 공정 연결을 지울 수 있어요" }, 401);
+    let lid = 0;
+    try { lid = Number(decodeURIComponent(p.slice("/api/chem/links/".length))); } catch (e) { lid = 0; }
+    if (!Number.isFinite(lid) || lid <= 0) return jsonResp({ ok: false, message: "연결 ID가 올바르지 않아요" }, 400);
+    const cur = await env.DB.prepare("SELECT * FROM chem_links WHERE id = ?").bind(lid).first();
+    if (!cur) return jsonResp({ ok: false, message: "연결을 찾을 수 없어요" }, 404);
+    await env.DB.prepare("DELETE FROM chem_links WHERE id = ?").bind(lid).run();
+    await bumpSyncRev(env);
+    const links = await chemListLinks(env, "all");
+    return jsonResp({ ok: true, deleted: true, id: lid, links });
   }
 
   /* ---------- PUT /api/chem/tanks/:key — 탱크 메타 수정/추가 (부피·건욕주기·초기건욕일·약품·메모) ---------- */

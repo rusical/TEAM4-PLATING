@@ -173,3 +173,16 @@ CREATE TABLE IF NOT EXISTS chem_events (
 );
 CREATE INDEX IF NOT EXISTS idx_chem_events_date ON chem_events(line_id, tank_no, event_date);
 CREATE INDEX IF NOT EXISTS idx_chem_events_tankkey ON chem_events(tank_key, event_date);
+
+-- 2026-12-29.8: 약품투입 공정 연결(탱크 카드 사이 연결선) — 관리자 배치/명칭 편집에서 관리.
+-- worker_template.js ensureChemSchema()가 첫 요청 시 동일 문장(CREATE TABLE IF NOT EXISTS)을 실행한다.
+CREATE TABLE IF NOT EXISTS chem_links (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  line_id TEXT NOT NULL DEFAULT 'silver',
+  from_tank TEXT NOT NULL DEFAULT '',
+  to_tank TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT '',
+  UNIQUE(line_id, from_tank, to_tank)
+);
+CREATE INDEX IF NOT EXISTS idx_chem_links_line ON chem_links(line_id, sort_order);
