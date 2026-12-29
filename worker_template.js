@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.16";
-const TEAM4_UPDATE_NOTE = "회장님 출몰 긴급 알림 발송 대상을 전 팀원(관리자·라인장·일반)으로 변경";
+const TEAM4_VERSION = "2026-12-29.17";
+const TEAM4_UPDATE_NOTE = "탱크 상세 분석항목 롱프레스 순서 변경(전원 서버 공유) · 상부 최근 기록 기본 접힘(10개+이전 기록 내부 스크롤) · 로딩바 저장 팝업(임시저장 알림 없음 / 최종저장 라인 선택 알림)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1667,7 +1667,26 @@ function loadingBarDayStatus(ag, el, dateStr) {
     electroless: { total: elTotal, parts: elParts, has: elTotal > 0 },
   };
 }
-async function notifyLoadingBarState(env, dateStr) {
+/* 2026-12-29.17: 로딩바 라인별 요약 문구 (공용 헬퍼) — 18:30 통합 브리핑 '로딩바 수' 줄과 최종저장 즉시 알림 본문이 같은 문구를 쓴다
+   · 라인별 로딩바수 + (최종저장)/(임시저장) 구분 · 상태가 없는 과거 데이터는 숫자만(하위 호환)
+   · 예: "은도금 3개 (오전 2 · 오후 1) (최종저장) · 무전해 8개 (전체 …) (임시저장) · 합 11개" */
+function loadingBarLineSummaryText(ag, el, dateStr) {
+  const agI = agDayInfo(ag, dateStr);
+  const elI = elDayInfo(el, dateStr);
+  const elP = elLoadingParts(el, dateStr);
+  const lls = (ag && ag.loadingLineStatus && ag.loadingLineStatus[dateStr])
+    || (el && el.loadingLineStatus && el.loadingLineStatus[dateStr]) || {};
+  const statTxt = (s) => s === "final" ? " (최종저장)" : (s === "draft" ? " (임시저장)" : "");
+  const agNum = (agI.lbSum > 0 || agI.hasDay) ? agI.lbSum : null;
+  const agTxt = agNum === null ? "미입력" : (agNum + "개" + (agI.lbParts ? lbPartsText(agI.lbParts, false) : "") + statTxt(lls.silver));
+  let elNum = null, elTxt = "미입력";
+  if (elP) { elNum = elP.sum; elTxt = elP.sum + "개" + lbPartsText(elP, true) + statTxt(lls.electroless); }
+  else if (elI.lbHas) { elNum = elI.lbSum; elTxt = elI.lbSum + "개" + lbPartsText({ manual: elI.lbManual }, true) + statTxt(lls.electroless); }
+  const parts = ["은도금 " + agTxt, "무전해 " + elTxt];
+  if (agNum !== null && elNum !== null) parts.push("합 " + (agNum + elNum) + "개");
+  return parts.join(" · ");
+}
+async function notifyLoadingBarState(env, dateStr, opts) {
   try {
     if (!env || !dateStr) return { sent: false, reason: "no_date" };
     const today = kstDateStr();
@@ -1677,6 +1696,15 @@ async function notifyLoadingBarState(env, dateStr) {
     const [ag, el] = await Promise.all([getAg(env), getEl(env)]);
     const st = loadingBarDayStatus(ag, el, today);
     if (!st.silver.has && !st.electroless.has) return { sent: false, reason: "not_registered" };
+    // 2026-12-29.17: 최종저장(final) — 체크된 라인(opts.lines) 기준으로 즉시 발송.
+    //  · opts.lines 가 있으면 선택한 라인만 대상(확인 누른 명시적 저장이므로 같은 날 중복 차단 state 로 막지 않는다)
+    //  · opts.lines 가 없으면(구버전 클라이언트 · 은도금/무전해 입력 저장) 기존 자동 판정 + 하루 1회 중복 차단 유지
+    const explicitLines = (opts && Array.isArray(opts.lines))
+      ? opts.lines.map((x) => String(x === null || x === undefined ? "" : x).trim().toLowerCase())
+          .filter((x) => x === "silver" || x === "electroless" || x === "ag" || x === "el" || x === "은도금" || x === "무전해")
+          .map((x) => (x === "silver" || x === "ag" || x === "은도금") ? "silver" : "electroless")
+      : null;
+    const explicit = !!explicitLines;
     const stateKey = "lb_notify_state:" + today;
     let stRaw = await getNotifyState(env, stateKey);
     let state = {
@@ -1685,7 +1713,12 @@ async function notifyLoadingBarState(env, dateStr) {
       bothNotified: !!(stRaw && stRaw.bothNotified),
     };
     let kind = "";
-    if (st.silver.has && st.electroless.has) {
+    if (explicit) {
+      const wS = explicitLines.includes("silver") && st.silver.has;
+      const wE = explicitLines.includes("electroless") && st.electroless.has;
+      if (!wS && !wE) return { sent: false, reason: "no_data" };
+      kind = (wS && wE) ? "both" : (wS ? "silver" : "electroless");
+    } else if (st.silver.has && st.electroless.has) {
       if (!state.bothNotified) kind = "both";
     } else if (st.silver.has) {
       if (!state.silverNotified && !state.bothNotified) kind = "silver";
@@ -1696,27 +1729,29 @@ async function notifyLoadingBarState(env, dateStr) {
     // 2026-12-29.3: 로딩바 1라인·양라인 알림은 관리자(admin) + 라인장(lead) 모두 받는다 (일반 팀원 제외).
     const targets = await getPushSubsByRoles(env, ["admin", "lead"]);
     if (!targets.length) return { sent: false, reason: "no_target_sub" };
+    // 2026-12-29.17: 최종저장 즉시 알림 본문 = 18:30 통합 브리핑의 '로딩바 수' 항목과 같은 공용 요약 문구(라인별 수 + (최종저장)/(임시저장))
+    const summaryTxt = loadingBarLineSummaryText(ag, el, today);
     let payload;
     if (kind === "silver") {
       payload = {
         title: "로딩바 등록 (은도금)",
-        body: "은도금 로딩바 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false),
+        body: explicit ? summaryTxt : ("은도금 로딩바 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false)),
         url: "/?tab=loading", tag: "team4-lb-ag-" + today, type: "loading_bar",
         icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       };
     } else if (kind === "electroless") {
       payload = {
         title: "로딩바 등록 (무전해)",
-        body: "무전해 로딩바 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true),
+        body: explicit ? summaryTxt : ("무전해 로딩바 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true)),
         url: "/?tab=loading", tag: "team4-lb-el-" + today, type: "loading_bar",
         icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       };
     } else {
       payload = {
         title: "로딩바 양라인 입력 완료",
-        body: "은도금 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false) +
+        body: explicit ? summaryTxt : ("은도금 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false) +
           "\n무전해 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true) +
-          "\n총계 " + (st.silver.total + st.electroless.total) + "개",
+          "\n총계 " + (st.silver.total + st.electroless.total) + "개"),
         url: "/?tab=loading", tag: "team4-lb-both-" + today, type: "loading_bar",
         icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       };
@@ -1752,15 +1787,8 @@ function buildIntegratedBriefingPayload(ag, el, dateStr, opts) {
   const agAh = (agI.hasDay && (agI.itemsCount > 0 || agI.totalAh > 0)) ? (fmtAh(agI.totalAh) + "Ah") : "미입력";
   // 2) 무전해 턴수
   const elTurns = elI.hasEntry ? (elI.turns !== null ? (fmtTurns(elI.turns) + "턴") : "미입력") : "미입력";
-  // 3) 로딩바 수 (은도금 합계 / 무전해 합계(수작업 포함) / 합계)
-  const agLbNum = (agI.lbSum > 0 || agI.hasDay) ? agI.lbSum : null;
-  const agLbTxt = agLbNum === null ? "미입력" : (agLbNum + "개" + (agI.lbParts ? lbPartsText(agI.lbParts, false) : ""));
-  let elLbNum = null, elLbTxt = "미입력";
-  if (elP) { elLbNum = elP.sum; elLbTxt = elP.sum + "개" + lbPartsText(elP, true); }
-  else if (elI.lbHas) { elLbNum = elI.lbSum; elLbTxt = elI.lbSum + "개" + lbPartsText({ manual: elI.lbManual }, true); }
-  const lbParts = ["은도금 " + agLbTxt, "무전해 " + elLbTxt];
-  if (agLbNum !== null && elLbNum !== null) lbParts.push("합 " + (agLbNum + elLbNum) + "개");
-  const lbLine = lbParts.join(" · ");
+  // 3) 로딩바 수 (은도금 합계 / 무전해 합계(수작업 포함) / 합계) — 2026-12-29.17: 공용 헬퍼(라인별 (최종저장)/(임시저장) 표기 포함)
+  const lbLine = loadingBarLineSummaryText(ag, el, dateStr);
   // 4) 공표 / 작표 (은도금·무전해 각각 loadingBarsDoc[date])
   const docTxt = (d) => d ? (d.gongpyo + "/" + d.jakpyo) : "미입력";
   const docLine = (agDoc || elDoc) ? ("은도금 " + docTxt(agDoc) + " · 무전해 " + docTxt(elDoc)) : "미입력";
@@ -2231,7 +2259,7 @@ const CHEM_SEED_ITEMS_SILVER = [
 const CHEM_D1_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS chem_tanks (tank_key TEXT PRIMARY KEY, line_id TEXT NOT NULL DEFAULT 'silver', tank_no TEXT NOT NULL DEFAULT '', tank_name TEXT NOT NULL DEFAULT '', tank_volume_l REAL, initial_bath_date TEXT NOT NULL DEFAULT '', bath_cycle_days INTEGER, max_partial_drain_pct REAL, default_chemical TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', display_name TEXT NOT NULL DEFAULT '', sort_order INTEGER, is_hidden INTEGER NOT NULL DEFAULT 0)",
   "CREATE INDEX IF NOT EXISTS idx_chem_tanks_line ON chem_tanks(line_id, tank_no)",
-  "CREATE TABLE IF NOT EXISTS chem_items (item_key TEXT PRIMARY KEY, tank_key TEXT NOT NULL DEFAULT '', line_id TEXT NOT NULL DEFAULT 'silver', item_name TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT '', spec_min REAL, spec_max REAL, control_min REAL, control_max REAL, target_value REAL, chemical_name TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', control_line REAL)",
+  "CREATE TABLE IF NOT EXISTS chem_items (item_key TEXT PRIMARY KEY, tank_key TEXT NOT NULL DEFAULT '', line_id TEXT NOT NULL DEFAULT 'silver', item_name TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT '', spec_min REAL, spec_max REAL, control_min REAL, control_max REAL, target_value REAL, chemical_name TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', control_line REAL, sort_order INTEGER)",
   "CREATE INDEX IF NOT EXISTS idx_chem_items_tank ON chem_items(tank_key, line_id)",
   "CREATE TABLE IF NOT EXISTS chem_analyses (id INTEGER PRIMARY KEY AUTOINCREMENT, line_id TEXT NOT NULL DEFAULT 'silver', tank_no TEXT NOT NULL DEFAULT '', item_name TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT '', measured_at TEXT NOT NULL DEFAULT '', value REAL NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'mes', imported_at TEXT NOT NULL DEFAULT '', UNIQUE(line_id, tank_no, item_name, measured_at))",
   "CREATE INDEX IF NOT EXISTS idx_chem_analyses_lookup ON chem_analyses(line_id, tank_no, measured_at)",
@@ -2323,6 +2351,8 @@ async function ensureChemSchema(env) {
       try { await env.DB.prepare("ALTER TABLE chem_tanks ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
       // 2026-12-29.10: 관리 기준 수치 1개(항목별 · 빨간 점선) 컬럼 — 없으면 추가(멱등)
       try { await env.DB.prepare("ALTER TABLE chem_items ADD COLUMN control_line REAL").run(); } catch (e) {}
+      // 2026-12-29.17: 분석항목 표시 순서(탱크별 · 길게 눌러 드래그 · 전원 공유) 컬럼 — 없으면 추가(멱등)
+      try { await env.DB.prepare("ALTER TABLE chem_items ADD COLUMN sort_order INTEGER").run(); } catch (e) {}
       // 시드(멱등): 은도금 15탱크 + 39항목 — INSERT OR IGNORE 로 기존 값(메모·부피 등)을 덮지 않는다.
       const tankVals = CHEM_SEED_TANKS_SILVER.map((no) => {
         const key = chemTankKey(no);
@@ -2379,6 +2409,8 @@ function normalizeChemItem(r) {
     chemical_name: String(r.chemical_name || ""),
     updated_at: String(r.updated_at || ""),
     control_line: r.control_line === null || r.control_line === undefined || r.control_line === "" ? null : Number(r.control_line),
+    // 2026-12-29.17: 탱크별 분석항목 표시 순서(없으면 null → item_key 순)
+    sort_order: r.sort_order === null || r.sort_order === undefined || r.sort_order === "" ? null : Number(r.sort_order),
   };
 }
 function normalizeChemAnalysis(r) {
@@ -2514,9 +2546,11 @@ async function handleChemApi(request, env, ctx, url, p) {
     const tankRes = line === "all" ? await env.DB.prepare(tankSql).all() : await env.DB.prepare(tankSql).bind(line).all();
     const tanks = ((tankRes && tankRes.results) || []).map(normalizeChemTank).filter(Boolean);
 
+    // 2026-12-29.17: 탱크별 분석항목 표시 순서 — 사용자가 길게 눌러 정한 sort_order 우선(없으면 item_key 순)
+    const itemOrder = "ORDER BY tank_key ASC, CASE WHEN sort_order IS NULL THEN 1 ELSE 0 END ASC, sort_order ASC, item_key ASC";
     const itemSql = line === "all"
-      ? "SELECT * FROM chem_items ORDER BY tank_key ASC, item_key ASC"
-      : "SELECT * FROM chem_items WHERE line_id = ? ORDER BY tank_key ASC, item_key ASC";
+      ? "SELECT * FROM chem_items " + itemOrder
+      : "SELECT * FROM chem_items WHERE line_id = ? " + itemOrder;
     const itemRes = line === "all" ? await env.DB.prepare(itemSql).all() : await env.DB.prepare(itemSql).bind(line).all();
     const items = ((itemRes && itemRes.results) || []).map(normalizeChemItem).filter(Boolean);
 
@@ -2801,6 +2835,71 @@ async function handleChemApi(request, env, ctx, url, p) {
     await bumpSyncRev(env);
     const row = await env.DB.prepare("SELECT * FROM chem_items WHERE item_key = ?").bind(itemKey).first();
     return jsonResp({ ok: true, item: normalizeChemItem(row), control_line });
+  }
+
+  /* ---------- 2026-12-29.17: PATCH /api/chem/items/order — 탱크 상세 분석항목 표시 순서 저장 (누구나 · 전원 공유) ----------
+     · 요청: { tank_key|tankKey|tank_no|tankNo(선택), item_keys|itemKeys|itemIds|ids|order: [item_key...] }
+             또는 { items: [{ item_key|itemKey|id, sort_order|sortOrder }] } (배열 순서대로 1..n)
+     · 같은 탱크의 항목만 바꿀 수 있고, sort_order 를 1..n 으로 저장한 뒤 sync_rev 를 올려 다른 사용자도 15초 안에 같은 순서로 본다
+     · 권한: "용액 관련 변경은 전원 공유" — 관리자 PIN 없이 누구나 저장 가능(control_line·기록 추가와 동일) */
+  if (p === "/api/chem/items/order" && method === "PATCH") {
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    if (!body || typeof body !== "object") return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400);
+    let entries = [];
+    if (Array.isArray(body.items)) {
+      for (const raw of body.items) {
+        if (typeof raw === "string") { const k = cleanStr(raw, 160); if (k) entries.push({ key: k, sort_order: null }); continue; }
+        if (!raw || typeof raw !== "object") continue;
+        const k = cleanStr(raw.item_key !== undefined ? raw.item_key : (raw.itemKey !== undefined ? raw.itemKey : raw.id), 160);
+        if (!k) continue;
+        const soRaw = raw.sort_order !== undefined ? raw.sort_order : raw.sortOrder;
+        let so = null;
+        if (soRaw !== null && soRaw !== undefined && String(soRaw).trim() !== "") {
+          const nn = Number(soRaw);
+          if (!Number.isFinite(nn) || nn < 0 || nn > 9999) return jsonResp({ ok: false, message: "순서 값이 올바르지 않아요" }, 400);
+          so = Math.round(nn);
+        }
+        entries.push({ key: k, sort_order: so });
+      }
+    } else {
+      const arr = [body.item_keys, body.itemKeys, body.itemIds, body.item_ids, body.ids, body.order].find((x) => Array.isArray(x));
+      if (arr) for (const raw of arr) {
+        const k = cleanStr(raw && typeof raw === "object" ? (raw.item_key !== undefined ? raw.item_key : (raw.itemKey !== undefined ? raw.itemKey : raw.id)) : raw, 160);
+        if (k) entries.push({ key: k, sort_order: null });
+      }
+    }
+    if (!entries.length) return jsonResp({ ok: false, message: "변경할 분석항목이 없습니다" }, 400);
+    if (entries.length > 200) return jsonResp({ ok: false, message: "한 번에 200개까지 저장할 수 있어요" }, 400);
+    // 중복 제거(먼저 나온 순서 유지)
+    const seen = new Set(); const uniq = [];
+    for (const e of entries) { if (seen.has(e.key)) continue; seen.add(e.key); uniq.push(e); }
+    const reqTankKey = cleanStr(body.tank_key !== undefined ? body.tank_key : body.tankKey, 80);
+    const reqTankNo = body.tank_no !== undefined ? body.tank_no : body.tankNo;
+    let reqTank = null;
+    if (reqTankKey || (reqTankNo !== undefined && reqTankNo !== null && String(reqTankNo).trim() !== "")) {
+      reqTank = await chemFindTank(env, reqTankKey, reqTankNo, body.line_id !== undefined ? body.line_id : body.line);
+      if (!reqTank) return jsonResp({ ok: false, message: "탱크를 찾을 수 없습니다" }, 404);
+    }
+    const rows = [];
+    for (const e of uniq) {
+      const row = await env.DB.prepare("SELECT * FROM chem_items WHERE item_key = ?").bind(e.key).first();
+      if (!row) return jsonResp({ ok: false, message: "분석항목을 찾을 수 없습니다: " + e.key }, 404);
+      rows.push(row);
+    }
+    const tankKey = String(rows[0].tank_key || "");
+    for (const row of rows) {
+      if (String(row.tank_key || "") !== tankKey) return jsonResp({ ok: false, message: "같은 탱크의 분석항목만 순서를 바꿀 수 있어요" }, 400);
+    }
+    if (reqTank && tankKey !== reqTank.tank_key) return jsonResp({ ok: false, message: "선택한 탱크의 분석항목이 아니에요" }, 400);
+    for (let i = 0; i < uniq.length; i++) {
+      const so = uniq[i].sort_order === null ? (i + 1) : uniq[i].sort_order;
+      await env.DB.prepare("UPDATE chem_items SET sort_order = ? WHERE item_key = ?").bind(so, uniq[i].key).run();
+    }
+    await bumpSyncRev(env);
+    const res = await env.DB.prepare("SELECT * FROM chem_items WHERE tank_key = ? ORDER BY CASE WHEN sort_order IS NULL THEN 1 ELSE 0 END ASC, sort_order ASC, item_key ASC").bind(tankKey).all();
+    const items = ((res && res.results) || []).map(normalizeChemItem).filter(Boolean);
+    return jsonResp({ ok: true, updated: uniq.length, tank_key: tankKey, items });
   }
 
   /* ---------- PUT /api/chem/tanks/:key — 탱크 메타 수정/추가 (부피·건욕주기·초기건욕일·약품·메모) ---------- */
@@ -3583,16 +3682,63 @@ export default {
           el.loadingBars[date] = hasVal(item.value) ? clampLb(item.value) : null;
         }
       }
-      if (env.CMTS_DATA && (silverList.length || docDate)) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
-      if (env.CMTS_DATA && (elList.length || docDate)) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
+      // 2026-12-29.17: 로딩바 저장 모드 — draft(임시저장 · 추가예정) / final(최종저장 · 작업완료)
+      //  · draft: 데이터는 저장하되 푸시 0건(관리자·라인장 포함), 해당 날짜·라인 상태를 draft 로 기록
+      //  · final: 체크된 라인(notifyLines)을 final 로 기록하고, 체크된 라인 기준으로 admin + lead 에게만 즉시 알림
+      //           (본문은 18:30 통합 브리핑 '로딩바 수' 항목과 같은 공용 요약 문구 · 라인별 로딩바수 + (최종저장)/(임시저장))
+      //  · saveMode 미전달(구버전 클라이언트) · 은도금/무전해 입력 저장 → 기존 자동 판정 유지(notify:false 만 예외)
+      const saveModeRaw = String(body.saveMode !== undefined ? body.saveMode : (body.mode !== undefined ? body.mode : "")).trim().toLowerCase();
+      const saveMode = (saveModeRaw === "draft" || saveModeRaw === "final") ? saveModeRaw : "";
+      const isDraftMode = (saveMode === "draft") || (body.notify === false && saveMode !== "final");
+      const normLbLine = (v) => {
+        const s = String(v === null || v === undefined ? "" : v).trim().toLowerCase();
+        if (s === "silver" || s === "ag" || s === "은도금") return "silver";
+        if (s === "electroless" || s === "el" || s === "무전해") return "electroless";
+        return "";
+      };
+      const notifyLines = Array.isArray(body.notifyLines) ? body.notifyLines.map(normLbLine).filter(Boolean) : [];
+      const sDates = new Set();
+      for (const it of silverList) { const d = String((it && it.date) || "").trim(); if (dateOk(d)) sDates.add(d); }
+      const eDates = new Set();
+      for (const it of elList) { const d = String((it && it.date) || "").trim(); if (dateOk(d)) eDates.add(d); }
+      const statusDates = new Set([...sDates, ...eDates]);
+      if (docDate) statusDates.add(docDate);
+      if (saveMode === "draft" || saveMode === "final") {
+        if (!ag.loadingLineStatus || typeof ag.loadingLineStatus !== "object" || Array.isArray(ag.loadingLineStatus)) ag.loadingLineStatus = {};
+        for (const d of statusDates) {
+          const cur = (ag.loadingLineStatus[d] && typeof ag.loadingLineStatus[d] === "object") ? Object.assign({}, ag.loadingLineStatus[d]) : {};
+          if (saveMode === "draft") {
+            if (sDates.has(d)) cur.silver = "draft";
+            if (eDates.has(d)) cur.electroless = "draft";
+          } else {
+            // 최종저장 — 체크된 라인은 final, 체크 안 한 라인은 기존 유지(이미 final 이면 유지, 아니면 draft)
+            if (notifyLines.includes("silver")) cur.silver = "final";
+            else if (cur.silver !== "final") cur.silver = "draft";
+            if (notifyLines.includes("electroless")) cur.electroless = "final";
+            else if (cur.electroless !== "final") cur.electroless = "draft";
+          }
+          ag.loadingLineStatus[d] = cur;
+        }
+        el.loadingLineStatus = ag.loadingLineStatus;
+      }
+      const statusTouched = (saveMode === "draft" || saveMode === "final") && statusDates.size > 0;
+      if (env.CMTS_DATA && (silverList.length || docDate || statusTouched)) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
+      if (env.CMTS_DATA && (elList.length || docDate || statusTouched)) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
       await bumpSyncRev(env);
       if (ctx && ctx.waitUntil) {
         const todayK = kstDateStr();
         const touched = new Set();
         for (const it of [...silverList, ...elList]) { const d = String((it && it.date) || "").trim(); if (d === todayK) touched.add(d); }
-        for (const d of touched) ctx.waitUntil(notifyLoadingBarState(env, d));
+        if (!touched.size && saveMode === "final" && docDate === todayK) touched.add(todayK);
+        if (isDraftMode) {
+          // 임시저장(추가예정) — 데이터만 저장, 푸시 알림 0건
+        } else if (saveMode === "final") {
+          for (const d of touched) ctx.waitUntil(notifyLoadingBarState(env, d, { lines: notifyLines }));
+        } else {
+          for (const d of touched) ctx.waitUntil(notifyLoadingBarState(env, d));
+        }
       }
-      return jsonResp({ ok: true, silver: ag, electroless: el, saved: { silver: silverList.length, electroless: elList.length, docDate: docDate || null } });
+      return jsonResp({ ok: true, silver: ag, electroless: el, saveMode: saveMode || "auto", saved: { silver: silverList.length, electroless: elList.length, docDate: docDate || null } });
     }
 
     if (p === "/api/electroless" && (request.method === "POST" || request.method === "PUT")) {

@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.16">
+<meta name="team4-version" content="2026-12-29.17">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1196,6 +1196,36 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chem-gtip:empty{display:none;}
 .chem-hist-card .card-title{display:flex;align-items:center;justify-content:space-between;gap:6px;}
 .chem-hist-range{font-size:11px;font-weight:700;color:var(--muted);}
+/* 2026-12-29.17: 전체 기록(최근 기록) 카드 접힘/펼침 토글 · 최대 10개 + '이전 기록' 내부 스크롤 */
+.chem-hist-toggle{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;margin:0;padding:2px 0;border:none;background:transparent;color:var(--accent);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chem-hist-toggle .chem-hist-title{font-size:13px;font-weight:700;color:var(--accent);}
+.chem-hist-cnt{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted);}
+.chem-hist-caret{display:inline-block;width:14px;flex:0 0 auto;text-align:center;font-size:12px;font-weight:800;color:var(--muted);line-height:1;}
+.chem-hist-toggle:active{opacity:.72;}
+.chem-hist-body{margin-top:8px;}
+.chem-hist-body[hidden]{display:none!important;}
+.chem-hist-list.is-scroll{max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+.chem-hist-more-btn{display:block;margin:8px auto 0;height:28px;padding:0 12px;font-size:11px;font-weight:800;line-height:1;border-radius:8px;color:var(--muted);}
+/* 2026-12-29.17: 로딩바 저장 팝업(임시저장/최종저장 + 원형 체크박스 라인 선택) */
+#lbSaveHost{position:fixed;inset:0;z-index:132;display:flex;align-items:flex-end;justify-content:center;}
+#lbSaveHost:empty{display:none!important;}
+.lb-save-info{font-size:12px;font-weight:700;color:var(--muted);line-height:1.45;margin:0 0 10px;}
+.lb-save-opts{display:flex;flex-direction:column;gap:8px;}
+.lb-save-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.lb-save-opt:active{transform:scale(.985);}
+.lb-save-opt:disabled{opacity:.5;}
+.lb-save-opt-t{font-size:14px;font-weight:800;color:var(--text);}
+.lb-save-opt-d{font-size:11.5px;font-weight:600;color:var(--muted);}
+.lb-save-opt.is-primary{border-color:var(--accent);background:var(--tint-soft);}
+.lb-save-opt.is-primary .lb-save-opt-t{color:var(--accent);}
+.lb-save-cancel{flex:1 1 0;width:100%;}
+.lb-line-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:4px;}
+.lb-line-opt{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.lb-line-opt.is-checked{border-color:var(--accent);background:var(--tint-soft);}
+.lb-line-cb{-webkit-appearance:none;appearance:none;flex:0 0 auto;width:24px;height:24px;margin:0;border-radius:50%;border:2px solid var(--btn-line);background:var(--panel);cursor:pointer;}
+.lb-line-cb:checked{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.2 4.2L19 7' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/15px 15px no-repeat;}
+.lb-line-name{font-size:14px;font-weight:800;color:var(--text);}
+.lb-line-sub{font-size:11px;font-weight:600;color:var(--muted);margin-left:auto;}
 .chem-hist-item{border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-bottom:6px;background:var(--panel2);}
 .chem-hist-item:last-of-type{margin-bottom:0;}
 .chem-hist-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
@@ -1359,10 +1389,11 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 :root[data-theme="dark"] .chem-link-svg .chem-link-path{stroke:#e5e7eb;}
 .chem-link-svg .chem-link-arrow{display:none;}
 .chem-tcard.chem-drag-src{display:none;}
+.chem-item-card.chem-drag-src{display:none;}
 .chem-drag-ph{box-sizing:border-box;border:2px dashed var(--accent);border-radius:12px;background:var(--tint-soft);min-height:84px;}
 .chem-drag-clone{position:fixed;z-index:260;pointer-events:none;margin:0;box-sizing:border-box;box-shadow:0 16px 32px rgba(14,26,36,.30),0 4px 10px rgba(14,26,36,.18);transform:scale(1.04);opacity:.96;will-change:left,top;overflow:hidden;}
 :root[data-theme="dark"] .chem-drag-clone{box-shadow:0 18px 36px rgba(0,0,0,.72),0 4px 12px rgba(0,0,0,.5);}
-body.chem-dragging{-webkit-user-select:none;user-select:none;}
+body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 .chem-link-edit{margin-top:2px;}
 .chem-link-form{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;margin-bottom:8px;}
 .chem-link-form select{min-width:0;width:100%;height:36px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12px;font-weight:700;padding:0 4px;outline:none;}
@@ -1513,6 +1544,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;}
 <div id="calEditHost"></div>
 <div id="chemModalHost"></div>
 <div id="sirenModalHost"></div>
+<div id="lbSaveHost"></div>
 <div id="alRosterHost"></div>
 
 <script>
@@ -1684,7 +1716,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.16';   // 2026-12-29.16: 회장님 출몰 긴급 알림 발송 대상을 전 팀원(관리자·라인장·일반)으로 변경
+const TEAM4_VERSION = '2026-12-29.17';   // 2026-12-29.17: 탱크 상세 분석항목 롱프레스 순서 변경(전원 서버 공유) · 상부 최근 기록 기본 접힘(10개+이전 기록 내부 스크롤)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3808,48 +3840,186 @@ function renderLoadingBars(){
   });
 
   const lbSaveBtnEl = $('#lbSaveAll');
-  if (lbSaveBtnEl) lbSaveBtnEl.addEventListener('click', saveLoadingBars);
+  if (lbSaveBtnEl) lbSaveBtnEl.addEventListener('click', openLbSaveModal);
+}
 
-  async function saveLoadingBars(){
-    const numOrEmpty = (s) => { const t = String(s ?? '').trim(); return t === '' ? 0 : Math.max(0, Math.round(Number(t) || 0)); };
-    const silver = Object.keys(state.lbDirty.silver).map(d => {
-      const e = state.lbDirty.silver[d];
-      if (e.revert) return { date: d, revert: true, manual: false };
-      return { date: d, parts: { am: numOrEmpty(e.parts.am), pm: numOrEmpty(e.parts.pm), ot: numOrEmpty(e.parts.ot) }, manual: true };
+/* ============================================================
+   2026-12-29.17: 로딩바 저장 팝업 — 1단계 임시저장(추가예정) / 최종저장(작업완료) → 2단계 라인 선택(원형 체크박스)
+   · 임시저장: 데이터만 서버 저장(saveMode:'draft', notify:false) — 푸시 0건
+   · 최종저장: 체크된 라인(notifyLines) 기준 admin+lead 즉시 알림 (saveMode:'final', notify:true)
+   ============================================================ */
+const LB_SAVE = { step: 1, checks: { silver: false, electroless: false }, busy: false };
+function lbDirtyCount(){
+  return Object.keys(state.lbDirty.silver || {}).length + Object.keys(state.lbDirty.electroless || {}).length + (state.lbDocDirty ? 1 : 0);
+}
+function closeLbSaveModal(){
+  LB_SAVE.step = 1; LB_SAVE.busy = false; LB_SAVE.checks = { silver: false, electroless: false };
+  const host = $('#lbSaveHost'); if (host) host.innerHTML = '';
+}
+function lbDefaultLineChecks(){
+  const today = calKstToday();
+  const dirty = state.lbDirty || { silver: {}, electroless: {} };
+  const checks = {
+    silver: !!(dirty.silver && Object.prototype.hasOwnProperty.call(dirty.silver, today)),
+    electroless: !!(dirty.electroless && Object.prototype.hasOwnProperty.call(dirty.electroless, today))
+  };
+  if (!checks.silver && !checks.electroless){
+    // 방금 수정한 당일 라인이 없으면 — 오늘 값이 있는 라인을 편의상 기본 체크(값이 없으면 미체크 → 사용자가 직접 선택)
+    try { if (silverPartsFor(today).sum > 0) checks.silver = true; } catch(e){}
+    try { if (elPartsFor(today).sum > 0) checks.electroless = true; } catch(e){}
+  }
+  return checks;
+}
+function lbLineTodayInfo(line){
+  const today = calKstToday();
+  try {
+    const n = line === 'silver' ? silverPartsFor(today).sum : elPartsFor(today).sum;
+    return n > 0 ? ('오늘 ' + n + '개') : '오늘 입력 없음';
+  } catch(e){ return ''; }
+}
+function drawLbSaveModal(){
+  const host = $('#lbSaveHost'); if (!host) return;
+  const n = lbDirtyCount();
+  if (LB_SAVE.step === 2){
+    const ck = LB_SAVE.checks || { silver: false, electroless: false };
+    const any = ck.silver || ck.electroless;
+    host.innerHTML = `<div class="cal-sheet-backdrop" id="lbSaveBackdrop"></div>
+      <div class="cal-sheet lb-save-sheet" role="dialog" aria-modal="true" aria-label="최종저장 알림 라인 선택">
+        <div class="cal-sheet-hd">
+          <div class="cal-sheet-title">최종저장 · 알림 라인 선택</div>
+          <button type="button" class="cal-ibtn" id="lbSaveClose" aria-label="닫기" title="닫기">✕</button>
+        </div>
+        <div class="lb-save-info">알림을 보낼 라인을 선택해 주세요. (관리자·라인장에게 발송)</div>
+        <div class="lb-line-opts" role="group" aria-label="알림 라인 선택">
+          <label class="lb-line-opt${ck.silver ? ' is-checked' : ''}" data-lb-line-opt="silver">
+            <input type="checkbox" class="lb-line-cb" id="lbLineSilver" data-lb-line="silver"${ck.silver ? ' checked' : ''}>
+            <span class="lb-line-name">은도금</span>
+            <span class="lb-line-sub">${esc(lbLineTodayInfo('silver'))}</span>
+          </label>
+          <label class="lb-line-opt${ck.electroless ? ' is-checked' : ''}" data-lb-line-opt="electroless">
+            <input type="checkbox" class="lb-line-cb" id="lbLineElectroless" data-lb-line="electroless"${ck.electroless ? ' checked' : ''}>
+            <span class="lb-line-name">무전해</span>
+            <span class="lb-line-sub">${esc(lbLineTodayInfo('electroless'))}</span>
+          </label>
+        </div>
+        <div class="cal-sheet-actions">
+          <button type="button" class="btn btn-sm" id="lbLineCancel">취소</button>
+          <button type="button" class="btn btn-primary cal-save-btn" id="lbLineOk"${any ? '' : ' disabled'}>확인</button>
+        </div>
+      </div>`;
+    if ($('#lbSaveBackdrop')) $('#lbSaveBackdrop').addEventListener('click', closeLbSaveModal);
+    if ($('#lbSaveClose')) $('#lbSaveClose').addEventListener('click', closeLbSaveModal);
+    if ($('#lbLineCancel')) $('#lbLineCancel').addEventListener('click', closeLbSaveModal);
+    $$('#lbSaveHost .lb-line-cb').forEach(cb => cb.addEventListener('change', () => {
+      const ln = cb.dataset.lbLine;
+      if (ln) LB_SAVE.checks[ln] = !!cb.checked;
+      const lab = cb.closest('.lb-line-opt');
+      if (lab) lab.classList.toggle('is-checked', !!cb.checked);
+      const ok = $('#lbLineOk');
+      if (ok) ok.disabled = !(LB_SAVE.checks.silver || LB_SAVE.checks.electroless);
+    }));
+    if ($('#lbLineOk')) $('#lbLineOk').addEventListener('click', async () => {
+      if (LB_SAVE.busy) return;
+      const lines = [];
+      if (LB_SAVE.checks && LB_SAVE.checks.silver) lines.push('silver');
+      if (LB_SAVE.checks && LB_SAVE.checks.electroless) lines.push('electroless');
+      if (!lines.length){ toast('알림을 보낼 라인을 선택해 주세요'); return; }
+      LB_SAVE.busy = true;
+      const ok = $('#lbLineOk'); const cc = $('#lbLineCancel');
+      if (ok){ ok.disabled = true; ok.textContent = '저장 중…'; }
+      if (cc) cc.disabled = true;
+      const done = await lbPerformSave('final', lines);
+      LB_SAVE.busy = false;
+      if (done) closeLbSaveModal(); else drawLbSaveModal();
     });
-    const electroless = Object.keys(state.lbDirty.electroless).map(d => {
-      const e = state.lbDirty.electroless[d];
-      return { date: d, parts: { am: numOrEmpty(e.parts.am), pm: numOrEmpty(e.parts.pm), ot: numOrEmpty(e.parts.ot), manual: numOrEmpty(e.parts.manual) } };
-    });
-    const doc = state.lbDocDirty ? {
-      date: today,
-      ag: { gongpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.ag && state.lbTodayDoc.ag.gongpyo), jakpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.ag && state.lbTodayDoc.ag.jakpyo) },
-      el: { gongpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.el && state.lbTodayDoc.el.gongpyo), jakpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.el && state.lbTodayDoc.el.jakpyo) }
-    } : null;
-    if (!silver.length && !electroless.length && !doc){ toast('변경된 값이 없어요'); return; }
-    const btn = $('#lbSaveAll');
-    btn.disabled = true; btn.textContent = '저장 중…';
-    try {
-      const payload = { silver, electroless };
-      if (doc) payload.doc = doc;
-      const res = await fetch('/api/loading-bars', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const j = await res.json();
-      if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
-      if (j.silver) state.silver = j.silver;
-      if (j.electroless) state.electroless = j.electroless;
-      state.lbDirty = { silver: {}, electroless: {} };
-      state.lbDocDirty = false;
-      state.lbTodayDoc = lbDocFor(today);
-      toast(`로딩바 ${silver.length + electroless.length + (doc ? 1 : 0)}건 저장 완료`);
-      render();
-    } catch(err){
-      toast('저장 오류: ' + err.message);
-      btn.disabled = false; btn.textContent = '저장';
-    }
+    return;
+  }
+  host.innerHTML = `<div class="cal-sheet-backdrop" id="lbSaveBackdrop"></div>
+    <div class="cal-sheet lb-save-sheet" role="dialog" aria-modal="true" aria-label="로딩바 저장">
+      <div class="cal-sheet-hd">
+        <div class="cal-sheet-title">로딩바 저장</div>
+        <button type="button" class="cal-ibtn" id="lbSaveClose" aria-label="닫기" title="닫기">✕</button>
+      </div>
+      <div class="lb-save-info">변경된 값 ${n}건 · 저장 방식을 선택해 주세요.</div>
+      <div class="lb-save-opts">
+        <button type="button" class="lb-save-opt" id="lbSaveDraft">
+          <span class="lb-save-opt-t">임시저장 (추가예정)</span>
+          <span class="lb-save-opt-d">데이터만 저장 · 알림 없음</span>
+        </button>
+        <button type="button" class="lb-save-opt is-primary" id="lbSaveFinal">
+          <span class="lb-save-opt-t">최종저장 (작업완료)</span>
+          <span class="lb-save-opt-d">라인 선택 후 관리자·라인장에게 알림</span>
+        </button>
+      </div>
+      <div class="cal-sheet-actions">
+        <button type="button" class="btn btn-sm lb-save-cancel" id="lbSaveCancel">취소</button>
+      </div>
+    </div>`;
+  if ($('#lbSaveBackdrop')) $('#lbSaveBackdrop').addEventListener('click', closeLbSaveModal);
+  if ($('#lbSaveClose')) $('#lbSaveClose').addEventListener('click', closeLbSaveModal);
+  if ($('#lbSaveCancel')) $('#lbSaveCancel').addEventListener('click', closeLbSaveModal);
+  if ($('#lbSaveDraft')) $('#lbSaveDraft').addEventListener('click', async () => {
+    if (LB_SAVE.busy) return;
+    LB_SAVE.busy = true;
+    const d = $('#lbSaveDraft'); const f = $('#lbSaveFinal');
+    if (d) d.disabled = true;
+    if (f) f.disabled = true;
+    const done = await lbPerformSave('draft', []);
+    LB_SAVE.busy = false;
+    if (done) closeLbSaveModal(); else drawLbSaveModal();
+  });
+  if ($('#lbSaveFinal')) $('#lbSaveFinal').addEventListener('click', () => {
+    LB_SAVE.step = 2;
+    LB_SAVE.checks = lbDefaultLineChecks();
+    drawLbSaveModal();
+  });
+}
+function openLbSaveModal(){
+  if (!lbDirtyCount()){ toast('변경된 값이 없어요'); return; }
+  LB_SAVE.step = 1; LB_SAVE.busy = false;
+  drawLbSaveModal();
+}
+function lbBuildSavePayload(){
+  const today = calKstToday();
+  const numOrEmpty = (s) => { const t = String(s ?? '').trim(); return t === '' ? 0 : Math.max(0, Math.round(Number(t) || 0)); };
+  const silver = Object.keys(state.lbDirty.silver).map(d => {
+    const e = state.lbDirty.silver[d];
+    if (e.revert) return { date: d, revert: true, manual: false };
+    return { date: d, parts: { am: numOrEmpty(e.parts.am), pm: numOrEmpty(e.parts.pm), ot: numOrEmpty(e.parts.ot) }, manual: true };
+  });
+  const electroless = Object.keys(state.lbDirty.electroless).map(d => {
+    const e = state.lbDirty.electroless[d];
+    return { date: d, parts: { am: numOrEmpty(e.parts.am), pm: numOrEmpty(e.parts.pm), ot: numOrEmpty(e.parts.ot), manual: numOrEmpty(e.parts.manual) } };
+  });
+  const doc = state.lbDocDirty ? {
+    date: today,
+    ag: { gongpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.ag && state.lbTodayDoc.ag.gongpyo), jakpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.ag && state.lbTodayDoc.ag.jakpyo) },
+    el: { gongpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.el && state.lbTodayDoc.el.gongpyo), jakpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.el && state.lbTodayDoc.el.jakpyo) }
+  } : null;
+  return { silver, electroless, doc };
+}
+async function lbPerformSave(saveMode, notifyLines){
+  const payload = lbBuildSavePayload();
+  const total = payload.silver.length + payload.electroless.length + (payload.doc ? 1 : 0);
+  if (!total){ toast('변경된 값이 없어요'); return false; }
+  payload.saveMode = saveMode === 'final' ? 'final' : 'draft';
+  if (payload.saveMode === 'draft') { payload.notify = false; }
+  else { payload.notify = true; payload.notifyLines = Array.isArray(notifyLines) ? notifyLines.slice() : []; }
+  try {
+    const res = await fetch('/api/loading-bars', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || '저장 실패');
+    if (j.silver) state.silver = j.silver;
+    if (j.electroless) state.electroless = j.electroless;
+    state.lbDirty = { silver: {}, electroless: {} };
+    state.lbDocDirty = false;
+    state.lbTodayDoc = lbDocFor(calKstToday());
+    toast(payload.saveMode === 'draft' ? '임시저장 완료 (알림 없음)' : '최종저장 완료 · 알림 발송');
+    render();
+    return true;
+  } catch(err){
+    toast('저장 오류: ' + ((err && err.message) || err));
+    return false;
   }
 }
 /* ============================================================
@@ -7883,7 +8053,7 @@ if (sirenBtn) sirenBtn.addEventListener('click', () => {
   try { sirenBtn.blur(); } catch(e){}
   openSirenConfirm();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (document.querySelector('#sirenModalHost .cal-sheet')) closeSirenConfirm(); else if (CHEM.modal) closeChemModal(); else if (CHEM.tankModal) closeChemTankModal(); else if (alertsState.rosterOpen) alCloseRosterModal(); else if (NOTICES.open) closeNoticeModal(); else if (EX.open) closeExcelModal(); else if (CAL.editing) closeCalEdit(); else if (CAL.open) closeCalendar(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (document.querySelector('#sirenModalHost .cal-sheet')) closeSirenConfirm(); else if (document.querySelector('#lbSaveHost .cal-sheet')) closeLbSaveModal(); else if (CHEM.modal) closeChemModal(); else if (CHEM.tankModal) closeChemTankModal(); else if (alertsState.rosterOpen) alCloseRosterModal(); else if (NOTICES.open) closeNoticeModal(); else if (EX.open) closeExcelModal(); else if (CAL.editing) closeCalEdit(); else if (CAL.open) closeCalendar(); } });
 
 /* ============================================================
    2026-12-29.8: 하위 페이지 뒤로/앞으로 스와이프 내비게이션
@@ -8042,7 +8212,7 @@ function edgeSwipeBlocked(target){
   if (!target || !target.closest) return false;
   if (target.closest('input,textarea,select,[contenteditable="true"],.accent-strip,.tabbar,.topbar')) return true;
   // 폼이 열린 모달·바텀시트는 스와이프 내비게이션 대상에서 제외 (불량 상세 보기 · 달력 보기 · 엑셀 선택만 허용)
-  if (target.closest('#chemModalHost .cal-sheet, #calEditHost .cal-sheet, #sirenModalHost .cal-sheet, #alRosterHost .cal-sheet')) return true;
+  if (target.closest('#chemModalHost .cal-sheet, #calEditHost .cal-sheet, #sirenModalHost .cal-sheet, #alRosterHost .cal-sheet, #lbSaveHost .cal-sheet')) return true;
   if (typeof alertsState === 'object' && alertsState && alertsState.rosterOpen) return true;
   if (target.closest('#dfModalHost')){
     if (DF.modal !== 'detail') return true;                 // 등록 모달 등 폼 모달
@@ -8145,6 +8315,7 @@ const CHEM = {
   recentAnalyses: [], recentEvents: [],
   todayCount: 0, todayLatest: '', todayAt: 0, todayBusy: false,
   openTables: {},   // 2026-12-29.10: 항목별 분석값 표 펼침 상태(기본 접힘)
+  histOpen: false, histMore: false,   // 2026-12-29.17: 전체 기록(최근 기록) 카드 펼침·이전 기록 내부 스크롤 상태(기본 접힘)
   modal: null, modalBusy: false, modalErr: '',
   tankModal: null, tankModalBusy: false, tankModalErr: '',
   controlModal: null, controlModalBusy: false, controlModalErr: ''
@@ -8203,7 +8374,14 @@ async function refreshTabTodayChem(force){
   updateTabTodayMarks();
 }
 function chemTankOf(no){ return CHEM.tanks.find(t => t.tank_no === no) || null; }
-function chemItemsOf(no){ return CHEM.items.filter(it => it.tank_no === no); }
+function chemItemsOf(no){
+  // 2026-12-29.17: 탱크별 분석항목 표시 순서 = 서버 sort_order(사용자 길게 눌러 정한 순서) 우선, 없으면 서버가 준 item_key 순 유지
+  const arr = CHEM.items.filter(it => it.tank_no === no);
+  const key = (it) => (it.sort_order === null || it.sort_order === undefined || it.sort_order === '') ? Infinity : Number(it.sort_order);
+  return arr.map((it, i) => ({ it, i, k: key(it) }))
+    .sort((a, b) => (a.k === b.k) ? (a.i - b.i) : (a.k < b.k ? -1 : 1))
+    .map(x => x.it);
+}
 function chemTankCode(t){
   const no = String(t && t.tank_no || '');
   if (/^nn1-b\d{2}$/.test(no)) return 'CTE-NN1-' + no.slice(4).toUpperCase();
@@ -8644,14 +8822,41 @@ function renderChem(){
 
   if (CHEM.view === 'history'){
     const evs = CHEM.events.slice().sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
-    html += `<div class="card chem-hist-card" id="chemHistCard">
-      <div class="card-title"><span>${line === 'all' ? '전체 기록' : lineLbl + ' 전체 기록'}</span><span class="chem-hist-range">${evs.length}건</span></div>
-      ${evs.length ? evs.map(e => chemEventRowHTML(e, true)).join('') : `<div class="chem-empty">아직 기록이 없어요.<br>＋ 기록으로 건욕·반건욕·보충을 남겨 보세요.</div>`}
+    /* 2026-12-29.17: 상부 토글 아래 최근 기록 — 기본 접힘 · 터치 시 최대 10개 · '이전 기록' 버튼 누르면 나머지 전체 + 내부 스크롤 */
+    const HIST_PREVIEW = 10;
+    const histOpen = !!CHEM.histOpen;
+    const histMore = histOpen && !!CHEM.histMore;
+    const shown = histOpen ? (histMore ? evs : evs.slice(0, HIST_PREVIEW)) : [];
+    const histRest = Math.max(0, evs.length - HIST_PREVIEW);
+    const histTitle = (line === 'all' ? '최근 기록' : lineLbl + ' 최근 기록');
+    html += `<div class="card chem-hist-card is-history" id="chemHistCard" data-chem-hist-open="${histOpen ? '1' : '0'}" data-chem-hist-more="${histMore ? '1' : '0'}">
+      <button type="button" class="chem-hist-toggle" id="chemHistToggle" aria-expanded="${histOpen ? 'true' : 'false'}" aria-controls="chemHistBody">
+        <span class="chem-hist-title">${esc(histTitle)}</span>
+        <span class="chem-hist-cnt" id="chemHistCnt">${evs.length}건</span>
+        <span class="chem-hist-caret" aria-hidden="true">${histOpen ? '▾' : '▸'}</span>
+      </button>
+      <div class="chem-hist-body" id="chemHistBody"${histOpen ? '' : ' hidden'}>
+        ${histOpen ? (evs.length
+          ? `<div class="chem-hist-list${histMore ? ' is-scroll' : ''}" id="chemHistList">${shown.map(e => chemEventRowHTML(e, true)).join('')}</div>`
+            + ((evs.length > HIST_PREVIEW && !histMore) ? `<button type="button" class="btn-sm chem-hist-more-btn" id="chemHistMoreBtn">이전 기록 (${histRest}건)</button>` : '')
+          : `<div class="chem-empty">아직 기록이 없어요.<br>＋ 기록으로 건욕·반건욕·보충을 남겨 보세요.</div>`) : ''}
+      </div>
     </div>`;
     html += `</div>`;
     wrap.innerHTML = html;
     bindChemShell();
     if (ms) ms.scrollTop = sc;
+    if (histMore){
+      // '이전 기록' 직후 — 내부 스크롤 컨테이너를 11번째 기록부터 보이게 내려 준다
+      try {
+        const list = $('#chemHistList');
+        const rows = list ? list.querySelectorAll('.chem-hist-item') : [];
+        if (list && rows.length > HIST_PREVIEW){
+          const target = rows[HIST_PREVIEW];
+          list.scrollTop = Math.max(0, target.offsetTop - list.offsetTop - 2);
+        }
+      } catch(e){}
+    }
     try { navSync(); } catch(e){}
     return;
   }
@@ -8874,6 +9079,11 @@ const CHEM_DRAG = { pending: null, active: false, mode: '', key: '', lineId: '',
 function chemDragCanStart(card){
   if (!card || !card.closest) return false;
   if (CHEM.modal || CHEM.tankModal) return false;
+  // 2026-12-29.17: 탱크 상세의 분석항목 카드(.chem-item-card)는 관리자 여부와 무관하게 누구나 길게 눌러 순서 변경(서버 전원 공유)
+  if (card.classList.contains('chem-item-card')){
+    if (CHEM.view !== 'tanks' || !CHEM.tankNo || CHEM.editMode) return false;
+    return !!card.closest('#chemRoot');
+  }
   if (typeof adminHashGet === 'function' && !adminHashGet()) return false;
   // 2026-12-29.9: 편집 패널의 탱크 행(.chem-edit-row)도 같은 길게 눌러 끌기 재정렬을 지원한다
   if (card.classList.contains('chem-edit-row')) return !!(CHEM.editMode && card.closest('.chem-tank-list.is-edit'));
@@ -8883,16 +9093,18 @@ function chemDragCanStart(card){
 }
 function chemDragBegin(card, x, y){
   const isEdit = card.classList.contains('chem-edit-row');
-  const list = card.closest('.chem-tank-list');
-  const wrap = card.closest('.chem-tank-list-wrap');
-  if (!list || (!isEdit && !wrap)) return false;
+  const isItem = card.classList.contains('chem-item-card');
+  const list = isItem ? card.parentElement : card.closest('.chem-tank-list');
+  const wrap = isItem ? null : card.closest('.chem-tank-list-wrap');
+  if (!list || (!isEdit && !isItem && !wrap)) return false;
+  if (isItem && !(card.dataset.chemItemCard || '')) return false;
   const rect = card.getBoundingClientRect();
   if (!(rect.width > 1) || !(rect.height > 1)) return false;
   CHEM_DRAG.active = true;
   CHEM_DRAG.pending = null;
-  CHEM_DRAG.mode = isEdit ? 'edit' : 'main';
-  CHEM_DRAG.key = card.dataset.chemTkey || '';
-  CHEM_DRAG.lineId = card.dataset.chemTline || '';
+  CHEM_DRAG.mode = isItem ? 'item' : (isEdit ? 'edit' : 'main');
+  CHEM_DRAG.key = isItem ? (card.dataset.chemItemCard || '') : (card.dataset.chemTkey || '');
+  CHEM_DRAG.lineId = isItem ? '' : (card.dataset.chemTline || '');
   CHEM_DRAG.list = list; CHEM_DRAG.wrap = wrap; CHEM_DRAG.src = card;
   CHEM_DRAG.offX = x - rect.left; CHEM_DRAG.offY = y - rect.top;
   // 손가락을 따라다니는 복제본
@@ -8902,6 +9114,7 @@ function chemDragBegin(card, x, y){
   clone.removeAttribute('data-chem-tkey');
   clone.removeAttribute('data-chem-tline');
   clone.removeAttribute('data-chem-edit-key');
+  clone.removeAttribute('data-chem-item-card');
   clone.setAttribute('aria-hidden', 'true');
   clone.style.width = rect.width + 'px';
   clone.style.height = rect.height + 'px';
@@ -8928,6 +9141,25 @@ function chemDragMoveTo(x, y){
   if (!d.active || !d.clone || !d.list) return;
   d.clone.style.left = (x - d.offX) + 'px';
   d.clone.style.top = (y - d.offY) + 'px';
+  // 2026-12-29.17: 분석항목 카드(.chem-item-card) 1열 세로 목록 — 위/아래 중심선으로 끼워넣기 (원래 자리·목표 자리 점선 자리표시)
+  if (d.mode === 'item'){
+    const items = Array.from(d.list.children).filter(el => el.classList && el.classList.contains('chem-item-card') && el !== d.src);
+    let before = null;
+    for (const c of items){
+      const r = c.getBoundingClientRect();
+      const cy = r.top + r.height / 2;
+      if (y < cy){ before = c; break; }
+    }
+    if (before){
+      if (d.ph.nextElementSibling !== before) d.list.insertBefore(d.ph, before);
+    } else if (items.length){
+      const last = items[items.length - 1];
+      if (d.ph.previousElementSibling !== last) d.list.insertBefore(d.ph, last.nextSibling);
+    } else if (d.list.lastElementChild !== d.ph){
+      d.list.appendChild(d.ph);
+    }
+    return;
+  }
   // 끼워넣기 위치: 2026-12-29.9 세로 먼저 2열(column-major) 배치 — 먼저 열(왼쪽/오른쪽)을 보고, 같은 열이면 위/아래 중심선으로 판단해 그 앞에 자리표시를 끼워 넣는다
   const cards = Array.from(d.list.children).filter(el => el.classList && (el.classList.contains('chem-tcard') || el.classList.contains('chem-edit-row')) && el !== d.src);
   let before = null;
@@ -8981,16 +9213,48 @@ async function chemDragCommit(){
   if (!d.active) return;
   const list = d.list, ph = d.ph, srcKey = d.key, lineId = d.lineId, src = d.src;
   const isEdit = d.mode === 'edit';
+  const isItem = d.mode === 'item';
   const orderKeys = [];
   if (list && ph){
     for (const el of Array.from(list.children)){
       if (el === ph){ if (srcKey) orderKeys.push(srcKey); continue; }
       if (el === src || !el.classList) continue;
-      if (!isEdit && !el.classList.contains('chem-tcard')) continue;
-      if (isEdit && !el.classList.contains('chem-edit-row')) continue;
-      const k = el.dataset.chemTkey || '';
+      if (isItem){ if (!el.classList.contains('chem-item-card')) continue; }
+      else if (!isEdit && !el.classList.contains('chem-tcard')) continue;
+      else if (isEdit && !el.classList.contains('chem-edit-row')) continue;
+      const k = isItem ? (el.dataset.chemItemCard || '') : (el.dataset.chemTkey || '');
       if (k) orderKeys.push(k);
     }
+  }
+  if (isItem){
+    // 2026-12-29.17: 탱크 상세 분석항목 끌어 재정렬 — 누구나 가능 · PATCH /api/chem/items/order 로 D1 저장(전원 공유)
+    const tankNo = CHEM.tankNo;
+    const prevItems = CHEM.items.map(it => Object.assign({}, it));
+    const tankItems = CHEM.items.filter(it => it.tank_no === tankNo);
+    const prevOrder = tankItems.map(it => it.item_key);
+    const tankKey = tankItems.length ? (tankItems[0].tank_key || '') : '';
+    chemDragCleanup();
+    CHEM_DRAG.suppressClickUntil = Date.now() + 350;
+    if (!orderKeys.length || orderKeys.join('|') === prevOrder.join('|')){ renderChem(); return; }
+    // 로컬 상태에 먼저 반영(실패하면 되돌린다)
+    const byKey = new Map(CHEM.items.map(it => [it.item_key, it]));
+    orderKeys.forEach((k, n) => { const it = byKey.get(k); if (it) it.sort_order = n + 1; });
+    const tankSet = new Set(prevOrder);
+    let cursor = 0;
+    CHEM.items = CHEM.items.map(it => tankSet.has(it.item_key) ? (byKey.get(orderKeys[cursor++]) || it) : it);
+    renderChem();
+    try {
+      const res = await fetch('/api/chem/items/order', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tank_key: tankKey, tank_no: tankNo, item_keys: orderKeys }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+      toast('분석항목 순서를 저장했어요');
+      chemLoad(true);
+    } catch(err){
+      CHEM.items = prevItems;
+      renderChem();
+      toast((err && err.message) || '순서 저장 실패');
+    }
+    return;
   }
   if (isEdit){
     // 2026-12-29.9: 편집 패널 안 끌어 재정렬 — ▲▼와 동일하게 초안(CHEM.editDraft)의 그 라인 순서만 바꾼다
@@ -9037,12 +9301,17 @@ async function chemDragCommit(){
 (function initChemDrag(){
   function cardOf(target){
     if (!target || !target.closest) return null;
-    const card = target.closest('.chem-tcard, .chem-edit-row');
+    const card = target.closest('.chem-tcard, .chem-edit-row, .chem-item-card');
     if (!card || !chemDragCanStart(card)) return null;
     if (card.classList.contains('chem-edit-row')){
       // 편집 행 안의 ▲▼·숨김 버튼·입력칸에서 시작한 터치는 드래그로 보지 않는다
       const inter = target.closest('button, input, select, textarea');
       if (inter && inter !== card) return null;
+    }
+    if (card.classList.contains('chem-item-card')){
+      // 카드 안의 ＋·⚙·분석값 표 버튼·그래프 점(기록 수정)에서 시작한 터치는 드래그로 보지 않는다
+      const inter = target.closest('button, a, input, select, textarea, [data-chem-ev], [data-chem-table-toggle]');
+      if (inter && card.contains(inter)) return null;
     }
     return card;
   }
@@ -9162,12 +9431,25 @@ function bindChemShell(){
       if (k){ CHEM.openTables[k] = !CHEM.openTables[k]; renderChem(); }
       return;
     }
+    // 2026-12-29.17: 최근 기록(전체 기록) 헤더 접기/펼치기 + '이전 기록' 내부 스크롤
+    if (e.target.closest('#chemHistToggle')){
+      CHEM.histOpen = !CHEM.histOpen;
+      if (!CHEM.histOpen) CHEM.histMore = false;
+      renderChem();
+      return;
+    }
+    if (e.target.closest('#chemHistMoreBtn')){
+      CHEM.histOpen = true; CHEM.histMore = true;
+      renderChem();
+      return;
+    }
     const viewBtn = e.target.closest('[data-chem-view]');
     if (viewBtn){
       const v = viewBtn.dataset.chemView;
       // 2026-12-29.12: 탱크 상세에서 '탱크별'을 누르면 탱크 목록으로 복귀(← 탱크 목록 버튼 삭제 대응)
       if (v && (v !== CHEM.view || (v === 'tanks' && CHEM.tankNo))){
         CHEM.view = v; CHEM.tankNo = '';
+        CHEM.histOpen = false; CHEM.histMore = false;
         renderChem();
         chemLoad(true);
       }
@@ -9178,6 +9460,7 @@ function bindChemShell(){
       const ln = lineBtn.dataset.chemLine;
       if (ln && ln !== CHEM.line){
         CHEM.line = ln; CHEM.tankNo = ''; CHEM.loaded = false; CHEM.error = '';
+        CHEM.histOpen = false; CHEM.histMore = false;
         renderChem();
         chemLoad(true);
       }
