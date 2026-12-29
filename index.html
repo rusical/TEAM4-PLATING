@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.4">
+<meta name="team4-version" content="2026-12-29.5">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -144,7 +144,7 @@
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:12px;line-height:1.45;}
 *,*::before,*::after{font-family:var(--font);}
 button,input,select,textarea{font-family:var(--font);font-variant-numeric:inherit;}
-input[type="date"],input[type="number"],input[type="time"],select,table,.lb-inp,.ag-row input,.ag-ah-out,.ag-dm-out{font-variant-numeric:tabular-nums;}
+input[type="date"],input[type="number"],input[type="time"],select,table,.lb-inp,.ag-row input,.ag-ah-out,.ag-dm-out,.ag-a-out{font-variant-numeric:tabular-nums;}
 /* v2026-12-28.6 — iOS 앱 셸: 문서(document) 스크롤을 없애고 스크롤은 #mainScroll 하나로 모은다.
    html·body 를 화면(layout viewport)에 fixed inset:0 으로 고정하면, iOS Safari/PWA 에서 입력칸 키보드가 열리고 닫힐 때
    문서 스크롤 오프셋이 남아 position:fixed 하단바가 화면 중간으로 딸려 올라가던 버그(스크린샷: 알림 탭 예약 메시지 폼 위)가
@@ -209,8 +209,9 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .field input[type="date"]{
   -webkit-appearance:none;appearance:none;display:block;font-size:13.5px;line-height:42px;
 }
-.ag-hdr{display:grid;grid-template-columns:20px minmax(0,.92fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.62fr) minmax(0,.78fr) 58px;gap:3px;margin-bottom:5px;font-size:11px;color:var(--muted);font-weight:600;text-align:center;}
-.ag-row{display:grid;grid-template-columns:20px minmax(0,.92fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.62fr) minmax(0,.78fr) 58px;gap:3px;align-items:center;margin-bottom:6px;}
+.ag-hdr{display:grid;grid-template-columns:20px minmax(0,.86fr) minmax(0,.62fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.86fr) 58px;gap:3px;margin-bottom:5px;font-size:11px;color:var(--muted);font-weight:600;text-align:center;}
+.ag-hdr .ag-a-hdr{color:var(--text);font-weight:800;}
+.ag-row{display:grid;grid-template-columns:20px minmax(0,.86fr) minmax(0,.62fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.86fr) 58px;gap:3px;align-items:center;margin-bottom:6px;}
 .ag-slot-wrap{position:relative;min-width:0;}
 .ag-slot-wrap::after{content:"\25BE";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:8px;line-height:1;color:var(--muted);pointer-events:none;font-weight:800;}
 .ag-row select.ag-slot{
@@ -234,6 +235,12 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   width:100%;min-width:0;box-sizing:border-box;height:38px;line-height:36px;padding:0 2px;border-radius:8px;
   border:1px dashed var(--tint-line-35);background:var(--tint-soft);color:var(--accent);
   font-size:13.5px;font-weight:700;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+/* 2026-12-29.5: 계산 결과 A — 굵은 글씨 강조 */
+.ag-a-out{
+  width:100%;min-width:0;box-sizing:border-box;height:38px;line-height:36px;padding:0 2px;border-radius:8px;
+  border:1px solid var(--tint-line-45);background:var(--tint-12);color:var(--text);
+  font-size:14.5px;font-weight:800;letter-spacing:-.01em;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .day-card{cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .day-detail{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:none;}
@@ -712,6 +719,8 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .df-approve-panel h4{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--accent);}
 .df-comment-form{border:1px solid var(--line);border-radius:12px;padding:11px;margin-top:10px;background:var(--panel);}
 .df-comment-form h4{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--text);}
+@keyframes dfCmtFlash{0%{box-shadow:0 0 0 3px rgba(15,157,80,.55);background:var(--tint-12);}70%{box-shadow:0 0 0 3px rgba(15,157,80,.25);background:var(--tint-soft);}100%{box-shadow:0 0 0 0 rgba(15,157,80,0);background:transparent;}}
+.df-comments-flash{border-radius:11px;animation:dfCmtFlash 1.8s ease-out 1;}
 .df-admin-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px;}
 .df-admin-tools .btn-sm{height:36px;flex:1;min-width:84px;font-weight:800;}
 .df-edit-panel{border:1.5px solid var(--warn-line);border-radius:12px;padding:11px;margin:10px 0;background:var(--warn-bg);}
@@ -753,6 +762,14 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 :root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:rgba(244,63,94,.22);color:#fecdd3;box-shadow:none;}
 :root[data-theme="dark"] .tabbar-track.alerts-active .tab-indicator{background:rgba(244,63,94,.22);box-shadow:0 2px 10px rgba(244,63,94,.30);}
 :root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active svg{color:#fb7185;stroke:#fb7185;}
+/* 2026-12-29.5: 오늘 입력/알림이 있는 탭 — 점 없이 빨간 굵은 글씨(비활성) · 활성 탭은 흰 굵은 글씨 */
+.tabbtn.has-today{color:#dc2626;font-weight:800;}
+.tabbtn.has-today svg{color:#dc2626;stroke:#dc2626;}
+:root[data-theme="dark"] .tabbtn.has-today{color:#fb7185;}
+:root[data-theme="dark"] .tabbtn.has-today svg{color:#fb7185;stroke:#fb7185;}
+.tabbtn.active.has-today,.tabbar-track.alerts-active .tabbtn.active.has-today{color:#fff;font-weight:800;}
+.tabbtn.active.has-today svg,.tabbar-track.alerts-active .tabbtn.active.has-today svg{color:#fff;stroke:#fff;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active.has-today{color:#fff;}
 
 /* ===== v2026-12-28.4: 🔔 알림 탭 (관리자 전용 — 팀원 즉시 발송 · 예약/반복 메시지) ===== */
 .al-card{padding:12px 13px;margin-bottom:10px;}
@@ -911,9 +928,12 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .cal-num{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:14.5px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;border:1.5px solid transparent;box-sizing:border-box;}
 .cal-day.sun .cal-num{color:var(--weekend);}
 .cal-day.sat .cal-num{color:var(--sat);}
-.cal-day.today .cal-num{background:var(--accent);color:var(--accent-ink);font-weight:800;}
-.cal-day.sel .cal-num{border-color:var(--text);font-weight:800;}
-.cal-day.today.sel .cal-num{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-shadow);}
+/* 2026-12-29.5: '오늘'은 테두리 링 + 굵은 글씨 + 작은 점 — 선택된 날짜(sel)만 진한 초록 원 */
+.cal-day.today .cal-num{background:transparent;color:var(--accent);font-weight:800;border-color:var(--accent);position:relative;}
+.cal-day.today .cal-num::after{content:"";position:absolute;left:50%;bottom:1.5px;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--accent);}
+.cal-day.sel .cal-num{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:800;}
+.cal-day.today.sel .cal-num{box-shadow:0 0 0 2px var(--accent-shadow);}
+.cal-day.today.sel .cal-num::after{display:none;}
 .cal-dots{display:flex;align-items:center;justify-content:center;gap:2px;height:7px;min-width:12px;}
 .cal-dot{display:inline-block;width:4.8px;height:4.8px;border-radius:50%;background:var(--cal-green);flex:0 0 auto;}
 .cal-dot.c-green{background:var(--cal-green);} .cal-dot.c-blue{background:var(--cal-blue);} .cal-dot.c-orange{background:var(--cal-orange);} .cal-dot.c-red{background:var(--cal-red);} .cal-dot.c-gray{background:var(--cal-gray);}
@@ -983,17 +1003,25 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .cal-mnum{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;font-size:13px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;border:1.5px solid transparent;box-sizing:border-box;}
 .cal-mday.sun .cal-mnum{color:var(--weekend);}
 .cal-mday.sat .cal-mnum{color:var(--sat);}
-.cal-mday.today .cal-mnum{background:var(--accent);color:var(--accent-ink);font-weight:800;}
+/* 2026-12-29.5: '오늘'은 선택 원(진한 초록)과 겹치지 않는 테두리 링+굵은 글씨+작은 점 — 선택된 시작/종료일만 진한 초록 원 */
+.cal-mday.today .cal-mnum{background:transparent;color:var(--accent);font-weight:800;border-color:var(--accent);position:relative;}
+.cal-mday.today .cal-mnum::after{content:"";position:absolute;left:50%;bottom:1.5px;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:var(--accent);}
 .cal-mday.in-range{background:var(--tint-12);border-radius:0;}
 .cal-mday.range-start{border-radius:9px 0 0 9px;}
 .cal-mday.range-end{border-radius:0 9px 9px 0;}
 .cal-mday.range-start.range-end{border-radius:9px;}
 .cal-mday.range-start .cal-mnum,.cal-mday.range-end .cal-mnum{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:800;}
+.cal-mday.today.range-start .cal-mnum::after,.cal-mday.today.range-end .cal-mnum::after{display:none;}
 .cal-mdays{display:flex;align-items:center;justify-content:center;gap:2px;height:5px;min-width:10px;}
 .cal-mdays .cal-dot{width:4px;height:4px;}
 .cal-mday .cal-plus{font-size:8px;font-weight:900;line-height:1;color:var(--muted);}
 .cal-range-sum{margin-top:6px;font-size:12.5px;font-weight:800;color:var(--accent);text-align:center;font-variant-numeric:tabular-nums;letter-spacing:-.01em;}
 .cal-range-hint{margin-top:2px;font-size:10.5px;font-weight:600;color:var(--muted);text-align:center;}
+/* 2026-12-29.5: 미니 달력 하단 칩(오늘 이동 · 선택 초기화) */
+.cal-mini-foot{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line-soft);}
+.cal-mini-chip{height:26px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--btn-bg);color:var(--text);font-size:11px;font-weight:700;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;-webkit-tap-highlight-color:transparent;}
+.cal-mini-chip:active{transform:scale(.95);}
+.cal-mini-chip.today-chip{color:var(--accent);border-color:var(--tint-line-40);background:var(--tint-soft);font-weight:800;}
 .cal-sheet-actions{display:flex;align-items:center;gap:8px;margin-top:12px;}
 .cal-sheet-actions .btn{height:44px;font-size:13.5px;}
 .cal-sheet-actions #calEditDelete{flex:0 0 auto;color:var(--danger-ink);border-color:var(--danger-line);background:var(--danger-bg);}
@@ -1189,6 +1217,17 @@ const AG_LEGACY_M = 12;
 const AG_LEGACY_CD = 1.2;
 function agItemM(it){ const v = Number(it && it.m); return (it && it.m !== null && it.m !== undefined && it.m !== '' && Number.isFinite(v) && v > 0) ? v : AG_LEGACY_M; }
 function agItemCd(it){ const v = Number(it && it.cd); return (it && it.cd !== null && it.cd !== undefined && it.cd !== '' && Number.isFinite(v) && v > 0) ? v : AG_LEGACY_CD; }
+// 2026-12-29.5: 은도금 dm² 입력 기준 — 기존 기록은 저장된 dm2, 없으면 A / cd 로 되돌려 표시한다.
+function agItemDm2(it){
+  if (!it) return NaN;
+  const cd = agItemCd(it);
+  const dm = Number(it.dm2);
+  if (it.dm2 !== undefined && it.dm2 !== null && it.dm2 !== '' && Number.isFinite(dm) && dm > 0) return dm;
+  const a = Number(it.a);
+  if (Number.isFinite(a) && a > 0) return Math.round((a / cd) * 100) / 100;
+  return NaN;
+}
+function agFmtRaw(n, d){ const v = Number(n); if (!Number.isFinite(v)) return ''; const p = Math.pow(10, d === undefined ? 2 : d); return String(Math.round(v * p) / p); }
 function agSlotOptionsHTML(slot){
   const cur = normSlot(slot);
   return AG_SLOTS.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${AG_SLOT_LABELS[k]}</option>`).join('');
@@ -1210,7 +1249,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.4';   // 2026-12-29.4: 옵션 '내 이름'(명단/입력·localStorage·push_subs.member_name) · 모든 작성자칸 자동 채움 · 알림 활성 현황(알림 N/10명 켬 팝업) · 사이렌 발신자 표시
+const TEAM4_VERSION = '2026-12-29.5';   // 2026-12-29.5: 달력 기간 선택 UX(오늘 링 표시·시작일 재탭 취소·오늘/초기화 칩) · 은도금 dm²→A(굵게)·Ah 입력 순서 · 불량 댓글 알림 클릭 딥링크 · 하단 탭 오늘 입력 빨간 굵은 글씨
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -1400,9 +1439,82 @@ function tabMoveDir(tab){
   if (prev === null || prev === pos) return 0;
   return pos > prev ? 1 : -1;
 }
+/* ============================================================
+   2026-12-29.5: 하단 탭 오늘(KST) 입력 강조 — 오늘 입력·알림이 있는 탭은 빨간 굵은 글씨
+   (무전해·은도금·로딩바·불량·알림 · Calc·EDU 는 표시 없음) — 점(dot) 없음
+   ============================================================ */
+const TAB_TODAY = { defects: false, defectsAt: 0, defectsBusy: false, on: {} };
+function tabTodayStr(){ return calKstToday(); }
+function elHasToday(){
+  const today = tabTodayStr(), mmdd = today.slice(5);
+  for (const r of ((state.electroless && state.electroless.records) || [])){
+    if (!r) continue;
+    if (r.type === 'entry' && (r.full_date === today || (!r.full_date && r.date === mmdd && today.startsWith('2026-')))) return true;
+    if (r.type === 'bath_reset' && (r.full_date === today || r.date === today)) return true;
+  }
+  return false;
+}
+function agHasToday(){
+  const today = tabTodayStr();
+  const day = ((state.silver && state.silver.days) || []).find(d => d && d.date === today);
+  if (!day) return false;
+  if (Array.isArray(day.items) && day.items.length) return true;
+  return Number(day.total_ah) > 0;
+}
+function lbHasToday(){
+  try {
+    const today = tabTodayStr();
+    if (silverPartsFor(today).recorded || elPartsFor(today).recorded) return true;
+    const doc = lbDocFor(today);
+    const num = (v) => Number(String(v === null || v === undefined ? '' : v).replace(/,/g, '')) || 0;
+    return !!(num(doc.ag.gongpyo) || num(doc.ag.jakpyo) || num(doc.el.gongpyo) || num(doc.el.jakpyo));
+  } catch(e){ return false; }
+}
+function tabDefectListHasToday(list){
+  const today = tabTodayStr();
+  return (list || []).some(d => d && (dfFmtDate(d.created_at) === today || (d.last_comment_at && dfFmtDate(d.last_comment_at) === today)));
+}
+function dfsHasToday(){
+  if (TAB_TODAY.defects) return true;
+  return !!(DF.loaded && tabDefectListHasToday(DF.items));
+}
+function alHasToday(){
+  const md = tabTodayStr().slice(5).replace('-', '/');
+  return (alertsState.history || []).some(h => h && alKstShort(h.created_at).slice(0, 5) === md);
+}
+function updateTabTodayMarks(){
+  const on = {
+    electroless: elHasToday(),
+    silver: agHasToday(),
+    loading: lbHasToday(),
+    defects: dfsHasToday(),
+    alerts: alHasToday()
+  };
+  $$('.tabbtn').forEach(b => { b.classList.toggle('has-today', !!on[b.dataset.tab]); });
+  TAB_TODAY.on = on;
+  return on;
+}
+async function refreshTabTodayDefects(force){
+  const now = Date.now();
+  if (!force && now - TAB_TODAY.defectsAt < 15000) return;
+  if (TAB_TODAY.defectsBusy) return;
+  TAB_TODAY.defectsBusy = true;
+  try {
+    const res = await fetch('/api/defects', { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j && j.ok && Array.isArray(j.defects)){
+      TAB_TODAY.defects = tabDefectListHasToday(j.defects);
+      TAB_TODAY.defectsAt = Date.now();
+    }
+  } catch(e){}
+  TAB_TODAY.defectsBusy = false;
+  updateTabTodayMarks();
+}
+
 function renderTabChrome(){
   syncAlertsTab();
   $$('.tabbtn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  updateTabTodayMarks();
   const track = document.querySelector('.tabbar-track');
   if (track){
     track.classList.toggle('alerts-active', state.tab === 'alerts');
@@ -2004,17 +2116,35 @@ function renderSilver(){
     const minRows = Math.max(defRows, existingItems.length + 5);
     if (!state.agRowsCount || state.agRowsCount < minRows) state.agRowsCount = minRows;
     const recent = [...days].reverse().slice(0, 8);
-    const makeRowHTML = (idx, it, slot) => `
-      <div class="ag-row" data-row="${idx}" data-cd="${it ? agItemCd(it) : ''}">
+    const makeRowHTML = (idx, it, slot) => {
+      const cdRow = it ? agItemCd(it) : '';
+      let dmRaw = '', aShow = '—', ahShow = '—', origA = '', origDm2 = '';
+      if (it){
+        const dmVal = agItemDm2(it);
+        if (Number.isFinite(dmVal) && dmVal > 0){ dmRaw = agFmtRaw(dmVal, 2); origDm2 = dmRaw; }
+        const cdUse = agItemCd(it);
+        let aVal = (it.a !== undefined && it.a !== null && it.a !== '' && Number.isFinite(Number(it.a)) && Number(it.a) > 0) ? Number(it.a) : NaN;
+        if (!Number.isFinite(aVal) && dmRaw !== '') aVal = Math.round(Number(dmRaw) * cdUse * 10) / 10;
+        if (Number.isFinite(aVal) && aVal > 0){
+          origA = String(aVal);
+          aShow = fmtNum(aVal, 1);
+          const mVal = agItemM(it);
+          const ahVal = (it.ah !== undefined && it.ah !== null && it.ah !== '' && Number.isFinite(Number(it.ah))) ? Number(it.ah) : (aVal * mVal / 60);
+          ahShow = fmtNum(ahVal, 2);
+        }
+      }
+      return `
+      <div class="ag-row" data-row="${idx}" data-cd="${cdRow}" data-init-dm="${esc(dmRaw)}" data-orig-dm="${esc(origDm2)}" data-orig-a="${esc(origA)}">
         <div class="ag-num">${idx}-</div>
-        <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A" value="${it && it.a !== undefined ? it.a : ''}">
-        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}" value="${it ? agItemM(it) : ''}">
-        <div class="ag-ah-out">${it && it.ah !== undefined ? fmtNum(it.ah, 2) : '—'}</div>
-        <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" value="${it && it.qty !== null && it.qty !== undefined ? it.qty : ''}">
-        <div class="ag-dm-out">${it && it.dm2 !== undefined ? fmtNum(it.dm2, 2) : '—'}</div>
+        <input type="number" inputmode="decimal" step="0.1" class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm²" value="${esc(dmRaw)}">
+        <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" aria-label="${idx}번 EA" value="${it && it.qty !== null && it.qty !== undefined ? it.qty : ''}">
+        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}" aria-label="${idx}번 h(분)" value="${it ? agItemM(it) : ''}">
+        <div class="ag-ah-out" aria-label="${idx}번 Ah">${ahShow}</div>
+        <div class="ag-a-out" aria-label="${idx}번 A">${aShow}</div>
         <div class="ag-slot-wrap"><select class="ag-slot" data-slot="${normSlot(slot)}" aria-label="${idx}번 구분">${agSlotOptionsHTML(slot)}</select></div>
       </div>
     `;
+    };
     let rowsHTML = '';
     let prevSlot = 'am';
     for (let i = 1; i <= state.agRowsCount; i++){
@@ -2028,7 +2158,7 @@ function renderSilver(){
         <div class="card-title" style="gap:6px;">
           <span>은도금 Ah · 표면적 입력</span>
           <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
-            <span style="font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;">Ah=A×h/60 · dm²=A/${dmDiv}</span>
+            <span id="agHint" style="font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;">A=dm²×${dmDiv} · Ah=A×h/60</span>
             <button type="button" class="btn-sm" id="agAddRowTopBtn" style="height:28px;font-weight:800;color:var(--accent);border-color:var(--tint-line-45);padding:0 10px;">+</button>
           </div>
         </div>
@@ -2047,7 +2177,7 @@ function renderSilver(){
         </div>
         <div class="ag-slot-banner" id="agSlotBanner" aria-live="polite">자동 로딩바: 오전 0 · 오후 0 · 잔업 0 (합 0)</div>
         <div class="ag-hdr">
-          <div></div><div>A</div><div>h(${defM})</div><div>Ah</div><div>EA</div><div>dm2</div><div>구분</div>
+          <div></div><div>dm²</div><div>EA</div><div>h(${defM})</div><div>Ah</div><div class="ag-a-hdr">A</div><div>구분</div>
         </div>
         <div id="agRowsWrap">${rowsHTML}</div>
         <button type="button" class="lb-save-btn lb-save-full lb-save-gap" id="agSaveBtn">저장</button>
@@ -2152,18 +2282,19 @@ function renderSilver(){
     const collectRows = () => {
       const items = [];
       $$('#agRowsWrap .ag-row').forEach(row => {
-        const aStr = row.querySelector('.ag-a').value.trim();
+        const dmInp = row.querySelector('.ag-dm');
         const ahBox = row.querySelector('.ag-ah-out');
-        const dmBox = row.querySelector('.ag-dm-out');
-        if (aStr === ''){
+        const aBox = row.querySelector('.ag-a-out');
+        const dmStr = dmInp ? dmInp.value.trim() : '';
+        if (dmStr === ''){
           if (ahBox) ahBox.textContent = '—';
-          if (dmBox) dmBox.textContent = '—';
+          if (aBox) aBox.textContent = '—';
           return;
         }
-        const a = Number(aStr);
-        if (!a || a <= 0){
+        const dmIn = Number(dmStr);
+        if (!dmIn || dmIn <= 0){
           if (ahBox) ahBox.textContent = '—';
-          if (dmBox) dmBox.textContent = '—';
+          if (aBox) aBox.textContent = '—';
           return;
         }
         const mStr = row.querySelector('.ag-m').value.trim();
@@ -2171,19 +2302,36 @@ function renderSilver(){
         const m = mStr === '' ? defM : Number(mStr);
         if (!m || m <= 0){
           if (ahBox) ahBox.textContent = '—';
+          if (aBox) aBox.textContent = '—';
           return;
         }
         const rowCdAttr = row.dataset ? String(row.dataset.cd || '').trim() : '';
         const cd = (rowCdAttr !== '' && Number(rowCdAttr) > 0) ? Number(rowCdAttr) : dmDiv;
-        const ahVal = a * m / 60;
-        const dmVal = a / cd;
+        // 2026-12-29.5: dm²·EA·h 입력 → A = dm² × 전류밀도(cd) · Ah = A × h / 60
+        // 기존 기록을 그대로 둔 줄(수정 없음)은 저장된 A·dm² 를 그대로 유지한다(과거 값 소급 변경 없음)
+        const initDm = row.dataset ? String(row.dataset.initDm || '') : '';
+        const origA = row.dataset && row.dataset.origA !== undefined && row.dataset.origA !== '' ? Number(row.dataset.origA) : NaN;
+        const origDm = row.dataset && row.dataset.origDm !== undefined && row.dataset.origDm !== '' ? Number(row.dataset.origDm) : NaN;
+        let aVal, dmVal;
+        if (initDm !== '' && dmStr === initDm && Number.isFinite(origA) && origA > 0){
+          aVal = origA; dmVal = (Number.isFinite(origDm) && origDm > 0) ? origDm : dmIn;
+        } else {
+          dmVal = dmIn;
+          aVal = Math.round(dmIn * cd * 10) / 10;
+        }
+        if (!(aVal > 0)){
+          if (ahBox) ahBox.textContent = '—';
+          if (aBox) aBox.textContent = '—';
+          return;
+        }
+        const ahVal = aVal * m / 60;
+        if (aBox) aBox.textContent = fmtNum(aVal, 1);
         if (ahBox) ahBox.textContent = fmtNum(ahVal, 2);
-        if (dmBox) dmBox.textContent = fmtNum(dmVal, 2);
         const qStr = row.querySelector('.ag-q').value.trim();
         const qty = qStr !== '' ? Number(qStr) : null;
         const slotSel = row.querySelector('.ag-slot');
         const slot = normSlot(slotSel ? slotSel.value : 'am');
-        items.push({ a, m, qty, ah: ahVal, dm2: dmVal, slot, cd });
+        items.push({ dm2: dmVal, qty, m, cd, a: aVal, ah: ahVal, slot });
       });
       return items;
     };
@@ -2260,11 +2408,11 @@ function renderSilver(){
       div.dataset.row = idx;
       div.innerHTML = `
         <div class="ag-num">${idx}-</div>
-        <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A">
-        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}">
-        <div class="ag-ah-out">—</div>
-        <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA">
-        <div class="ag-dm-out">—</div>
+        <input type="number" inputmode="decimal" step="0.1" class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm²">
+        <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" aria-label="${idx}번 EA">
+        <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}" aria-label="${idx}번 h(분)">
+        <div class="ag-ah-out" aria-label="${idx}번 Ah">—</div>
+        <div class="ag-a-out" aria-label="${idx}번 A">—</div>
         <div class="ag-slot-wrap"><select class="ag-slot" data-slot="${slot}" aria-label="${idx}번 구분">${agSlotOptionsHTML(slot)}</select></div>
       `;
       $('#agRowsWrap').appendChild(div);
@@ -2280,7 +2428,7 @@ function renderSilver(){
         return;
       }
       if (!existingItems.length && items.length === 0){
-        toast('A(암페어)가 입력된 칸이 없으면 저장되지 않아요');
+        toast('dm²가 입력된 칸이 없으면 저장되지 않아요');
         return;
       }
       const btn = $('#agSaveBtn');
@@ -2289,7 +2437,7 @@ function renderSilver(){
         const res = await fetch('/api/silver', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date, items: items.map(({a, m, qty, slot, cd}) => ({a, m, qty, slot, cd})) })
+          body: JSON.stringify({ date, items: items.map(({dm2, qty, m, cd, a, ah, slot}) => ({dm2, qty, m, cd, a, ah, slot})) })
         });
         const j = await res.json();
         if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
@@ -4127,6 +4275,7 @@ async function alLoad(force){
     alertsState.error = '불러오기 실패: ' + ((e && e.message) || e);
   }
   alertsState.loading = false;
+  updateTabTodayMarks();
   if (state.tab === 'alerts') renderAlerts();
 }
 async function alSendBroadcast(){
@@ -4475,7 +4624,8 @@ const DF = {
   approval: null, approveMsg: '', approveErr: false,
   edit: null, editMsg: '', editErr: false, editKeywordCustom: '',
   cmtMsg: '', cmtErr: false,
-  busy: false, exporting: false, pendingOpenId: null, searchTimer: null
+  busy: false, exporting: false, pendingOpenId: null, searchTimer: null,
+  deepFocus: ''   // 2026-12-29.5: 불량 댓글 알림 딥링크 — 상세가 열리면 댓글 영역으로 스크롤+강조할지('comment')
 };
 
 function dfAdminHash(){
@@ -4629,6 +4779,8 @@ async function loadDefectsPage(){
     }
   } catch(e){ DF.error = e.message || '불러오기 실패'; DF.loaded = true; }
   DF.loading = false;
+  if (DF.loaded && DF.ready) { TAB_TODAY.defects = tabDefectListHasToday(DF.items) || TAB_TODAY.defects; }
+  updateTabTodayMarks();
   if (state.tab === 'defects'){
     if (DF.error) toast('불량 목록 오류: ' + DF.error);
     renderDefects();
@@ -4650,6 +4802,7 @@ async function loadDfList(){
   } catch(e){ toast('목록 오류: ' + e.message); }
   DF.loading = false;
   drawDfList();
+  updateTabTodayMarks();
 }
 
 async function refreshDefectsAfterChange(){
@@ -4660,6 +4813,9 @@ async function refreshDefectsAfterChange(){
     if (res.ok && j.ok){ DF.items = j.defects || []; DF.ready = true; }
   } catch(e){}
   if (state.tab === 'defects') renderDefects();
+  updateTabTodayMarks();
+  TAB_TODAY.defectsAt = 0;
+  refreshTabTodayDefects();
 }
 
 function dfCardHtml(d){
@@ -4976,22 +5132,91 @@ async function submitDfDefect(btn){
 }
 
 /* ---------- 불량 상세 모달 ---------- */
+/* 2026-12-29.5: 불량 댓글 알림 클릭 → 해당 불량 상세의 댓글 영역으로 스크롤 + 잠깜 강조 */
+function focusDfComments(){
+  const id = DF.detailId;
+  const doScroll = () => {
+    if (DF.modal !== 'detail' || DF.detailId !== id) return false;
+    const area = $('#dfCmtArea') || $('#dfComments');
+    if (!area) return false;
+    try { area.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e){ try{ area.scrollIntoView(); }catch(e2){} }
+    return true;
+  };
+  setTimeout(() => {
+    if (!doScroll()) return;
+    const area = $('#dfCmtArea') || $('#dfComments');
+    if (!area) return;
+    area.classList.remove('df-comments-flash');
+    void area.offsetWidth;
+    area.classList.add('df-comments-flash');
+    setTimeout(() => { try{ area.classList.remove('df-comments-flash'); }catch(e){} }, 1900);
+  }, 90);
+  setTimeout(doScroll, 420);
+}
+function stripDefectQueryParams(){
+  try {
+    const u = new URL(location.href);
+    if (!u.searchParams.has('defectId') && !u.searchParams.has('defect') && !u.searchParams.has('focus')) return;
+    u.searchParams.delete('defectId'); u.searchParams.delete('defect'); u.searchParams.delete('focus');
+    if (u.searchParams.get('tab') === 'defects') u.searchParams.delete('tab');
+    const qs = u.searchParams.toString();
+    history.replaceState(null, '', u.pathname + (qs ? '?' + qs : '') + u.hash);
+  } catch(e){}
+}
+// 불량 탭으로 전환하고 해당 불량 상세를 바로 연다 (이미 목록이 있으면 대기 없이, 없으면 로딩 후 열기)
+function openDefectDeepLink(id, focus){
+  const nid = Number(id);
+  if (!nid || !Number.isFinite(nid)) return;
+  DF.pendingOpenId = nid;
+  DF.deepFocus = (focus === 'comment' || focus === true) ? 'comment' : '';
+  const openIfReady = () => {
+    if (DF.loaded && DF.ready !== false && DF.pendingOpenId === nid){
+      DF.pendingOpenId = null;
+      openDfDetail(nid);
+      return true;
+    }
+    return false;
+  };
+  if (state.tab !== 'defects'){
+    goTab('defects');
+    let tries = 0;
+    const tick = () => {
+      tries++;
+      if (openIfReady()) return;
+      if (tries < 40) setTimeout(tick, 60);
+    };
+    setTimeout(tick, 80);
+  } else {
+    if (!DF.loaded && !DF.loading){ loadDefectsPage(); }
+    else if (DF.loaded && DF.ready !== false){ renderDefects(); openIfReady(); }
+    else { renderDefects(); }
+  }
+}
 function openDfDetail(id){
   DF.modal = 'detail'; DF.detailId = id; DF.detail = null; DF.detailLoading = true; DF.detailErr = '';
   DF.approval = null; DF.approveMsg = ''; DF.approveErr = false; DF.edit = null; DF.editMsg = ''; DF.editErr = false;
   DF.cmtMsg = ''; DF.cmtErr = false;
+  stripDefectQueryParams();
   drawDfDetailModal();
   (async () => {
     try {
       const res = await fetch('/api/defects/' + id);
       const j = await res.json().catch(() => ({}));
       if (res.status === 503 || j.code === 'STORAGE_NOT_READY') throw new Error(j.message || '저장소 준비 중');
+      if (res.status === 404){
+        // 2026-12-29.5: 삭제됐거나 없는 불량으로 연결된 알림 클릭 — 안내 토스트 후 닫기
+        if (DF.modal === 'detail' && DF.detailId === id){ DF.deepFocus = ''; closeDfModal(); toast('해당 불량 기록을 찾을 수 없어요'); refreshDefectsAfterChange(); }
+        return;
+      }
       if (!res.ok || !j.ok) throw new Error(j.message || '불러오기 실패');
       if (DF.modal !== 'detail' || DF.detailId !== id) return;
       DF.detail = { defect: j.defect, comments: j.comments || [] };
     } catch(e){ DF.detailErr = e.message || '불러오기 실패'; }
     DF.detailLoading = false;
-    if (DF.modal === 'detail' && DF.detailId === id) drawDfDetailModal();
+    if (DF.modal === 'detail' && DF.detailId === id){
+      drawDfDetailModal();
+      if (DF.deepFocus === 'comment'){ DF.deepFocus = ''; focusDfComments(); }
+    }
   })();
 }
 
@@ -5118,8 +5343,10 @@ function drawDfDetailModal(){
         <div class="df-info-lbl">예상 원인</div><div class="df-info-val">${esc(d.est_cause || '—')}</div>
         <div class="df-info-lbl">예상 대안</div><div class="df-info-val">${esc(d.est_action || '—')}</div>
       </div>
-      <div class="df-section-title"><span>💬 댓글 · 의견 ${comments.length}</span>${admin ? '' : '<span style="font-size:11px;color:var(--muted);font-weight:600;">관리자 PIN 잠금 후 승인 가능</span>'}</div>
-      <div id="dfComments">${commentsHtml}</div>
+      <div id="dfCmtArea">
+        <div class="df-section-title"><span>💬 댓글 · 의견 ${comments.length}</span>${admin ? '' : '<span style="font-size:11px;color:var(--muted);font-weight:600;">관리자 PIN 잠금 후 승인 가능</span>'}</div>
+        <div id="dfComments">${commentsHtml}</div>
+      </div>
       <div class="df-comment-form" id="dfCommentForm">
         <h4>댓글 작성 (누구나)</h4>
         <div class="df-field"><label>작성자 *</label><input type="text" id="dfCmtAuthor" maxlength="40" placeholder="이름" value="${esc(lastAuthor)}"></div>
@@ -6071,6 +6298,8 @@ function bindCalEditHost(){
     if (t.closest('#calEditDelete')){ deleteCalEdit(); return; }
     if (t.closest('#calMiniPrev')){ calMiniShiftMonth(-1); return; }
     if (t.closest('#calMiniNext')){ calMiniShiftMonth(1); return; }
+    if (t.closest('#calMiniToday')){ calMiniToday(); return; }
+    if (t.closest('#calMiniClear')){ calMiniClear(); return; }
     const mday = t.closest('[data-cal-mini-date]');
     if (mday && CAL.editing){ calMiniPick(mday.dataset.calMiniDate); return; }
   });
@@ -6124,6 +6353,12 @@ function refreshCalAuthorOptions(){
   sel.value = cur;
   calUpdateAuthorDot();
 }
+function calMiniRangeState(ed){
+  const s = String(ed.event_date || '');
+  const e = String(ed.end_date || s);
+  const hasSel = /^\d{4}-\d{2}-\d{2}$/.test(s);
+  return { s, e: hasSel ? e : '', hasSel, isRange: hasSel && e > s };
+}
 function calMiniHTML(ed){
   const y = ed.miniY, m = ed.miniM;
   const mm = String(m).padStart(2, '0');
@@ -6131,7 +6366,8 @@ function calMiniHTML(ed){
   const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const map = calEventsByDate(CAL.miniEvents[y + '-' + mm] || [], y, m);
   const today = calKstToday();
-  const s = ed.event_date, e = ed.end_date || ed.event_date;
+  const rs = calMiniRangeState(ed);
+  const s = rs.s, e = rs.e, hasSel = rs.hasSel;
   let cells = '';
   for (let i = 0; i < firstDow; i++) cells += '<div class="cal-mday blank" aria-hidden="true"></div>';
   for (let d = 1; d <= dim; d++){
@@ -6147,11 +6383,11 @@ function calMiniHTML(ed){
     const cls = ['cal-mday'];
     if (dow === 0) cls.push('sun'); if (dow === 6) cls.push('sat');
     if (ds === today) cls.push('today');
-    const inRange = s <= ds && ds <= e;
+    const inRange = hasSel && s <= ds && ds <= e;
     if (inRange) cls.push('in-range');
-    if (ds === s) cls.push('range-start');
-    if (ds === e) cls.push('range-end');
-    cells += `<button type="button" class="${cls.join(' ')}" data-cal-mini-date="${ds}" aria-label="${m}월 ${d}일 ${CAL_DOW[dow]}요일${n ? ', 일정 ' + n + '건' : ''}" aria-pressed="${inRange}">
+    if (hasSel && ds === s) cls.push('range-start');
+    if (hasSel && ds === e) cls.push('range-end');
+    cells += `<button type="button" class="${cls.join(' ')}" data-cal-mini-date="${ds}" aria-label="${m}월 ${d}일 ${CAL_DOW[dow]}요일${n ? ', 일정 ' + n + '건' : ''}${ds === today ? ' (오늘)' : ''}" aria-pressed="${inRange}">
       <span class="cal-mnum">${d}</span>
       <span class="cal-mdays" data-cal-count="${n}">${dots}</span>
     </button>`;
@@ -6160,8 +6396,10 @@ function calMiniHTML(ed){
   for (let i = 0; i < tail; i++) cells += '<div class="cal-mday blank" aria-hidden="true"></div>';
   const wd = CAL_DOW.map((w, i) => `<span class="${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${w}</span>`).join('');
   const span = Math.max(1, calDaysBetween(s, e) + 1);
-  const sum = (s === e) ? s : `${s} ~ ${e} (${span}일)`;
-  const hint = ed.rangeArmed ? '다른 날짜를 누르면 기간으로 선택돼요' : '다른 날짜를 누르면 기간으로 선택돼요';
+  let sum, hint;
+  if (!hasSel){ sum = '날짜를 선택하세요'; hint = '시작일을 선택하세요'; }
+  else if (!rs.isRange){ sum = s; hint = '다른 날짜 탭하면 기간 / 다시 탭하면 취소'; }
+  else { sum = `${s} ~ ${e} (${span}일)`; hint = '시작일 탭하면 취소 · 다른 날짜 탭하면 새로 선택'; }
   return `<div class="cal-mini">
       <div class="cal-mini-head">
         <button type="button" class="cal-mini-nav" id="calMiniPrev" aria-label="이전 달" title="이전 달">‹</button>
@@ -6170,13 +6408,22 @@ function calMiniHTML(ed){
       </div>
       <div class="cal-mini-wd">${wd}</div>
       <div class="cal-mini-grid">${cells}</div>
+      <div class="cal-mini-foot">
+        <button type="button" class="cal-mini-chip today-chip" id="calMiniToday" title="오늘 날짜로 이동">오늘</button>
+        <button type="button" class="cal-mini-chip" id="calMiniClear" title="선택한 날짜 지우기">초기화</button>
+      </div>
     </div>
     <div class="cal-range-sum" id="calRangeSum">${sum}</div>
-    <div class="cal-range-hint">${hint}</div>`;
+    <div class="cal-range-hint" id="calRangeHint">${hint}</div>`;
 }
 function calMiniRedraw(){
   const ed = CAL.editing; if (!ed) return;
   const w = $('#calMiniWrap'); if (w) w.innerHTML = calMiniHTML(ed);
+}
+function calMiniSyncSaveBtn(){
+  const ed = CAL.editing; const btn = $('#calEditSave'); if (!ed || !btn) return;
+  const okDate = /^\d{4}-\d{2}-\d{2}$/.test(String(ed.event_date || ''));
+  btn.disabled = !okDate;
 }
 function calMiniLoadMonth(y, m){
   const ym = y + '-' + String(m).padStart(2, '0');
@@ -6199,17 +6446,42 @@ function calMiniShiftMonth(delta){
   calMiniRedraw();
   calMiniLoadMonth(y, m);
 }
-// 탭 1회 = 그 날 하루 · 다른 날을 한 번 더 탭 = 두 날짜 사이 기간(작은 날~큰 날) · 세 번째 탭 = 그 날부터 새 선택
+/* 2026-12-29.5: 기간 선택 상태기계 (호텔·구글 캘린더 방식)
+   · 선택 없음 → 날짜 탭 = 시작일(하루) 선택
+   · 시작일(하루) 상태 → 이전/이후 날짜 탭 = 자동으로 기간 [작은 날 ~ 큰 날] · 같은 날 다시 탭 = 선택 취소
+   · 기간 상태 → 시작일 다시 탭 = 기간 선택 취소 · 다른 날 탭 = 그 날부터 새 선택 */
 function calMiniPick(ds){
   const ed = CAL.editing; if (!ed || !/^\d{4}-\d{2}-\d{2}$/.test(String(ds || ''))) return;
-  if (!ed.rangeArmed){
-    ed.event_date = ds; ed.end_date = ds; ed.rangeArmed = true;
+  const rs = calMiniRangeState(ed);
+  const s = rs.s, e = rs.e;
+  if (!rs.hasSel){
+    ed.event_date = ds; ed.end_date = ds;
+  } else if (!rs.isRange){
+    if (ds === s){ ed.event_date = ''; ed.end_date = ''; }
+    else if (ds < s){ ed.event_date = ds; ed.end_date = s; }
+    else { ed.event_date = s; ed.end_date = ds; }
   } else {
-    if (ds < ed.event_date){ ed.end_date = ed.event_date; ed.event_date = ds; }
-    else { ed.end_date = ds; }
-    ed.rangeArmed = false;
+    if (ds === s){ ed.event_date = ''; ed.end_date = ''; }
+    else { ed.event_date = ds; ed.end_date = ds; }
   }
   calMiniRedraw();
+  calMiniSyncSaveBtn();
+}
+function calMiniToday(){
+  const ed = CAL.editing; if (!ed) return;
+  const today = calKstToday();
+  const p = calDateParts(today);
+  ed.miniY = p[0]; ed.miniM = p[1];
+  ed.event_date = today; ed.end_date = today;
+  calMiniRedraw();
+  calMiniLoadMonth(p[0], p[1]);
+  calMiniSyncSaveBtn();
+}
+function calMiniClear(){
+  const ed = CAL.editing; if (!ed) return;
+  ed.event_date = ''; ed.end_date = '';
+  calMiniRedraw();
+  calMiniSyncSaveBtn();
 }
 function drawCalEditSheet(){
   const host = $('#calEditHost'); const ed = CAL.editing; if (!host || !ed) return;
@@ -6243,6 +6515,7 @@ function drawCalEditSheet(){
         <button type="button" class="btn btn-primary cal-save-btn" id="calEditSave">${isEdit ? '수정 저장' : '일정 추가'}</button>
       </div>
     </div>`;
+  calMiniSyncSaveBtn();
 }
 function openCalEdit(ev){
   const title = ev ? String(ev.title || '') : '';
@@ -6271,7 +6544,6 @@ function openCalEdit(ev){
     contentSel: !title ? CAL_CONTENT_OPTS[0] : (isOpt ? title : CAL_CUSTOM_OPT),
     contentCustom: (title && !isOpt) ? title : '',
     authorSel, authorCustom,
-    rangeArmed: false,
     miniY: p[0], miniM: p[1]
   };
   CAL.editMsg = ''; CAL.editErr = false; CAL.editBusy = false;
@@ -6496,6 +6768,10 @@ function syncApplyData(j){
     renderContent();
     if (ms) ms.scrollTop = sc;
   }
+  // 2026-12-29.5: 원격 변경 후 오늘 탭 강조 갱신 (불량·알림도 조용히 다시 확인)
+  updateTabTodayMarks();
+  try { refreshTabTodayDefects(); } catch(e){}
+  try { if (adminHashGet() && alertsState.loaded) alLoad(true); } catch(e){}
   setSyncState('ok');
   return true;
 }
@@ -6569,14 +6845,20 @@ function initRealtimeSync(){
     if (t && t.closest && t.closest('#app')) state.appDirty = true;
   }, true);
   // Service Worker 가 푸시를 받으면 열린 창으로 team4-push-sync 를 보낸다 → 즉시 조용히 새로고침
+  // 2026-12-29.5: 불량 댓글 알림 클릭 → team4-open-defect(defectId, focus) → 해당 불량 상세의 댓글로 바로 이동
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.addEventListener('message', (ev) => {
       const d = ev && ev.data;
-      if (d && d.type === 'team4-push-sync'){
+      if (!d) return;
+      if (d.type === 'team4-push-sync'){
         setTimeout(() => { silentCheck({ force: true }); }, 350);
+      } else if (d.type === 'team4-open-defect' && d.defectId){
+        openDefectDeepLink(d.defectId, d.focus || 'comment');
       }
     });
   }
+  // 2026-12-29.5: 콘솔·다른 스크립트에서도 같은 딥링크 핸들러를 부를 수 있게 노출(단일 진입점)
+  window.__team4OpenDefect = openDefectDeepLink;
 }
 
 if ('serviceWorker' in navigator){
@@ -6588,8 +6870,13 @@ try {
   const allowed = ['electroless','silver','sarc','loading','defects','edu','options','alerts'];
   if (qtab === 'bath'){ state.tab = 'electroless'; state.elView = 'stats'; }
   else if (qtab && allowed.includes(qtab)) state.tab = qtab;
-  const did = sp.get('defect');
-  if (did && /^\d+$/.test(did)){ DF.pendingOpenId = Number(did); if (!qtab) state.tab = 'defects'; }
+  const did = sp.get('defectId') || sp.get('defect');
+  const dfocus = sp.get('focus') || '';
+  if (did && /^\d+$/.test(did)){
+    DF.pendingOpenId = Number(did);
+    DF.deepFocus = (dfocus === 'comment') ? 'comment' : '';
+    if (!qtab) state.tab = 'defects';
+  }
 } catch(e){}
 syncHeaderButtons();
 syncAdminExcelBtn();
@@ -6598,6 +6885,8 @@ bindCalEditHost();
 positionTabIndicator(false);
 try { const _o = visibleTabOrder(); const _i = _o.indexOf(state.tab); _lastTabPos = _i >= 0 ? _i : (state.tab === 'options' ? _o.length : 0); } catch(e){ _lastTabPos = 0; }
 loadData();
+refreshTabTodayDefects();
+try { if (adminHashGet()) alLoad().then(() => updateTabTodayMarks()).catch(() => {}); } catch(e){}
 initRealtimeSync();
 try { const sp2 = new URLSearchParams(location.search); if (sp2.get('open') === 'calendar') openCalendar(sp2.get('date') || ''); } catch(e){}
 })();

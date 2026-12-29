@@ -7,6 +7,10 @@ const APPLE_ICON_B64 = __APPLE_ICON_B64__;
 const ICON_512_B64 = __ICON_512_B64__;
 const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
+// 2026-12-29.5: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
+// 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
+const TEAM4_VERSION = "2026-12-29.5";
+const TEAM4_UPDATE_NOTE = "달력 기간 선택·은도금 입력 순서·불량 댓글 이동·당일 메뉴 강조 반영";
 function b64ToBytes(b64) {
   const bin = atob(b64);
   const arr = new Uint8Array(bin.length);
@@ -207,6 +211,7 @@ function normalizeDefect(r) {
     approved_at: r.approved_at || null,
     created_at: r.created_at || "", updated_at: r.updated_at || "",
     comment_count: Number(r.comment_count || 0),
+    last_comment_at: r.last_comment_at || null,
   };
 }
 function normalizeComment(r) {
@@ -238,14 +243,14 @@ async function listDefects(env, f, limit) {
     where.push("(d.title LIKE ? ESCAPE '\\' OR d.author LIKE ? ESCAPE '\\' OR d.keyword LIKE ? ESCAPE '\\' OR d.est_cause LIKE ? ESCAPE '\\' OR d.est_action LIKE ? ESCAPE '\\' OR d.final_cause LIKE ? ESCAPE '\\' OR d.final_action LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM defect_comments c WHERE c.defect_id = d.id AND (c.author LIKE ? ESCAPE '\\' OR c.cause_text LIKE ? ESCAPE '\\' OR c.action_text LIKE ? ESCAPE '\\' OR c.body LIKE ? ESCAPE '\\')))");
     for (let i = 0; i < 11; i++) params.push(like);
   }
-  let sql = "SELECT d.*, (SELECT COUNT(*) FROM defect_comments c WHERE c.defect_id = d.id) AS comment_count FROM defects d";
+  let sql = "SELECT d.*, (SELECT COUNT(*) FROM defect_comments c WHERE c.defect_id = d.id) AS comment_count, (SELECT MAX(c.created_at) FROM defect_comments c WHERE c.defect_id = d.id) AS last_comment_at FROM defects d";
   if (where.length) sql += " WHERE " + where.join(" AND ");
   sql += " ORDER BY d.created_at DESC, d.id DESC LIMIT " + Math.max(1, Math.min(2000, Number(limit) || 1000));
   const res = await env.DB.prepare(sql).bind(...params).all();
   return ((res && res.results) || []).map(normalizeDefect);
 }
 async function getDefectById(env, id) {
-  const row = await env.DB.prepare("SELECT d.*, (SELECT COUNT(*) FROM defect_comments c WHERE c.defect_id = d.id) AS comment_count FROM defects d WHERE d.id = ?").bind(id).first();
+  const row = await env.DB.prepare("SELECT d.*, (SELECT COUNT(*) FROM defect_comments c WHERE c.defect_id = d.id) AS comment_count, (SELECT MAX(c.created_at) FROM defect_comments c WHERE c.defect_id = d.id) AS last_comment_at FROM defects d WHERE d.id = ?").bind(id).first();
   return row ? normalizeDefect(row) : null;
 }
 async function getDefectComments(env, id) {
@@ -2025,10 +2030,39 @@ async function runCalendarDayAlert(env, at, today) {
   }
 }
 
-// 크론(*/5) 1회 호출: 07:00 달력 일정(관리자·라인장) · 08:00 교육·시험일 팀원 알림 · 18:30 통합 브리핑 · 시험 브리핑
+// 2026-12-29.5: 앱 업데이트 자동 알림 — notify_state 'app_update:last_version' 이 현재 TEAM4_VERSION 과 다르면
+// 라인장·팀원(관리자 제외)에게 1회 발송하고 새 버전을 기록한다(동시 틱 중복 발송 방지 — 발송 전에 먼저 기록).
+async function runAppUpdateAlert(env) {
+  const KEY = "app_update:last_version";
+  try {
+    const prev = await getNotifyState(env, KEY);
+    const prevVer = prev && typeof prev === "object" ? String(prev.version || "") : String(prev || "");
+    if (prevVer === TEAM4_VERSION) return { sent: false, reason: "same_version", version: TEAM4_VERSION };
+    await setNotifyState(env, KEY, { version: TEAM4_VERSION, at: Date.now() });
+    const targets = await getPushSubsByRoles(env, ["member", "lead"]);
+    if (!targets.length) return { sent: false, reason: "no_targets", version: TEAM4_VERSION, prev: prevVer || null };
+    const payload = {
+      title: "🆕 TEAM 4 업데이트 (" + TEAM4_VERSION + ")",
+      body: TEAM4_UPDATE_NOTE + " · 앱을 다시 열어 주세요.",
+      url: "/",
+      tag: "team4-update-" + TEAM4_VERSION,
+      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+      type: "app_update", version: TEAM4_VERSION,
+    };
+    const results = await sendPushToSubs(env, targets, payload);
+    const sent = results.filter((r) => r.ok).length;
+    try { await addPushHistory(env, { kind: "app_update", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: targets.length }); } catch (e) {}
+    return { sent: sent > 0, sentCount: sent, count: targets.length, version: TEAM4_VERSION, prev: prevVer || null, title: payload.title, body: payload.body, roles: targets.map((s) => s.role) };
+  } catch (e) {
+    return { sent: false, reason: "error", error: String((e && e.message) || e) };
+  }
+}
+
+// 크론(*/5) 1회 호출: 07:00 달력 일정(관리자·라인장) · 08:00 교육·시험일 팀원 알림 · 18:30 통합 브리핑 · 시험 브리핑 · 앱 업데이트 알림
 async function runAutomatedNotifications(env, at) {
   const hh = kstHour(at), mi = kstMinute(at), today = kstDateStr(at);
   const out = {};
+  out.appUpdate = await runAppUpdateAlert(env);
   // 07:00~07:29 첫 틱에 1회만 — notify_state(calendar_0700:날짜)로 중복 방지
   if (hh === 7 && mi < 30) out.calendar0700 = await runCalendarDayAlert(env, at, today);
   if (hh === 8 && mi < 5) out.edu0800 = await runEduDayAlert(env, at, today);
@@ -2305,13 +2339,14 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     if (cause_text) summaryBits.push("원인 " + truncateText(cause_text, 60));
     if (action_text) summaryBits.push("대안 " + truncateText(action_text, 60));
     if (!summaryBits.length && memo) summaryBits.push(truncateText(memo, 90));
+    // 2026-12-29.5: 알림 클릭 → 해당 불량 상세의 댓글 위치로 바로 이동 (defectId + focus=comment)
     runPushInBackground(env, ctx, ["member", "admin"], {
       title: "💬 불량 댓글 · " + truncateText(defect.title, 40),
       body: author + ": " + summaryBits.join(" / "),
-      url: "/?tab=defects&defect=" + id,
+      url: "/?tab=defects&defectId=" + encodeURIComponent(String(id)) + "&focus=comment",
       tag: "team4-defect-c-" + id,
       icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
-      type: "defect_comment", defectId: id,
+      type: "defect_comment", defectId: id, focus: "comment",
     });
     return jsonResp({ ok: true, comment, defect_id: id }, 201);
   }
@@ -2609,21 +2644,34 @@ export default {
       const defM = Number(settings.silver_default_m) || 12;
       const dmDiv = Number(settings.silver_dm2_divisor) || 1.2;
 
-      const rawItems = Array.isArray(body.items) ? body.items : [{ a: body.a, m: body.m, qty: body.qty, slot: body.slot, cd: body.cd }];
+      // 2026-12-29.5: dm² 입력 → A = dm² × 전류밀도(cd), Ah = A × h / 60.
+      // dm² 가 없고 A 만 오는 예전 클라이언트/레거시 요청은 기존 방식(A → dm² = A / cd) 그대로 계산한다.
+      const rawItems = Array.isArray(body.items) ? body.items : [{ a: body.a, dm2: body.dm2, m: body.m, qty: body.qty, slot: body.slot, cd: body.cd }];
       const validItems = [];
       for (const it of rawItems) {
-        const a = Number(it.a);
         const m = (it.m === null || it.m === undefined || it.m === "") ? defM : Number(it.m);
-        if (!a || a <= 0 || !m || m <= 0) continue;
+        if (!m || m <= 0) continue;
         // 2026-12-29.3: 칸마다 저장 시점의 h(분)·전류밀도(dm² 계수)를 그 값으로 고정 저장한다.
         // 행이 자기 자신의 cd 를 보내면 그 값을 쓰고(기존 기록 보존), 새 빈 칸만 현재 옵션 기본값(dmDiv)을 쓴다.
         const cdRaw = it.cd;
         const cdIn = (cdRaw === null || cdRaw === undefined || cdRaw === "") ? NaN : Number(cdRaw);
         const cd = (Number.isFinite(cdIn) && cdIn > 0) ? Math.round(cdIn * 10000) / 10000 : dmDiv;
         const qty = (it.qty !== null && it.qty !== undefined && it.qty !== "") ? Number(it.qty) : null;
+        const dm2In = (it.dm2 === null || it.dm2 === undefined || it.dm2 === "") ? NaN : Number(it.dm2);
+        const aIn = (it.a === null || it.a === undefined || it.a === "") ? NaN : Number(it.a);
+        let a, dm2;
+        if (Number.isFinite(dm2In) && dm2In > 0) {
+          // 입력 = dm² → A 를 계산 (소수 1자리) · dm² 는 소수 2자리로 보관
+          a = Math.round((dm2In * cd) * 10) / 10;
+          dm2 = Math.round(dm2In * 100) / 100;
+        } else if (Number.isFinite(aIn) && aIn > 0) {
+          // 레거시(A 입력) 호환
+          a = aIn;
+          dm2 = Math.round((a / cd) * 100) / 100;
+        } else continue;
+        if (!(a > 0)) continue;
         // 구분(오전/오후/잔업) 보존, 없으면 오전
         const ah = Math.round((a * m / 60) * 10000) / 10000;
-        const dm2 = Math.round((a / cd) * 100) / 100;
         const slot = (it.slot === "pm" || it.slot === "ot") ? it.slot : "am";
         validItems.push({ a, m, ah, dm2, qty, slot, cd });
       }

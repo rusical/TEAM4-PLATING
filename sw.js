@@ -1,4 +1,4 @@
-// TEAM 4 서비스 워커 (v2026-12-29.4) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// TEAM 4 서비스 워커 (v2026-12-29.5) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 불량 댓글 딥링크(team4-open-defect) + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
 
@@ -15,7 +15,13 @@ self.addEventListener('push', (event) => {
     body: data.body || '',
     icon: data.icon || '/icon-512.png?v=20261225',
     badge: data.badge || '/icon-512.png?v=20261225',
-    data: { url: data.url || '/?tab=loading' },
+    data: {
+      url: data.url || '/?tab=loading',
+      type: data.type || '',
+      defectId: (data.defectId !== undefined && data.defectId !== null) ? String(data.defectId) : '',
+      focus: data.focus || (data.type === 'defect_comment' ? 'comment' : ''),
+      tag: data.tag || ''
+    },
     tag: data.tag || 'team4-briefing',
     renotify: isSiren ? true : false,
     requireInteraction: isSiren ? true : false
@@ -58,15 +64,24 @@ self.addEventListener('pushsubscriptionchange', (event) => {
   })());
 });
 
+// 2026-12-29.5: 알림 클릭 — data.url 로 이동하고, 불량 댓글 알림이면 열려 있는 앱 창에
+// team4-open-defect(defectId, focus) 를 바로 보내 새로고침 없이 해당 불량 상세 → 댓글로 이동시킨다.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || '/';
+  const nd = event.notification.data || {};
+  const target = nd.url || '/';
+  const defectId = (nd.defectId !== undefined && nd.defectId !== null) ? String(nd.defectId) : '';
+  const focus = nd.focus || (defectId ? 'comment' : '');
   event.waitUntil((async () => {
     const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of clientList) {
       if ('focus' in c) {
         try {
           await c.focus();
+          if (defectId) {
+            try { c.postMessage({ type: 'team4-open-defect', defectId: defectId, focus: focus || 'comment', url: target }); } catch (e) {}
+            return;
+          }
           if ('navigate' in c) { try { await c.navigate(target); } catch (e) {} }
         } catch (e) {}
         return;
