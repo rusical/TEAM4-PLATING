@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.14">
+<meta name="team4-version" content="2026-12-29.15">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -371,17 +371,20 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .tabbtn:active{transform:scale(.94);}
 @media (max-width:380px){ .tabbtn{height:43px;font-size:9.5px;} }
 .tabbtn.nav-extra-hide{display:none!important;}
-/* 2026-12-29.14: 확장 손잡이 — 하단 메뉴 바(그리드) 우측 상단에 붙은 좁은 사각 탭 · 글자 없음 · 검은 SVG 삼각형
-   · 접힘 ▲(기본) / 펼침 ▼(rotate 180) · bottom:calc(100% - 1px)라 2열 펼침 시에도 커진 바 우측 상단에 그대로 붙는다
+/* 2026-12-29.15: 확장 손잡이 — 바 우측 끝단에 일체형으로 붙는다(right:-1px = .tabbar-track 우측 외곽선과 정확히 일치)
+   · 손잡이가 보일 때(has-expand) 트랙 우상단 모서리는 각지게(border-top-right-radius:0) → 손잡이와 바가 한 덩어리 L자 실루엣
+   · 손잡이 우상단 곡률은 트랙의 기존 13px 곡률을 그대로 이어받고 좌상단만 10px · 하단 테두리·그림자 없음 · 하단이 트랙 상단 테두리 1px을 덮어 이음새 없음
+   · 접힘 ▲(기본) / 펼침 ▼(rotate 180) · bottom:calc(100% - 1px)라 2열 펼침 시에도 커진 바 우측 끝단에 그대로 붙는다
    · 7개 초과(관리자 8탭 등)일 때만 표시 · 2열에 미확인(has-today) 메뉴가 있으면 삼각형이 깜빡인다(알림 제외) */
+.tabbar-track.has-expand{border-top-right-radius:0;}
 .tabexp{
-  position:absolute;bottom:calc(100% - 1px);right:12px;z-index:3;
+  position:absolute;bottom:calc(100% - 1px);right:-1px;z-index:3;
   width:46px;height:20px;margin:0;padding:0;
-  border:1px solid rgba(14,26,36,0.14);border-bottom:none;border-radius:10px 10px 0 0;
+  border:1px solid rgba(14,26,36,0.14);border-bottom:none;border-radius:10px 13px 0 0;
   background:var(--panel);color:#111827;
   display:flex;align-items:center;justify-content:center;
   cursor:pointer;-webkit-tap-highlight-color:transparent;
-  box-shadow:0 -3px 8px rgba(14,26,36,0.10);
+  box-shadow:none;
 }
 .tabexp::after{content:'';position:absolute;left:-6px;right:-6px;top:-8px;bottom:-2px;}
 .tabexp .tabexp-arrow{display:block;width:12px;height:8px;pointer-events:none;color:#111827;transform-origin:50% 50%;transition:transform .22s ease;}
@@ -391,8 +394,8 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .tabexp.has-more .tabexp-arrow{animation:tabExpandBlink 1.1s ease-in-out infinite;}
 @keyframes tabExpandBlink{0%,100%{opacity:1;}50%{opacity:.2;}}
 @media (prefers-reduced-motion: reduce){ .tabexp .tabexp-arrow{transition:none;} .tabexp.has-more .tabexp-arrow{animation:none;} }
-/* 다크 모드: 삼각형은 지정한 검은색(#111827)을 유지하고 손잡이 배경만 밝게 해 가독성을 확보 */
-:root[data-theme="dark"] .tabexp{background:#e5e7eb;border-color:rgba(255,255,255,0.22);box-shadow:0 -3px 10px rgba(0,0,0,0.55);}
+/* 다크 모드: 삼각형은 지정한 검은색(#111827)을 유지하고 손잡이 배경만 밝게 해 가독성을 확보(그림자 없음 · 우측 끝단 정렬은 동일) */
+:root[data-theme="dark"] .tabexp{background:#e5e7eb;border-color:rgba(255,255,255,0.22);box-shadow:none;}
 /* 2열 펼침 시 본문 아래 여백 — 하단 바가 위로 한 줄 더 차지한다 */
 body.nav-expanded{--tabbar-total:calc(var(--tabbar-h) + 43px + 8px + var(--tabbar-safe-b));}
 /* 2026-12-29.10: keep-alive 탭 패널 — 고스트 복제 삭제 · 패널 숨김/표시만 */
@@ -1681,7 +1684,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.14';   // 2026-12-29.14: 하단 메뉴 더보기 슬롯 삭제 · 1열 7개 · 메뉴 우측 상단 좁은 사각 손잡이(검은 ▲/▼)로 2열 확장/접힘 · 옵션 순서 1열 7개
+const TEAM4_VERSION = '2026-12-29.15';   // 2026-12-29.15: 하단 메뉴 확장 손잡이를 바 우측 끝단에 일체형으로 정렬(right:-1px · 트랙 우상단 각지게 · 손잡이 우상단 13px 곡률 · 이음새/그림자 제거)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -1895,6 +1898,8 @@ function applyTabNavLayout(){
   // 2026-12-29.14: 1열은 7개(NAV_ROW1_MAX)까지 — 7개 초과(관리자 8탭 등)일 때만 2열 확장 손잡이를 보여준다
   const canExpand = n > NAV_ROW1_MAX;
   if (!canExpand) TABNAV.expanded = false;
+  // 2026-12-29.15: 손잡이가 보일 때만 트랙 우상단 모서리를 각지게 해 손잡이와 한 덩어리 L자 실루엣으로 이어지게 한다(7탭 이하면 기존 둥근 모서리 유지)
+  track.classList.toggle('has-expand', canExpand);
   // 딥링크·본문 스와이프로 2열(숨김 영역) 탭에 들어오면 펼쳐서 활성 탭이 보이게 한다
   // (하단 메뉴에서 직접 고른 탭은 collapseTab 가드로 다시 펼치지 않는다)
   if (TABNAV.collapseTab && TABNAV.collapseTab !== state.tab) TABNAV.collapseTab = '';
