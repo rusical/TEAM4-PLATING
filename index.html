@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.9">
+<meta name="team4-version" content="2026-12-29.10">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -153,8 +153,7 @@ input[type="date"],input[type="number"],input[type="time"],select,table,.lb-inp,
 html{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;}
 body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column;}
 #mainScroll{position:relative;flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:var(--tabbar-total);}
-/* v2026-12-28.7: 나가는 화면 고스트(교차 전환) — 스크롤 컨테이너 안에서만 보이고 pointer-events 없음, 하단바·#mainScroll 는 건드리지 않는다 */
-.tab-exit-ghost{pointer-events:none;will-change:transform,opacity;}
+/* 2026-12-29.10: 이전 고스트 복제(.tab-exit-ghost) 삭제 — 패널 유지 전환으로 대체 */
 /* 상단 헤더 — 앱 셸의 흐름 첫 자식(static). 문서가 스크롤되지 않으므로 iOS 26/27 홈화면 PWA 의 fixed/sticky 'scroll pocket' 블러 확장도 생기지 않는다.
    완전 불투명 단색 background-color 는 그대로 유지한다(gradient·rgba·backdrop-filter·transform 금지). */
 :root{ --topbar-h:60px; --topbar-safe:env(safe-area-inset-top, 0px); --topbar-extra:0px; --topbar-total-h:calc(var(--topbar-h) + var(--topbar-safe) + var(--topbar-extra)); }
@@ -335,38 +334,47 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 }
 :root[data-theme="dark"] .tabbar-track{border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);}
 .tab-indicator{
-  position:absolute;top:0;bottom:0;left:0;width:0;border-radius:10px;background:var(--accent);
-  box-shadow:0 2px 6px var(--accent-shadow);opacity:0;pointer-events:none;z-index:0;
+  position:absolute;top:0;bottom:0;left:0;width:0;border-radius:10px;background:transparent;
+  box-shadow:none;opacity:0;pointer-events:none;z-index:0;
   transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);
-  -webkit-transition:-webkit-transform .45s cubic-bezier(.22,1,.36,1), width .45s cubic-bezier(.22,1,.36,1), background-color .30s ease, opacity .25s ease;
-  transition:transform .45s cubic-bezier(.22,1,.36,1), width .45s cubic-bezier(.22,1,.36,1), background-color .30s ease, opacity .25s ease;
 }
-:root[data-theme="dark"] .tab-indicator{box-shadow:0 2px 8px var(--accent-shadow-strong);}
-.tabbar-track.ind-ready .tab-indicator{opacity:1;will-change:transform;}
+/* 2026-12-29.10: 하단 활성 탭 — 색 배경 알약 삭제 · 아이콘만 팝업처럼 위로 튀어오르는(translateY + scale) 효과 + 굵은 강조 색 명칭 */
+.tabbtn{overflow:visible;}
+.tabbtn svg{transform-origin:50% 55%;transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;-webkit-transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;}
+.tabbtn.active{background:transparent!important;box-shadow:none!important;color:var(--accent);}
+.tabbtn.active span{font-weight:900;color:var(--accent);}
+.tabbtn.active svg{transform:translateY(-2.5px) scale(1.18);filter:drop-shadow(0 3px 3px rgba(14,26,36,.30));}
+:root[data-theme="dark"] .tabbtn.active{box-shadow:none!important;}
+:root[data-theme="dark"] .tabbtn.active svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));}
+.tabbar-track.ind-ready .tab-indicator{opacity:0;}
 .tabbar-track.ind-away .tab-indicator{opacity:0;}
-.tabbar-track.ind-noanim .tab-indicator{transition:none !important;-webkit-transition:none !important;}
-/* 활성 버튼은 기본으로 자체 초록 알약 배경을 유지한다. 인디케이터가 실제 배치 완료(ind-ready)됐을 때만 투명으로 바꿔 흰 글자 위에 초록 알약이 반드시 깔리게 한다 */
 .tabbar-track.ind-ready.has-indicator .tabbtn.active{background:transparent;box-shadow:none;}
+@media (prefers-reduced-motion: reduce){ .tabbtn svg{transition:none!important;} .tabbtn.active svg{transform:none;filter:none;} }
 .tabbtn{
   position:relative;z-index:1;
   flex:1 1 0;min-width:0;height:36px;border:none;border-radius:10px;background:transparent;color:var(--muted);padding:0 2px;
-  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;font-size:11.2px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5px;font-size:9.8px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;line-height:1;
   cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .225s ease,color .45s cubic-bezier(.22,1,.36,1);
 }
 .tabbtn span{white-space:nowrap;line-height:1;display:block;}
-.tabbtn.active{background:var(--accent);color:var(--accent-ink);border-radius:10px;box-shadow:0 2px 6px var(--accent-shadow);}
-:root[data-theme="dark"] .tabbtn.active{box-shadow:0 2px 8px var(--accent-shadow-strong);}
-/* 화면 전환(v2026-12-28.7): 새 콘텐츠가 진행 방향(오른쪽 탭으로 = +38px / 왼쪽 탭으로 = -38px)에서 420ms 로 부드럽게 미끄러지며 페이드 인(0→1) · 나가는 화면은 고스트로 반대 방향 22px 페이드아웃 (기본은 JS WAAPI, 미지원 시 CSS 폴백) · 하단 알약 .45s 와 같은 리듬 */
-@keyframes tabInRight{from{opacity:0;transform:translate3d(38px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
-@keyframes tabInLeft{from{opacity:0;transform:translate3d(-38px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
-#app.tab-in-right,#framePane.tab-in-right{animation:tabInRight .42s cubic-bezier(.25,.85,.30,1) both;}
-#app.tab-in-left,#framePane.tab-in-left{animation:tabInLeft .42s cubic-bezier(.25,.85,.30,1) both;}
+.tabbtn.active{background:transparent;color:var(--accent);border-radius:10px;box-shadow:none;}
+:root[data-theme="dark"] .tabbtn.active{box-shadow:none;}
+/* 2026-12-29.10: keep-alive 탭 패널 — 고스트 복제 삭제 · 패널 숨김/표시만 */
+#tabPanes{width:100%;}
+.tab-pane{will-change:auto;}
+/* 2026-12-29.10: 전환은 opacity + translate3d 만 사용하는 GPU 전용(WAAPI) — CSS 폴백 키프레임도 유지 */
+@keyframes tabInRight{from{opacity:0;transform:translate3d(22px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
+@keyframes tabInLeft{from{opacity:0;transform:translate3d(-22px,0,0);}to{opacity:1;transform:translate3d(0,0,0);}}
+.tab-pane.tab-in-right,.tab-pane.tab-in-left,#framePane.tab-in-right,#framePane.tab-in-left{will-change:transform,opacity;}
+.tab-pane.tab-in-right,#framePane.tab-in-right{animation:tabInRight .30s cubic-bezier(.22,.90,.30,1) both;}
+.tab-pane.tab-in-left,#framePane.tab-in-left{animation:tabInLeft .30s cubic-bezier(.22,.90,.30,1) both;}
 @media (prefers-reduced-motion: reduce){
-  .tab-indicator{transition:opacity .01s linear !important;-webkit-transition:opacity .01s linear !important;}
-  #app.tab-in-right,#app.tab-in-left,#framePane.tab-in-right,#framePane.tab-in-left{animation:none !important;}
+  .tab-indicator{transition:none !important;}
+  .tab-pane.tab-in-right,.tab-pane.tab-in-left,#framePane.tab-in-right,#framePane.tab-in-left{animation:none !important;}
 }
-.tabbtn svg{width:12px;height:12px;flex:0 0 auto;stroke-width:2.4;}
-@media (max-width:335px){ .tabbtn{font-size:10px;gap:1.5px;} .tabbtn svg{width:10px;height:10px;} }
+/* 2026-12-29.10: 하단 메뉴 아이콘 = 상단 헤더처럼 굵고 선명한 컬러 채움 SVG (아이콘 위 · 명칭 아래) */
+.tabbtn svg{width:21px;height:21px;flex:0 0 auto;display:block;overflow:visible;stroke-width:1.3;}
+@media (max-width:335px){ .tabbtn{font-size:9px;gap:1px;} .tabbtn svg{width:19px;height:19px;} }
 
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:600;color:var(--warn);}
 .chk-row input{width:18px;height:18px;accent-color:var(--warn);}
@@ -763,30 +771,29 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .lb-doc-part-table tbody th{width:26%;}
 .lb-future-msg{padding:18px 8px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:10px;margin-top:10px;}
 
-/* ===== v2026-12-28.4: 하단 7탭(관리자 '알림') — 375px에서도 줄바꿈·넘침 없이, 알림 아이콘은 빨간색 ===== */
-.tabbtn[data-tab="alerts"] svg{color:#e11d48;stroke:#e11d48;}
-:root[data-theme="dark"] .tabbtn[data-tab="alerts"] svg{color:#fb7185;stroke:#fb7185;}
+/* ===== v2026-12-28.4 → 2026-12-29.10: 하단 탭(관리자 '알림' 포함) — 컬러 채움 아이콘 + 명칭(아래) ===== */
+.tabbtn[data-tab="alerts"] svg{color:#e11d48;}
+:root[data-theme="dark"] .tabbtn[data-tab="alerts"] svg{color:#fb7185;}
 .tabbar-track.tabs-7{gap:2px;}
-.tabbar-track.tabs-7 .tabbtn{font-size:10.5px;gap:2px;padding:0 1px;letter-spacing:-.03em;}
-.tabbar-track.tabs-7 .tabbtn svg{width:11px;height:11px;}
-@media (max-width:359px){ .tabbar-track.tabs-7 .tabbtn{font-size:9.5px;gap:1px;letter-spacing:-.05em;} .tabbar-track.tabs-7 .tabbtn svg{width:10px;height:10px;} }
+.tabbar-track.tabs-7 .tabbtn{font-size:10.2px;gap:2px;padding:0 1px;letter-spacing:-.03em;}
+.tabbar-track.tabs-7 .tabbtn svg{width:22px;height:22px;}
+@media (max-width:359px){ .tabbar-track.tabs-7 .tabbtn{font-size:9.5px;gap:1px;letter-spacing:-.05em;} .tabbar-track.tabs-7 .tabbtn svg{width:20px;height:20px;} }
 /* 2026-12-29.6: 관리자 8탭(약품 + 알림)도 375px에서 넘침 없이 — 조금 더 조밀하게 */
 .tabbar-track.tabs-8{gap:1.5px;}
-.tabbar-track.tabs-8 .tabbtn{font-size:9.8px;gap:1px;padding:0 0;letter-spacing:-.045em;}
-.tabbar-track.tabs-8 .tabbtn svg{width:10px;height:10px;}
-@media (max-width:359px){ .tabbar-track.tabs-8 .tabbtn{font-size:9.2px;gap:1px;letter-spacing:-.05em;} .tabbar-track.tabs-8 .tabbtn svg{width:9px;height:9px;} }
-/* 2026-12-29.6: 알림 탭 활성 시 — 희미한 분홍 대신 진한 빨간 알약 + 흰 글씨/아이콘(대비 확보) */
-.tabbar-track.alerts-active .tabbtn.active{background:#dc2626;color:#fff;box-shadow:0 2px 6px rgba(220,38,38,.32);}
-.tabbar-track.alerts-active .tab-indicator{background:#dc2626;box-shadow:0 2px 8px rgba(220,38,38,.32);}
-.tabbar-track.alerts-active .tabbtn.active svg{color:#fff;stroke:#fff;}
+.tabbar-track.tabs-8 .tabbtn{font-size:9.3px;gap:1px;padding:0 0;letter-spacing:-.045em;}
+.tabbar-track.tabs-8 .tabbtn svg{width:20px;height:20px;}
+@media (max-width:359px){ .tabbar-track.tabs-8 .tabbtn{font-size:8.8px;gap:1px;letter-spacing:-.05em;} .tabbar-track.tabs-8 .tabbtn svg{width:19px;height:19px;} }
+/* 2026-12-29.6 → .10: 알림 탭 활성 시 — 색 배경 알약 없이 명칭만 진한 빨간색(다크 분홍) */
+.tabbar-track.alerts-active .tabbtn.active{background:transparent;color:#dc2626;box-shadow:none;}
+.tabbar-track.alerts-active .tabbtn.active span{color:#dc2626;}
+.tabbar-track.alerts-active .tab-indicator{background:transparent;box-shadow:none;opacity:0;}
 .tabbar-track.alerts-active.ind-ready.has-indicator .tabbtn.active{background:transparent;}
-:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:#e11d48;color:#fff;box-shadow:0 2px 8px rgba(225,29,72,.4);}
-:root[data-theme="dark"] .tabbar-track.alerts-active .tab-indicator{background:#e11d48;box-shadow:0 2px 10px rgba(225,29,72,.42);}
-:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active svg{color:#fff;stroke:#fff;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:transparent;color:#fb7185;box-shadow:none;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active span{color:#fb7185;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tab-indicator{background:transparent;box-shadow:none;opacity:0;}
 /* 2026-12-29.7: 미확인 탭 표시 — 빨간 점 삭제 · 아이콘과 명칭이 깜빡거리게 (활성 탭은 확인한 것이므로 깜빡이지 않음)
    2026-12-29.8: 알림(alerts) 탭은 깜빡이지 않는다 (관리자 전용 알림 탭 — 깜빡임 제외) */
 .tabbtn.has-today::after{content:none!important;display:none!important;}
-.tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg{stroke:currentColor;}
 .tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg,
 .tabbtn.has-today:not(.active):not([data-tab="alerts"]) span{animation:tabUnreadBlink 1.2s ease-in-out infinite;}
 @keyframes tabUnreadBlink{0%,100%{color:#dc2626;opacity:1;}50%{color:#f87171;opacity:.32;}}
@@ -872,6 +879,9 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .al-rs-title{font-size:12px;font-weight:800;margin-bottom:6px;}
 .al-rs-title.ok{color:var(--accent);}
 .al-rs-title.off{color:var(--muted);}
+.al-rs-title.warn{color:var(--warn);}
+.al-rs-hint{font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;margin-top:4px;}
+.chem-ctrl-hint{font-size:11px;font-weight:600;color:var(--muted);line-height:1.45;margin:2px 0 4px;}
 .al-rs-list{display:flex;flex-wrap:wrap;gap:6px;}
 .al-rs-item{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:0 9px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-size:12px;font-weight:700;color:var(--text);}
 .al-rs-item.on{border-color:var(--tint-line);background:var(--tint-10);}
@@ -1086,9 +1096,19 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-empty{text-align:center;padding:14px 8px;color:var(--muted);font-size:12px;line-height:1.5;}
 .chem-empty b{display:block;color:var(--text);font-size:13.5px;margin-bottom:4px;}
 .chem-legend{display:flex;flex-wrap:wrap;gap:4px 9px;font-size:10.5px;color:var(--muted);font-weight:700;padding:2px 2px 8px;line-height:1.3;}
-.chem-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle;}
+.chem-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle;border:1px solid rgba(255,255,255,.85);box-shadow:0 0 0 .5px rgba(14,26,36,.18);}
+/* 2026-12-29.10: 그래프 위 이벤트 점 = 동그란 색상 점(아이콘 없음) — 범례 점과 같은 8px */
+.chem-ev-circle{stroke:#ffffff;stroke-width:1.2;}
+.chem-ev-mk{cursor:pointer;}
+.chem-graph{cursor:default;}
 .chem-item-card{padding:10px 11px 8px;margin-bottom:8px;}
-.chem-item-hd{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:2px;}
+.chem-item-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:2px;}
+.chem-item-hd-right{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0;}
+.chem-item-ico{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:16px;font-weight:900;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chem-item-ico svg{width:15px;height:15px;display:block;}
+.chem-item-ico:active{transform:scale(.93);}
+.chem-item-opt{color:#3b82f6;border-color:rgba(59,130,246,.4);}
+:root[data-theme="dark"] .chem-item-opt{color:#93c5fd;border-color:rgba(147,197,253,.4);}
 .chem-item-name{font-size:13px;font-weight:800;}
 .chem-item-unit{font-size:11px;font-weight:700;color:var(--accent);background:var(--tint-10);border-radius:6px;padding:1px 5px;margin-left:5px;}
 .chem-item-latest{font-size:11.5px;font-weight:700;color:var(--text);}
@@ -1102,9 +1122,9 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-hist-item:last-of-type{margin-bottom:0;}
 .chem-hist-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .chem-ev-badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;color:#fff;white-space:nowrap;}
-.chem-ev-badge.t-bath{background:#2563eb;}
-.chem-ev-badge.t-half_bath{background:#0ea5e9;}
-.chem-ev-badge.t-replenish{background:#16a34a;}
+.chem-ev-badge.t-bath{background:#ef4444;}
+.chem-ev-badge.t-half_bath{background:#f97316;}
+.chem-ev-badge.t-replenish{background:#2563eb;}
 .chem-ev-badge.t-dose{background:#7c3aed;}
 .chem-ev-badge.t-issue{background:#ea580c;}
 .chem-hist-date{font-size:11.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;}
@@ -1197,18 +1217,34 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-period-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 6px;}
 .chem-period-range{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;}
 .chem-graph-hint{font-size:10.5px;font-weight:600;color:var(--muted);text-align:center;margin-top:3px;}
-.chem-val-table{width:100%;border-collapse:collapse;margin-top:6px;table-layout:fixed;}
-.chem-val-table th{font-size:10.5px;font-weight:700;color:var(--muted);text-align:center;padding:3px 2px;border-bottom:1px solid var(--line);}
-.chem-val-table td{font-size:11.5px;font-weight:700;color:var(--text);text-align:center;padding:4px 2px;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums;}
-.chem-val-table td.v{color:var(--accent);}
-.chem-val-table tr:last-child td{border-bottom:none;}
-.chem-val-empty{font-size:11px;color:var(--muted);font-weight:600;text-align:center;padding:6px 2px 2px;}
 .chem-val-more{font-size:10.5px;color:var(--muted);font-weight:600;text-align:right;margin-top:3px;}
 .chem-spec-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;line-height:1.2;white-space:nowrap;}
 .chem-spec-badge.ok{background:var(--ok-bg);color:var(--accent);border:1px solid var(--ok-line);}
 .chem-spec-badge.out-ctl{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line);}
-.chem-spec-badge.out-spec{background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-line);}
+/* 2026-12-29.10: 규격이탈 — 상한 초과(빨강)·하한 미달(파랑) 깜빡임 (관리 기준 이탈 표시는 삭제) */
+.chem-spec-badge.out-spec{font-weight:900;}
+.chem-spec-badge.out-spec.high{background:rgba(239,68,68,.12);color:#dc2626;border:1px solid rgba(239,68,68,.5);animation:chemSpecBlinkRed 1s ease-in-out infinite;}
+.chem-spec-badge.out-spec.low{background:rgba(37,99,235,.12);color:#2563eb;border:1px solid rgba(37,99,235,.5);animation:chemSpecBlinkBlue 1s ease-in-out infinite;}
+:root[data-theme="dark"] .chem-spec-badge.out-spec.high{background:rgba(248,113,113,.16);color:#f87171;border-color:rgba(248,113,113,.55);}
+:root[data-theme="dark"] .chem-spec-badge.out-spec.low{background:rgba(96,165,250,.16);color:#60a5fa;border-color:rgba(96,165,250,.55);}
+@keyframes chemSpecBlinkRed{0%,100%{opacity:1;}50%{opacity:.28;}}
+@keyframes chemSpecBlinkBlue{0%,100%{opacity:1;}50%{opacity:.28;}}
+@media (prefers-reduced-motion: reduce){ .chem-spec-badge.out-spec.high,.chem-spec-badge.out-spec.low{animation:none;} }
 .chem-spec-badge.na{background:var(--panel2);color:var(--muted);border:1px solid var(--line);}
+/* 2026-12-29.10: 분석값 표 접힘 토글 + 가로 3행 블록(날짜/측정값/판정) — 모바일 4열씩 아래로 줄바꿈 */
+.chem-val-toggle{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:100%;height:30px;margin-top:6px;font-size:11.5px;font-weight:800;border-radius:8px;padding:0 8px;}
+.chem-val-blocks{margin-top:6px;}
+.chem-val-block{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:6px;border:1px solid var(--line-soft);border-radius:8px;overflow:hidden;}
+.chem-val-block:last-child{margin-bottom:0;}
+.chem-val-block th,.chem-val-block td{font-size:11px;font-weight:700;text-align:center;padding:4px 2px;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums;word-break:break-all;}
+.chem-val-block tr:last-child th,.chem-val-block tr:last-child td{border-bottom:none;}
+.chem-val-block th{width:42px;font-size:10px;font-weight:800;color:var(--muted);background:var(--panel2);text-align:left;padding-left:4px;white-space:nowrap;}
+.chem-val-block td{color:var(--text);}
+.chem-val-block td.v{color:var(--accent);}
+.chem-val-block td.empty{color:var(--muted);}
+.chem-val-block.single{max-width:190px;}
+.chem-val-block .chem-spec-badge{font-size:9.5px;padding:1px 4px;}
+.chem-val-none{font-size:11px;color:var(--muted);font-weight:600;text-align:center;padding:6px 2px 2px;}
 .chem-hist-tank{font-size:10.5px;font-weight:700;color:var(--muted);background:var(--panel2);border:1px solid var(--line-soft);border-radius:6px;padding:1px 5px;white-space:nowrap;}
 
 /* ===== 2026-12-29.8: 약품 카드 길게 눌러 끼워넣기 재정렬(점선 자리표시) · 공정 연결 SVG 라인 · 연결 편집 ===== */
@@ -1290,7 +1326,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;}
     <img src="/apple-touch-icon.png?v=20261225" alt="TEAM 4" width="34" height="34">
     <div>
       <h1>TEAM 4</h1>
-      <span class="brand-sub"><span class="sync-dot loading" id="syncDot" role="status" aria-label="불러오는 중" title="불러오는 중"></span><span class="brand-sub-txt">무전해 · 은도금 공정관리</span></span>
+      <span class="brand-sub"><span class="sync-dot loading" id="syncDot" role="status" aria-label="불러오는 중" title="불러오는 중"></span><span class="brand-sub-txt">무전해 · 은도금</span></span>
     </div>
   </div>
   <div class="header-actions" id="headerActions" data-role="member">
@@ -1313,7 +1349,16 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;}
   </div>
 </header>
 <div class="main-scroll" id="mainScroll">
-<main class="wrap" id="app"></main>
+<!-- 2026-12-29.10: keep-alive 탭 패널 — 한 번 그린 탭은 DOM 을 유지하고 숨김/표시만 바꿔 GPU opacity+translate3d 로 전환 -->
+<div id="tabPanes">
+<main class="wrap tab-pane" id="app" data-pane="electroless"></main>
+<main class="wrap tab-pane hidden" id="pane-silver" data-pane="silver"></main>
+<main class="wrap tab-pane hidden" id="pane-loading" data-pane="loading"></main>
+<main class="wrap tab-pane hidden" id="pane-chem" data-pane="chem"></main>
+<main class="wrap tab-pane hidden" id="pane-defects" data-pane="defects"></main>
+<main class="wrap tab-pane hidden" id="pane-alerts" data-pane="alerts"></main>
+<main class="wrap tab-pane hidden" id="pane-options" data-pane="options"></main>
+</div>
 <div class="wrap frame-pane hidden" id="framePane" aria-hidden="true">
   <div class="edu-wrap hidden" id="eduHost"></div>
   <iframe id="sarcFrame" class="hidden" title="S.A.R.C 표면적 & 보충량 계산기" aria-hidden="true"></iframe>
@@ -1324,36 +1369,36 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;}
  <div class="tabbar-track">
   <span class="tab-indicator" aria-hidden="true"></span>
   <button class="tabbtn active" data-tab="electroless">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 3v18M5 8h14M7 14h10"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.4" width="14" height="17.2" rx="2.8" fill="#10b981" stroke="#065f46" stroke-width="1.5"/><rect x="5" y="4.4" width="14" height="4.2" rx="2.2" fill="#6ee7b7" stroke="#065f46" stroke-width="1.5"/><path d="M5.5 11.4h13M5.5 15.6h13" stroke="#d1fae5" stroke-width="1.5" stroke-linecap="round"/><rect x="8.8" y="12.5" width="6.4" height="4.6" rx="1.2" fill="#ecfdf5" stroke="#065f46" stroke-width="1.1"/><path d="M10.3 14.8h3.4" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/></svg>
     <span>무전해</span>
   </button>
   <button class="tabbtn" data-tab="silver">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 1.8 4.4 13.4c-.4.5 0 1.2.6 1.2h5.1l-1.4 7.2c-.1.8.9 1.2 1.4.6l9.5-12c.4-.5 0-1.2-.6-1.2h-5.3l1.3-6.2c.2-.8-.8-1.3-1.4-.7z" fill="#fbbf24" stroke="#b45309" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.6 4.4 7.5 10.9" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/><path d="M18.3 2.3l.55 1.4 1.4.55-1.4.55-.55 1.4-.55-1.4-1.4-.55 1.4-.55z" fill="#fffbeb" stroke="#b45309" stroke-width=".55" stroke-linejoin="round"/></svg>
     <span>은도금</span>
   </button>
   <button class="tabbtn" data-tab="loading">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.8" y="1.4" width="12.4" height="5.4" rx="2.3" fill="#fb923c" stroke="#9a3412" stroke-width="1.5"/><circle cx="9.5" cy="4.1" r="1.15" fill="#fff7ed" stroke="#9a3412" stroke-width=".8"/><circle cx="14.5" cy="4.1" r="1.15" fill="#fff7ed" stroke="#9a3412" stroke-width=".8"/><path d="M12 7.2v4.9c-2.9.4-5 2.4-5 4.9 0 2.6 2.2 4.7 5 4.7 2.5 0 4.3-1.7 4.3-3.8 0-1.6-1-2.9-2.5-3.4" fill="none" stroke="#9a3412" stroke-width="4.3" stroke-linecap="round"/><path d="M12 7.2v4.9c-2.9.4-5 2.4-5 4.9 0 2.6 2.2 4.7 5 4.7 2.5 0 4.3-1.7 4.3-3.8 0-1.6-1-2.9-2.5-3.4" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/></svg>
     <span>로딩바</span>
   </button>
   <button class="tabbtn" data-tab="sarc">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="2" width="15.6" height="20" rx="3" fill="#e0e7ff" stroke="#3730a3" stroke-width="1.5"/><rect x="6.8" y="4.6" width="10.4" height="4.2" rx="1.2" fill="#4f46e5"/><rect x="6.8" y="11.2" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="10.7" y="11.2" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="14.6" y="11.2" width="2.6" height="2.4" rx=".7" fill="#f59e0b"/><rect x="6.8" y="14.9" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="10.7" y="14.9" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="14.6" y="14.9" width="2.6" height="5" rx=".7" fill="#ef4444"/><rect x="6.8" y="18.6" width="6.5" height="2.4" rx=".7" fill="#818cf8"/></svg>
     <span>Calc</span>
   </button>
   <!-- 2026-12-29.8: 약품 탭을 불량 왼쪽으로 이동 — 무전해 · 은도금 · 로딩바 · Calc · 약품 · 불량 · EDU · 알림 -->
   <button class="tabbtn" data-tab="chem" aria-label="약품투입" title="약품투입">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v5.2L5.2 18a2.2 2.2 0 0 0 2 3.2h9.6a2.2 2.2 0 0 0 2-3.2L14 8.2V3"/><path d="M8 14.5h8"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 2.2h5.6" stroke="#0f766e" stroke-width="1.9" stroke-linecap="round"/><path d="M10.4 2.5v5.3L5.3 17.6a2.6 2.6 0 0 0 2.3 3.8h8.8a2.6 2.6 0 0 0 2.3-3.8l-5.1-9.8V2.5" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.8 14.6h8.4l2.7 5.1a1.7 1.7 0 0 1-1.5 2.5H6.6a1.7 1.7 0 0 1-1.5-2.5z" fill="#14b8a6"/><circle cx="10.4" cy="18.4" r="1" fill="#ecfdf5"/><circle cx="13.8" cy="16.6" r=".8" fill="#ecfdf5"/></svg>
     <span>약품</span>
   </button>
   <button class="tabbtn" data-tab="defects">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2L12 3z"/><path d="M12 9v5M12 17.5v.5"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4 22.3 20.4a1.5 1.5 0 0 1-1.3 2.2H3a1.5 1.5 0 0 1-1.3-2.2z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 8.2v6.4" stroke="#fff7ed" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.4" fill="#fff7ed"/></svg>
     <span>불량</span>
   </button>
   <button class="tabbtn" data-tab="edu">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12.5V18c0 1.1 2.7 2.5 6 2.5s6-1.4 6-2.5v-5.5"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22.4 8.4 12 13.6 1.6 8.4z" fill="#4f46e5" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.2 11.2v4.9c0 1.6 2.6 3 5.8 3s5.8-1.4 5.8-3v-4.9" fill="#818cf8" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M21.2 9v5.3" stroke="#f59e0b" stroke-width="1.9" stroke-linecap="round"/><circle cx="21.2" cy="15.3" r="1.5" fill="#fbbf24" stroke="#b45309" stroke-width=".9"/></svg>
     <span>EDU</span>
   </button>
   <button class="tabbtn hidden" data-tab="alerts" id="tabAlerts" hidden aria-hidden="true">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 3.4h15.2a2.8 2.8 0 0 1 2.8 2.8v8.6a2.8 2.8 0 0 1-2.8 2.8H10.6l-4.8 3.5c-.8.5-1.8-.1-1.8-1v-2.5h-.2a2.8 2.8 0 0 1-2.2-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.8 7.8h10.4M6.8 10.8h10.4M6.8 13.8h6.4" stroke="#fff1f2" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.4" cy="13.8" r="1.25" fill="#fde047"/></svg>
     <span>알림</span>
   </button>
  </div>
@@ -1539,7 +1584,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.9';   // 2026-12-29.9: 상단 공지 아이콘(알림·업데이트 팝업·NEW 개수·하단 토스트) + 은도금 Ah 입력 로컬 임시저장(초안 자동 복원)
+const TEAM4_VERSION = '2026-12-29.10';   // 2026-12-29.10: 약품 그래프 색상점·관리기준/규격이탈·접힘 분석표·컬러 하단아이콘·keep-alive 탭 전환·MES 탱크 diff 알림·알림 활성 문구
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -1880,130 +1925,55 @@ function renderTabChrome(){
   positionTabIndicator(_indReady);
   try { navSync(); } catch(e){}
 }
-function activeContentPane(){
-  return (state.tab === 'sarc' || state.tab === 'edu') ? $('#framePane') : $('#app');
-}
-/* ---------- v2026-12-28.7: 화면 교차 전환 ----------
-   · 나가는 화면: 지금 보이던 그대로 고스트(복제)로 240ms 페이드아웃 + 반대 방향 22px — 스크롤 위치까지 맞춰 스냅샷
-   · 새 화면: opacity 0→1 · ±38px→0 을 420ms · cubic-bezier(0.25,0.85,0.30,1) 로 미끄러져 들어옴 (하단 알약 .45s 와 같은 리듬)
-   · Calc/EDU(#framePane)는 복제하면 iframe 이 다시 로드되므로 실제 요소를 그대로 페이드아웃/인 한다
-   · #mainScroll · .tabbar 에는 transform 을 걸지 않는다 (하단바 0px 고정 유지) */
-const TAB_ANIM = { inMs: 420, outMs: 240, inDx: 38, outDx: 22, ease: 'cubic-bezier(0.25, 0.85, 0.30, 1)' };
-let _tabExitGhost = null, _tabExitGhostAnim = null, _frameExitAnim = null, _frameExitTimer = 0;
+function activeContentPane(){ return (state.tab === 'sarc' || state.tab === 'edu') ? $('#framePane') : paneElFor(state.tab); }
+/* ---------- 2026-12-29.10: keep-alive 탭 패널 + GPU 전용 전환 ----------
+   · 한 번 그린 탭은 #tabPanes 안에 마운트된 채로 두고 숨김/표시만 바꾼다 (고스트 복제·전체 DOM 재생성 없음)
+   · 전환은 opacity + translate3d 만 사용(컴포지터 전용) — backdrop/blur·레이아웃을 건드리지 않는다
+   · Calc/EDU(#framePane iframe)는 그대로 상주 마운트 유지
+   · 데이터·상태가 바뀐 뒤에는 RENDER_VER·paneSig 가 달라진 탭만 다음 방문 때 한 번 다시 그린다 */
+const TAB_ANIM = { inMs: 300, inDx: 22, ease: 'cubic-bezier(0.22, 0.90, 0.30, 1)' };
+let RENDER_VER = 0;
 function tabReducedMotion(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
 function isFrameTab(t){ return t === 'sarc' || t === 'edu'; }
-function clearTabExitGhosts(){
-  if (_tabExitGhost){
-    try{ if (_tabExitGhostAnim) _tabExitGhostAnim.cancel(); }catch(e){}
-    try{ _tabExitGhost.remove(); }catch(e){}
-  }
-  _tabExitGhost = null; _tabExitGhostAnim = null;
-  $$('.tab-exit-ghost').forEach(g => { try{ g.remove(); }catch(e){} });
+function paneElFor(tab){
+  if (tab === 'electroless') return $('#app');
+  if (tab === 'silver') return $('#pane-silver');
+  if (tab === 'loading') return $('#pane-loading');
+  if (tab === 'chem') return $('#pane-chem');
+  if (tab === 'defects') return $('#pane-defects');
+  if (tab === 'alerts') return $('#pane-alerts');
+  if (tab === 'options') return $('#pane-options');
+  return null;
+}
+function chemPaneSig(){ return [CHEM.view, CHEM.tankNo || '', CHEM.editMode ? 1 : 0, CHEM.period, CHEM.line].join('|'); }
+function paneSig(tab){
+  if (tab === 'electroless') return String(state.elView || 'records');
+  if (tab === 'silver') return String(state.silverSub || 'input') + '|' + String(state.silverYear || '');
+  if (tab === 'chem') return chemPaneSig();
+  return '';
+}
+function markPaneFresh(tab){
+  const el = paneElFor(tab);
+  if (el){ el._rendered = true; el._ver = RENDER_VER; el._sig = paneSig(tab); }
 }
 function resetFramePaneAnim(){
-  if (_frameExitAnim){ try{ _frameExitAnim.cancel(); }catch(e){} _frameExitAnim = null; }
-  if (_frameExitTimer){ clearTimeout(_frameExitTimer); _frameExitTimer = 0; }
   const pane = $('#framePane');
-  if (pane){ try{ pane.style.willChange = ''; pane.style.pointerEvents = ''; pane.style.zIndex = ''; pane.style.transition = ''; pane.style.opacity = ''; pane.style.transform = ''; }catch(e){} }
-}
-function snapshotExitGhost(dir){
-  clearTabExitGhosts();
-  if (!dir || tabReducedMotion()) return;
-  const ms = $('#mainScroll'), app = $('#app');
-  if (!ms || !app) return;
-  if (app.classList.contains('hidden') || !app.firstElementChild) return;
-  try{
-    const S = Math.max(0, ms.scrollTop || 0);
-    const H = Math.max(1, ms.clientHeight || window.innerHeight || 1);
-    const ghost = document.createElement('div');
-    ghost.className = 'tab-exit-ghost';
-    ghost.setAttribute('aria-hidden', 'true');
-    ghost.style.cssText = 'position:absolute;left:0;right:0;top:0;overflow:hidden;pointer-events:none;z-index:40;height:' + H + 'px;';
-    const clone = app.cloneNode(true);
-    clone.removeAttribute('id');
-    clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-    clone.querySelectorAll('input,textarea,select,button,a,label,option').forEach(n => { try{ n.setAttribute('tabindex', '-1'); }catch(e){} try{ n.setAttribute('inert', ''); }catch(e){} });
-    clone.style.position = 'absolute';
-    clone.style.left = '0'; clone.style.right = '0';
-    clone.style.top = (-S) + 'px';
-    clone.style.marginLeft = 'auto'; clone.style.marginRight = 'auto';
-    clone.style.pointerEvents = 'none';
-    ghost.appendChild(clone);
-    ms.appendChild(ghost);
-    _tabExitGhost = ghost;
-  }catch(e){}
-}
-function animateGhostOut(ghost, dir){
-  if (!ghost) return;
-  const dx = dir > 0 ? -TAB_ANIM.outDx : TAB_ANIM.outDx;
-  try{
-    if (typeof ghost.animate === 'function'){
-      const a = ghost.animate(
-        [{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: 'translate3d(' + dx + 'px,0,0)' }],
-        { duration: TAB_ANIM.outMs, easing: TAB_ANIM.ease, fill: 'forwards' }
-      );
-      _tabExitGhostAnim = a;
-      const done = () => {
-        try{ ghost.remove(); }catch(e){}
-        if (_tabExitGhost === ghost){ _tabExitGhost = null; _tabExitGhostAnim = null; }
-      };
-      if (a.finished && a.finished.then) a.finished.then(done, done); else a.onfinish = done;
-    } else {
-      ghost.style.transition = 'opacity ' + TAB_ANIM.outMs + 'ms ease, transform ' + TAB_ANIM.outMs + 'ms ease';
-      requestAnimationFrame(() => { ghost.style.opacity = '0'; ghost.style.transform = 'translate3d(' + dx + 'px,0,0)'; });
-      setTimeout(() => { try{ ghost.remove(); }catch(e){} if (_tabExitGhost === ghost){ _tabExitGhost = null; } }, TAB_ANIM.outMs + 40);
-    }
-  }catch(e){ try{ ghost.remove(); }catch(e2){} }
-}
-// 실제 #framePane(Calc/EDU iframe 포함)은 복제하지 않고 그대로 페이드아웃한 뒤 숨긴다 (iframe 재로드 없음)
-function animateFramePaneOut(pane, dir){
-  if (!pane) return;
-  if (pane._tabAnim){ try{ pane._tabAnim.cancel(); }catch(e){} pane._tabAnim = null; }
-  const dx = dir > 0 ? -TAB_ANIM.outDx : TAB_ANIM.outDx;
-  pane.style.pointerEvents = 'none';
-  pane.style.zIndex = '1';
-  const finish = () => {
-    try{ pane.style.willChange = ''; pane.style.pointerEvents = ''; pane.style.zIndex = ''; pane.style.transition = ''; pane.style.opacity = ''; pane.style.transform = ''; }catch(e){}
-    if (state.tab !== 'sarc' && state.tab !== 'edu') pane.classList.add('hidden');
-    _frameExitAnim = null;
-  };
-  try{
-    if (typeof pane.animate === 'function'){
-      pane.style.willChange = 'transform, opacity';
-      const a = pane.animate(
-        [{ opacity: 1, transform: 'translate3d(0,0,0)' }, { opacity: 0, transform: 'translate3d(' + dx + 'px,0,0)' }],
-        { duration: TAB_ANIM.outMs, easing: TAB_ANIM.ease, fill: 'forwards' }
-      );
-      _frameExitAnim = a;
-      if (a.finished && a.finished.then) a.finished.then(finish, finish); else a.onfinish = finish;
-    } else {
-      pane.style.transition = 'opacity ' + TAB_ANIM.outMs + 'ms ease, transform ' + TAB_ANIM.outMs + 'ms ease';
-      requestAnimationFrame(() => { pane.style.opacity = '0'; pane.style.transform = 'translate3d(' + dx + 'px,0,0)'; });
-      _frameExitTimer = setTimeout(finish, TAB_ANIM.outMs + 40);
-    }
-  }catch(e){ try{ pane.classList.add('hidden'); }catch(e2){} }
+  if (pane){ try{ pane.style.willChange = ''; pane.style.transform = ''; pane.style.opacity = ''; }catch(e){} }
 }
 function animatePaneIn(el, dir){
-  if (!el || !dir) return;
-  if (tabReducedMotion()) return;
+  if (!el || !dir || tabReducedMotion()) return;
+  if (el._tabAnim){ try{ el._tabAnim.cancel(); }catch(e){} el._tabAnim = null; }
   const dx = dir > 0 ? TAB_ANIM.inDx : -TAB_ANIM.inDx;
   try{
-    if (el._tabAnim){ try{ el._tabAnim.cancel(); }catch(e){} el._tabAnim = null; }
     if (typeof el.animate === 'function'){
       el.style.willChange = 'transform, opacity';
       const a = el.animate(
         [{ opacity: 0, transform: 'translate3d(' + dx + 'px,0,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }],
-        { duration: TAB_ANIM.inMs, easing: TAB_ANIM.ease, fill: 'both' }
+        { duration: TAB_ANIM.inMs, easing: TAB_ANIM.ease }
       );
       el._tabAnim = a;
-      const done = () => { if (el._tabAnim === a) el._tabAnim = null; try{ el.style.willChange = ''; }catch(e){} };
+      const done = () => { if (el._tabAnim === a) el._tabAnim = null; try{ el.style.willChange = ''; el.style.transform = ''; }catch(e){} };
       if (a.finished && a.finished.then) a.finished.then(done, done); else a.onfinish = done;
-    } else {
-      el.classList.remove('tab-in-right', 'tab-in-left');
-      void el.offsetWidth;
-      el.classList.add(dir > 0 ? 'tab-in-right' : 'tab-in-left');
-      clearTimeout(animatePaneIn._t);
-      animatePaneIn._t = setTimeout(() => el.classList.remove('tab-in-right', 'tab-in-left'), TAB_ANIM.inMs + 40);
     }
   }catch(e){}
 }
@@ -2016,7 +1986,7 @@ function scheduleTabRender(dir, prevTab){
   cancelScheduledTabRender();
   const run = () => { _tabRaf2 = 0; applyTabRender(prevTab, dir); };
   if (!window.requestAnimationFrame){ run(); return; }
-  // rAF 1: 알약이 출발한 첫 프레임을 먼저 그리게 두고, rAF 2에서 콘텐츠를 교체한다
+  // rAF 1: 탭 표시가 먼저 한 프레임 그려지게 두고, rAF 2에서 패널을 토글한다
   _tabRaf1 = requestAnimationFrame(() => {
     _tabRaf1 = 0;
     _tabRaf2 = requestAnimationFrame(run);
@@ -2025,20 +1995,8 @@ function scheduleTabRender(dir, prevTab){
 function applyTabRender(prevTab, dir){
   const nextTab = state.tab;
   const anim = !!dir && nextTab !== prevTab && !tabReducedMotion();
-  const prevFrame = isFrameTab(prevTab), nextFrame = isFrameTab(nextTab);
-  const pane = $('#framePane'), wrap = $('#app');
-  // Calc/EDU → 일반 탭: 실제 #framePane 은 복제하지 않고 그대로 페이드아웃한 뒤 숨김
-  const frameOut = (anim && prevFrame && !nextFrame && pane && !pane.classList.contains('hidden')) ? pane : null;
-  if (anim && nextFrame) resetFramePaneAnim();
-  renderContent({ keepFramePane: !!frameOut });
-  if (anim){
-    if (frameOut) animateFramePaneOut(frameOut, dir);
-    const incoming = nextFrame ? pane : wrap;
-    if (incoming) animatePaneIn(incoming, dir);
-    if (!frameOut && _tabExitGhost) animateGhostOut(_tabExitGhost, dir);
-  } else {
-    clearTabExitGhosts();
-  }
+  renderContent();
+  if (anim) animatePaneIn(activeContentPane(), dir);
 }
 function goTab(tab){
   const prevTab = state.tab;
@@ -2060,13 +2018,11 @@ function goTab(tab){
   // 2026-12-29.6: 약품투입 탭 — 처음 열거나 10초 이상 지났으면 조용히 불러온다
   if (tab === 'chem' && (!CHEM.loaded || Date.now() - CHEM.lastLoadAt > 10000)) chemLoad();
   if (tab === 'alerts' && typeof alertsState === 'object' && alertsState && alertsState.error){ alertsState.error = ''; alertsState.loading = false; }
-  // 0) 나가는 화면을 지금 보이는 그대로(스크롤 위치 포함) 고스트로 스냅샷 — 스크롤 초기화·DOM 교체 전에
-  if (prevTab !== tab) snapshotExitGhost(dir); else clearTabExitGhosts();
-  // 1) 하단바 알약을 먼저 움직인다(가벼운 스타일 변경 → 컴포지터에서 즉시 출발)
+  // 하단바 상태(활성 아이콘·깜빡임) 먼저 반영
   renderTabChrome();
-  // 2) 스크롤은 슬라이드와 겹치지 않게 즉시 맨 위로 (#mainScroll 이 유일한 스크롤 컨테이너)
+  // 스크롤은 새 화면 맨 위부터
   scrollMainTop();
-  // 3) 무거운 DOM 교체는 다음 프레임으로 미루고, 나가는 화면은 페이드아웃 · 새 화면은 슬라이드+페이드로 들여온다
+  // 패널 토글은 다음 프레임에서 — 이미 그린 탭이면 클래스 토글만(매우 가벼움)
   scheduleTabRender(dir, prevTab);
 }
 // v2026-12-28.6: 앱 셸 스크롤은 #mainScroll 하나뿐 — 탭을 바꿔도 맨 위로.
@@ -2112,34 +2068,51 @@ function syncAlertsTab(){
   return on;
 }
 function render(){
+  RENDER_VER++;   // 2026-12-29.10: 전체 재렌더 요청 — 다음 방문 때 다른 탭도 한 번 다시 그리게
   renderTabChrome();
   renderContent();
 }
 function renderContent(opt){
   opt = opt || {};
-  const wrap = $('#app');
   const pane = $('#framePane');
+  const panesHost = $('#tabPanes');
   const isFrame = state.tab === 'sarc' || state.tab === 'edu';
-  // Calc·EDU는 상시 마운트된 #framePane을 보이고 #app은 숨긴다(iframe 재로드 없음)
-  // keepFramePane: Calc/EDU → 일반 탭 전환 중에는 #framePane 이 240ms 페이드아웃을 마칠 때까지 보이게 둔다
-  if (pane) pane.classList.toggle('hidden', !isFrame && !opt.keepFramePane);
-  if (wrap) wrap.classList.toggle('hidden', isFrame);
-  if (isFrame && _frameExitAnim) resetFramePaneAnim();
+  // Calc·EDU는 상시 마운트된 #framePane iframe 을 보이고 탭 패널은 숨긴다(재로드 없음)
   if (isFrame){
+    resetFramePaneAnim();
+    if (panesHost) panesHost.classList.add('hidden');
+    if (pane){ pane.classList.remove('hidden'); pane.setAttribute('aria-hidden', 'false'); }
     if (state.tab === 'sarc') renderSarc(); else renderEdu();
     return;
   }
-  wrap.classList.toggle('el-compact', state.tab === 'electroless');
-  wrap.style.padding = '12px 14px';
-  wrap.style.maxWidth = state.tab === 'defects' ? '900px' : '640px';
+  if (pane){ pane.classList.add('hidden'); pane.setAttribute('aria-hidden', 'true'); }
+  resetFramePaneAnim();
+  if (panesHost) panesHost.classList.remove('hidden');
+  $$('#tabPanes .tab-pane').forEach(p => p.classList.add('hidden'));
+  const target = paneElFor(state.tab);
+  if (!target) return;
+  target.classList.remove('hidden');
+  // keep-alive: 이미 그린 패널이고 데이터·상태 서명이 그대로면 DOM 을 그대로 보여만 준다
+  const sig = paneSig(state.tab);
+  const need = !target._rendered || target._ver !== RENDER_VER || target._sig !== sig || state.tab === 'options' || state.tab === 'alerts';
+  if (need) renderPane(state.tab);
+}
+function renderPane(tab){
+  const target = paneElFor(tab);
+  if (!target) return;
+  target.classList.toggle('el-compact', tab === 'electroless');
+  target.style.padding = (tab === 'chem' || tab === 'electroless' || tab === 'silver' || tab === 'loading') ? '12px 14px' : '12px 14px';
+  target.style.maxWidth = tab === 'defects' ? '900px' : '640px';
   state.appDirty = false;   // 화면을 다시 그렸으니 입력 중 표시 해제
-  if (state.tab === 'electroless') renderElectroless();
-  else if (state.tab === 'silver') renderSilver();
-  else if (state.tab === 'loading') renderLoadingBars();
-  else if (state.tab === 'defects') renderDefects();
-  else if (state.tab === 'chem') renderChem();
-  else if (state.tab === 'alerts') renderAlerts();
+  markPaneFresh(tab);
+  if (tab === 'electroless') renderElectroless();
+  else if (tab === 'silver') renderSilver();
+  else if (tab === 'loading') renderLoadingBars();
+  else if (tab === 'defects') renderDefects();
+  else if (tab === 'chem') renderChem();
+  else if (tab === 'alerts') renderAlerts();
   else renderOptions();
+  markPaneFresh(tab);
 }
 
 const EDU_URL = 'https://rusical.github.io/COTEC-PLATING-EDU/';
@@ -2212,6 +2185,7 @@ function renderSarc(){
    1. 무전해 입력 탭
    ============================================================ */
 function renderElectroless(){
+  markPaneFresh('electroless');
   const baths = computeElectrolessSummary();
   const curBath = baths[baths.length - 1] || { bath: 1, totalAdd: 0, turns: 0, count: 0, entries: [] };
   const turnL = state.electroless.turn_L || 180;
@@ -2225,7 +2199,7 @@ function renderElectroless(){
   const existingLBv = elTotalFor(selDate);
   const existingLB = existingLBv.recorded ? existingLBv.value : null;
 
-  $('#app').innerHTML = `
+  paneElFor('electroless').innerHTML = `
     <div class="kpi-grid">
       <div class="kpi">
         <div class="k-lbl">현재 건욕 (#${curBath.bath}) 누적 턴수</div>
@@ -2541,6 +2515,7 @@ window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e)
    3. 은도금 Ah 탭
    ============================================================ */
 function renderSilver(){
+  markPaneFresh('silver');
   const days = state.silver.days || [];
   const years = [...new Set(days.map(d => String(d.year || (d.date||'').slice(0,4))).filter(Boolean))].sort().reverse();
   if (years.length && !years.includes(state.silverYear)) state.silverYear = years[0];
@@ -2715,9 +2690,9 @@ function renderSilver(){
     `;
   }
 
-  $('#app').innerHTML = subNav + body;
+  paneElFor('silver').innerHTML = subNav + body;
 
-  $$('#app .subtab').forEach(b => b.addEventListener('click', () => { state.silverSub = b.dataset.sub; render(); }));
+  $$('#pane-silver .subtab').forEach(b => b.addEventListener('click', () => { state.silverSub = b.dataset.sub; render(); }));
   if ($('#agYearSel')) $('#agYearSel').addEventListener('change', e => { state.silverYear = e.target.value; render(); });
 
   $$('.day-card').forEach(card => card.addEventListener('click', (e) => {
@@ -3151,6 +3126,7 @@ function lbDocSums(kind, year, month){
 }
 
 function renderLoadingBars(){
+  markPaneFresh('loading');
   const today = todayStr();
   const tY = Number(today.slice(0,4)), tM = Number(today.slice(5,7));
   if (!state.lbYear || !state.lbMonth){ state.lbYear = tY; state.lbMonth = tM; }
@@ -3287,7 +3263,7 @@ function renderLoadingBars(){
   const expanded = state.lbExpanded === true;
   const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균', LB_PARTS) + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 평균 (수작업 제외)', LB_PARTS) + docPartTable()) : '';
 
-  $('#app').innerHTML = `
+  paneElFor('loading').innerHTML = `
     <div class="card lb-stats" id="lbStatsCard" role="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="로딩바 평균 카드 ${expanded ? '접기' : '펼치기'}">
       <div class="lb-stats-hd">
         <b>로딩바 평균 · 공표/작표 · ${y}년 ${m}월 <span class="lb-tgl">${expanded ? '▴' : '▾'}</span></b>
@@ -3354,7 +3330,7 @@ function renderLoadingBars(){
   $('#lbPrevMonth').addEventListener('click', () => goMonth(-1));
   $('#lbNextMonth').addEventListener('click', () => goMonth(1));
   $('#lbTodayMonth').addEventListener('click', () => { state.lbYear = tY; state.lbMonth = tM; state.lbWeek = null; render(); });
-  $('#app').querySelectorAll('.lb-week-btn').forEach(btn => {
+  paneElFor('loading').querySelectorAll('.lb-week-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       state.lbWeek = Number(btn.dataset.lbWeek);
@@ -3582,6 +3558,7 @@ function readSarcStore(key, fb){ try{ const raw = localStorage.getItem(key); ret
 function saveSarcStore(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch{} }
 
 function renderOptions(){
+  markPaneFresh('options');
   const s = state.settings;
   let densityPresets = readSarcStore(SARC_CURRENT_KEY, []);
   if (!Array.isArray(densityPresets)) densityPresets = [];
@@ -3592,7 +3569,7 @@ function renderOptions(){
   let editAreaId = null;
 
   const curTheme = getTheme();
-  $('#app').innerHTML = `
+  paneElFor('options').innerHTML = `
     <div class="card opt-card">
       <div class="opt-row" style="border-top:none;">
         <span class="opt-lbl">화면 테마</span>
@@ -4794,6 +4771,7 @@ async function alLoad(force){
     alertsState.error = '불러오기 실패: ' + ((e && e.message) || e);
   }
   alertsState.loading = false;
+  RENDER_VER++;
   updateTabTodayMarks();
   if (state.tab === 'alerts') renderAlerts();
 }
@@ -4924,7 +4902,7 @@ function alRoleBadge(role){
   const cls = role === 'lead' ? ' lead' : (role === 'member' ? ' member' : '');
   return `<span class="al-rs-role${cls}">${esc(lbl)}</span>`;
 }
-/* 2026-12-29.4: '알림 N/10명 켬' 필 → 명단 팝업 (활성/미활성/명단 외/이름 미등록 기기) */
+/* 2026-12-29.4 → .10: 알림 활성 현황 팝업 — 헷갈리지 않게 '알림 켬 N대(이름 확인 · 미등록)' 총계와 구역 이름 정리 */
 function alRosterModalHTML(){
   const rs = alertsState.rosterStatus || { roster: [], activeCount: 0, total: 0, unnamedCount: 0, custom: [] };
   const roster = Array.isArray(rs.roster) ? rs.roster.filter(x => x && x.name) : [];
@@ -4932,32 +4910,40 @@ function alRosterModalHTML(){
   const inactive = roster.filter(x => !x.active);
   const custom = Array.isArray(rs.custom) ? rs.custom.filter(x => x && x.name) : [];
   const unnamed = Number(rs.unnamedCount) || 0;
+  let namedDev = 0;
+  for (const x of active) namedDev += Number(x.count) || 1;
+  for (const x of custom) namedDev += Number(x.count) || 1;
+  const totalDev = namedDev + unnamed;
   const cnt = (x) => Number(x.count) > 1 ? `<span class="al-rs-cnt">${Number(x.count)}대</span>` : '';
   const activeItems = active.length
     ? active.map(x => `<span class="al-rs-item on"><span class="al-rs-dot" aria-hidden="true">✅</span>${esc(x.name)}${alRoleBadge(x.role)}${cnt(x)}</span>`).join('')
-    : '<div class="al-rs-empty">아직 알림을 켠 명단원이 없어요.</div>';
+    : '<div class="al-rs-empty">아직 이름을 확인한 알림 기기가 없어요.</div>';
   const inactiveItems = inactive.length
-    ? inactive.map(x => `<span class="al-rs-item off"><span class="al-rs-dot" aria-hidden="true">⚪</span>${esc(x.name)}</span>`).join('')
-    : '<div class="al-rs-empty">명단원 모두 알림을 켰어요.</div>';
+    ? inactive.map(x => `<span class="al-rs-item off"><span class="al-rs-dot" aria-hidden="true">❔</span>${esc(x.name)}</span>`).join('')
+    : '<div class="al-rs-empty">명단원 모두 이름이 확인됐어요.</div>';
   const customHTML = custom.length
-    ? `<div class="al-rs-section"><div class="al-rs-title ok">명단 외 활성 (${custom.length}명)</div><div class="al-rs-list" id="alRosterCustom">${custom.map(x => `<span class="al-rs-item on">${esc(x.name)}${alRoleBadge(x.role)}${cnt(x)}</span>`).join('')}</div></div>`
+    ? `<div class="al-rs-section"><div class="al-rs-title ok">명단 외 이름 확인 (${custom.length}명)</div><div class="al-rs-list" id="alRosterCustom">${custom.map(x => `<span class="al-rs-item on">${esc(x.name)}${alRoleBadge(x.role)}${cnt(x)}</span>`).join('')}</div></div>`
     : '';
   return `<div class="df-modal-host al-roster-host" id="alRosterOverlay">
     <div class="df-modal al-rs-modal" role="dialog" aria-modal="true" aria-label="알림 활성 현황">
       <div class="df-modal-hd">
-        <div class="df-modal-title">🔔 알림 활성 현황<span class="al-rs-head-cnt">${active.length}/${roster.length}명 켬</span></div>
+        <div class="df-modal-title">🔔 알림 활성 현황<span class="al-rs-head-cnt">알림 켬 ${totalDev}대 (이름 확인 ${namedDev} · 미등록 ${unnamed})</span></div>
         <button type="button" class="df-close" id="alRosterClose" aria-label="닫기">✕</button>
       </div>
       <div class="al-rs-section">
-        <div class="al-rs-title ok">✅ 알림 활성 (${active.length}명)</div>
+        <div class="al-rs-title ok">✅ 알림 활성 · 이름 확인 (${active.length}명)</div>
         <div class="al-rs-list" id="alRosterActive">${activeItems}</div>
       </div>
       <div class="al-rs-section">
-        <div class="al-rs-title off">⚪ 미활성 (${inactive.length}명)</div>
+        <div class="al-rs-title off">❔ 이름 미확인 (${inactive.length}명)</div>
         <div class="al-rs-list" id="alRosterInactive">${inactiveItems}</div>
+        <div class="al-rs-hint">알림이 꺼져 있다는 뜻이 아니에요 — 기기에 내 이름이 설정되지 않았을 수 있어요.</div>
       </div>
       ${customHTML}
-      ${unnamed > 0 ? `<div class="al-rs-unnamed" id="alRosterUnnamed">이름 미등록 기기 ${unnamed}대 (옵션에서 내 이름 설정 필요)</div>` : ''}
+      ${unnamed > 0 ? `<div class="al-rs-section" id="alRosterUnnamed">
+        <div class="al-rs-title warn">📵 이름 미등록 · 알림 켬 (${unnamed}대)</div>
+        <div class="al-rs-hint">알림은 켜져 있지만 기기에 이름이 없어요. 옵션 → <b>내 이름</b>을 고르면 명단에 표시돼요.</div>
+      </div>` : ''}
       <div class="df-modal-actions"><button type="button" class="al-btn primary" id="alRosterCloseBtn" style="flex:1;height:44px;">닫기</button></div>
     </div>
   </div>`;
@@ -4976,6 +4962,7 @@ function alCloseRosterModal(){
   const host = $('#alRosterHost'); if (host) host.innerHTML = '';
 }
 function renderAlerts(){
+  markPaneFresh('alerts');
   if (!adminHashGet()){ state.tab = 'loading'; render(); return; }
   if (!alertsState.loaded && !alertsState.loading && !alertsState.error){ alLoad(); }
   const f = alertsState.form, b = alertsState.bcast;
@@ -5046,9 +5033,15 @@ function renderAlerts(){
   const rsTotal = rsRoster.length || Number(rs && rs.total) || 0;
   const rsActive = (rs && rs.activeCount !== undefined && rs.activeCount !== null) ? (Number(rs.activeCount) || 0) : rsRoster.filter(x => x.active).length;
   const rsUnnamed = Number(rs && rs.unnamedCount) || 0;
-  const rosterPillHTML = `<div class="al-roster-bar"><button type="button" class="al-roster-pill" id="alRosterBtn" aria-haspopup="dialog" aria-label="알림 활성 현황 보기">🔔 알림 ${rsActive}/${rsTotal}명 켬${rsUnnamed > 0 ? `<span class="al-rp-sub">· 이름 미등록 ${rsUnnamed}대</span>` : ''}<span class="al-rp-chev" aria-hidden="true">›</span></button></div>`;
+  let rsNamedDev = 0;
+  if (rs && typeof rs === 'object'){
+    for (const x of rsRoster) if (x.active) rsNamedDev += Number(x.count) || 1;
+    for (const x of (Array.isArray(rs.custom) ? rs.custom : [])) rsNamedDev += Number(x && x.count) || 1;
+  }
+  const rsTotalDev = rsNamedDev + rsUnnamed;
+  const rosterPillHTML = `<div class="al-roster-bar"><button type="button" class="al-roster-pill" id="alRosterBtn" aria-haspopup="dialog" aria-label="알림 활성 현황 보기">🔔 알림 켬 ${rsTotalDev}대 <span class="al-rp-sub">· 이름 확인 ${rsNamedDev}${rsUnnamed > 0 ? ' · 미등록 ' + rsUnnamed : ''}${rsTotal ? ' (명단 ' + rsActive + '/' + rsTotal + ')' : ''}</span><span class="al-rp-chev" aria-hidden="true">›</span></button></div>`;
 
-  $('#app').innerHTML = `
+  paneElFor('alerts').innerHTML = `
     ${rosterPillHTML}
     <div class="card al-card" id="alBroadcastCard">
       <div class="card-title"><span>팀원 알림 보내기</span><span class="al-sub" id="alSubInfo">팀원 ${alertsState.memberCount}명 · 관리자 ${alertsState.adminCount}명 제외</span></div>
@@ -5612,6 +5605,7 @@ async function loadDefectsPage(){
     }
   } catch(e){ DF.error = e.message || '불러오기 실패'; DF.loaded = true; }
   DF.loading = false;
+  RENDER_VER++;
   if (DF.loaded && DF.ready) { TAB_TODAY.defectsSig = tabDefectListSig(DF.items) || TAB_TODAY.defectsSig; TAB_TODAY.defects = !!TAB_TODAY.defectsSig; }
   updateTabTodayMarks();
   if (state.tab === 'defects'){
@@ -5635,6 +5629,7 @@ async function loadDfList(){
   } catch(e){ toast('목록 오류: ' + e.message); }
   DF.loading = false;
   drawDfList();
+  markPaneFresh('defects');
   updateTabTodayMarks();
 }
 
@@ -5646,6 +5641,7 @@ async function refreshDefectsAfterChange(){
     if (res.ok && j.ok){ DF.items = j.defects || []; DF.ready = true; }
   } catch(e){}
   if (state.tab === 'defects') renderDefects();
+  else RENDER_VER++;
   updateTabTodayMarks();
   TAB_TODAY.defectsAt = 0;
   refreshTabTodayDefects();
@@ -5688,14 +5684,15 @@ function drawDfList(){
 }
 
 function renderDefects(){
-  const wrap = $('#app');
+  markPaneFresh('defects');
+  const wrap = paneElFor('defects');
   wrap.style.padding = '12px 14px';
   wrap.style.maxWidth = '900px';
   const admin = !!dfAdminHash();
   const notReady = DF.ready === false;
   const canWrite = !notReady;
   const f = DF.filters;
-  $('#app').innerHTML = `
+  wrap.innerHTML = `
     <div class="df-head">
       <div class="df-head-row">
         <div class="df-title">🚨 불량 공유 <span class="df-count" id="dfCount">${DF.items.length}건</span></div>
@@ -7801,8 +7798,10 @@ const CHEM = {
   tanks: [], items: [], analyses: [], events: [], links: [],
   recentAnalyses: [], recentEvents: [],
   todayCount: 0, todayLatest: '', todayAt: 0, todayBusy: false,
+  openTables: {},   // 2026-12-29.10: 항목별 분석값 표 펼침 상태(기본 접힘)
   modal: null, modalBusy: false, modalErr: '',
-  tankModal: null, tankModalBusy: false, tankModalErr: ''
+  tankModal: null, tankModalBusy: false, tankModalErr: '',
+  controlModal: null, controlModalBusy: false, controlModalErr: ''
 };
 function chemToday(){ return calKstToday(); }
 function chemAddDays(dateStr, delta){
@@ -7927,28 +7926,33 @@ async function chemLoad(force){
     if (CHEM.tankNo && !CHEM.tanks.some(t => t.tank_no === CHEM.tankNo)) CHEM.tankNo = '';
   } catch(e){ CHEM.error = (e && e.message) || '불러오기 실패'; }
   CHEM.loading = false;
+  RENDER_VER++;
   if (state.tab === 'chem') renderChem();
   updateTabTodayMarks();
 }
 
 /* ---------- 그래프(SVG · CMTS 스타일) ---------- */
-function chemEventIcon(type, cx, cy){
-  if (type === 'bath'){
-    return `<circle cx="${cx}" cy="${cy}" r="6" fill="#2563eb"/><path d="M${cx - 3} ${cy - 2.4}h6l-0.75 4.6h-4.5z" fill="#ffffff"/><path d="M${cx - 2.2} ${cy - 2.4}v-1.4h4.4v1.4" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-linejoin="round"/>`;
+/* 2026-12-29.10: 이벤트 점 색상 — 건욕 빨강 · 반건욕 주황 · 보충 파랑 (좌측 상단 범례 점과 동일) */
+const CHEM_EV_COLOR = { bath: '#ef4444', half_bath: '#f97316', replenish: '#2563eb', dose: '#7c3aed', issue: '#ea580c' };
+const CHEM_DOT_R = 3.4;   // stroke 1.2 포함 지름 8px = 범례 점(8px)과 동일
+// 측정 곡선의 해당 날짜 Y 값(선형 보간 · 범위 밖은 가장 가까운 끝값)
+function chemInterpValue(pts, d){
+  if (!pts || !pts.length) return null;
+  const tv = s => Date.parse(String(s) + 'T00:00:00Z');
+  const ms = tv(d);
+  const first = pts[0], last = pts[pts.length - 1];
+  if (!Number.isFinite(ms)) return Number(last.value);
+  if (ms <= tv(first.measured_at)) return Number(first.value);
+  if (ms >= tv(last.measured_at)) return Number(last.value);
+  for (let i = 0; i < pts.length - 1; i++){
+    const t0 = tv(pts[i].measured_at), t1 = tv(pts[i + 1].measured_at);
+    if (ms >= t0 && ms <= t1){
+      const v0 = Number(pts[i].value), v1 = Number(pts[i + 1].value);
+      const f = (t1 === t0) ? 0 : (ms - t0) / (t1 - t0);
+      return v0 + (v1 - v0) * f;
+    }
   }
-  if (type === 'half_bath'){
-    return `<path d="M${cx - 6} ${cy}A6 6 0 0 1 ${cx + 6} ${cy}Z" fill="#0ea5e9"/><path d="M${cx - 4.6} ${cy - 2.4}A4.8 4.8 0 0 1 ${cx - 2} ${cy - 4.4}" fill="none" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/>`;
-  }
-  if (type === 'replenish'){
-    return `<path d="M${cx} ${cy - 6.2}C${cx + 2.2} ${cy - 2.4} ${cx + 5.2} ${cy + 0.2} ${cx + 5.2} ${cy + 2.3}A5.2 5.2 0 0 1 ${cx - 5.2} ${cy + 2.3}C${cx - 5.2} ${cy + 0.2} ${cx - 2.2} ${cy - 2.4} ${cx} ${cy - 6.2}Z" fill="#16a34a"/><ellipse cx="${cx - 1.6}" cy="${cy + 2.2}" rx="1" ry="1.8" fill="#ffffff" opacity="0.85"/>`;
-  }
-  if (type === 'dose'){
-    return `<path d="M${cx - 2.4} ${cy - 6}h4.8M${cx - 1.5} ${cy - 6}v4.2l-4 5.9a1.4 1.4 0 0 0 1.2 2.2h8.6a1.4 1.4 0 0 0 1.2 -2.2l-4 -5.9v-4.2" fill="#7c3aed" stroke="#7c3aed" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M${cx - 3.3} ${cy + 3.1}h6.6" stroke="#ffffff" stroke-width="1" stroke-linecap="round"/>`;
-  }
-  if (type === 'issue'){
-    return `<path d="M${cx} ${cy - 6.4}L${cx + 1.9} ${cy - 2}L${cx + 6.6} ${cy - 1.4}L${cx + 3.2} ${cy + 1.7}L${cx + 4.1} ${cy + 6.4}L${cx} ${cy + 4}L${cx - 4.1} ${cy + 6.4}L${cx - 3.2} ${cy + 1.7}L${cx - 6.6} ${cy - 1.4}L${cx - 1.9} ${cy - 2}Z" fill="#ea580c"/><path d="M${cx} ${cy - 1.8}v2.6" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round"/><circle cx="${cx}" cy="${cy + 2.4}" r="0.75" fill="#ffffff"/>`;
-  }
-  return '';
+  return Number(last.value);
 }
 function chemGraphSvg(item, tank, pts, evs, dom){
   const W = 340, H = 178, L = 36, R = 10, T = 26, B = 20;
@@ -7959,7 +7963,7 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   const xAt = d => L + Math.max(0, Math.min(1, (ms(d) - x0) / span)) * pw;
   const nums = [];
   for (const p of pts) nums.push(Number(p.value));
-  for (const k of ['spec_min', 'spec_max', 'control_min', 'control_max', 'target_value']){
+  for (const k of ['spec_min', 'spec_max', 'control_line', 'target_value']){
     const v = item[k];
     if (v !== null && v !== undefined && Number.isFinite(Number(v))) nums.push(Number(v));
   }
@@ -7969,7 +7973,7 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   const pad = (hi - lo) * 0.14;
   lo -= pad; hi += pad;
   const yAt = v => T + (1 - (v - lo) / (hi - lo)) * ph;
-  let out = `<svg class="chem-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(item.item_name)} 추이 그래프 — 탭하면 기록 입력" data-chem-graph="${esc(item.item_key)}" data-chem-from="${esc(dom.from)}" data-chem-to="${esc(dom.to)}" style="cursor:pointer">`;
+  let out = `<svg class="chem-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(item.item_name)} 추이 그래프" data-chem-graph="${esc(item.item_key)}" data-chem-from="${esc(dom.from)}" data-chem-to="${esc(dom.to)}">`;
   // X·Y 축 (CMTS 스타일)
   out += `<line class="chem-axis chem-axis-y" x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}" stroke="var(--muted)" stroke-width="1.1"/>`;
   out += `<line class="chem-axis chem-axis-x" x1="${L}" y1="${T + ph}" x2="${W - R}" y2="${T + ph}" stroke="var(--muted)" stroke-width="1.1"/>`;
@@ -7984,32 +7988,38 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   out += `<text x="${L}" y="${H - 5}" text-anchor="start" font-size="7.5" fill="var(--muted)">${esc(lab(dom.from))}</text>`;
   out += `<text x="${(L + pw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="7.5" fill="var(--muted)">${esc(lab(midD))}</text>`;
   out += `<text x="${W - R}" y="${H - 5}" text-anchor="end" font-size="7.5" fill="var(--muted)">${esc(lab(dom.to))}</text>`;
+  // MES 규격(회색 점선) — 관리 상·하한 대신 사용자가 정한 관리기준 1개(빨간 점선)를 그린다
   const bounds = [];
   if (item.spec_min !== null && item.spec_min !== undefined) bounds.push([Number(item.spec_min), '#94a3b8', '3 2', '규격 하', 'chem-line-spec']);
   if (item.spec_max !== null && item.spec_max !== undefined) bounds.push([Number(item.spec_max), '#94a3b8', '3 2', '규격 상', 'chem-line-spec']);
-  if (item.control_min !== null && item.control_min !== undefined) bounds.push([Number(item.control_min), '#3b82f6', '5 3', '관리 하', 'chem-line-control-min']);
-  if (item.control_max !== null && item.control_max !== undefined) bounds.push([Number(item.control_max), '#ef4444', '5 3', '관리 상', 'chem-line-control-max']);
   for (const [v, col, dash, lb, cls] of bounds){
     if (!Number.isFinite(v)) continue;
     const y = yAt(v).toFixed(1);
     out += `<line class="chem-line ${cls}" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="${col}" stroke-width="1" stroke-dasharray="${dash}" opacity="0.9"/>`;
     out += `<text x="${W - R}" y="${(Number(y) - 2).toFixed(1)}" text-anchor="end" font-size="7" font-weight="700" fill="${col}">${lb} ${esc(chemFmtVal(v))}</text>`;
   }
+  if (item.control_line !== null && item.control_line !== undefined && Number.isFinite(Number(item.control_line))){
+    const cv = Number(item.control_line);
+    const cyL = yAt(cv).toFixed(1);
+    out += `<line class="chem-line chem-line-control-line" x1="${L}" y1="${cyL}" x2="${W - R}" y2="${cyL}" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="5 3"/>`;
+    out += `<text class="chem-control-line-label" x="${W - R}" y="${(Number(cyL) - 2.5).toFixed(1)}" text-anchor="end" font-size="7.5" font-weight="800" fill="#ef4444">관리기준 ${esc(chemFmtVal(cv))}</text>`;
+  }
   if (pts.length){
     const coords = pts.map(p => xAt(p.measured_at).toFixed(1) + ',' + yAt(Number(p.value)).toFixed(1)).join(' ');
     if (pts.length > 1) out += `<polyline class="chem-line-data" points="${coords}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const sMin = (item.spec_min !== null && item.spec_min !== undefined) ? Number(item.spec_min) : NaN;
+    const sMax = (item.spec_max !== null && item.spec_max !== undefined) ? Number(item.spec_max) : NaN;
     pts.forEach((p, idx) => {
       const cx = xAt(p.measured_at).toFixed(1), cy = yAt(Number(p.value)).toFixed(1);
-      const loC = (item.control_min !== null && item.control_min !== undefined) ? Number(item.control_min) : NaN;
-      const hiC = (item.control_max !== null && item.control_max !== undefined) ? Number(item.control_max) : NaN;
-      const outCtl = (Number.isFinite(loC) && Number(p.value) < loC) || (Number.isFinite(hiC) && Number(p.value) > hiC);
-      const col = outCtl ? '#ef4444' : 'var(--accent)';
+      const pv = Number(p.value);
+      const col = (Number.isFinite(sMax) && pv > sMax) ? '#ef4444' : ((Number.isFinite(sMin) && pv < sMin) ? '#3b82f6' : 'var(--accent)');
       out += `<g class="chem-pt" data-chem-point="${idx}" data-chem-date="${esc(p.measured_at)}" data-chem-val="${esc(p.value)}">`
         + `<circle cx="${cx}" cy="${cy}" r="2.7" fill="${col}" stroke="var(--panel)" stroke-width="0.8"/></g>`;
     });
   } else {
     out += `<text class="chem-nodata" x="${(L + pw / 2).toFixed(1)}" y="${(T + ph / 2 + 4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted)">MES 분석값 수집 대기</text>`;
   }
+  // 이벤트 점 — 해당 날짜 x, 측정 곡선을 선형 보간한 Y 값에서 약간 위(-12px)에 표시. 같은 날짜·가까운 x 는 세로로 쌓는다(가로 이동 없음)
   const markers = [];
   for (const e of evs){
     if (!CHEM_TYPE_LABEL[e.event_type]) continue;
@@ -8017,38 +8027,66 @@ function chemGraphSvg(item, tank, pts, evs, dom){
     markers.push(e);
   }
   markers.sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
-  let lastX = -99;
+  const placed = [];
+  const midVal = (lo + hi) / 2;
   for (const e of markers){
-    let cx = xAt(e.event_date);
-    if (cx - lastX < 11) cx = Math.min(W - R - 4, lastX + 11);
-    lastX = cx;
-    const cy = 12;
-    out += `<g class="chem-ev-mk ev-${esc(e.event_type)}" data-chem-ev="${esc(e.id)}" data-chem-etype="${esc(e.event_type)}">`
-      + chemEventIcon(e.event_type, cx, cy) + `</g>`;
+    const cx = xAt(e.event_date);
+    const iv = chemInterpValue(pts, e.event_date);
+    const yv = (iv === null || !Number.isFinite(iv)) ? midVal : iv;
+    const base = Math.max(T + 6, Math.min(T + ph - 6, yAt(yv) - 12));
+    let step = 0;
+    for (const p of placed) if (Math.abs(p.x - cx) < 9) step++;
+    let cy = base - 9 * step;
+    if (cy < T + 6) cy = Math.min(T + ph - 6, base + 9 * step);
+    placed.push({ x: cx, y: cy });
+    const col = CHEM_EV_COLOR[e.event_type] || '#64748b';
+    out += `<g class="chem-ev-mk chem-ev-dot ev-${esc(e.event_type)}" data-chem-ev="${esc(e.id)}" data-chem-etype="${esc(e.event_type)}" data-chem-date="${esc(e.event_date)}">`
+      + `<circle class="chem-ev-hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="transparent"/>`
+      + `<circle class="chem-ev-circle" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${CHEM_DOT_R}" fill="${col}" stroke="#ffffff" stroke-width="1.2"/>`
+      + `</g>`;
   }
   out += `</svg>`;
   return out;
 }
+/* 2026-12-29.10: 판정은 MES 규격만 — 정상 / ▲ 규격이탈(상한 초과 · 빨강 깜빡임) / ▼ 규격이탈(하한 미달 · 파랑 깜빡임). 관리 기준 이탈 문구는 사용하지 않는다 */
 function chemSpecStatus(it, v){
   const sMin = it.spec_min !== null && it.spec_min !== undefined ? Number(it.spec_min) : NaN;
   const sMax = it.spec_max !== null && it.spec_max !== undefined ? Number(it.spec_max) : NaN;
-  const cMin = it.control_min !== null && it.control_min !== undefined ? Number(it.control_min) : NaN;
-  const cMax = it.control_max !== null && it.control_max !== undefined ? Number(it.control_max) : NaN;
-  if ((Number.isFinite(sMin) && v < sMin) || (Number.isFinite(sMax) && v > sMax)) return { cls: 'out-spec', label: '규격이탈' };
-  if ((Number.isFinite(cMin) && v < cMin) || (Number.isFinite(cMax) && v > cMax)) return { cls: 'out-ctl', label: '관리이탈' };
-  const any = Number.isFinite(sMin) || Number.isFinite(sMax) || Number.isFinite(cMin) || Number.isFinite(cMax);
+  if (Number.isFinite(sMax) && v > sMax) return { cls: 'out-spec', dir: 'high', label: '▲ 규격이탈' };
+  if (Number.isFinite(sMin) && v < sMin) return { cls: 'out-spec', dir: 'low', label: '▼ 규격이탈' };
+  const any = Number.isFinite(sMin) || Number.isFinite(sMax);
   return any ? { cls: 'ok', label: '정상' } : { cls: 'na', label: '—' };
 }
+/* 2026-12-29.10: 분석값 표 — 기본 접힘 · 펼치면 좌→우 3행 블록(날짜/측정값/판정) 4열씩, 넘치면 아래로 새 블록 */
 function chemValTableHTML(it, pts){
-  if (!pts.length) return `<div class="chem-val-empty">분석값 없음</div>`;
+  if (!pts.length) return `<div class="chem-val-none">분석값 없음</div>`;
+  const open = !!CHEM.openTables[it.item_key];
+  let html = `<button type="button" class="btn-sm chem-val-toggle" data-chem-table-toggle="${esc(it.item_key)}" aria-expanded="${open ? 'true' : 'false'}">${open ? '분석값 표 접기' : '분석값 표 보기 (' + pts.length + '건)'}</button>`;
+  if (!open) return html;
   const rows = pts.slice().reverse().slice(0, 30);
-  const body = rows.map(p => {
-    const st = chemSpecStatus(it, Number(p.value));
-    return `<tr><td>${esc(String(p.measured_at).slice(5).replace('-', '/'))}</td><td class="v">${esc(chemFmtVal(p.value))} ${esc(it.unit)}</td><td><span class="chem-spec-badge ${st.cls}">${st.label}</span></td></tr>`;
-  }).join('');
-  return `<table class="chem-val-table"><thead><tr><th>날짜</th><th>측정값</th><th>판정</th></tr></thead><tbody>${body}</tbody></table>`
-    + (pts.length > 30 ? `<div class="chem-val-more">최근 30건 표시 · 전체 ${pts.length}건</div>` : '');
+  const COLS = 4;
+  html += `<div class="chem-val-blocks">`;
+  for (let off = 0; off < rows.length; off += COLS){
+    const chunk = rows.slice(off, off + COLS);
+    const d = [], v = [], j = [];
+    for (const p of chunk){
+      const st = chemSpecStatus(it, Number(p.value));
+      d.push(`<td>${esc(String(p.measured_at).slice(5).replace('-', '/'))}</td>`);
+      v.push(`<td class="v">${esc(chemFmtVal(p.value))}</td>`);
+      j.push(`<td><span class="chem-spec-badge ${st.cls}${st.dir ? ' ' + st.dir : ''}">${st.label}</span></td>`);
+    }
+    for (let i = chunk.length; i < COLS; i++){ d.push('<td class="empty"></td>'); v.push('<td class="empty"></td>'); j.push('<td class="empty"></td>'); }
+    html += `<table class="chem-val-block" data-chem-val-block="${off / COLS}"><tbody>`
+      + `<tr><th>날짜</th>${d.join('')}</tr>`
+      + `<tr><th>측정값</th>${v.join('')}</tr>`
+      + `<tr><th>판정</th>${j.join('')}</tr>`
+      + `</tbody></table>`;
+  }
+  html += `</div>`;
+  if (pts.length > 30) html += `<div class="chem-val-more">최근 30건 표시 · 전체 ${pts.length}건</div>`;
+  return html;
 }
+const CHEM_GEAR_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.25.42.5.42h3.84c.25 0 .45-.18.5-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>`;
 function chemItemCardHTML(it, tank, allEvents, dom){
   const nm = chemLow(it.item_name), un = chemLow(it.unit);
   const all = CHEM.analyses
@@ -8058,17 +8096,23 @@ function chemItemCardHTML(it, tank, allEvents, dom){
   const latest = all.length ? all[all.length - 1] : null;
   const bparts = [];
   if (it.spec_min !== null || it.spec_max !== null) bparts.push('규격 ' + chemFmtVal(it.spec_min) + '~' + chemFmtVal(it.spec_max));
-  if (it.control_min !== null || it.control_max !== null) bparts.push('관리 ' + chemFmtVal(it.control_min) + '~' + chemFmtVal(it.control_max));
+  if (it.control_line !== null && it.control_line !== undefined) bparts.push('관리기준 ' + chemFmtVal(it.control_line));
   if (it.target_value !== null && it.target_value !== undefined) bparts.push('목표 ' + chemFmtVal(it.target_value));
   const latestTxt = latest ? (String(latest.measured_at).slice(5).replace('-', '/') + ' · ' + chemFmtVal(latest.value) + ' ' + esc(it.unit)) : '측정값 없음';
+  const lst = latest ? chemSpecStatus(it, Number(latest.value)) : null;
+  const badge = lst ? `<span class="chem-spec-badge chem-latest-badge ${lst.cls}${lst.dir ? ' ' + lst.dir : ''}">${lst.label}</span>` : '';
   return `<div class="card chem-item-card" data-chem-item-card="${esc(it.item_key)}">
     <div class="chem-item-hd">
       <div><span class="chem-item-name">${esc(it.item_name)}</span><span class="chem-item-unit">${esc(it.unit)}</span></div>
-      <div class="chem-item-latest">${latestTxt}</div>
+      <div class="chem-item-hd-right">
+        <span class="chem-item-latest">${latestTxt}</span>
+        ${badge}
+        <button type="button" class="chem-item-ico chem-item-add" data-chem-item-add="${esc(it.item_key)}" aria-label="${esc(it.item_name)} 약품투입 기록 추가" title="약품투입 기록 추가">＋</button>
+        <button type="button" class="chem-item-ico chem-item-opt" data-chem-item-opt="${esc(it.item_key)}" aria-label="${esc(it.item_name)} 관리 기준 설정" title="관리 기준">${CHEM_GEAR_SVG}</button>
+      </div>
     </div>
-    <div class="chem-item-bounds">${bparts.join(' · ') || '규격·관리범위 미설정'}</div>
+    <div class="chem-item-bounds">${bparts.join(' · ') || '규격·관리기준 미설정'}</div>
     ${chemGraphSvg(it, tank, pts, allEvents, dom)}
-    <div class="chem-graph-hint">그래프를 탭하면 그 날짜로 기록을 입력해요</div>
     ${chemValTableHTML(it, pts)}
   </div>`;
 }
@@ -8103,7 +8147,8 @@ function chemEventRowHTML(e, showTank){
 
 /* ---------- 탭 렌더 ---------- */
 function renderChem(){
-  const wrap = $('#app');
+  markPaneFresh('chem');
+  const wrap = paneElFor('chem');
   wrap.style.padding = '12px 14px';
   wrap.style.maxWidth = '640px';
   const ms = $('#mainScroll'); const sc = ms ? ms.scrollTop : 0;
@@ -8262,10 +8307,10 @@ function renderChem(){
     <span class="chem-period-range">${esc(dom.from)} ~ ${esc(dom.to)}</span>
   </div>`;
   html += `<div class="chem-legend" id="chemLegend">
-    <span><i style="background:#2563eb"></i>건욕</span>
-    <span><i style="background:#0ea5e9"></i>반건욕</span>
-    <span><i style="background:#16a34a"></i>보충</span>
-    <span>— 규격</span><span style="color:#ef4444">— 관리 상한</span><span style="color:#3b82f6">— 관리 하한</span>
+    <span><i style="background:#ef4444"></i>건욕</span>
+    <span><i style="background:#f97316"></i>반건욕</span>
+    <span><i style="background:#2563eb"></i>보충</span>
+    <span>— 규격</span><span style="color:#ef4444">— 관리기준</span>
   </div>`;
   if (items.length){
     for (const it of items) html += chemItemCardHTML(it, tank, tankEvents, dom);
@@ -8274,7 +8319,7 @@ function renderChem(){
   }
   html += `<div class="card chem-hist-card" id="chemHistCard">
     <div class="card-title"><span>${esc(tank.tank_no)} 입력 기록</span><span class="chem-hist-range">${esc(chemPeriodLabel())}</span></div>
-    ${hist.length ? hist.map(e => chemEventRowHTML(e, false)).join('') : `<div class="chem-empty">아직 기록이 없어요.<br>그래프를 탭하거나 ＋ 기록으로 건욕·반건욕·보충을 남겨 보세요.</div>`}
+    ${hist.length ? hist.map(e => chemEventRowHTML(e, false)).join('') : `<div class="chem-empty">아직 기록이 없어요.<br>＋ 기록으로 건욕·반건욕·보충을 남겨 보세요.</div>`}
   </div>`;
   html += `</div>`;
   }
@@ -8636,23 +8681,26 @@ function bindChemShell(){
   const root = $('#chemRoot'); if (!root) return;
   const retry = $('#chemRetryBtn'); if (retry) retry.addEventListener('click', () => { CHEM.error = ''; CHEM.loaded = false; renderChem(); });
   root.addEventListener('click', (e) => {
-    const svg = e.target.closest('svg.chem-graph');
-    if (svg){
-      let date = chemToday();
-      try {
-        const from = svg.dataset.chemFrom, to = svg.dataset.chemTo;
-        const r = svg.getBoundingClientRect();
-        const W = 340, L = 36, R = 10;
-        const xv = ((e.clientX - r.left) / Math.max(1, r.width)) * W;
-        const frac = Math.max(0, Math.min(1, (xv - L) / (W - L - R)));
-        const t0 = Date.parse(from + 'T00:00:00Z'), t1 = Date.parse(to + 'T00:00:00Z');
-        if (Number.isFinite(t0) && Number.isFinite(t1) && t1 >= t0){
-          const d = new Date(t0 + frac * (t1 - t0)).toISOString().slice(0, 10);
-          if (/^\d{4}-\d{2}-\d{2}$/.test(d)) date = d > chemToday() ? chemToday() : d;
-        }
-      } catch(err){}
-      const tkCur = chemTankOf(CHEM.tankNo);
-      openChemModal(null, { line: tkCur ? tkCur.line_id : undefined, tank_no: CHEM.tankNo, event_date: date });
+    // 2026-12-29.10: 빈 그래프 탭 입력 삭제 — 그래프의 색상 점을 탭하면 그 기록만 수정, ＋ 버튼으로 새 기록
+    const evDot = e.target.closest('[data-chem-ev]');
+    if (evDot){
+      const ev = CHEM.events.find(x => x.id === evDot.dataset.chemEv);
+      if (ev) openChemModal(ev);
+      return;
+    }
+    const itemAdd = e.target.closest('[data-chem-item-add]');
+    if (itemAdd){
+      const it = CHEM.items.find(x => x.item_key === itemAdd.dataset.chemItemAdd);
+      const tk = chemTankOf(CHEM.tankNo);
+      if (it && tk) openChemModal(null, { line: tk.line_id, tank_no: tk.tank_no, event_date: chemToday() });
+      return;
+    }
+    const itemOpt = e.target.closest('[data-chem-item-opt]');
+    if (itemOpt){ openChemControlModal(itemOpt.dataset.chemItemOpt); return; }
+    const tblToggle = e.target.closest('[data-chem-table-toggle]');
+    if (tblToggle){
+      const k = tblToggle.dataset.chemTableToggle;
+      if (k){ CHEM.openTables[k] = !CHEM.openTables[k]; renderChem(); }
       return;
     }
     const viewBtn = e.target.closest('[data-chem-view]');
@@ -8971,6 +9019,78 @@ async function deleteChemModal(){
   } catch(err){ CHEM.modalBusy = false; chemModalError((err && err.message) || '삭제 실패'); }
 }
 
+/* ---------- 2026-12-29.10: 관리 기준(1개 숫자) 모달 — 톱니(옵션) 아이콘에서 열고 저장하면 그래프에 빨간 점선 ---------- */
+function openChemControlModal(itemKey){
+  const it = CHEM.items.find(x => x.item_key === itemKey); if (!it) return;
+  CHEM.controlModal = {
+    item_key: it.item_key, item_name: it.item_name, unit: it.unit || '',
+    value: (it.control_line !== null && it.control_line !== undefined && Number.isFinite(Number(it.control_line))) ? String(it.control_line) : ''
+  };
+  CHEM.controlModalErr = ''; CHEM.controlModalBusy = false;
+  drawChemControlModal();
+}
+function closeChemControlModal(){
+  CHEM.controlModal = null; CHEM.controlModalErr = ''; CHEM.controlModalBusy = false;
+  const host = $('#chemModalHost'); if (host) host.innerHTML = '';
+}
+function chemControlModalError(msg){
+  CHEM.controlModalErr = msg;
+  const el = $('#chemCtrlMsg'); if (el){ el.textContent = msg; el.classList.add('err'); }
+  const b = $('#chemCtrlSave'); if (b){ b.disabled = false; b.textContent = '저장'; }
+}
+function drawChemControlModal(){
+  const host = $('#chemModalHost'); const m = CHEM.controlModal; if (!host || !m) return;
+  host.innerHTML = `<div class="cal-sheet-backdrop" id="chemCtrlBackdrop"></div>
+    <div class="cal-sheet" role="dialog" aria-modal="true" aria-label="관리 기준 설정">
+      <div class="cal-sheet-hd">
+        <div class="cal-sheet-title">관리 기준 · ${esc(m.item_name)}</div>
+        <button type="button" class="cal-ibtn" id="chemCtrlClose" aria-label="닫기" title="닫기">✕</button>
+      </div>
+      <div class="field"><label for="chemCtrlVal">관리 기준${m.unit ? ' (' + esc(m.unit) + ')' : ''}</label>
+        <input type="number" id="chemCtrlVal" inputmode="decimal" step="any" placeholder="예: 35" value="${esc(m.value)}" autocomplete="off">
+      </div>
+      <div class="chem-ctrl-hint">저장하면 그래프에 빨간 점선(<b>관리기준</b> 값)으로 표시돼요. 규격 기준은 MES 값을 그대로 씁니다.</div>
+      <div class="df-form-msg${CHEM.controlModalErr ? ' err' : ''}" id="chemCtrlMsg">${esc(CHEM.controlModalErr || '')}</div>
+      <div class="cal-sheet-actions">
+        <button type="button" class="btn btn-sm" id="chemCtrlClear">초기화</button>
+        <button type="button" class="btn btn-sm" id="chemCtrlCancel">취소</button>
+        <button type="button" class="btn btn-primary cal-save-btn" id="chemCtrlSave">저장</button>
+      </div>
+    </div>`;
+  if ($('#chemCtrlBackdrop')) $('#chemCtrlBackdrop').addEventListener('click', closeChemControlModal);
+  if ($('#chemCtrlClose')) $('#chemCtrlClose').addEventListener('click', closeChemControlModal);
+  if ($('#chemCtrlCancel')) $('#chemCtrlCancel').addEventListener('click', closeChemControlModal);
+  if ($('#chemCtrlSave')) $('#chemCtrlSave').addEventListener('click', () => saveChemControlModal(false));
+  if ($('#chemCtrlClear')) $('#chemCtrlClear').addEventListener('click', () => saveChemControlModal(true));
+  if ($('#chemCtrlVal')) $('#chemCtrlVal').addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); saveChemControlModal(false); } });
+}
+async function saveChemControlModal(clear){
+  const m = CHEM.controlModal; if (!m || CHEM.controlModalBusy) return;
+  let val = null;
+  if (!clear){
+    const raw = $('#chemCtrlVal') ? $('#chemCtrlVal').value.trim() : '';
+    if (raw !== ''){
+      const n = Number(raw);
+      if (!Number.isFinite(n)){ chemControlModalError('관리 기준은 숫자여야 해요'); return; }
+      val = n;
+    }
+  }
+  CHEM.controlModalBusy = true; CHEM.controlModalErr = '';
+  const btn = $('#chemCtrlSave'); if (btn){ btn.disabled = true; btn.textContent = '저장 중…'; }
+  try {
+    const res = await fetch('/api/chem/item-control', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_key: m.item_key, control_line: val }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    CHEM.controlModalBusy = false;
+    const idx = CHEM.items.findIndex(x => x.item_key === m.item_key);
+    const saved = (j.item && typeof j.item === 'object') ? j.item : null;
+    if (idx >= 0) CHEM.items[idx] = Object.assign({}, CHEM.items[idx], saved || { control_line: val });
+    closeChemControlModal();
+    toast(val === null ? '관리 기준을 초기화했어요' : '관리 기준을 저장했어요');
+    renderChem();
+  } catch(err){ CHEM.controlModalBusy = false; chemControlModalError((err && err.message) || '저장 실패'); }
+}
+
 /* ---------- 탱크 설정/추가 모달 ---------- */
 function openChemTankModal(tank){
   const isNew = !tank;
@@ -9122,7 +9242,7 @@ function syncEditableFocused(){
   if (!ae || ae === document.body) return false;
   const tag = (ae.tagName || '').toUpperCase();
   if (!(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable)) return false;
-  return !!(ae.closest && ae.closest('#app'));
+  return !!(ae.closest && ae.closest('#tabPanes'));
 }
 function syncHasDirty(){
   const d = state.lbDirty;
@@ -9146,6 +9266,7 @@ function syncApplyData(j){
   state.agRowsCount = state.settings.silver_default_rows || 10;
   state.apiMode = true;
   // 활성 탭이 데이터 화면일 때만 다시 그린다 (옵션·불량·알림·Calc·EDU 화면은 그대로 두고 값만 최신화) — 스크롤 위치 유지
+  RENDER_VER++;
   if (!CAL.open && (state.tab === 'electroless' || state.tab === 'silver' || state.tab === 'loading')){
     const ms = $('#mainScroll'); const sc = ms ? ms.scrollTop : 0;
     renderContent();
@@ -9235,7 +9356,7 @@ function initRealtimeSync(){
   document.addEventListener('focusout', () => { setTimeout(() => { syncFlushPending(); }, 60); });
   document.addEventListener('input', (e) => {
     const t = e.target;
-    if (t && t.closest && t.closest('#app')) state.appDirty = true;
+    if (t && t.closest && t.closest('#tabPanes')) state.appDirty = true;
   }, true);
   // Service Worker 가 푸시를 받으면 열린 창으로 team4-push-sync 를 보낸다 → 즉시 조용히 새로고침
   // 2026-12-29.5: 불량 댓글 알림 클릭 → team4-open-defect(defectId, focus) → 해당 불량 상세의 댓글로 바로 이동

@@ -139,7 +139,8 @@ CREATE TABLE IF NOT EXISTS chem_items (
   control_max REAL,
   target_value REAL,
   chemical_name TEXT NOT NULL DEFAULT '',
-  updated_at TEXT NOT NULL DEFAULT ''
+  updated_at TEXT NOT NULL DEFAULT '',
+  control_line REAL
 );
 CREATE INDEX IF NOT EXISTS idx_chem_items_tank ON chem_items(tank_key, line_id);
 

@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.9";
-const TEAM4_UPDATE_NOTE = "상단 공지 아이콘(알림·업데이트 팝업·NEW 개수·하단 토스트)·은도금 임시저장";
+const TEAM4_VERSION = "2026-12-29.10";
+const TEAM4_UPDATE_NOTE = "약품 그래프 색상점·관리기준·규격이탈·분석값 접힘표·컬러 하단아이콘·탭 전환 개선·MES 탱크 변경 알림";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -652,10 +652,15 @@ function buildRosterStatus(authors, subs) {
     custom.push({ name, role: pickRole(list), count: list.length });
   }
   custom.sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  // 2026-12-29.10: 이름이 확인된 기기 수 / 전체 활성 기기 수 — '이름 미등록 기기'와 헷갈리지 않게 함께 돌려준다
+  let namedCount = 0;
+  for (const r of roster) if (r.active) namedCount += Number(r.count) || 0;
+  for (const c of custom) namedCount += Number(c.count) || 0;
   return {
     roster, total: roster.length,
     activeCount: roster.filter((r) => r.active).length,
     unnamedCount, custom,
+    namedCount, deviceCount: namedCount + unnamedCount,
   };
 }
 async function sendPushToSubs(env, subs, payloadObj) {
@@ -1166,7 +1171,7 @@ async function readPushHistory(env, limit) {
 }
 // 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 모든 역할이 PIN 없이 읽는 공개 읽기 전용 목록.
 // push_history 에서 구독자·발송 대상·기기 수 같은 내부 정보는 빼고 id·kind·제목·본문·시각만 돌려준다.
-const NOTICE_KIND_LABEL = { immediate: "공지", scheduled: "예약", lb: "로딩바", briefing1830: "브리핑", edu0800: "교육", exambrief: "시험", calendar0700: "달력", siren: "긴급", app_update: "업데이트" };
+const NOTICE_KIND_LABEL = { immediate: "공지", scheduled: "예약", lb: "로딩바", briefing1830: "브리핑", edu0800: "교육", exambrief: "시험", calendar0700: "달력", siren: "긴급", app_update: "업데이트", chemsync: "약품·MES" };
 function noticeVersionTs(version) {
   const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(version || ""));
   return m ? Date.parse(m[1] + "T00:00:00+09:00") : 0;
@@ -2238,7 +2243,7 @@ const CHEM_SEED_ITEMS_SILVER = [
 const CHEM_D1_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS chem_tanks (tank_key TEXT PRIMARY KEY, line_id TEXT NOT NULL DEFAULT 'silver', tank_no TEXT NOT NULL DEFAULT '', tank_name TEXT NOT NULL DEFAULT '', tank_volume_l REAL, initial_bath_date TEXT NOT NULL DEFAULT '', bath_cycle_days INTEGER, max_partial_drain_pct REAL, default_chemical TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', display_name TEXT NOT NULL DEFAULT '', sort_order INTEGER, is_hidden INTEGER NOT NULL DEFAULT 0)",
   "CREATE INDEX IF NOT EXISTS idx_chem_tanks_line ON chem_tanks(line_id, tank_no)",
-  "CREATE TABLE IF NOT EXISTS chem_items (item_key TEXT PRIMARY KEY, tank_key TEXT NOT NULL DEFAULT '', line_id TEXT NOT NULL DEFAULT 'silver', item_name TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT '', spec_min REAL, spec_max REAL, control_min REAL, control_max REAL, target_value REAL, chemical_name TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')",
+  "CREATE TABLE IF NOT EXISTS chem_items (item_key TEXT PRIMARY KEY, tank_key TEXT NOT NULL DEFAULT '', line_id TEXT NOT NULL DEFAULT 'silver', item_name TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT '', spec_min REAL, spec_max REAL, control_min REAL, control_max REAL, target_value REAL, chemical_name TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', control_line REAL)",
   "CREATE INDEX IF NOT EXISTS idx_chem_items_tank ON chem_items(tank_key, line_id)",
   "CREATE TABLE IF NOT EXISTS chem_analyses (id INTEGER PRIMARY KEY AUTOINCREMENT, line_id TEXT NOT NULL DEFAULT 'silver', tank_no TEXT NOT NULL DEFAULT '', item_name TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT '', measured_at TEXT NOT NULL DEFAULT '', value REAL NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'mes', imported_at TEXT NOT NULL DEFAULT '', UNIQUE(line_id, tank_no, item_name, measured_at))",
   "CREATE INDEX IF NOT EXISTS idx_chem_analyses_lookup ON chem_analyses(line_id, tank_no, measured_at)",
@@ -2328,6 +2333,8 @@ async function ensureChemSchema(env) {
       try { await env.DB.prepare("ALTER TABLE chem_tanks ADD COLUMN sort_order INTEGER").run(); } catch (e) {}
       // 2026-12-29.9: 관리자 숨김(메인 페이지에서 숨김) 컬럼 — 없으면 추가(멱등)
       try { await env.DB.prepare("ALTER TABLE chem_tanks ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+      // 2026-12-29.10: 관리 기준 수치 1개(항목별 · 빨간 점선) 컬럼 — 없으면 추가(멱등)
+      try { await env.DB.prepare("ALTER TABLE chem_items ADD COLUMN control_line REAL").run(); } catch (e) {}
       // 시드(멱등): 은도금 15탱크 + 39항목 — INSERT OR IGNORE 로 기존 값(메모·부피 등)을 덮지 않는다.
       const tankVals = CHEM_SEED_TANKS_SILVER.map((no) => {
         const key = chemTankKey(no);
@@ -2383,6 +2390,7 @@ function normalizeChemItem(r) {
     target_value: r.target_value === null || r.target_value === undefined ? null : Number(r.target_value),
     chemical_name: String(r.chemical_name || ""),
     updated_at: String(r.updated_at || ""),
+    control_line: r.control_line === null || r.control_line === undefined || r.control_line === "" ? null : Number(r.control_line),
   };
 }
 function normalizeChemAnalysis(r) {
@@ -2785,6 +2793,28 @@ async function handleChemApi(request, env, ctx, url, p) {
     return jsonResp({ ok: true, deleted: true, id: lid, links });
   }
 
+  /* ---------- 2026-12-29.10: PUT /api/chem/item-control — 항목별 관리 기준 수치 1개 저장/초기화 (누구나 · 약품투입 기록과 동일) ---------- */
+  if (p === "/api/chem/item-control" && method === "PUT") {
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    const itemKey = cleanStr(body.item_key !== undefined ? body.item_key : body.itemKey, 160);
+    if (!itemKey) return jsonResp({ ok: false, message: "항목을 선택해 주세요" }, 400);
+    const cur = await env.DB.prepare("SELECT * FROM chem_items WHERE item_key = ?").bind(itemKey).first();
+    if (!cur) return jsonResp({ ok: false, message: "항목을 찾을 수 없습니다" }, 404);
+    const rawVal = body.control_line !== undefined ? body.control_line : (body.controlLine !== undefined ? body.controlLine : body.value);
+    let control_line = null;
+    if (rawVal !== null && rawVal !== undefined && String(rawVal).trim() !== "") {
+      const n = Number(rawVal);
+      if (!Number.isFinite(n)) return jsonResp({ ok: false, message: "관리 기준은 숫자여야 해요" }, 400);
+      control_line = Math.round(n * 10000) / 10000;
+    }
+    const now = nowIso();
+    await env.DB.prepare("UPDATE chem_items SET control_line = ?, updated_at = ? WHERE item_key = ?").bind(control_line, now, itemKey).run();
+    await bumpSyncRev(env);
+    const row = await env.DB.prepare("SELECT * FROM chem_items WHERE item_key = ?").bind(itemKey).first();
+    return jsonResp({ ok: true, item: normalizeChemItem(row), control_line });
+  }
+
   /* ---------- PUT /api/chem/tanks/:key — 탱크 메타 수정/추가 (부피·건욕주기·초기건욕일·약품·메모) ---------- */
   if (p.startsWith("/api/chem/tanks/") && method === "PUT") {
     let key = "";
@@ -2888,6 +2918,56 @@ async function handleChemApi(request, env, ctx, url, p) {
     const eventsIn = Array.isArray(body.events) ? body.events : [];
     if (tanksIn.length > 500 || itemsIn.length > 2000 || analysesIn.length > 20000 || eventsIn.length > 2000) {
       return jsonResp({ ok: false, message: "한 번에 동기화할 수 있는 건수를 초과했어요" }, 400);
+    }
+
+    /* ---------- 2026-12-29.10: MES 탱크 추가·이름 변경·삭제 후보(diff) 감지 ----------
+       · 추가  : D1 에 없는 tank_key → 추가 + diff.added
+       · 변경  : MES 가 tank_name 을 명시했고 기존 tank_name 과 다름 → tank_name 만 갱신(사용자 display_name 보존) + diff.renamed
+       · 누락  : fullSnapshot:true 또는 line 을 명시했을 때만 — D1 에서 지우지 않고 missing 후보로만 반환(분석값·이력 보존)
+       · diff 가 있으면 push_history(kind='chemsync') 에 자동 공지 1건 기록 → 앱 '공지 → 알림' 팝업에 나타난다 */
+    const diff = { added: [], renamed: [], missing: [] };
+    const syncLineRaw = normChemLine(body.line !== undefined ? body.line : body.line_id);
+    const fullSnap = body.fullSnapshot === true || body.full_snapshot === true || body.fullSnapshot === 1 || body.fullSnapshot === "1" || body.fullSnapshot === "true";
+    const incomingByKey = new Map();
+    const touchedLines = new Set();
+    for (const t of tanksIn) {
+      if (!t || typeof t !== "object") continue;
+      const tankNo = normChemTankNo(t.tank_no !== undefined ? t.tank_no : (t.tankNo !== undefined ? t.tankNo : t.tank_key));
+      if (!tankNo) continue;
+      const key = chemTankKey(tankNo);
+      const cur = await env.DB.prepare("SELECT * FROM chem_tanks WHERE tank_key = ?").bind(key).first();
+      const line_id = normChemLine(t.line_id !== undefined ? t.line_id : t.line) || (cur ? String(cur.line_id || "silver") : "silver");
+      incomingByKey.set(key, { tankNo, key, cur, line_id, raw: t });
+      touchedLines.add(line_id);
+    }
+    for (const info of incomingByKey.values()) {
+      const { tankNo, key, cur, line_id, raw } = info;
+      if (!cur) {
+        const nm = cleanStr(raw.tank_name !== undefined ? raw.tank_name : (raw.tankName !== undefined ? raw.tankName : ""), 60) || ("cte-ag1-" + tankNo);
+        diff.added.push({ tank_key: key, line_id, tank_no: tankNo, tank_name: nm });
+      } else {
+        let newName = "";
+        if (Object.prototype.hasOwnProperty.call(raw, "tank_name")) newName = cleanStr(raw.tank_name, 60);
+        else if (Object.prototype.hasOwnProperty.call(raw, "tankName")) newName = cleanStr(raw.tankName, 60);
+        const oldName = String(cur.tank_name || "");
+        if (newName && newName !== oldName) diff.renamed.push({ tank_key: key, line_id: String(cur.line_id || line_id), tank_no: tankNo, from: oldName, to: newName });
+      }
+    }
+    if (fullSnap || syncLineRaw) {
+      const checkLines = fullSnap ? Array.from(touchedLines) : [syncLineRaw];
+      for (const ln of checkLines) {
+        if (!ln) continue;
+        const rows = await env.DB.prepare("SELECT * FROM chem_tanks WHERE line_id = ?").bind(ln).all();
+        for (const r of ((rows && rows.results) || [])) {
+          const k = String(r.tank_key || "");
+          if (!k || incomingByKey.has(k)) continue;
+          diff.missing.push({ tank_key: k, line_id: ln, tank_no: String(r.tank_no || ""), tank_name: String(r.tank_name || ""), display_name: String(r.display_name || "") });
+        }
+      }
+    }
+    const hasDiff = diff.added.length > 0 || diff.renamed.length > 0 || diff.missing.length > 0;
+    if (body.dryRun === true || body.dryRun === "true" || body.dryRun === 1 || body.dryRun === "1") {
+      return jsonResp({ ok: true, dryRun: true, diff, synced: out, total: 0 });
     }
 
     for (const t of tanksIn) {
@@ -3000,7 +3080,41 @@ async function handleChemApi(request, env, ctx, url, p) {
 
     const touched = out.tanks + out.items + out.analyses + out.events;
     if (touched > 0) await bumpSyncRev(env);
-    return jsonResp({ ok: true, source: cleanStr(body.source, 40) || "cmts", synced: out, total: touched });
+    if (hasDiff) {
+      // 2026-12-29.10: 삭제 후보(missing)는 지우지 않고 계속 남으므로, 마지막으로 알린 집합과 같으면 다시 알리지 않는다(KV 서명)
+      let realMissing = diff.missing;
+      if (realMissing.length && env.CMTS_DATA) {
+        try {
+          const sig = realMissing.map((x) => x.tank_key).sort().join(',');
+          const prevSig = (await env.CMTS_DATA.get('chem:sync:missing_sig')) || '';
+          await env.CMTS_DATA.put('chem:sync:missing_sig', sig);
+          if (sig === prevSig) realMissing = [];
+        } catch (e) {}
+      }
+      const parts = [];
+      if (diff.added.length) parts.push("추가 " + diff.added.map((x) => x.tank_no + (x.tank_name ? " " + x.tank_name : "")).join(", "));
+      if (diff.renamed.length) parts.push("이름 변경 " + diff.renamed.map((x) => x.tank_no + " " + (x.from || "?") + " → " + x.to).join(", "));
+      if (realMissing.length) parts.push("MES 삭제 후보 " + realMissing.map((x) => x.tank_no + (x.tank_name ? " " + x.tank_name : "")).join(", ") + " (이력 보존)");
+      if (parts.length) {
+      const title = "🧪 MES 약품 탱크 변경";
+      const noticeBody = parts.join(" · ").slice(0, 1500);
+      let dup = false;
+      try {
+        const last = await env.DB.prepare("SELECT body, created_at FROM push_history WHERE kind = 'chemsync' ORDER BY id DESC LIMIT 1").first();
+        if (last && String(last.body || "") === noticeBody) {
+          const tms = Date.parse(last.created_at || "");
+          if (Number.isFinite(tms) && (Date.now() - tms) < 24 * 3600 * 1000) dup = true;
+        }
+      } catch (e) {}
+      if (!dup) {
+        await addPushHistory(env, { kind: "chemsync", title, body: noticeBody, sent: 0, failed: 0, excluded_admin: 0, member_count: 0 });
+        if (body.push === true) {
+          try { await sendPushToRole(env, ["admin", "lead"], { title, body: noticeBody, tag: "team4-chemsync", url: "/?tab=chem", type: "chemsync" }); } catch (e) {}
+        }
+      }
+      }
+    }
+    return jsonResp({ ok: true, source: cleanStr(body.source, 40) || "cmts", synced: out, total: touched, diff });
   }
 
   return jsonResp({ ok: false, message: "Not Found" }, 404);
