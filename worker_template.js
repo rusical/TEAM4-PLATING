@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.2";
-const TEAM4_UPDATE_NOTE = "은도금 dm² 간이 계산기 2열 1줄 개편·직접 입력 자동 반영·A 정수 표시 · 하단 메뉴 1열 개수 설정(1~7) · 약품 그래프 3개월 기본·규격 이탈 탱크 카드 경고 · 저장 알림은 로딩바만·양라인 알림 시 18:30 브리핑 생략";
+const TEAM4_VERSION = "2026-12-30.3";
+const TEAM4_UPDATE_NOTE = "은도금 dm² 계산기 긴급 수정 — 입력칸 확대·좌우 균형(2줄 카드) · 수동입력·자동입력 :N번 문구 · 합계·자동입력은 입력 버튼 우측 · dm² 터치 시 대상 행 화면 최상단·팝업은 행 바로 아래(키보드에 안 가림)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;

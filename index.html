@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.2">
+<meta name="team4-version" content="2026-12-30.3">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1218,9 +1218,11 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chem-hist-body[hidden]{display:none!important;}
 .chem-hist-list.is-scroll{max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .chem-hist-more-btn{display:block;margin:8px auto 0;height:28px;padding:0 12px;font-size:11px;font-weight:800;line-height:1;border-radius:8px;color:var(--muted);}
-/* 2026-12-30.2: 은도금 dm² 간단 표면적 계산기 팝업 — 하단 메뉴(.tabbar-track) 바로 위 · 좌우 폭·위치 정확히 일치
-   · 도형 입력 = 2열 컴팩트(원|측면 한 줄 · 3번째부터 2줄) · 그 아래 'dm² 직접 입력' 칸 + 입력 버튼 */
-#agCalcHost{position:fixed;left:0;bottom:0;width:0;z-index:98;box-sizing:border-box;pointer-events:none;}
+/* 2026-12-30.3: 은도금 dm² 간단 표면적 계산기 팝업 — 선택한 dm² 행을 화면 최상단으로 스크롤한 뒤 그 행 바로 아래(top = row.bottom + 6px)에 붙는다
+   · 좌우 폭 = 하단 메뉴(.tabbar-track)와 동일 · 키보드가 올라와도 ① 대상 행 → ② 계산기 팝업 → ③ 키보드 순서로 보이게
+   · 도형 카드 = 2열 그리드(원|측면 한 줄 · 3번째부터 2줄) · 카드 안 [도형명 | dm²] 헤더 + 입력칸 한 줄(균등 폭·큰 입력칸, 32px)
+   · 아래 [수동입력 칸 + 입력 버튼] 우측에 [합계 dm² · 자동입력 :N번] 나란히 */
+#agCalcHost{position:fixed;left:0;top:0;width:0;z-index:98;box-sizing:border-box;pointer-events:none;}
 #agCalcHost:empty{display:none!important;}
 .agc-panel{pointer-events:auto;box-sizing:border-box;width:100%;background:var(--panel);border:1px solid rgba(14,26,36,0.14);border-radius:13px;box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16);padding:6px 6px 5px;}
 :root[data-theme="dark"] .agc-panel{border-color:rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58);}
@@ -1230,37 +1232,42 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .agc-chk input{width:13px;height:13px;margin:0;accent-color:var(--accent);}
 .agc-chk.on{border-color:var(--accent);background:var(--tint-soft);color:var(--text);}
 .agc-close{flex:0 0 auto;width:26px;height:24px;margin-left:2px;padding:0;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:15px;font-weight:800;line-height:1;cursor:pointer;}
-.agc-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 4px;}
-.agc-row{display:flex;align-items:center;gap:2px;min-width:0;height:28px;padding:0 2px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--panel2);}
-.agc-sh{flex:0 0 auto;font-size:9px;font-weight:900;color:var(--accent);text-align:center;line-height:1;letter-spacing:-.03em;white-space:nowrap;}
-.agc-in{flex:1 1 0;min-width:0;width:0;box-sizing:border-box;height:22px;padding:0;border-radius:5px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:10.5px;font-weight:700;text-align:center;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
-.agc-in::placeholder{font-size:9px;font-weight:700;color:var(--muted);opacity:1;letter-spacing:-.04em;}
+.agc-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+.agc-row{display:flex;flex-direction:column;gap:3px;min-width:0;padding:4px 5px 5px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--panel2);}
+.agc-rowhd{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;height:15px;line-height:1;}
+.agc-sh{flex:0 0 auto;font-size:11px;font-weight:900;color:var(--accent);letter-spacing:-.02em;line-height:1;white-space:nowrap;}
+.agc-fields{display:grid;grid-template-columns:repeat(var(--agc-n,1),minmax(0,1fr));gap:3px;min-width:0;}
+.agc-in{width:100%;min-width:0;box-sizing:border-box;height:32px;padding:0 2px;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:700;text-align:center;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
+.agc-in::placeholder{font-size:10px;font-weight:700;color:var(--muted);opacity:1;letter-spacing:-.04em;}
 .agc-in:focus{border-color:var(--focus);box-shadow:0 0 0 1.5px var(--focus-ring);}
 .agc-in::-webkit-outer-spin-button,.agc-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
-.agc-inq{flex:0 0 24px;}
-.agc-sub{flex:0 0 22px;font-size:9.5px;font-weight:800;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;}
-/* 2026-12-30.2: 375px 이하 초소형 폭 — 2열 칸을 조금 더 넓히고 글자를 줄여 직육면체 4칸 입력도 한 줄에 들어가게 */
+.agc-sub{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;}
+/* 2026-12-30.3: 380px 이하 초소형 폭 — 입력칸은 31px 높이 유지, 글자만 살짝 줄여 가로 넘침 0 */
 @media (max-width:380px){
   .agc-panel{padding:6px 4px 5px;}
-  .agc-rows{gap:3px 3px;}
-  .agc-sh{font-size:8.5px;}
-  .agc-in{font-size:10px;}
-  .agc-inq{flex:0 0 22px;}
-  .agc-sub{flex:0 0 21px;font-size:9px;}
+  .agc-rows{gap:4px;}
+  .agc-row{padding:4px 4px 5px;}
+  .agc-sh,.agc-sub{font-size:10px;}
+  .agc-in{height:31px;font-size:12px;}
+  .agc-in::placeholder{font-size:9.5px;}
+  .agc-direct-l{font-size:9.5px;}
+  .agc-direct-in{font-size:12px;}
+  .agc-tot{font-size:12px;}
+  .agc-target{font-size:9.5px;}
 }
 .agc-empty{grid-column:1 / -1;padding:7px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);}
-.agc-direct{display:flex;align-items:center;gap:3px;margin-top:4px;height:30px;}
-.agc-direct-l{flex:0 0 auto;font-size:9.5px;font-weight:900;color:var(--accent);white-space:nowrap;padding:0 1px;}
-.agc-direct-in{flex:1 1 auto;min-width:0;height:26px;box-sizing:border-box;padding:0 7px;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12px;font-weight:700;text-align:right;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
+.agc-direct{display:flex;align-items:center;gap:3px;margin-top:5px;min-height:34px;}
+.agc-direct-l{flex:0 0 auto;font-size:10px;font-weight:900;color:var(--accent);white-space:nowrap;padding:0 1px;}
+.agc-direct-in{flex:1 1 56px;min-width:52px;height:30px;box-sizing:border-box;padding:0 7px;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:700;text-align:right;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
 .agc-direct-in::placeholder{font-size:10px;font-weight:600;color:var(--placeholder);}
 .agc-direct-in:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
-.agc-apply{flex:0 0 auto;height:26px;padding:0 11px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:11.5px;font-weight:800;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.agc-apply{flex:0 0 auto;height:30px;padding:0 9px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .agc-apply:active{opacity:.82;}
-.agc-foot{display:flex;align-items:center;gap:4px;margin-top:4px;padding-top:4px;border-top:1px dashed var(--line);min-height:20px;}
+.agc-suminfo{flex:0 0 auto;display:flex;align-items:center;gap:3px;margin-left:auto;min-width:0;white-space:nowrap;}
 .agc-tot-l{font-size:10px;font-weight:700;color:var(--muted);}
 .agc-tot{font-size:13px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums;}
-.agc-tot-u{font-size:9.5px;font-weight:700;color:var(--muted);margin-left:-2px;}
-.agc-target{margin-left:auto;font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.agc-tot-u{font-size:9.5px;font-weight:700;color:var(--muted);margin-left:-1px;}
+.agc-target{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--muted);white-space:nowrap;}
 /* 자동 저장 상태 뱃지 (무전해 · 은도금 · 로딩바) */
 .auto-state{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;text-align:right;overflow:hidden;text-overflow:ellipsis;}
 .auto-state.ok{color:var(--accent);}
@@ -1769,7 +1776,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.2';   // 2026-12-30.2: 은도금 dm² 간이 계산기 2열 1줄 개편(원|측면 한 줄·3번째부터 2줄)·dm² 직접 입력 자동 반영·입력 버튼 · A 정수 표시 · 하단 메뉴 1열 개수 설정(1~7) · 약품 그래프 3개월 기본
+const TEAM4_VERSION = '2026-12-30.3';   // 2026-12-30.3: 은도금 dm² 간이 계산기 긴급 수정 — 도형 입력칸 확대·좌우 균형(2줄 카드) · 수동입력·자동입력 :N번 문구 · 합계·자동입력은 입력 버튼 우측 · dm² 터치 시 대상 행을 화면 최상단으로 스크롤 후 팝업은 그 행 바로 아래(키보드에 안 가림)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2997,8 +3004,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('pagehide', () => { try { agDraftFlush(); } catch(e){} });
 window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e){} });
 
-/* ============================================================
-   3-2. 은도금 dm² 간단 표면적 계산기 팝업 (2026-12-30.1 → 2026-12-30.2: 2열 1줄 개편·직접 입력·입력 버튼)
+/* 2026-12-30.3: 은도금 dm² 간단 표면적 계산기 팝업 (2026-12-30.2 → 2026-12-30.3: 입력칸 확대·좌우 균형·수동입력·자동입력 :N번·선택 행 바로 아래 배치)
    · Calc(SARC) 탭과 같은 공식
      - 원     : 한 면 = 3.14 × r² (반지름)                     × 수량
      - 측면   : 원통 측면 = 3.14 × d × h (지름 × 높이)          × 수량
@@ -3007,9 +3013,10 @@ window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e)
      · mm² → dm²: / 10000 · 수량 미입력 = 1
    · 팝업을 열 때마다 원·측면은 항상 기본 체크(직육면체·원기둥은 해제)
    · 입력은 치수·수량만, 계산값(dm²)은 읽기 전용 표시 + 대상 행 .ag-dm 칸에 자동 입력(연쇄: A 계산 · 자동 저장)
-   · 위치: 하단 메뉴(.tabbar-track) 바로 위 · 좌우 폭·좌우 끝 정확히 일치
+   · 위치: dm² 칸을 터치하면 선택한 행을 스크롤 최상단(#mainScroll 맨 위, 상단 헤더 바로 아래)으로 올리고 팝업은 그 행 바로 아래(row.bottom + 6px)에 붙는다(좌우 폭 = .tabbar-track)
+   · 키보드가 올라와도 ① 대상 행 → ② 계산기 팝업 → ③ 키보드 순서로 보이게 — 닫을 때 임시 하단 여백 원복
    ============================================================ */
-const AGC = { open: false, target: null, shapes: { circle: true, side: true, box: false, cylinder: false }, vals: {}, direct: '', directActive: false };
+const AGC = { open: false, target: null, shapes: { circle: true, side: true, box: false, cylinder: false }, vals: {}, direct: '', directActive: false, padActive: false };
 const AGC_SHAPES = [
   { key: 'circle', name: '원', fields: [['r', '반지름'], ['q', '수량']] },
   { key: 'side', name: '측면', fields: [['d', '지름'], ['h', '높이'], ['q', '수량']] },
@@ -3039,12 +3046,15 @@ function agcEffective(){
   if (d !== '' && Number.isFinite(dn) && dn > 0) return dn;
   return 0;
 }
+// 2026-12-30.3: 대상 행 번호 축약 — 이전 'N번 … 자동 입력' 문구 → '자동입력 :N번'
 function agcTargetLabel(){
   if (!AGC.target) return '';
   const row = AGC.target.closest ? AGC.target.closest('.ag-row') : null;
   const numEl = row ? row.querySelector('.ag-num') : null;
-  const num = numEl ? String(numEl.textContent || '').replace(/\.$/, '') : '';
-  return (num ? num + '번 ' : '') + 'dm² 칸에 자동 입력';
+  const raw = numEl ? String(numEl.textContent || '') : '';
+  const m = raw.match(/\d+/);
+  const num = m ? m[0] : '';
+  return num ? ('자동입력 :' + num + '번') : '자동입력';
 }
 // 2026-12-30.2: 실시간(input 이벤트) 자동 반영 — 도형 합계가 바뀌면 직접 입력칸에도 같은 값을 비춘다(mirrorSum)
 function agcApplyToTarget(mirrorSum){
@@ -3072,14 +3082,40 @@ function agcApplyToTarget(mirrorSum){
     }
   }
 }
+// 2026-12-30.3: 선택한 dm² 행을 #mainScroll 최상단(상단 헤더 바로 아래 10px)으로 올린다.
+// 맨 아래쪽 행도 화면 맨 위로 올라오도록, 모자라는 만큼 #mainScroll 에 임시 하단 여백(padding-bottom)을 줬다가 팝업을 닫을 때 원복한다.
+function agcClearSpacer(){
+  const ms = $('#mainScroll');
+  if (ms && AGC.padActive){ ms.style.paddingBottom = ''; }
+  AGC.padActive = false;
+}
+function agcScrollRowToTop(row){
+  const ms = $('#mainScroll'); if (!ms || !row) return;
+  agcClearSpacer();
+  const msRect = ms.getBoundingClientRect();
+  const rowTop = row.getBoundingClientRect().top - msRect.top + ms.scrollTop;
+  const TOP_GAP = 10;
+  const target = Math.max(0, rowTop - TOP_GAP);
+  const maxNow = ms.scrollHeight - ms.clientHeight;
+  const deficit = Math.ceil(target - maxNow);
+  if (deficit > 0){
+    const base = parseFloat(getComputedStyle(ms).paddingBottom) || 0;
+    ms.style.paddingBottom = Math.ceil(base + deficit + 24) + 'px';
+    AGC.padActive = true;
+  }
+  ms.scrollTop = target;
+}
 function agcPosition(){
   if (!AGC.open) return;
   const host = $('#agCalcHost'); const track = document.querySelector('.tabbar-track');
-  if (!host || !track) return;
+  const row = (AGC.target && AGC.target.closest) ? AGC.target.closest('.ag-row') : null;
+  if (!host || !track || !row) return;
   const r = track.getBoundingClientRect();
+  const rr = row.getBoundingClientRect();
   host.style.left = r.left + 'px';
   host.style.width = r.width + 'px';
-  host.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+  host.style.top = Math.round(rr.bottom + 6) + 'px';   // 2026-12-30.3: 선택한 dm² 행 바로 아래
+  host.style.bottom = 'auto';
 }
 function agcRender(){
   const host = $('#agCalcHost'); if (!host) return;
@@ -3090,7 +3126,7 @@ function agcRender(){
       const q = f === 'q';
       return `<input class="agc-in${q ? ' agc-inq' : ''}" type="number" inputmode="${q ? 'numeric' : 'decimal'}" step="any" data-agc="${k}" value="${esc(AGC.vals[k] ?? '')}" placeholder="${q ? '수량' : label}" aria-label="${sh.name} ${label}${q ? '' : ' mm'}">`;
     }).join('');
-    return `<div class="agc-row" data-agc-row="${sh.key}"><span class="agc-sh">${sh.name}</span>${fields}<span class="agc-sub" data-agc-sub="${sh.key}" title="${sh.name} dm²" aria-label="${sh.name} dm²">0.00</span></div>`;
+    return `<div class="agc-row" data-agc-row="${sh.key}"><div class="agc-rowhd"><span class="agc-sh">${sh.name}</span><span class="agc-sub" data-agc-sub="${sh.key}" title="${sh.name} dm²" aria-label="${sh.name} dm²">0.00</span></div><div class="agc-fields" style="--agc-n:${sh.fields.length}">${fields}</div></div>`;
   }).join('');
   host.innerHTML = `<div class="agc-panel" role="dialog" aria-label="간단 표면적 계산기">
     <div class="agc-head">
@@ -3099,11 +3135,12 @@ function agcRender(){
     </div>
     <div class="agc-rows">${rows || '<div class="agc-empty">도형을 선택하세요</div>'}</div>
     <div class="agc-direct">
-      <span class="agc-direct-l">dm² 직접 입력</span>
-      <input type="number" inputmode="decimal" step="0.01" id="agcDirect" class="agc-direct-in" value="${esc(AGC.direct ?? '')}" placeholder="직접 입력" aria-label="dm² 직접 입력">
+      <span class="agc-direct-l">수동입력</span>
+      <input type="number" inputmode="decimal" step="0.01" id="agcDirect" class="agc-direct-in" value="${esc(AGC.direct ?? '')}" placeholder="수동입력" aria-label="수동입력 dm²">
       <button type="button" class="agc-apply" id="agcApply">입력</button>
+      <span class="agc-suminfo"><span class="agc-tot-l">합계</span><b class="agc-tot" id="agcTotal">0.00</b><span class="agc-tot-u">dm²</span></span>
+      <span class="agc-target" id="agcTarget">${esc(agcTargetLabel())}</span>
     </div>
-    <div class="agc-foot"><span class="agc-tot-l">합계</span><b class="agc-tot" id="agcTotal">0.00</b><span class="agc-tot-u">dm²</span><span class="agc-target" id="agcTarget">${esc(agcTargetLabel())}</span></div>
   </div>`;
   host.querySelectorAll('input[data-agc-shape]').forEach(cb => cb.addEventListener('change', () => {
     const k = cb.dataset.agcShape;
@@ -3148,9 +3185,12 @@ function agcOpen(dmInp){
   }
   AGC.target = dmInp;
   if (opening || targetChanged){
-    AGC.direct = String(dmInp.value ?? '').trim();   // 기존 dm² 값이 있으면 직접 입력칸에 보여준다
+    AGC.direct = String(dmInp.value ?? '').trim();   // 기존 dm² 값이 있으면 수동입력칸에 보여준다
     AGC.directActive = false;
   }
+  // 2026-12-30.3: 선택한 행을 화면 최상단으로 올린 뒤 그 행 바로 아래에 팝업(키보드에 가리지 않게)
+  const row = dmInp.closest ? dmInp.closest('.ag-row') : null;
+  agcScrollRowToTop(row);
   agcRender();
   agcPosition();
   agcApplyToTarget(opening || targetChanged);
@@ -3159,6 +3199,7 @@ function agcClose(){
   if (!AGC.open) return;
   AGC.open = false; AGC.target = null;
   const host = $('#agCalcHost'); if (host) host.innerHTML = '';
+  agcClearSpacer();   // 2026-12-30.3: 임시 하단 여백 원복
 }
 document.addEventListener('pointerdown', (e) => {
   if (!AGC.open) return;
@@ -3167,7 +3208,9 @@ document.addEventListener('pointerdown', (e) => {
   agcClose();
 }, true);
 window.addEventListener('resize', () => { try { agcPosition(); } catch(e){} });
-if (window.visualViewport){ try { window.visualViewport.addEventListener('resize', () => { try { agcPosition(); } catch(e){} }); } catch(e){} }
+if (window.visualViewport){ try { window.visualViewport.addEventListener('resize', () => { try { agcPosition(); } catch(e){} }); window.visualViewport.addEventListener('scroll', () => { try { agcPosition(); } catch(e){} }); } catch(e){} }
+// 2026-12-30.3: 팝업이 열린 채 #mainScroll 이 스크롤되면 팝업도 선택한 행 바로 아래에 따라 붙는다
+try { const _ms = $('#mainScroll'); if (_ms) _ms.addEventListener('scroll', () => { if (AGC.open) { try { agcPosition(); } catch(e){} } }, { passive: true }); } catch(e){}
 if (window.ResizeObserver){
   try { const _at = document.querySelector('.tabbar-track'); if (_at) new ResizeObserver(() => { try { agcPosition(); } catch(e){} }).observe(_at); } catch(e){}
 }
