@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.3">
+<meta name="team4-version" content="2026-12-29.4">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -816,6 +816,29 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 /* 2026-12-29.3: 최근 발송 기록 — 최대 10개만 표시하고 나머지는 작은 버튼으로 펼침 */
 .al-hist-more{display:flex;align-items:center;justify-content:center;width:100%;height:28px;margin-top:8px;border-radius:8px;border:1px solid var(--line);background:var(--btn-bg);color:var(--muted);font-size:11.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .al-hist-more:active{transform:scale(.98);}
+/* 2026-12-29.4: 알림 활성 현황 — '알림 N/10명 켬' 필 + 명단 팝업 */
+.al-roster-bar{display:flex;justify-content:flex-end;margin:0 1px 8px;}
+.al-roster-pill{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 11px 0 12px;border-radius:999px;border:1px solid var(--tint-line);background:var(--tint-10);color:var(--accent);font-size:12px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;white-space:nowrap;}
+.al-roster-pill:active{transform:scale(.97);}
+.al-roster-pill .al-rp-sub{font-size:10.5px;font-weight:700;color:var(--muted);}
+.al-roster-pill .al-rp-chev{font-size:14px;font-weight:800;line-height:1;color:var(--muted);margin-left:1px;}
+.al-rs-modal{max-width:480px;}
+.al-rs-head-cnt{font-size:11px;font-weight:700;color:var(--muted);margin-left:6px;}
+.al-rs-section{margin-bottom:10px;}
+.al-rs-title{font-size:12px;font-weight:800;margin-bottom:6px;}
+.al-rs-title.ok{color:var(--accent);}
+.al-rs-title.off{color:var(--muted);}
+.al-rs-list{display:flex;flex-wrap:wrap;gap:6px;}
+.al-rs-item{display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:0 9px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-size:12px;font-weight:700;color:var(--text);}
+.al-rs-item.on{border-color:var(--tint-line);background:var(--tint-10);}
+.al-rs-item.off{color:var(--muted);background:var(--panel);}
+.al-rs-item .al-rs-dot{font-size:10px;line-height:1;}
+.al-rs-role{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;font-size:10px;font-weight:800;background:var(--accent);color:var(--on-accent);white-space:nowrap;}
+.al-rs-role.lead{background:#f59e0b;color:#fff;}
+.al-rs-role.member{background:var(--btn-bg);color:var(--muted);border:1px solid var(--line);}
+.al-rs-cnt{font-size:10.5px;font-weight:700;color:var(--muted);}
+.al-rs-unnamed{padding:8px 10px;border-radius:10px;border:1px dashed var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:11.5px;font-weight:700;margin-bottom:8px;}
+.al-rs-empty{font-size:11.5px;font-weight:600;color:var(--muted);padding:2px 0;}
 .al-hist-time{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;flex:0 0 auto;padding-top:2px;}
 
 /* ===== 2026-12-29: 옵션 강조 색상 — 한 줄 직각 스트립 (구분선·여백·둥근 모서리 없음) ===== */
@@ -846,6 +869,15 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .opt-pin-details > summary::after{content:"▾";font-size:11px;line-height:1;transition:transform .15s ease;}
 .opt-pin-details[open] > summary::after{transform:rotate(180deg);}
 .opt-pin-details .opt-pin-inp{flex:0 0 88px;width:88px;}
+/* ===== 2026-12-29.4: 옵션 '내 이름' — 1줄 컴팩트 (명단 드롭다운 + 입력) ===== */
+.user-name-row{flex-wrap:wrap;row-gap:5px;}
+.user-name-row .opt-lbl{flex:1 1 auto;}
+.user-name-sel{flex:0 0 auto;height:32px;min-width:112px;max-width:168px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12.5px;font-weight:700;padding:0 24px 0 9px;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 14px) 13px,calc(100% - 9px) 13px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;}
+.user-name-sel:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.user-name-custom{flex:1 0 100%;display:flex;align-items:center;gap:6px;}
+.user-name-custom input{flex:1 1 auto;min-width:0;height:32px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 10px;font-size:12.5px;font-weight:600;outline:none;}
+.user-name-custom input:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.user-name-custom .opt-mini{height:32px;padding:0 12px;}
 
 /* ===== 2026-12-29: 📅 달력 오버레이 (TEAM 4 스타일 · iOS 월간 그리드 형식) ===== */
 .cal-overlay{position:fixed;inset:0;z-index:120;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
@@ -1041,6 +1073,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 <div id="exModalHost"></div>
 <div id="calHost"></div>
 <div id="calEditHost"></div>
+<div id="alRosterHost"></div>
 
 <script>
 (function(){
@@ -1058,6 +1091,56 @@ const fmtNum = (n, d=2) => (n === null || n === undefined || isNaN(n)) ? '—' :
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast._tm); toast._tm = setTimeout(() => t.classList.remove('show'), 2200);
+}
+/* ===== 2026-12-29.4: 옵션 '내 이름' — localStorage.team4_user_name + 명단 캐시 · 모든 작성자칸 자동 채움 ===== */
+const USER_NAME_KEY = 'team4_user_name';
+const USER_NAME_ROSTER = { names: [], loaded: false, promise: null };
+const USER_NAME_STATE = { customOpen: false, draft: '' };
+function getUserName(){
+  try { return String(localStorage.getItem(USER_NAME_KEY) || '').trim().slice(0, 20); } catch(e){ return ''; }
+}
+function setUserName(name){
+  const v = String(name || '').trim().slice(0, 20);
+  try { if (v) localStorage.setItem(USER_NAME_KEY, v); else localStorage.removeItem(USER_NAME_KEY); } catch(e){}
+  return v;
+}
+function getUserNameRoster(){
+  if (USER_NAME_ROSTER.names.length) return USER_NAME_ROSTER.names;
+  // 옵션을 열기 전에 불량 탭에서 이미 불러온 명단이 있으면 즉시 사용
+  try {
+    if (typeof DF === 'object' && DF && Array.isArray(DF.authors) && DF.authors.length){
+      const names = []; const seen = new Set();
+      for (const a of DF.authors){ const n = String((a && a.name) || '').trim(); if (n && !seen.has(n)){ seen.add(n); names.push(n); } }
+      return names;
+    }
+  } catch(e){}
+  return [];
+}
+function loadUserNameRoster(){
+  if (USER_NAME_ROSTER.loaded) return Promise.resolve(USER_NAME_ROSTER.names);
+  if (USER_NAME_ROSTER.promise) return USER_NAME_ROSTER.promise;
+  USER_NAME_ROSTER.promise = fetch('/api/defects/authors', { cache: 'no-store' })
+    .then(r => r.json())
+    .then(j => {
+      if (j && j.ok && Array.isArray(j.authors)){
+        const names = []; const seen = new Set();
+        for (const a of j.authors){ const n = String((a && a.name) || '').trim(); if (n && !seen.has(n)){ seen.add(n); names.push(n); } }
+        USER_NAME_ROSTER.names = names; USER_NAME_ROSTER.loaded = true;
+      }
+      return USER_NAME_ROSTER.names;
+    })
+    .catch(() => USER_NAME_ROSTER.names)
+    .then((names) => { USER_NAME_ROSTER.promise = null; return names; });
+  return USER_NAME_ROSTER.promise;
+}
+async function syncUserNameToServer(name){
+  const ep = (typeof pushState === 'object' && pushState && pushState.endpoint) || (typeof savedPushEndpoint === 'function' ? savedPushEndpoint() : '');
+  if (!ep) return false;
+  try {
+    const res = await fetch('/api/push/name', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: ep, memberName: String(name || '').trim().slice(0, 20) }) });
+    const j = await res.json().catch(() => ({}));
+    return res.ok && j && j.ok;
+  } catch(e){ return false; }
 }
 
 const state = {
@@ -1127,7 +1210,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.3';   // 2026-12-29.3: 달력 입력 개편(내용·작성자·기간·작성자 자동색) · 라인장 알림 확장 · 실시간 동기화 · 은도금 h·전류밀도 저장 시점 고정
+const TEAM4_VERSION = '2026-12-29.4';   // 2026-12-29.4: 옵션 '내 이름'(명단/입력·localStorage·push_subs.member_name) · 모든 작성자칸 자동 채움 · 알림 활성 현황(알림 N/10명 켬 팝업) · 사이렌 발신자 표시
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3279,8 +3362,23 @@ function pushCardInnerHTML(){
   const curT = pushTimeStr(Number(c && c.hour) || 0, Number(c && c.minute) || 0);
   const times = ['07:00','08:00','09:00','12:00','17:00','18:00','20:00'];
   if (!times.includes(curT)) times.push(curT);
+  // 2026-12-29.4: 내 이름 — 명단(10명) + 입력 (localStorage.team4_user_name)
+  const myName = getUserName();
+  const userRoster = getUserNameRoster();
+  const nameInRoster = !!myName && userRoster.includes(myName);
+  const nameSelVal = USER_NAME_STATE.customOpen ? '__custom__' : (nameInRoster ? myName : (myName ? '__custom__' : ''));
+  const customOpen = nameSelVal === '__custom__';
+  const customVal = USER_NAME_STATE.customOpen ? (USER_NAME_STATE.draft || '') : (myName && !nameInRoster ? myName : '');
+  let nameOpts = `<option value=""${nameSelVal === '' ? ' selected' : ''}>선택</option>`;
+  for (const n of userRoster) nameOpts += `<option value="${esc(n)}"${nameSelVal === n ? ' selected' : ''}>${esc(n)}</option>`;
+  nameOpts += `<option value="__custom__"${nameSelVal === '__custom__' ? ' selected' : ''}>입력</option>`;
   let html = `
-    <div class="opt-row" style="border-top:none;">
+    <div class="opt-row user-name-row" id="userNameRow" style="border-top:none;">
+      <span class="opt-lbl">👤 내 이름</span>
+      <select id="userNameSel" class="user-name-sel" aria-label="내 이름">${nameOpts}</select>
+      ${customOpen ? `<div class="user-name-custom"><input type="text" id="userNameCustom" maxlength="20" placeholder="이름 입력" autocomplete="off" aria-label="내 이름 직접 입력" value="${esc(customVal)}"><button type="button" class="opt-mini primary" id="userNameSaveBtn">저장</button></div>` : ''}
+    </div>
+    <div class="opt-row">
       <span class="opt-lbl">🔔 알림 <small id="pushSubStatus" class="opt-state ${deviceRole ? 'on' : ''}">${statusTxt}</small></span>
       <button type="button" class="opt-sw ${generalOn ? 'on' : ''}" role="switch" aria-checked="${generalOn}" aria-label="알림" ${deviceRole ? 'id="pushOffBtn"' : 'id="pushMemberOnBtn"'}></button>
     </div>`;
@@ -3297,11 +3395,7 @@ function pushCardInnerHTML(){
     </div>
     <div class="opt-track">로딩바 1·양라인 즉시 · 매일 18:30 통합 · 시험일 08:00 · 시험 마감</div>
     <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
-    <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>
-    <div class="opt-foot">
-      <button type="button" class="opt-link" id="pushResetBtn">초기화</button>
-      <button type="button" class="opt-link" id="pushTestBtn">테스트</button>
-    </div>`;
+    <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>`;
   return html;
 }
 
@@ -3388,7 +3482,7 @@ async function postPushSubscription(sub, role, oldEndpoint){
   if (reqRole === 'member' && !adminHashGet() && typeof leadHashGet === 'function' && leadHashGet()) reqRole = 'lead';
   const res = await fetch('/api/push/subscribe', {
     method: 'POST', headers: pushHeaders(),
-    body: JSON.stringify({ role: reqRole, oldEndpoint: oldEndpoint || '', deviceKey: pushDeviceKey(true), subscription: { endpoint: sj.endpoint, keys: sj.keys } })
+    body: JSON.stringify({ role: reqRole, oldEndpoint: oldEndpoint || '', deviceKey: pushDeviceKey(true), memberName: getUserName(), subscription: { endpoint: sj.endpoint, keys: sj.keys } })
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok || !j.ok) return { ok: false, status: res.status, message: j.message || '' };
@@ -3518,6 +3612,8 @@ function initPushCard(){
   };
   drawBody();
   refreshPushConfig().then(() => drawBody());
+  // 2026-12-29.4: 내 이름 드롭다운 명단(10명) — 옵션을 열 때 불러와 채운다
+  if (!USER_NAME_ROSTER.loaded) loadUserNameRoster().then(() => { if (document.body.contains(card)) drawBody(); });
   // 콜드 스타트에서 서비스워커 등록이 늦게 잡히면 첫 조회가 빈 endpoint 로 나오므로 ready 후 한 번 더 맞춘다
   if ('serviceWorker' in navigator && navigator.serviceWorker.ready){
     navigator.serviceWorker.ready.then(() => { if (document.body.contains(card)) refreshPushConfig().then(() => drawBody()); }).catch(() => {});
@@ -3632,6 +3728,28 @@ function initPushCard(){
     } catch(e){ return false; }
   }
 
+  // 2026-12-29.4: 내 이름 — 명단(10명) 드롭다운/입력 → localStorage 저장 + 기존 push 구독 행 member_name 즉시 반영
+  card.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (!t || t.id !== 'userNameSel') return;
+    if (t.value === '__custom__'){
+      const cur = getUserName();
+      USER_NAME_STATE.customOpen = true;
+      USER_NAME_STATE.draft = (cur && !getUserNameRoster().includes(cur)) ? cur : '';
+      drawBody();
+      const inp = $('#userNameCustom'); if (inp) try { inp.focus(); } catch(err){}
+      return;
+    }
+    USER_NAME_STATE.customOpen = false; USER_NAME_STATE.draft = '';
+    const saved = setUserName(t.value);
+    drawBody();
+    await syncUserNameToServer(saved);
+    toast(saved ? ('내 이름을 "' + saved + '"(으)로 저장했어요') : '내 이름을 지웠어요');
+  });
+  card.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t && t.id === 'userNameCustom') USER_NAME_STATE.draft = t.value;
+  });
   card.addEventListener('click', async (e) => {
     const t = e.target;
     const radioLabel = t.closest && t.closest('[data-push-mode]');
@@ -3645,6 +3763,17 @@ function initPushCard(){
     }
     const btn = t.closest && t.closest('button');
     if (!btn) return;
+    if (btn.id === 'userNameSaveBtn'){
+      const inp = $('#userNameCustom');
+      const v = String(inp ? inp.value : '').trim().slice(0, 20);
+      if (!v){ toast('이름을 입력해 주세요'); if (inp) try { inp.focus(); } catch(err){} return; }
+      const saved = setUserName(v);
+      USER_NAME_STATE.customOpen = false; USER_NAME_STATE.draft = '';
+      drawBody();
+      await syncUserNameToServer(saved);
+      toast('내 이름을 "' + saved + '"(으)로 저장했어요');
+      return;
+    }
     if (btn.id === 'pushUnlockBtn'){
       const pin = ($('#pushPin') ? $('#pushPin').value : '').replace(/\D/g, '').slice(0, 4);
       if (pin.length !== 4){ pushState.msg = '4자리 PIN을 입력해 주세요'; pushState.msgErr = true; drawBody(); return; }
@@ -3679,40 +3808,16 @@ function initPushCard(){
     if (btn.id === 'pushMemberOnBtn'){ await doSubscribe('member', btn); return; }
     if (btn.id === 'pushAdminOnBtn'){ await doSubscribe('admin', btn); return; }
     if (btn.id === 'pushOffBtn' || btn.id === 'pushOffBtnAdmin'){ await doUnsubscribe(btn); return; }
-    if (btn.id === 'pushResetBtn'){
-      btn.disabled = true;
-      try {
-        const res = await fetch('/api/push/last-sent', { method: 'DELETE', headers: pushHeaders() });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok || !j.ok) throw new Error(j.message || '초기화 실패');
-        await refreshPushConfig();
-        pushState.msg = '오늘 알림 발송 기록을 초기화했어요. 다시 저장하면 알림이 발송돼요.';
-        pushState.msgErr = false;
-        drawBody();
-        toast('오늘 알림 상태를 초기화했어요');
-      } catch(err){ setMsg('초기화 실패: ' + err.message, true); btn.disabled = false; }
-      return;
-    }
-    if (btn.id === 'pushTestBtn'){
-      btn.disabled = true; btn.textContent = '보내는 중…';
-      try {
-        const res = await fetch('/api/push/test', { method: 'POST', headers: pushHeaders(), body: JSON.stringify({}) });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok || !j.ok) throw new Error(j.message || '발송 실패');
-        await refreshPushConfig();
-        pushState.msg = `테스트 발송 완료 (HTTP ${j.status})\n${j.title}\n${j.body}`;
-        pushState.msgErr = false;
-        drawBody();
-        toast('테스트 알림을 보냈어요');
-      } catch(err){ setMsg('테스트 발송 실패: ' + err.message, true); btn.disabled = false; btn.textContent = '테스트'; }
-      return;
-    }
   });
 
   card.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target && e.target.id === 'pushPin'){
       e.preventDefault();
       const b = $('#pushUnlockBtn'); if (b) b.click();
+    }
+    if (e.key === 'Enter' && e.target && e.target.id === 'userNameCustom'){
+      e.preventDefault();
+      const b = $('#userNameSaveBtn'); if (b) b.click();
     }
   });
 }
@@ -3792,9 +3897,9 @@ function optAlertCardInnerHTML(){
 }
 function drawOptAlertCard(){
   const card = $('#pushCard'); if (!card) return;
-  // 다시 그릴 때 입력 중이던 PIN 값은 유지한다
+  // 다시 그릴 때 입력 중이던 PIN·이름 값은 유지한다
   const keep = {};
-  ['pushPin','leadPinInput','adminPinNewInput','leadPinSetInput'].forEach(id => { const el = $('#' + id); if (el && el.value) keep[id] = el.value; });
+  ['pushPin','leadPinInput','adminPinNewInput','leadPinSetInput','userNameCustom'].forEach(id => { const el = $('#' + id); if (el && el.value) keep[id] = el.value; });
   card.innerHTML = optAlertCardInnerHTML();
   Object.keys(keep).forEach(id => { const el = $('#' + id); if (el) el.value = keep[id]; });
   const b = $('#pushBody'); if (b) b.dataset.synced = pushState.synced ? '1' : '0';
@@ -3961,7 +4066,8 @@ const alertsState = {
   editingId: null, form: alNewForm(), saving: false, busyId: null,
   bcast: { title: '', body: '', busy: false, result: '', err: false },
   formMsg: '', formErr: false,
-  histExpanded: false   // 최근 발송 기록: 기본 10건, '이전 기록 보기'로 펼침
+  histExpanded: false,  // 최근 발송 기록: 기본 10건, '이전 기록 보기'로 펼침
+  rosterStatus: null, rosterOpen: false   // 2026-12-29.4: 알림 활성 현황(명단 10명 기준) + 명단 팝업
 };
 const ALERT_DEFAULT_TITLE = 'TEAM 4 알림';
 function alRepeatLabel(s){
@@ -4015,6 +4121,7 @@ async function alLoad(force){
     alertsState.history = Array.isArray(j.history) ? j.history : [];
     alertsState.memberCount = Number(j.memberCount) || 0;
     alertsState.adminCount = Number(j.adminCount) || 0;
+    alertsState.rosterStatus = (j.rosterStatus && typeof j.rosterStatus === 'object') ? j.rosterStatus : null;
     alertsState.loaded = true;
   } catch(e){
     alertsState.error = '불러오기 실패: ' + ((e && e.message) || e);
@@ -4140,6 +4247,66 @@ async function alDeleteSchedule(id){
   await alLoad(true);
   if (state.tab === 'alerts') renderAlerts();
 }
+function alRoleLabel(role){
+  return role === 'admin' ? '관리자' : (role === 'lead' ? '라인장' : (role === 'member' ? '팀원' : ''));
+}
+function alRoleBadge(role){
+  const lbl = alRoleLabel(role);
+  if (!lbl) return '';
+  const cls = role === 'lead' ? ' lead' : (role === 'member' ? ' member' : '');
+  return `<span class="al-rs-role${cls}">${esc(lbl)}</span>`;
+}
+/* 2026-12-29.4: '알림 N/10명 켬' 필 → 명단 팝업 (활성/미활성/명단 외/이름 미등록 기기) */
+function alRosterModalHTML(){
+  const rs = alertsState.rosterStatus || { roster: [], activeCount: 0, total: 0, unnamedCount: 0, custom: [] };
+  const roster = Array.isArray(rs.roster) ? rs.roster.filter(x => x && x.name) : [];
+  const active = roster.filter(x => x.active);
+  const inactive = roster.filter(x => !x.active);
+  const custom = Array.isArray(rs.custom) ? rs.custom.filter(x => x && x.name) : [];
+  const unnamed = Number(rs.unnamedCount) || 0;
+  const cnt = (x) => Number(x.count) > 1 ? `<span class="al-rs-cnt">${Number(x.count)}대</span>` : '';
+  const activeItems = active.length
+    ? active.map(x => `<span class="al-rs-item on"><span class="al-rs-dot" aria-hidden="true">✅</span>${esc(x.name)}${alRoleBadge(x.role)}${cnt(x)}</span>`).join('')
+    : '<div class="al-rs-empty">아직 알림을 켠 명단원이 없어요.</div>';
+  const inactiveItems = inactive.length
+    ? inactive.map(x => `<span class="al-rs-item off"><span class="al-rs-dot" aria-hidden="true">⚪</span>${esc(x.name)}</span>`).join('')
+    : '<div class="al-rs-empty">명단원 모두 알림을 켰어요.</div>';
+  const customHTML = custom.length
+    ? `<div class="al-rs-section"><div class="al-rs-title ok">명단 외 활성 (${custom.length}명)</div><div class="al-rs-list" id="alRosterCustom">${custom.map(x => `<span class="al-rs-item on">${esc(x.name)}${alRoleBadge(x.role)}${cnt(x)}</span>`).join('')}</div></div>`
+    : '';
+  return `<div class="df-modal-host al-roster-host" id="alRosterOverlay">
+    <div class="df-modal al-rs-modal" role="dialog" aria-modal="true" aria-label="알림 활성 현황">
+      <div class="df-modal-hd">
+        <div class="df-modal-title">🔔 알림 활성 현황<span class="al-rs-head-cnt">${active.length}/${roster.length}명 켬</span></div>
+        <button type="button" class="df-close" id="alRosterClose" aria-label="닫기">✕</button>
+      </div>
+      <div class="al-rs-section">
+        <div class="al-rs-title ok">✅ 알림 활성 (${active.length}명)</div>
+        <div class="al-rs-list" id="alRosterActive">${activeItems}</div>
+      </div>
+      <div class="al-rs-section">
+        <div class="al-rs-title off">⚪ 미활성 (${inactive.length}명)</div>
+        <div class="al-rs-list" id="alRosterInactive">${inactiveItems}</div>
+      </div>
+      ${customHTML}
+      ${unnamed > 0 ? `<div class="al-rs-unnamed" id="alRosterUnnamed">이름 미등록 기기 ${unnamed}대 (옵션에서 내 이름 설정 필요)</div>` : ''}
+      <div class="df-modal-actions"><button type="button" class="al-btn primary" id="alRosterCloseBtn" style="flex:1;height:44px;">닫기</button></div>
+    </div>
+  </div>`;
+}
+function alOpenRosterModal(){
+  const host = $('#alRosterHost'); if (!host) return;
+  alertsState.rosterOpen = true;
+  host.innerHTML = alRosterModalHTML();
+  const ov = $('#alRosterOverlay');
+  if (ov) ov.addEventListener('click', (e) => { if (e.target === ov) alCloseRosterModal(); });
+  const c1 = $('#alRosterClose'); if (c1) c1.addEventListener('click', alCloseRosterModal);
+  const c2 = $('#alRosterCloseBtn'); if (c2) c2.addEventListener('click', alCloseRosterModal);
+}
+function alCloseRosterModal(){
+  alertsState.rosterOpen = false;
+  const host = $('#alRosterHost'); if (host) host.innerHTML = '';
+}
 function renderAlerts(){
   if (!adminHashGet()){ state.tab = 'loading'; render(); return; }
   if (!alertsState.loaded && !alertsState.loading && !alertsState.error){ alLoad(); }
@@ -4205,7 +4372,16 @@ function renderAlerts(){
     ? `<button type="button" class="al-hist-more" id="alHistMore">${alertsState.histExpanded ? '접기' : '이전 기록 보기 (' + histRemain + '건)'}</button>`
     : '';
 
+  // 2026-12-29.4: 알림 활성 현황 — 탭은 깔끔하게 '알림 N/10명 켬' 필 하나만, 누르면 명단 팝업
+  const rs = alertsState.rosterStatus;
+  const rsRoster = rs && Array.isArray(rs.roster) ? rs.roster.filter(x => x && x.name) : [];
+  const rsTotal = rsRoster.length || Number(rs && rs.total) || 0;
+  const rsActive = (rs && rs.activeCount !== undefined && rs.activeCount !== null) ? (Number(rs.activeCount) || 0) : rsRoster.filter(x => x.active).length;
+  const rsUnnamed = Number(rs && rs.unnamedCount) || 0;
+  const rosterPillHTML = `<div class="al-roster-bar"><button type="button" class="al-roster-pill" id="alRosterBtn" aria-haspopup="dialog" aria-label="알림 활성 현황 보기">🔔 알림 ${rsActive}/${rsTotal}명 켬${rsUnnamed > 0 ? `<span class="al-rp-sub">· 이름 미등록 ${rsUnnamed}대</span>` : ''}<span class="al-rp-chev" aria-hidden="true">›</span></button></div>`;
+
   $('#app').innerHTML = `
+    ${rosterPillHTML}
     <div class="card al-card" id="alBroadcastCard">
       <div class="card-title"><span>팀원 알림 보내기</span><span class="al-sub" id="alSubInfo">팀원 ${alertsState.memberCount}명 · 관리자 ${alertsState.adminCount}명 제외</span></div>
       <div class="al-field"><label for="alBBody">메시지 내용</label><textarea id="alBBody" rows="3" maxlength="500" placeholder="팀원에게 보낼 내용을 입력하세요">${esc(b.body)}</textarea></div>
@@ -4279,6 +4455,9 @@ function renderAlerts(){
     if (ed){ alStartEdit(Number(ed.dataset.alEdit)); return; }
     if (dl){ alDeleteSchedule(Number(dl.dataset.alDel)); return; }
   });
+  const rosterBtn = $('#alRosterBtn');
+  if (rosterBtn) rosterBtn.addEventListener('click', alOpenRosterModal);
+  if (alertsState.rosterOpen) alOpenRosterModal();
 }
 
 /* ============================================================
@@ -4292,7 +4471,7 @@ const DF = {
   filters: { q: '', keyword: '', line: '', status: '' },
   adminOpen: false, adminMsg: '', adminErr: false,
   modal: null, detailId: null, detail: null, detailLoading: false, detailErr: '',
-  regPhoto: null, regBusy: false, regMsg: '', regErr: false, regAuthorSel: '', regKeywordSel: '',
+  regPhoto: null, regBusy: false, regMsg: '', regErr: false, regAuthorSel: '', regAuthorCustom: '', regKeywordSel: '',
   approval: null, approveMsg: '', approveErr: false,
   edit: null, editMsg: '', editErr: false, editKeywordCustom: '',
   cmtMsg: '', cmtErr: false,
@@ -4364,7 +4543,17 @@ async function loadDfAuthors(force){
   DF.authorsLoading = false;
   if (DF.modal === 'register'){
     const s = $('#dfAuthorSel');
-    if (s){ const cur = s.value; s.innerHTML = dfAuthorOptionsHtml(cur); s.value = cur; DF.regAuthorSel = cur; }
+    if (s){
+      let cur = DF.regAuthorSel || s.value;
+      if (cur === '__custom'){
+        // 2026-12-29.4: 명단이 늦게 도착했을 때 미리 채운 '내 이름'이 명단원이면 드롭다운 선택으로 바꿔준다
+        const typed = ($('#dfAuthorInput') ? $('#dfAuthorInput').value : (DF.regAuthorCustom || '')).trim();
+        const names = (DF.authors || []).map(a => String((a && a.name) || '').trim());
+        if (typed && names.includes(typed)){ cur = typed; DF.regAuthorCustom = ''; const w = $('#dfAuthorInputWrap'); if (w) w.style.display = 'none'; }
+      }
+      s.innerHTML = dfAuthorOptionsHtml(cur); s.value = cur; DF.regAuthorSel = cur;
+      if (cur === '__custom'){ const i = $('#dfAuthorInput'); if (i && !i.value && DF.regAuthorCustom) i.value = DF.regAuthorCustom; }
+    }
   }
 }
 function dfFmtDate(iso){
@@ -4608,7 +4797,14 @@ function closeDfModal(){
 function openDfRegister(){
   if (DF.ready === false){ toast(DF.notReadyMsg || '저장소 준비 중입니다.'); return; }
   DF.modal = 'register'; DF.regPhoto = null; DF.regMsg = ''; DF.regErr = false; DF.regBusy = false;
-  DF.regAuthorSel = '';
+  DF.regAuthorSel = ''; DF.regAuthorCustom = '';
+  // 2026-12-29.4: 새 불량 등록은 옵션 '내 이름'을 작성자로 자동 채움 (명단원이면 선택, 아니면 직접 입력)
+  const myDefectName = getUserName();
+  if (myDefectName){
+    const names = (DF.authors || []).map(a => String((a && a.name) || '').trim());
+    if (names.includes(myDefectName)) DF.regAuthorSel = myDefectName;
+    else { DF.regAuthorSel = '__custom'; DF.regAuthorCustom = myDefectName; }
+  }
   DF.regKeywordSel = '';
   drawDfRegisterModal();
   if (!DF.authorsLoaded) loadDfAuthors();
@@ -4704,7 +4900,7 @@ function drawDfRegisterModal(){
           <select id="dfAuthorSel">${dfAuthorOptionsHtml(authorSel)}</select>
         </div>
       </div>
-      <div class="df-field" id="dfAuthorInputWrap" style="${customAuthor ? '' : 'display:none;'}"><label>작성자 직접 입력</label><input type="text" id="dfAuthorInput" maxlength="40" placeholder="이름" autocomplete="off" list="dfAuthorRecentList" value=""><datalist id="dfAuthorRecentList">${recentAuthors.map(a => `<option value="${esc(a)}"></option>`).join('')}</datalist></div>
+      <div class="df-field" id="dfAuthorInputWrap" style="${customAuthor ? '' : 'display:none;'}"><label>작성자 직접 입력</label><input type="text" id="dfAuthorInput" maxlength="40" placeholder="이름" autocomplete="off" list="dfAuthorRecentList" value="${esc(DF.regAuthorCustom || '')}"><datalist id="dfAuthorRecentList">${recentAuthors.map(a => `<option value="${esc(a)}"></option>`).join('')}</datalist></div>
       <div class="df-field"><label>핵심 키워드 <span class="df-opt">(선택)</span></label><select id="dfKeyword">${dfKeywordSelectHtml('dfKeyword', keywordSel, 'form')}</select></div>
       <div class="df-field" id="dfKeywordCustomWrap" style="${customKw ? '' : 'display:none;'}"><label>키워드 직접 추가</label><input type="text" id="dfKeywordCustom" maxlength="30" placeholder="예: 산화얼룩"></div>
       <div class="df-field"><label>예상 원인 <span class="df-opt">(선택)</span></label><textarea id="dfEstCause" maxlength="2000" placeholder="예상되는 원인을 적어 주세요 (비워 두어도 됩니다)"></textarea></div>
@@ -4732,6 +4928,8 @@ function drawDfRegisterModal(){
     const wrap = $('#dfAuthorInputWrap'); if (wrap) wrap.style.display = aSel.value === '__custom' ? '' : 'none';
     if (aSel.value === '__custom'){ const i = $('#dfAuthorInput'); if (i) i.focus(); }
   });
+  const aInp = $('#dfAuthorInput');
+  if (aInp) aInp.addEventListener('input', () => { DF.regAuthorCustom = aInp.value; });
   const kSel = $('#dfKeyword');
   if (kSel) kSel.addEventListener('change', () => {
     DF.regKeywordSel = kSel.value;
@@ -4897,7 +5095,7 @@ function drawDfDetailModal(){
     </div>`;
   }).join('') : `<div style="font-size:12px;color:var(--muted);padding:8px 2px;">아직 댓글이 없습니다. 첫 의견을 남겨 보세요.</div>`;
 
-  const lastAuthor = dfAuthorList()[0] || '';
+  const lastAuthor = getUserName() || dfAuthorList()[0] || '';
   host.innerHTML = `<div class="df-modal-host" id="dfDetailHost">
     <div class="df-modal" role="dialog" aria-modal="true" aria-label="불량 상세">
       <div class="df-modal-hd">
@@ -6058,6 +6256,13 @@ function openCalEdit(ev){
   if (author){
     if ((CAL.roster || []).includes(author)) authorSel = author;
     else { authorSel = CAL_CUSTOM_OPT; authorCustom = author; }
+  } else if (!ev){
+    // 2026-12-29.4: 새 일정은 옵션 '내 이름'을 작성자로 자동 선택 (기존 일정 수정 시에는 작성자를 덮어쓰지 않는다)
+    const mine = getUserName();
+    if (mine){
+      if ((CAL.roster || []).includes(mine)) authorSel = mine;
+      else { authorSel = CAL_CUSTOM_OPT; authorCustom = mine; }
+    }
   }
   CAL.editing = {
     id: ev ? ev.id : null,
@@ -6165,7 +6370,8 @@ if (sirenBtn) sirenBtn.addEventListener('click', () => {
   try { if (navigator.vibrate) navigator.vibrate(40); } catch(e){}
   try { sirenBtn.blur(); } catch(e){}
   toast('🚨 긴급 알림 전송 중…');
-  fetch('/api/push/siren', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', keepalive: true })
+  // 2026-12-29.4: 옵션 '내 이름'을 발신자로 함께 보낸다 — 서버 본문 "회장님 출몰 · <이름>" (없으면 "회장님 출몰")
+  fetch('/api/push/siren', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senderName: getUserName() }), keepalive: true })
     .then(async (res) => {
       const j = await res.json().catch(() => ({}));
       if (res.ok && j && j.ok) toast('🚨 긴급 알림 전송 완료');
@@ -6174,7 +6380,7 @@ if (sirenBtn) sirenBtn.addEventListener('click', () => {
     })
     .catch(() => toast('긴급 알림 전송 실패'));
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (EX.open) closeExcelModal(); else if (CAL.editing) closeCalEdit(); else if (CAL.open) closeCalendar(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (alertsState.rosterOpen) alCloseRosterModal(); else if (EX.open) closeExcelModal(); else if (CAL.editing) closeCalEdit(); else if (CAL.open) closeCalendar(); } });
 
 /* ============================================================
    6. 양쪽 끝단 스와이프로 탭 전환 (관리자 7탭 · 일반/라인장 6탭 순서, 양 끝에서 멈춤)

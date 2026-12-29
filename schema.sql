@@ -49,10 +49,12 @@ CREATE TABLE IF NOT EXISTS push_subs (
   role TEXT NOT NULL DEFAULT 'member',
   ua TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT '',
-  device_key_hash TEXT NOT NULL DEFAULT ''
+  device_key_hash TEXT NOT NULL DEFAULT '',
+  member_name TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_push_subs_role ON push_subs(role);
 CREATE INDEX IF NOT EXISTS idx_push_subs_device ON push_subs(device_key_hash);
+-- 2026-12-29.4: 옵션 '내 이름'(push_subs.member_name) — 기존 DB는 worker_template.js ensurePushSchema()가 ALTER TABLE로 추가한다.
 
 -- 자동 알림(로딩바 · 18:30 통합 브리핑 · 08:00 교육/시험 · 시험 결과 브리핑) 하루 1회 중복 방지 상태.
 -- worker_template.js ensureSchedSchema()가 첫 접근 시 자동 생성한다.

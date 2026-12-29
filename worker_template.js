@@ -431,10 +431,12 @@ function normalizePushSub(s) {
     ua: String(s.ua || "").slice(0, 120),
     updatedAt: String(s.updatedAt || ""),
     deviceKeyHash: /^[0-9a-f]{64}$/.test(String(s.deviceKeyHash || "")) ? String(s.deviceKeyHash) : "",
+    // 2026-12-29.4: 옵션 '내 이름' — 알림 구독 기기의 사용자 이름(명단 매칭·사이렌 발신자 표시에 사용)
+    memberName: cleanStr(s.memberName !== undefined ? s.memberName : s.member_name, 30),
   };
 }
 const PUSH_D1_SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'member', ua TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', device_key_hash TEXT NOT NULL DEFAULT '')",
+  "CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'member', ua TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', device_key_hash TEXT NOT NULL DEFAULT '', member_name TEXT NOT NULL DEFAULT '')",
   "CREATE INDEX IF NOT EXISTS idx_push_subs_role ON push_subs(role)",
   "CREATE INDEX IF NOT EXISTS idx_push_subs_device ON push_subs(device_key_hash)",
 ];
@@ -447,6 +449,8 @@ async function ensurePushSchema(env) {
   if (!pushSchemaPromise) {
     pushSchemaPromise = (async () => {
       for (const sql of PUSH_D1_SCHEMA) await env.DB.prepare(sql).run();
+      // 2026-12-29.4: 기존 push_subs 테이블에는 member_name 컬럼이 없다 — 안전하게 ALTER (이미 있으면 오류 무시)
+      try { await env.DB.prepare("ALTER TABLE push_subs ADD COLUMN member_name TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
       pushSchemaReady = true;
       return true;
     })().catch(() => { pushSchemaPromise = null; return false; });
@@ -455,21 +459,21 @@ async function ensurePushSchema(env) {
 }
 function pushRowToSub(r) {
   if (!r) return null;
-  return normalizePushSub({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth }, role: r.role, ua: r.ua, updatedAt: r.updated_at, deviceKeyHash: r.device_key_hash });
+  return normalizePushSub({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth }, role: r.role, ua: r.ua, updatedAt: r.updated_at, deviceKeyHash: r.device_key_hash, memberName: r.member_name });
 }
 async function readPushSubsD1(env) {
-  const res = await env.DB.prepare("SELECT endpoint, p256dh, auth, role, ua, updated_at, device_key_hash FROM push_subs ORDER BY updated_at ASC").all();
+  const res = await env.DB.prepare("SELECT endpoint, p256dh, auth, role, ua, updated_at, device_key_hash, member_name FROM push_subs ORDER BY updated_at ASC").all();
   return ((res && res.results) || []).map(pushRowToSub).filter(Boolean);
 }
 async function insertPushSubD1(env, s) {
-  await env.DB.prepare("INSERT OR REPLACE INTO push_subs (endpoint, p256dh, auth, role, ua, updated_at, device_key_hash) VALUES (?,?,?,?,?,?,?)")
-    .bind(s.endpoint, s.keys.p256dh, s.keys.auth, s.role, s.ua || "", s.updatedAt || "", s.deviceKeyHash || "").run();
+  await env.DB.prepare("INSERT OR REPLACE INTO push_subs (endpoint, p256dh, auth, role, ua, updated_at, device_key_hash, member_name) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(s.endpoint, s.keys.p256dh, s.keys.auth, s.role, s.ua || "", s.updatedAt || "", s.deviceKeyHash || "", s.memberName || "").run();
 }
 async function mirrorPushSubsToKV(env, list) {
   if (!env || !env.CMTS_DATA) return;
   try {
     const src = list || await readPushSubsD1(env);
-    const clean = src.map(normalizePushSub).filter(Boolean).map((s) => ({ endpoint: s.endpoint, keys: s.keys, role: s.role, ua: s.ua, updatedAt: s.updatedAt, deviceKeyHash: s.deviceKeyHash || "" }));
+    const clean = src.map(normalizePushSub).filter(Boolean).map((s) => ({ endpoint: s.endpoint, keys: s.keys, role: s.role, ua: s.ua, updatedAt: s.updatedAt, deviceKeyHash: s.deviceKeyHash || "", memberName: s.memberName || "" }));
     await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(clean));
   } catch (e) {}
 }
@@ -490,7 +494,7 @@ async function readPushSubsKV(env) {
     const legacyRaw = await env.CMTS_DATA.get("push:admin_sub");
     if (legacyRaw) {
       const legacy = JSON.parse(legacyRaw);
-      const n = normalizePushSub({ endpoint: legacy.endpoint, keys: legacy.keys, role: "admin", ua: legacy.ua, updatedAt: legacy.updatedAt, deviceKeyHash: legacy.deviceKeyHash });
+      const n = normalizePushSub({ endpoint: legacy.endpoint, keys: legacy.keys, role: "admin", ua: legacy.ua, updatedAt: legacy.updatedAt, deviceKeyHash: legacy.deviceKeyHash, memberName: legacy.memberName });
       if (n && !seen.has(n.endpoint)) { seen.add(n.endpoint); out.unshift(n); }
     }
   } catch (e) {}
@@ -506,8 +510,8 @@ async function readPushSubs(env) {
           const legacy = await readPushSubsKV(env);
           if (legacy.length) {
             for (const s of legacy) {
-              await env.DB.prepare("INSERT OR IGNORE INTO push_subs (endpoint, p256dh, auth, role, ua, updated_at, device_key_hash) VALUES (?,?,?,?,?,?,?)")
-                .bind(s.endpoint, s.keys.p256dh, s.keys.auth, s.role, s.ua || "", s.updatedAt || "", s.deviceKeyHash || "").run();
+              await env.DB.prepare("INSERT OR IGNORE INTO push_subs (endpoint, p256dh, auth, role, ua, updated_at, device_key_hash, member_name) VALUES (?,?,?,?,?,?,?,?)")
+                .bind(s.endpoint, s.keys.p256dh, s.keys.auth, s.role, s.ua || "", s.updatedAt || "", s.deviceKeyHash || "", s.memberName || "").run();
             }
             rows = await readPushSubsD1(env);
           }
@@ -521,7 +525,7 @@ async function readPushSubs(env) {
   return readPushSubsKV(env);
 }
 async function writePushSubs(env, list) {
-  const clean = (list || []).map(normalizePushSub).filter(Boolean).map((s) => ({ endpoint: s.endpoint, keys: s.keys, role: s.role, ua: s.ua, updatedAt: s.updatedAt, deviceKeyHash: s.deviceKeyHash || "" }));
+  const clean = (list || []).map(normalizePushSub).filter(Boolean).map((s) => ({ endpoint: s.endpoint, keys: s.keys, role: s.role, ua: s.ua, updatedAt: s.updatedAt, deviceKeyHash: s.deviceKeyHash || "", memberName: s.memberName || "" }));
   if (dbReady(env)) {
     try {
       if (await ensurePushSchema(env)) {
@@ -558,13 +562,13 @@ async function upsertPushSub(env, entry, opts) {
     if (raw) { const j = JSON.parse(raw); if (Array.isArray(j)) arr = j; }
   } catch (e) { arr = []; }
   arr = arr.filter((s) => s && s.endpoint !== entry.endpoint && !(oldEndpoint && s.endpoint === oldEndpoint));
-  arr.push({ endpoint: entry.endpoint, keys: entry.keys, role: entry.role, ua: entry.ua, updatedAt: entry.updatedAt, deviceKeyHash: entry.deviceKeyHash || "" });
+  arr.push({ endpoint: entry.endpoint, keys: entry.keys, role: entry.role, ua: entry.ua, updatedAt: entry.updatedAt, deviceKeyHash: entry.deviceKeyHash || "", memberName: entry.memberName || "" });
   if (arr.length > 50) arr = arr.slice(arr.length - 50);
   await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(arr));
   let legacy = null;
   try { const raw = await env.CMTS_DATA.get("push:admin_sub"); if (raw) legacy = JSON.parse(raw); } catch (e) { legacy = null; }
   if (entry.role === "admin") {
-    await env.CMTS_DATA.put("push:admin_sub", JSON.stringify({ endpoint: entry.endpoint, keys: entry.keys, ua: entry.ua, updatedAt: entry.updatedAt, role: "admin", deviceKeyHash: entry.deviceKeyHash || "" }));
+    await env.CMTS_DATA.put("push:admin_sub", JSON.stringify({ endpoint: entry.endpoint, keys: entry.keys, ua: entry.ua, updatedAt: entry.updatedAt, role: "admin", deviceKeyHash: entry.deviceKeyHash || "", memberName: entry.memberName || "" }));
   } else if (legacy && (legacy.endpoint === entry.endpoint || (oldEndpoint && legacy.endpoint === oldEndpoint))) {
     await env.CMTS_DATA.delete("push:admin_sub");
   }
@@ -606,6 +610,45 @@ async function getPushSubsByRoles(env, roles) {
   const set = new Set(Array.isArray(roles) ? roles : [roles]);
   const subs = await readPushSubs(env);
   return subs.filter((s) => set.has(s.role));
+}
+// 2026-12-29.4: 알림 활성 현황 — 팀 명단(10명) 기준으로 구독 기기의 member_name 을 매칭해 누가 알림을 켰는지/안 켰는지 계산한다.
+// role 은 여러 기기가 같은 이름이면 admin > lead > member 순으로 대표값을 보여준다.
+function buildRosterStatus(authors, subs) {
+  const rosterNames = [];
+  const seen = new Set();
+  for (const a of (authors || [])) {
+    const n = cleanStr(a && a.name, 30);
+    if (n && !seen.has(n)) { seen.add(n); rosterNames.push(n); }
+  }
+  const rank = { admin: 3, lead: 2, member: 1 };
+  const pickRole = (list) => {
+    let role = null;
+    for (const s of list) if (!role || (rank[s.role] || 0) > (rank[role] || 0)) role = s.role;
+    return role;
+  };
+  const byName = new Map();
+  let unnamedCount = 0;
+  for (const s of (subs || [])) {
+    const n = cleanStr(s && s.memberName, 30);
+    if (!n) { unnamedCount++; continue; }
+    if (!byName.has(n)) byName.set(n, []);
+    byName.get(n).push(s);
+  }
+  const roster = rosterNames.map((name) => {
+    const list = byName.get(name) || [];
+    return { name, active: list.length > 0, role: list.length ? pickRole(list) : null, count: list.length };
+  });
+  const custom = [];
+  for (const [name, list] of byName.entries()) {
+    if (seen.has(name)) continue;
+    custom.push({ name, role: pickRole(list), count: list.length });
+  }
+  custom.sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  return {
+    roster, total: roster.length,
+    activeCount: roster.filter((r) => r.active).length,
+    unnamedCount, custom,
+  };
 }
 async function sendPushToSubs(env, subs, payloadObj) {
   const results = [];
@@ -2661,6 +2704,9 @@ export default {
     // 2026-12-29.3: "회장님 출몰" — 최소 지연을 위해 Urgency:high · TTL:60 · 병렬 발송 · 기록/상태 저장은 응답 뒤 waitUntil
     if (p === "/api/push/siren" && request.method === "POST") {
       try {
+        // 2026-12-29.4: 누른 사람 이름(옵션 '내 이름')이 있으면 본문에 붙인다 — "회장님 출몰 · <이름>", 없으면 기존 "회장님 출몰"
+        const body = await request.json().catch(() => ({}));
+        const senderName = cleanStr(body && body.senderName, 30);
         const cfg = await getPushConfig(env);
         if (cfg.enabled === false) return jsonResp({ ok: false, message: "알림이 꺼져 있어요" }, 503);
         const SIREN_COOLDOWN_MS = 60 * 1000;
@@ -2675,7 +2721,7 @@ export default {
         if (!targets.length) return jsonResp({ ok: false, message: "관리자·라인장 알림 구독이 없어요" }, 400);
         const payload = {
           title: "🚨 긴급 알림",
-          body: "회장님 출몰",
+          body: senderName ? ("회장님 출몰 · " + senderName) : "회장님 출몰",
           url: "/",
           tag: "team4-siren-" + now,
           icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
@@ -2767,9 +2813,52 @@ export default {
         ua: String(request.headers.get("User-Agent") || "").slice(0, 120),
         updatedAt: new Date().toISOString(),
         deviceKeyHash: deviceKeyHash || (prev && prev.deviceKeyHash) || "",
+        // 2026-12-29.4: 기기 이름 — 새로 보내면 그 값, 안 보내면 기존 이름 유지
+        memberName: cleanStr(body.memberName, 30) || (prev && prev.memberName) || "",
       };
       await upsertPushSub(env, record, { oldEndpoint, cleanupLegacyAdmin: !!(pinOk && role === "admin") });
-      return jsonResp({ ok: true, subscribed: true, role });
+      return jsonResp({ ok: true, subscribed: true, role, memberName: record.memberName });
+    }
+
+    // 2026-12-29.4: 옵션 '내 이름' 변경을 기존 구독 행에 즉시 반영(해제·재구독 없이) — { endpoint, memberName }
+    if (p === "/api/push/name" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const endpoint = String(body.endpoint || "").trim();
+      if (!/^https:\/\//.test(endpoint) || endpoint.length > 2048) return jsonResp({ ok: false, message: "구독 정보 형식이 올바르지 않습니다" }, 400);
+      const memberName = cleanStr(body.memberName, 30);
+      if (dbReady(env)) {
+        try {
+          if (await ensurePushSchema(env)) {
+            const row = await env.DB.prepare("SELECT endpoint FROM push_subs WHERE endpoint = ?").bind(endpoint).first();
+            if (!row) return jsonResp({ ok: false, message: "알림 구독을 찾을 수 없어요" }, 404);
+            await env.DB.prepare("UPDATE push_subs SET member_name = ?, updated_at = ? WHERE endpoint = ?")
+              .bind(memberName, new Date().toISOString(), endpoint).run();
+            await mirrorPushSubsToKV(env);
+            return jsonResp({ ok: true, updated: true, endpoint, memberName });
+          }
+        } catch (e) { /* D1 오류 시 KV 로 폴백 */ }
+      }
+      if (!env.CMTS_DATA) return jsonResp({ ok: false, message: "저장소가 연결되지 않았습니다" }, 500);
+      let found = false;
+      try {
+        const raw = await env.CMTS_DATA.get(PUSH_SUBS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(arr)) {
+          for (const s of arr) { if (s && s.endpoint === endpoint) { s.memberName = memberName; found = true; } }
+          if (found) await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(arr));
+        }
+      } catch (e) {}
+      if (!found) {
+        try {
+          const rawLegacy = await env.CMTS_DATA.get("push:admin_sub");
+          if (rawLegacy) {
+            const lg = JSON.parse(rawLegacy);
+            if (lg && lg.endpoint === endpoint) { lg.memberName = memberName; await env.CMTS_DATA.put("push:admin_sub", JSON.stringify(lg)); found = true; }
+          }
+        } catch (e) {}
+      }
+      if (!found) return jsonResp({ ok: false, message: "알림 구독을 찾을 수 없어요" }, 404);
+      return jsonResp({ ok: true, updated: true, endpoint, memberName });
     }
 
     if (p === "/api/push/subscribe" && request.method === "DELETE") {
@@ -2847,11 +2936,15 @@ export default {
       const res = await env.DB.prepare("SELECT * FROM scheduled_pushes ORDER BY enabled DESC, CASE WHEN next_run_at > 0 THEN next_run_at ELSE 9000000000000 END ASC, id DESC").all();
       const schedules = ((res && res.results) || []).map(schedRowToJson);
       const allSubs = await readPushSubs(env);
+      const au = await readDefectAuthors(env);
+      const rosterStatus = buildRosterStatus(au.authors, allSubs);
       return jsonResp({
         ok: true, schedules,
         history: await readPushHistory(env, 20),
         memberCount: allSubs.filter((s) => s.role === "member").length,
         adminCount: allSubs.filter((s) => s.role === "admin").length,
+        leadCount: allSubs.filter((s) => s.role === "lead").length,
+        rosterStatus,
         serverNow: Date.now(),
       });
     }
