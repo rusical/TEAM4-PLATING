@@ -1,4 +1,4 @@
-// TEAM 4 서비스 워커 (v2026-12-29.5) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 불량 댓글 딥링크(team4-open-defect) + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// TEAM 4 서비스 워커 (v2026-12-29.6) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 불량 댓글 딥링크(team4-open-defect) + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
 
@@ -19,6 +19,7 @@ self.addEventListener('push', (event) => {
       url: data.url || '/?tab=loading',
       type: data.type || '',
       defectId: (data.defectId !== undefined && data.defectId !== null) ? String(data.defectId) : '',
+      commentId: (data.commentId !== undefined && data.commentId !== null) ? String(data.commentId) : '',
       focus: data.focus || (data.type === 'defect_comment' ? 'comment' : ''),
       tag: data.tag || ''
     },
@@ -34,7 +35,7 @@ self.addEventListener('push', (event) => {
     if (isSiren) return;
     try {
       const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      const msg = { type: 'team4-push-sync', kind: data.type || data.kind || '', tag: data.tag || '', url: data.url || '' };
+      const msg = { type: 'team4-push-sync', kind: data.type || data.kind || '', tag: data.tag || '', url: data.url || '', defectId: (data.defectId !== undefined && data.defectId !== null) ? String(data.defectId) : '', commentId: (data.commentId !== undefined && data.commentId !== null) ? String(data.commentId) : '' };
       for (const c of clientList) {
         try { c.postMessage(msg); } catch (e) {}
       }
@@ -71,6 +72,7 @@ self.addEventListener('notificationclick', (event) => {
   const nd = event.notification.data || {};
   const target = nd.url || '/';
   const defectId = (nd.defectId !== undefined && nd.defectId !== null) ? String(nd.defectId) : '';
+  const commentId = (nd.commentId !== undefined && nd.commentId !== null) ? String(nd.commentId) : '';
   const focus = nd.focus || (defectId ? 'comment' : '');
   event.waitUntil((async () => {
     const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
@@ -79,7 +81,7 @@ self.addEventListener('notificationclick', (event) => {
         try {
           await c.focus();
           if (defectId) {
-            try { c.postMessage({ type: 'team4-open-defect', defectId: defectId, focus: focus || 'comment', url: target }); } catch (e) {}
+            try { c.postMessage({ type: 'team4-open-defect', defectId: defectId, commentId: commentId, focus: focus || 'comment', url: target }); } catch (e) {}
             return;
           }
           if ('navigate' in c) { try { await c.navigate(target); } catch (e) {} }

@@ -106,3 +106,70 @@ INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES
   ('이물', '2026-12-01T00:00:00.000Z'),
   ('치수불량', '2026-12-01T00:00:00.000Z'),
   ('기타', '2026-12-01T00:00:00.000Z');
+
+-- 2026-12-29.6: 약품투입 탭 — 탱크·분석항목·분석값·이벤트(건욕·반건욕·보충·투입·이슈) D1 테이블.
+-- worker_template.js ensureChemSchema()가 첫 요청 시 동일 문장을 실행하고, 은도금 15탱크/39항목을 INSERT OR IGNORE 시드한다.
+CREATE TABLE IF NOT EXISTS chem_tanks (
+  tank_key TEXT PRIMARY KEY,
+  line_id TEXT NOT NULL DEFAULT 'silver',
+  tank_no TEXT NOT NULL DEFAULT '',
+  tank_name TEXT NOT NULL DEFAULT '',
+  tank_volume_l REAL,
+  initial_bath_date TEXT NOT NULL DEFAULT '',
+  bath_cycle_days INTEGER,
+  max_partial_drain_pct REAL,
+  default_chemical TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT '',
+  display_name TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_chem_tanks_line ON chem_tanks(line_id, tank_no);
+
+CREATE TABLE IF NOT EXISTS chem_items (
+  item_key TEXT PRIMARY KEY,
+  tank_key TEXT NOT NULL DEFAULT '',
+  line_id TEXT NOT NULL DEFAULT 'silver',
+  item_name TEXT NOT NULL DEFAULT '',
+  unit TEXT NOT NULL DEFAULT '',
+  spec_min REAL,
+  spec_max REAL,
+  control_min REAL,
+  control_max REAL,
+  target_value REAL,
+  chemical_name TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_chem_items_tank ON chem_items(tank_key, line_id);
+
+CREATE TABLE IF NOT EXISTS chem_analyses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  line_id TEXT NOT NULL DEFAULT 'silver',
+  tank_no TEXT NOT NULL DEFAULT '',
+  item_name TEXT NOT NULL DEFAULT '',
+  unit TEXT NOT NULL DEFAULT '',
+  measured_at TEXT NOT NULL DEFAULT '',
+  value REAL NOT NULL DEFAULT 0,
+  source TEXT NOT NULL DEFAULT 'mes',
+  imported_at TEXT NOT NULL DEFAULT '',
+  UNIQUE(line_id, tank_no, item_name, measured_at)
+);
+CREATE INDEX IF NOT EXISTS idx_chem_analyses_lookup ON chem_analyses(line_id, tank_no, measured_at);
+
+CREATE TABLE IF NOT EXISTS chem_events (
+  id TEXT PRIMARY KEY,
+  line_id TEXT NOT NULL DEFAULT 'silver',
+  tank_key TEXT NOT NULL DEFAULT '',
+  tank_no TEXT NOT NULL DEFAULT '',
+  event_type TEXT NOT NULL DEFAULT 'dose',
+  event_date TEXT NOT NULL DEFAULT '',
+  chemical_name TEXT NOT NULL DEFAULT '',
+  amount REAL,
+  unit TEXT NOT NULL DEFAULT '',
+  memo TEXT NOT NULL DEFAULT '',
+  created_by TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_chem_events_date ON chem_events(line_id, tank_no, event_date);
+CREATE INDEX IF NOT EXISTS idx_chem_events_tankkey ON chem_events(tank_key, event_date);
