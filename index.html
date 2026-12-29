@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.6">
+<meta name="team4-version" content="2026-12-29.7">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -694,6 +694,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .df-detail-img{width:100%;max-height:52vh;object-fit:contain;border-radius:12px;background:var(--tint-soft);display:block;margin-bottom:10px;}
 .df-detail-badges{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;}
 .df-pill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;}
+.df-name-hint{font-size:10.5px;font-weight:600;color:var(--muted);margin-top:3px;line-height:1.35;}
 .df-pill.line-은도금{background:rgba(37,99,235,.14);color:#1d4ed8;}
 .df-pill.line-무전해{background:var(--tint-12);color:var(--accent);}
 .df-pill.approved{background:rgba(22,163,74,.16);color:#15803d;}
@@ -774,12 +775,19 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 :root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:#e11d48;color:#fff;box-shadow:0 2px 8px rgba(225,29,72,.4);}
 :root[data-theme="dark"] .tabbar-track.alerts-active .tab-indicator{background:#e11d48;box-shadow:0 2px 10px rgba(225,29,72,.42);}
 :root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active svg{color:#fff;stroke:#fff;}
-/* 2026-12-29.6: 오늘 입력/알림이 있는 탭 — 글자색은 기본 그대로 두고, 메뉴 위에 깜빡이는 빨간 점 ::after 표시 */
-.tabbtn.has-today::after{content:"";position:absolute;top:3px;right:5px;width:6px;height:6px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 1.5px var(--panel);pointer-events:none;z-index:2;animation:tabDotPulse 1.4s ease-in-out infinite;}
-:root[data-theme="dark"] .tabbtn.has-today::after{background:#fb7185;box-shadow:0 0 0 1.5px var(--panel);}
-.tabbtn.active.has-today::after{box-shadow:0 0 0 1.5px rgba(255,255,255,.95);}
-@keyframes tabDotPulse{0%,100%{opacity:1;}50%{opacity:.22;}}
-@media (prefers-reduced-motion: reduce){ .tabbtn.has-today::after{animation:none;opacity:1;} }
+/* 2026-12-29.7: 미확인 탭 표시 — 빨간 점 삭제 · 아이콘과 명칭이 깜빡거리게 (활성 탭은 확인한 것이므로 깜빡이지 않음) */
+.tabbtn.has-today::after{content:none!important;display:none!important;}
+.tabbtn.has-today:not(.active) svg{stroke:currentColor;}
+.tabbtn.has-today:not(.active) svg,
+.tabbtn.has-today:not(.active) span{animation:tabUnreadBlink 1.2s ease-in-out infinite;}
+@keyframes tabUnreadBlink{0%,100%{color:#dc2626;opacity:1;}50%{color:#f87171;opacity:.32;}}
+:root[data-theme="dark"] .tabbtn.has-today:not(.active) svg,
+:root[data-theme="dark"] .tabbtn.has-today:not(.active) span{animation-name:tabUnreadBlinkDark;}
+@keyframes tabUnreadBlinkDark{0%,100%{color:#fb7185;opacity:1;}50%{color:#fda4af;opacity:.32;}}
+@media (prefers-reduced-motion: reduce){
+  .tabbtn.has-today:not(.active) svg,.tabbtn.has-today:not(.active) span{animation:none;color:#dc2626;}
+  :root[data-theme="dark"] .tabbtn.has-today:not(.active) svg,:root[data-theme="dark"] .tabbtn.has-today:not(.active) span{animation:none;color:#fb7185;}
+}
 
 /* ===== v2026-12-28.4: 🔔 알림 탭 (관리자 전용 — 팀원 즉시 발송 · 예약/반복 메시지) ===== */
 .al-card{padding:12px 13px;margin-bottom:10px;}
@@ -1121,16 +1129,25 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-section-hd{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:2px 2px 5px;}
 .chem-section-title{font-size:13px;font-weight:800;color:var(--text);letter-spacing:-.01em;}
 .chem-section-cnt{font-size:11px;font-weight:700;color:var(--muted);}
-.chem-tank-list{display:flex;flex-direction:column;gap:6px;}
-.chem-tcard{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+/* 2026-12-29.7: 탱크 목록 2열 컴팩트 카드 그리드 (편집 모드만 1열) */
+.chem-tank-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.chem-tank-list.is-edit{display:flex;flex-direction:column;gap:6px;}
+.chem-tcard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;width:100%;min-width:0;text-align:left;padding:8px 9px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;}
 .chem-tcard:active{background:var(--tint-soft);}
-.chem-tcard-main{min-width:0;flex:1 1 auto;}
-.chem-tcard-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
-.chem-tcard-no{font-size:14px;font-weight:800;letter-spacing:-.02em;}
-.chem-tcard-code{font-size:10.5px;font-weight:700;color:var(--muted);}
-.chem-tcard-name{font-size:12.5px;font-weight:700;color:var(--text);margin-top:1px;word-break:keep-all;}
-.chem-tcard-meta{font-size:10.8px;color:var(--muted);font-weight:600;margin-top:2px;line-height:1.35;}
-.chem-tcard-arrow{font-size:20px;font-weight:700;color:var(--muted);flex:0 0 auto;line-height:1;}
+.chem-tcard-main{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:2px;}
+.chem-tcard-top{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap;}
+.chem-line-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:18px;padding:0 6px;border-radius:999px;font-size:10px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;}
+.chem-line-badge.line-silver{background:rgba(37,99,235,.13);color:#1d4ed8;border:1px solid rgba(37,99,235,.26);}
+.chem-line-badge.line-electroless{background:rgba(22,163,74,.13);color:#15803d;border:1px solid rgba(22,163,74,.28);}
+:root[data-theme="dark"] .chem-line-badge.line-silver{background:rgba(59,130,246,.2);color:#93c5fd;border-color:rgba(147,197,253,.32);}
+:root[data-theme="dark"] .chem-line-badge.line-electroless{background:rgba(52,211,153,.16);color:#86efac;border-color:rgba(134,239,172,.3);}
+.chem-tcard-no{font-size:12.5px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.chem-tcard-code{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;margin-left:auto;}
+.chem-tcard-name{font-size:12px;font-weight:800;color:var(--text);line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:30px;}
+.chem-tcard-meta{font-size:10.5px;color:var(--muted);font-weight:700;line-height:1.3;display:flex;flex-wrap:wrap;gap:1px 5px;align-items:center;font-variant-numeric:tabular-nums;}
+.chem-tcard-bath{display:flex;align-items:center;margin-top:1px;min-width:0;}
+.chem-tcard-bath .chem-bath-badge{padding:2px 6px;font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+.chem-tcard-arrow{display:none;}
 .chem-tank-add-row{display:block;width:100%;height:34px;margin-top:2px;border-style:dashed;color:var(--muted);font-weight:800;}
 .chem-section-empty{padding:10px 8px;border:1px dashed var(--line);border-radius:10px;}
 .chem-edit-toggle{height:30px;padding:0 9px;font-size:11.5px;font-weight:800;border-radius:8px;flex:0 0 auto;white-space:nowrap;}
@@ -1275,7 +1292,7 @@ function rosterWithAdminTop(names){
   return out;
 }
 const USER_NAME_ROSTER = { names: [], loaded: false, promise: null };
-const USER_NAME_STATE = { customOpen: false, draft: '' };
+const USER_NAME_STATE = { customOpen: false, draft: '', pendingDraw: false };
 function getUserName(){
   try { return String(localStorage.getItem(USER_NAME_KEY) || '').trim().slice(0, 20); } catch(e){ return ''; }
 }
@@ -1283,6 +1300,22 @@ function setUserName(name){
   const v = String(name || '').trim().slice(0, 20);
   try { if (v) localStorage.setItem(USER_NAME_KEY, v); else localStorage.removeItem(USER_NAME_KEY); } catch(e){}
   return v;
+}
+/* 2026-12-29.7: '내 이름' 드롭다운 옵션 — 관리자 황태성 맨 위 + 팀원 명단 + 입력 */
+function userNameOptionsHtml(sel){
+  const cur = sel === undefined ? '' : sel;
+  const roster = getUserNameRoster();
+  let opts = `<option value=""${cur === '' ? ' selected' : ''}>선택</option>`;
+  for (const n of roster) opts += `<option value="${esc(n)}"${cur === n ? ' selected' : ''}>${esc(n)}</option>`;
+  opts += `<option value="__custom__"${cur === '__custom__' ? ' selected' : ''}>입력</option>`;
+  return opts;
+}
+/* 2026-12-29.7: 명단이 늦게 도착했을 때 선택 중인 드롭다운은 통째로 다시 그리지 않고 옵션만 채운다(고른 값 유지) */
+function refreshUserNameSelectOptions(){
+  const sel = $('#userNameSel'); if (!sel) return;
+  const cur = sel.value || '';
+  sel.innerHTML = userNameOptionsHtml(cur);
+  sel.value = cur;
 }
 function getUserNameRoster(){
   if (USER_NAME_ROSTER.names.length) return USER_NAME_ROSTER.names;
@@ -1401,7 +1434,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.6';   // 2026-12-29.6: 약품투입 탭(건욕·반건욕·보충·투입·이슈 · 탱크별 SVG 그래프) · 하단 탭 오늘 입력 깜빡이는 빨간 점 · 알림 활성 탭 진한 빨간 알약
+const TEAM4_VERSION = '2026-12-29.7';   // 2026-12-29.7: 약품탱크 2열 컴팩트 카드(라인명 배지) · 작성자 기본값 옵션 '내 이름'만 따르기(권태혁 사고 수정) · 하단 탭 점 삭제 → 아이콘·명칭 깜빡임
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -1592,9 +1625,9 @@ function tabMoveDir(tab){
   return pos > prev ? 1 : -1;
 }
 /* ============================================================
-   2026-12-29.6: 하단 탭 오늘(KST) 입력 배지 — 깜빡이는 빨간 점(has-today)
-   · 탭별 오늘 서명(sig)을 만들고, 확인해서 본 서명(localStorage.team4_tab_seen_sig)과 다를 때만 점을 표시한다.
-   · 탭으로 들어가면(goTab·초기 활성 탭) 즉시 seen 으로 저장해 점이 사라지고, 새 기록이 오면 서명이 바뀌어 다시 깜빡인다.
+   2026-12-29.7: 하단 탭 오늘(KST) 입력 배지 — 점 삭제 · 미확인 탭 아이콘+명칭 깜빡임(has-today)
+   · 탭별 오늘 서명(sig)을 만들고, 확인해서 본 서명(localStorage.team4_tab_seen_sig)과 다를 때만 깜빡인다.
+   · 탭으로 들어가면(goTab·초기 활성 탭) 즉시 seen 으로 저장해 깜빡임이 사라지고, 새 기록이 오면 서명이 바뀌어 다시 깜빡인다.
    · 대상: 무전해·은도금·로딩바·불량·약품투입·알림 (Calc·EDU 없음)
    ============================================================ */
 const TAB_TODAY_KEY = 'team4_tab_seen_sig';
@@ -3743,9 +3776,7 @@ function pushCardInnerHTML(){
   const nameSelVal = USER_NAME_STATE.customOpen ? '__custom__' : (nameInRoster ? myName : (myName ? '__custom__' : ''));
   const customOpen = nameSelVal === '__custom__';
   const customVal = USER_NAME_STATE.customOpen ? (USER_NAME_STATE.draft || '') : (myName && !nameInRoster ? myName : '');
-  let nameOpts = `<option value=""${nameSelVal === '' ? ' selected' : ''}>선택</option>`;
-  for (const n of userRoster) nameOpts += `<option value="${esc(n)}"${nameSelVal === n ? ' selected' : ''}>${esc(n)}</option>`;
-  nameOpts += `<option value="__custom__"${nameSelVal === '__custom__' ? ' selected' : ''}>입력</option>`;
+  let nameOpts = userNameOptionsHtml(nameSelVal);
   let html = `
     <div class="opt-row user-name-row" id="userNameRow" style="border-top:none;">
       <span class="opt-lbl">👤 내 이름</span>
@@ -3987,7 +4018,18 @@ function initPushCard(){
   drawBody();
   refreshPushConfig().then(() => drawBody());
   // 2026-12-29.4: 내 이름 드롭다운 명단(10명) — 옵션을 열 때 불러와 채운다
-  if (!USER_NAME_ROSTER.loaded) loadUserNameRoster().then(() => { if (document.body.contains(card)) drawBody(); });
+  // 2026-12-29.7: 부팅 시 미리 불러오고, 늦게 도착하면 드롭다운은 옵션만 갱신(선택 중 재그리기로 다른 이름이 저장되는 문제 방지)
+  if (!USER_NAME_ROSTER.loaded) loadUserNameRoster().then(() => {
+    if (!document.body.contains(card)) return;
+    refreshUserNameSelectOptions();
+    if (USER_NAME_STATE.pendingDraw){ USER_NAME_STATE.pendingDraw = false; const ae = document.activeElement; if (!(ae && ae.id === 'userNameSel' && card.contains(ae))) drawBody(); }
+  });
+  card.addEventListener('focusout', (e) => {
+    if (e.target && e.target.id === 'userNameSel' && USER_NAME_STATE.pendingDraw){
+      USER_NAME_STATE.pendingDraw = false;
+      setTimeout(() => { if (document.body.contains(card)) drawBody(); }, 80);
+    }
+  });
   // 콜드 스타트에서 서비스워커 등록이 늦게 잡히면 첫 조회가 빈 endpoint 로 나오므로 ready 후 한 번 더 맞춘다
   if ('serviceWorker' in navigator && navigator.serviceWorker.ready){
     navigator.serviceWorker.ready.then(() => { if (document.body.contains(card)) refreshPushConfig().then(() => drawBody()); }).catch(() => {});
@@ -4110,11 +4152,14 @@ function initPushCard(){
       const cur = getUserName();
       USER_NAME_STATE.customOpen = true;
       USER_NAME_STATE.draft = (cur && !getUserNameRoster().includes(cur)) ? cur : '';
+      try { t.blur(); } catch(err){}
+      USER_NAME_STATE.pendingDraw = false;
       drawBody();
       const inp = $('#userNameCustom'); if (inp) try { inp.focus(); } catch(err){}
       return;
     }
-    USER_NAME_STATE.customOpen = false; USER_NAME_STATE.draft = '';
+    USER_NAME_STATE.customOpen = false; USER_NAME_STATE.draft = ''; USER_NAME_STATE.pendingDraw = false;
+    try { t.blur(); } catch(err){}
     const saved = setUserName(t.value);
     drawBody();
     await syncUserNameToServer(saved);
@@ -4142,7 +4187,7 @@ function initPushCard(){
       const v = String(inp ? inp.value : '').trim().slice(0, 20);
       if (!v){ toast('이름을 입력해 주세요'); if (inp) try { inp.focus(); } catch(err){} return; }
       const saved = setUserName(v);
-      USER_NAME_STATE.customOpen = false; USER_NAME_STATE.draft = '';
+      USER_NAME_STATE.customOpen = false; USER_NAME_STATE.draft = ''; USER_NAME_STATE.pendingDraw = false;
       drawBody();
       await syncUserNameToServer(saved);
       toast('내 이름을 "' + saved + '"(으)로 저장했어요');
@@ -4271,6 +4316,10 @@ function optAlertCardInnerHTML(){
 }
 function drawOptAlertCard(){
   const card = $('#pushCard'); if (!card) return;
+  // 2026-12-29.7: '내 이름' 드롭다운을 고르는 중(iOS 휠 피커)에 카드를 다시 그리면
+  // 선택이 다른 이름으로 바뀌어 저장될 수 있다(권태혁 사고) → 피커가 닫힌 뒤로 미룬다.
+  const ae0 = document.activeElement;
+  if (ae0 && ae0.id === 'userNameSel' && card.contains(ae0)){ USER_NAME_STATE.pendingDraw = true; return; }
   // 다시 그릴 때 입력 중이던 PIN·이름 값은 유지한다
   const keep = {};
   ['pushPin','leadPinInput','adminPinNewInput','leadPinSetInput','userNameCustom'].forEach(id => { const el = $('#' + id); if (el && el.value) keep[id] = el.value; });
@@ -4925,20 +4974,23 @@ async function loadDfAuthors(force){
     }
   } catch(e){}
   DF.authorsLoading = false;
-  if (DF.modal === 'register'){
-    const s = $('#dfAuthorSel');
-    if (s){
-      let cur = DF.regAuthorSel || s.value;
-      if (cur === '__custom'){
-        // 2026-12-29.4: 명단이 늦게 도착했을 때 미리 채운 '내 이름'이 명단원이면 드롭다운 선택으로 바꿔준다
-        const typed = ($('#dfAuthorInput') ? $('#dfAuthorInput').value : (DF.regAuthorCustom || '')).trim();
-        const names = dfAuthorNames();
-        if (typed && names.includes(typed)){ cur = typed; DF.regAuthorCustom = ''; const w = $('#dfAuthorInputWrap'); if (w) w.style.display = 'none'; }
-      }
-      s.innerHTML = dfAuthorOptionsHtml(cur); s.value = cur; DF.regAuthorSel = cur;
-      if (cur === '__custom'){ const i = $('#dfAuthorInput'); if (i && !i.value && DF.regAuthorCustom) i.value = DF.regAuthorCustom; }
-    }
+  if (DF.modal === 'register') refreshDfRegAuthorSelect();
+}
+/* 2026-12-29.7: 불량 등록 작성자 드롭다운을 명단으로 다시 채운다 — 단, iOS 픽커가 열려 있으면 닫힌 뒤로 미룬다 */
+function refreshDfRegAuthorSelect(){
+  const s = $('#dfAuthorSel');
+  if (!s) return;
+  if (document.activeElement === s){ DF.pendingAuthorRefresh = true; return; }
+  DF.pendingAuthorRefresh = false;
+  let cur = DF.regAuthorSel || s.value;
+  if (cur === '__custom'){
+    // 2026-12-29.4: 명단이 늦게 도착했을 때 미리 채운 '내 이름'이 명단원이면 드롭다운 선택으로 바꿔준다
+    const typed = ($('#dfAuthorInput') ? $('#dfAuthorInput').value : (DF.regAuthorCustom || '')).trim();
+    const names = dfAuthorNames();
+    if (typed && names.includes(typed)){ cur = typed; DF.regAuthorCustom = ''; const w = $('#dfAuthorInputWrap'); if (w) w.style.display = 'none'; }
   }
+  s.innerHTML = dfAuthorOptionsHtml(cur); s.value = cur; DF.regAuthorSel = cur;
+  if (cur === '__custom'){ const i = $('#dfAuthorInput'); if (i && !i.value && DF.regAuthorCustom) i.value = DF.regAuthorCustom; }
 }
 function dfFmtDate(iso){
   if (!iso) return '—';
@@ -5189,6 +5241,7 @@ function openDfRegister(){
   DF.modal = 'register'; DF.regPhoto = null; DF.regMsg = ''; DF.regErr = false; DF.regBusy = false;
   DF.regAuthorSel = ''; DF.regAuthorCustom = '';
   // 2026-12-29.4: 새 불량 등록은 옵션 '내 이름'을 작성자로 자동 채움 (명단원이면 선택, 아니면 직접 입력)
+  // 2026-12-29.7: 옵션 '내 이름'만 따른다 — 비어 있으면 빈 칸(익명) 그대로 두고 다른 사람 이름을 자동으로 넣지 않는다
   const myDefectName = getUserName();
   if (myDefectName){
     const names = dfAuthorNames();
@@ -5288,6 +5341,7 @@ function drawDfRegisterModal(){
         <div class="df-field"><label>라인 *</label><select id="dfLine"><option value="은도금" selected>은도금</option><option value="무전해">무전해</option></select></div>
         <div class="df-field"><label>작성자 <span class="df-opt">(선택)</span></label>
           <select id="dfAuthorSel">${dfAuthorOptionsHtml(authorSel)}</select>
+          ${getUserName() ? '' : `<div class="df-name-hint">옵션 → 내 이름을 지정하면 자동으로 채워져요</div>`}
         </div>
       </div>
       <div class="df-field" id="dfAuthorInputWrap" style="${customAuthor ? '' : 'display:none;'}"><label>작성자 직접 입력</label><input type="text" id="dfAuthorInput" maxlength="40" placeholder="이름" autocomplete="off" list="dfAuthorRecentList" value="${esc(DF.regAuthorCustom || '')}"><datalist id="dfAuthorRecentList">${recentAuthors.map(a => `<option value="${esc(a)}"></option>`).join('')}</datalist></div>
@@ -5318,6 +5372,7 @@ function drawDfRegisterModal(){
     const wrap = $('#dfAuthorInputWrap'); if (wrap) wrap.style.display = aSel.value === '__custom' ? '' : 'none';
     if (aSel.value === '__custom'){ const i = $('#dfAuthorInput'); if (i) i.focus(); }
   });
+  if (aSel) aSel.addEventListener('focusout', () => { if (DF.pendingAuthorRefresh) setTimeout(() => { try { refreshDfRegAuthorSelect(); } catch(e){} }, 60); });
   const aInp = $('#dfAuthorInput');
   if (aInp) aInp.addEventListener('input', () => { DF.regAuthorCustom = aInp.value; });
   const kSel = $('#dfKeyword');
@@ -5568,7 +5623,8 @@ function drawDfDetailModal(){
     </div>`;
   }).join('') : `<div style="font-size:12px;color:var(--muted);padding:8px 2px;">아직 댓글이 없습니다. 첫 의견을 남겨 보세요.</div>`;
 
-  const lastAuthor = getUserName() || dfAuthorList()[0] || '';
+  // 2026-12-29.7: 댓글 작성자 기본값은 오직 옵션 '내 이름'만 따른다 (예전 team4_df_authors 최근 작성자 fallback 삭제 — 권태혁 사고 원인)
+  const lastAuthor = getUserName();
   host.innerHTML = `<div class="df-modal-host" id="dfDetailHost">
     <div class="df-modal" role="dialog" aria-modal="true" aria-label="불량 상세">
       <div class="df-modal-hd">
@@ -5597,7 +5653,7 @@ function drawDfDetailModal(){
       </div>
       <div class="df-comment-form" id="dfCommentForm">
         <h4>댓글 작성 (누구나)</h4>
-        <div class="df-field"><label>작성자 *</label><input type="text" id="dfCmtAuthor" maxlength="40" placeholder="이름" value="${esc(lastAuthor)}"></div>
+        <div class="df-field"><label>작성자 *</label><input type="text" id="dfCmtAuthor" maxlength="40" placeholder="${lastAuthor ? '이름' : '이름 (옵션 → 내 이름 설정)'}" value="${esc(lastAuthor)}"></div>
         <div class="df-field"><label>예상 원인</label><textarea id="dfCmtCause" maxlength="2000" placeholder="이 불량의 원인이라고 생각하는 내용"></textarea></div>
         <div class="df-field"><label>제안 대안</label><textarea id="dfCmtAction" maxlength="2000" placeholder="대안/조치 제안"></textarea></div>
         <div class="df-field"><label>일반 메모</label><textarea id="dfCmtBody" maxlength="4000" placeholder="자유 메모 (원인·대안 없이 메모만도 등록 가능)"></textarea></div>
@@ -7387,7 +7443,7 @@ function renderChem(){
       if (list.length) anyTank = true;
       html += `<div class="chem-section" data-chem-section="${ln}">
         <div class="chem-section-hd"><span class="chem-section-title">${chemLineLabel(ln)}</span><span class="chem-section-cnt">${list.length}개 탱크</span></div>
-        <div class="chem-tank-list">`;
+        <div class="chem-tank-list${CHEM.editMode ? ' is-edit' : ''}">`;
       if (CHEM.editMode){
         list.forEach((t, idx) => {
           html += `<div class="chem-edit-row" data-chem-edit-key="${esc(t.tank_key)}">
@@ -7406,13 +7462,16 @@ function renderChem(){
           for (const a of CHEM.recentAnalyses) if (a.tank_no === t.tank_no && a.measured_at > latest) latest = a.measured_at;
           const bi = chemBathInfo(t);
           const code = chemTankCode(t);
-          html += `<button type="button" class="chem-tcard" data-chem-tank="${esc(t.tank_no)}" aria-label="${esc(t.tank_no)} ${esc(chemTankDisplayName(t))} 상세 보기">
+          const lineShort = t.line_id === 'electroless' ? '무전해' : '은도금';
+          const bathShort = bi.last ? ((bi.isInit ? '초기 ' : '건욕 ') + bi.last.slice(5).replace('-', '/')) : '건욕 -';
+          const bathCls = bi.cls && bi.cls.indexOf('chem-bath-badge') === 0 ? bi.cls : ('chem-bath-badge' + (bi.last ? '' : ' none'));
+          html += `<button type="button" class="chem-tcard" data-chem-tank="${esc(t.tank_no)}" data-chem-tline="${esc(t.line_id)}" aria-label="${esc(lineShort)} ${esc(t.tank_no)} ${esc(chemTankDisplayName(t))}${code ? ' ' + esc(code) : ''} 상세 보기">
             <div class="chem-tcard-main">
-              <div class="chem-tcard-top"><span class="chem-tcard-no">${esc(t.tank_no)}</span>${code ? `<span class="chem-tcard-code">${esc(code)}</span>` : ''}</div>
+              <div class="chem-tcard-top"><span class="chem-line-badge line-${esc(t.line_id === 'electroless' ? 'electroless' : 'silver')}">${esc(lineShort)}</span><span class="chem-tcard-no">${esc(t.tank_no)}</span></div>
               <div class="chem-tcard-name">${esc(chemTankDisplayName(t))}</div>
-              <div class="chem-tcard-meta">항목 ${its.length}개${latest ? ' · 최근 분석 ' + esc(latest.slice(5).replace('-', '/')) : ' · 분석값 없음'} · ${esc(bi.main)}${bi.alert ? ' · ' + esc(bi.alert) : ''}</div>
+              <div class="chem-tcard-meta"><span>${its.length}항목</span><span>${latest ? esc(latest.slice(5).replace('-', '/')) : '분석 -'}</span></div>
+              <div class="chem-tcard-bath"><span class="${esc(bathCls)}" title="${esc(bi.main + (bi.alert ? ' · ' + bi.alert : ''))}">${esc(bathShort)}</span></div>
             </div>
-            <span class="chem-tcard-arrow" aria-hidden="true">›</span>
           </button>`;
         }
       }
@@ -7651,9 +7710,9 @@ function openChemModal(ev, prefill){
     const first = CHEM.tanks.find(t => t.line_id === line);
     tankNo = first ? first.tank_no : '';
   }
+  // 2026-12-29.7: 투입자 기본값은 오직 옵션 '내 이름' — 없으면 빈 칸(명단 첫 번째 사람으로 채우던 fallback 삭제)
   const myName = getUserName();
-  const rosterNames = (typeof USER_NAME_ROSTER !== 'undefined' && USER_NAME_ROSTER.names) || [];
-  const by = isEdit ? (ev.created_by || '') : (myName || (rosterNames.length ? rosterNames[0] : ''));
+  const by = isEdit ? (ev.created_by || '') : myName;
   CHEM.modal = {
     id: isEdit ? ev.id : null,
     line,
@@ -7727,7 +7786,7 @@ function drawChemModal(){
         <textarea id="chemFMemo" rows="2" maxlength="500" placeholder="특이사항">${esc(m.memo)}</textarea>
       </div>
       <div class="field"><label for="chemFBy">투입자</label>
-        <input type="text" id="chemFBy" maxlength="20" placeholder="이름" value="${esc(m.created_by)}" autocomplete="off">
+        <input type="text" id="chemFBy" maxlength="20" placeholder="${m.created_by ? '이름' : '이름 (옵션 → 내 이름 설정)'}" value="${esc(m.created_by)}" autocomplete="off">
       </div>
       <div class="df-form-msg${CHEM.modalErr ? ' err' : ''}" id="chemModalMsg">${esc(CHEM.modalErr || '')}</div>
       <div class="cal-sheet-actions">
@@ -8100,6 +8159,8 @@ syncHeaderButtons();
 syncAdminExcelBtn();
 syncAlertsTab();
 bindCalEditHost();
+try { loadUserNameRoster(); } catch(e){}
+try { loadDfAuthors(); } catch(e){}
 positionTabIndicator(false);
 try { const _o = visibleTabOrder(); const _i = _o.indexOf(state.tab); _lastTabPos = _i >= 0 ? _i : (state.tab === 'options' ? _o.length : 0); } catch(e){ _lastTabPos = 0; }
 loadData();

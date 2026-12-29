@@ -7,10 +7,10 @@ const APPLE_ICON_B64 = __APPLE_ICON_B64__;
 const ICON_512_B64 = __ICON_512_B64__;
 const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
-// 2026-12-29.6: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
+// 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.6";
-const TEAM4_UPDATE_NOTE = "약품투입 탭(건욕·반건욕·보충·투입량·탱크별 그래프) 추가";
+const TEAM4_VERSION = "2026-12-29.7";
+const TEAM4_UPDATE_NOTE = "약품 탱크 2열 카드·작성자 내 이름 고정·미확인 메뉴 깜빡임 수정";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
