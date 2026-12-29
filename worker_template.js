@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.12";
-const TEAM4_UPDATE_NOTE = "하단 아이콘 확대·둥근사각 테두리·글자 삭제·가로 스와이프 + 약품 그래프 건욕 날짜 라벨·기준선 색 + 상단 + 기록 버튼";
+const TEAM4_VERSION = "2026-12-29.13";
+const TEAM4_UPDATE_NOTE = "은도금 A/dm² 입력·dm²↔A 양방향 계산·번호 1. · 하단 메뉴 글자 복구·▲ 2열 확장·옵션에서 순서 편집 · 약품 단위 말 추가";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -2183,8 +2183,8 @@ async function runScheduledPush(env, nowMs) { return { sent: false, reason: "rep
    ============================================================ */
 const CHEM_LINES = ["silver", "electroless"];
 const CHEM_EVENT_TYPES = ["bath", "half_bath", "replenish", "dose", "issue"];
-// 이벤트(투입량) 단위는 L/kg/g/mL/EA(+%)만, 분석항목 단위는 g/L·ppm·%·mils/... 등도 허용
-const CHEM_UNIT_CANON = { l: "L", kg: "kg", g: "g", ml: "mL", ea: "EA", "%": "%" };
+// 이벤트(투입량) 단위는 말/L/kg/g/mL/EA(+%)만, 분석항목 단위는 g/L·ppm·%·mils/... 등도 허용
+const CHEM_UNIT_CANON = { "말": "말", l: "L", kg: "kg", g: "g", ml: "mL", ea: "EA", "%": "%" };
 const CHEM_SEED_AT = "2026-12-29T00:00:00.000Z";
 const CHEM_SEED_TANKS_SILVER = ["b03","b06","b09","b11","b14","b16","b19","b20","b21","b22","b50","b53","b56","b59","b62"];
 const CHEM_SEED_ITEMS_SILVER = [
@@ -2463,7 +2463,7 @@ function validateChemEventBody(b) {
   }
   const unitRaw = cleanStr(b.unit, 12);
   const unit = chemCanonUnit(unitRaw);
-  if (unit === null) return { error: "단위는 L·kg·g·mL·EA 중 하나여야 해요" };
+  if (unit === null) return { error: "단위는 말·L·kg·g·mL·EA 중 하나여야 해요" };
   const memo = cleanStr(b.memo, 500);
   const created_by = cleanStr(b.created_by !== undefined ? b.created_by : b.createdBy, 20);
   return { value: { event_type: evType, event_date, chemical_name, amount, unit, memo, created_by } };

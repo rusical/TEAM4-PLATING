@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.12">
+<meta name="team4-version" content="2026-12-29.13">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -94,9 +94,9 @@
   /* 공통 알약형 세그먼트(기록|건욕 통계 기준) · 하단 메인 메뉴 알약 트랙 */
   --seg-track:#f1f4f9; --seg-line:#e1e6ee; --seg-ink:#566878;
   --seg-active-bg:#0f9d50; --seg-active-ink:#ffffff; --seg-shadow:0 1px 2px rgba(14,26,36,.12);
-  --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:44px;
-  /* 입체 플로팅 바 = 트랙 44px(탭 36px + 상하 패딩 6px + 상하 보더 2px) + 상단 여유 8px + 하단 safe-area 패딩 */
-  --tabbar-total:calc(44px + 8px + var(--tabbar-safe-b));
+  --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:50px;
+  /* 입체 플로팅 바 = 트랙 50px(탭 43px + 상하 패딩 5px + 상하 보더 2px) + 상단 여유 8px + 하단 safe-area 패딩 */
+  --tabbar-total:calc(var(--tabbar-h) + 8px + var(--tabbar-safe-b));
   --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
 }
 :root[data-theme="dark"]{
@@ -216,9 +216,10 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .field input[type="date"]{
   -webkit-appearance:none;appearance:none;display:block;font-size:13.5px;line-height:42px;
 }
-.ag-hdr{display:grid;grid-template-columns:20px minmax(0,.86fr) minmax(0,.62fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.86fr) 58px;gap:3px;margin-bottom:5px;font-size:11px;color:var(--muted);font-weight:600;text-align:center;}
+/* 2026-12-29.13: 은도금 입력 표 — Ah 열 삭제 → A/dm² 열 삽입 · 좌측 번호(1.) 글자 크기 = 입력칸 숫자 크기, 카드 내부 좌측 라인에 정렬 */
+.ag-hdr{display:grid;grid-template-columns:24px minmax(0,.86fr) minmax(0,.62fr) minmax(0,.58fr) minmax(0,.78fr) minmax(0,.82fr) 58px;gap:3px;margin-bottom:5px;font-size:11px;color:var(--muted);font-weight:600;text-align:center;}
 .ag-hdr .ag-a-hdr{color:var(--text);font-weight:800;}
-.ag-row{display:grid;grid-template-columns:20px minmax(0,.86fr) minmax(0,.62fr) minmax(0,.6fr) minmax(0,.78fr) minmax(0,.86fr) 58px;gap:3px;align-items:center;margin-bottom:6px;}
+.ag-row{display:grid;grid-template-columns:24px minmax(0,.86fr) minmax(0,.62fr) minmax(0,.58fr) minmax(0,.78fr) minmax(0,.82fr) 58px;gap:3px;align-items:center;margin-bottom:6px;}
 .ag-slot-wrap{position:relative;min-width:0;}
 .ag-slot-wrap::after{content:"\25BE";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:8px;line-height:1;color:var(--muted);pointer-events:none;font-weight:800;}
 .ag-row select.ag-slot{
@@ -231,7 +232,8 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .ag-row select.ag-slot[data-slot="ot"]{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);}
 .ag-slot-banner{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;background:var(--tint-soft);border:1px solid var(--tint-line);border-radius:9px;padding:6px 8px;margin-bottom:9px;font-size:11px;color:var(--muted);font-weight:600;line-height:1.35;text-align:center;}
 .ag-slot-banner b{color:var(--accent);font-weight:800;}
-.ag-num{font-size:11px;font-weight:700;color:var(--accent);text-align:right;padding-right:1px;white-space:nowrap;}
+/* 2026-12-29.13: 번호 = "1." 형식 · 입력칸 숫자(13.5px)와 같은 크기 · 왼쪽 끝을 상단 카드 내용 좌측 라인에 맞춤 */
+.ag-num{font-size:13.5px;font-weight:800;color:var(--accent);text-align:left;padding:0;white-space:nowrap;line-height:1;}
 .ag-row input{
   width:100%;min-width:0;max-width:100%;box-sizing:border-box;height:38px;padding:0 3px;border-radius:8px;
   border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13.5px;font-weight:600;outline:none;text-align:center;
@@ -249,6 +251,9 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   border:1px solid var(--tint-line-45);background:var(--tint-12);color:var(--text);
   font-size:14.5px;font-weight:800;letter-spacing:-.01em;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+/* 2026-12-29.13: A 칸을 직접 입력 가능한 입력칸으로 — 기존 결과 박스(.ag-a-out)와 같은 굵은 글씨 스타일 유지 */
+.ag-row input.ag-a{font-size:14.5px;font-weight:800;letter-spacing:-.01em;border:1px solid var(--tint-line-45);background:var(--tint-12);color:var(--text);padding:0 2px;}
+.ag-row input.ag-a::placeholder{color:var(--placeholder);font-weight:600;}
 .day-card{cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .day-detail{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:none;}
 .day-card.open .day-detail{display:block;}
@@ -327,45 +332,60 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   -webkit-backdrop-filter:none;backdrop-filter:none;
   padding:0 10px var(--tabbar-safe-b);
 }
-/* 2026-12-29.12: 하단 메뉴 = 상단 헤더 아이콘과 같은 크기(38×36 / ≤380px 34×35)의 둥근사각 아이콘 버튼 · 글자 없음
-   · 트랙은 가로 스와이프 컨테이너(overflow-x:auto / overflow-y:hidden) — 내용이 폭 안에 다 들어가면 가운데 정렬,
-     넘치면 좌우 스와이프(끝에서 멈춤 · 무한 루프·복제 노드 없음). 활성 아이콘 팝 효과는 padding-top 4px 안에서 안 잘린다. */
+/* 2026-12-29.13: 하단 메뉴 — 아이콘 테두리 박스 삭제 · 글자 복구(아이콘 위 · 글자 아래) · 가로 스와이프 취소
+   · 1열 = 메뉴 6개 + 맨 우측 [▲] 확장 버튼(7등분 그리드) · [▲]를 누르면 위쪽으로 2열이 펼쳐져 숨은 메뉴를 보여준다 */
 .tabbar-track{
   position:relative;isolation:isolate;
-  display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;max-width:none;height:44px;padding:4px 4px 2px;
+  display:grid;grid-template-columns:repeat(var(--nav-cols,7),minmax(0,1fr));align-items:center;align-content:center;gap:0;
+  width:100%;max-width:none;min-height:var(--tabbar-h);height:auto;padding:3px 2px 2px;
   pointer-events:auto;border-radius:13px;background:var(--panel);border:1px solid rgba(14,26,36,0.14);
   box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16), 0 1px 3px rgba(14,26,36,0.10);
-  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x;
-  scrollbar-width:none;-ms-overflow-style:none;
+  overflow:visible;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
 }
-.tabbar-track::-webkit-scrollbar{display:none;}
-.tabbar-track:not(.is-scroll){justify-content:center;}
 :root[data-theme="dark"] .tabbar-track{border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);}
 .tab-indicator{
   position:absolute;top:0;bottom:0;left:0;width:0;border-radius:10px;background:transparent;
   box-shadow:none;opacity:0;pointer-events:none;z-index:0;
   transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);
 }
-/* 2026-12-29.12: 하단 활성 탭 — 상단 헤더 아이콘의 active 와 같은 규칙(강조 테두리 + 옅은 강조 배경) +
-   .10 의 팝업 효과(아이콘이 살짝 튀어나오며 translateY + scale) 유지 */
+/* 2026-12-29.13: 활성 탭 — 배경 알약·테두리 박스 없음 · 아이콘만 살짝 떠오르며 커지는 팝 효과(.10) + 굵은 강조색 글자 */
 .tabbtn{overflow:visible;}
 .tabbtn svg{transform-origin:50% 55%;transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;-webkit-transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;}
-.tabbtn.active{border-color:var(--accent);background:var(--tint-10);color:var(--accent);}
-.tabbtn.active svg{transform:translateY(-2.5px) scale(1.18);filter:drop-shadow(0 3px 3px rgba(14,26,36,.30));}
-:root[data-theme="dark"] .tabbtn.active{border-color:var(--accent);background:var(--tint-10);}
+.tabbtn.active{background:transparent;border:0;color:var(--accent);}
+.tabbtn.active span{font-weight:900;color:var(--accent);}
+.tabbtn.active svg{transform:translateY(-2px) scale(1.16);filter:drop-shadow(0 3px 3px rgba(14,26,36,.30));}
+:root[data-theme="dark"] .tabbtn.active{background:transparent;border:0;color:var(--accent);}
 :root[data-theme="dark"] .tabbtn.active svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));}
 .tabbar-track.ind-ready .tab-indicator{opacity:0;}
 .tabbar-track.ind-away .tab-indicator{opacity:0;}
 @media (prefers-reduced-motion: reduce){ .tabbtn svg{transition:none!important;} .tabbtn.active svg{transform:none;filter:none;} }
-/* 2026-12-29.12: 버튼 = 상단 헤더 .hdr-icon 과 동일 규격(38×36 · radius 10 · 1px solid var(--line) · var(--btn-bg)) — 글자 없이 아이콘만 */
+/* 2026-12-29.13: 버튼 = 투명 아이콘 버튼(테두리·배경·둥근 박스 없음) — 그리드 1칸(7등분 중 1) */
 .tabbtn{
   position:relative;z-index:1;
-  flex:0 0 auto;width:38px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--btn-bg);color:var(--text);padding:0;
-  display:flex;align-items:center;justify-content:center;
+  width:100%;min-width:0;height:43px;border:0;border-radius:0;background:transparent;color:var(--muted);padding:0 1px;margin:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-size:10px;font-weight:700;letter-spacing:-.03em;white-space:nowrap;line-height:1;
   cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .225s ease,border-color .225s ease,color .45s cubic-bezier(.22,1,.36,1);
 }
+.tabbtn span{display:block;white-space:nowrap;line-height:1;pointer-events:none;}
 .tabbtn:active{transform:scale(.94);}
-@media (max-width:380px){ .tabbtn{width:34px;height:35px;} }
+@media (max-width:380px){ .tabbtn{height:43px;font-size:9.5px;} }
+.tabbtn.nav-extra-hide{display:none!important;}
+/* 2026-12-29.13: [▲] 확장 버튼(7번째 칸) — 누르면 2열 펼침/접힘 · 2열에 미확인 메뉴가 있으면 화살표가 깜빡인다 */
+.tabexp{
+  grid-column:7;grid-row:1;position:relative;z-index:1;width:100%;min-width:0;height:43px;border:0;border-radius:0;background:transparent;color:var(--muted);padding:0 1px;margin:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-size:10px;font-weight:700;letter-spacing:-.03em;white-space:nowrap;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+.tabexp .tabexp-arrow{display:block;font-size:14px;line-height:1;color:var(--accent);font-weight:900;pointer-events:none;}
+.tabexp .tabexp-lbl{display:block;line-height:1;pointer-events:none;}
+.tabexp:active{transform:scale(.94);}
+.tabexp.nav-expanded{color:var(--accent);}
+.tabexp.has-more .tabexp-arrow{animation:tabUnreadBlink 1.2s ease-in-out infinite;}
+@media (max-width:380px){ .tabexp{height:43px;font-size:9.5px;} }
+@media (prefers-reduced-motion: reduce){ .tabexp.has-more .tabexp-arrow{animation:none;color:#dc2626;} }
+/* 2열 펼침 시 본문 아래 여백 — 하단 바가 위로 한 줄 더 차지한다 */
+body.nav-expanded{--tabbar-total:calc(var(--tabbar-h) + 43px + 8px + var(--tabbar-safe-b));}
 /* 2026-12-29.10: keep-alive 탭 패널 — 고스트 복제 삭제 · 패널 숨김/표시만 */
 #tabPanes{width:100%;}
 .tab-pane{will-change:auto;}
@@ -379,10 +399,23 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   .tab-indicator{transition:none !important;}
   .tab-pane.tab-in-right,.tab-pane.tab-in-left,#framePane.tab-in-right,#framePane.tab-in-left{animation:none !important;}
 }
-/* 2026-12-29.12: 하단 메뉴 아이콘 = 상단 헤더 아이콘과 같은 크기/비율 (25px · ≤380px 23px) — 컬러 채움 SVG */
-.tabbtn svg{width:25px;height:25px;flex:0 0 auto;display:block;overflow:visible;stroke-width:1.3;}
-@media (max-width:380px){ .tabbtn svg{width:23px;height:23px;} }
+/* 2026-12-29.13: 하단 메뉴 아이콘 = 컬러 채움 SVG (글자 위 · 24px / ≤380px 22px) */
+.tabbtn svg{width:24px;height:24px;flex:0 0 auto;display:block;overflow:visible;stroke-width:1.3;}
+@media (max-width:380px){ .tabbtn svg{width:22px;height:22px;} }
 @media (prefers-reduced-motion: reduce){ .tabbtn:active{transform:none;} }
+
+/* 2026-12-29.13: 옵션 — 하단 메뉴 순서 편집(모든 사용자 · 꾹 눌러 끌기) */
+.nav-ord-note{font-size:11px;color:var(--muted);font-weight:600;margin:2px 0 8px;line-height:1.4;}
+.nav-ord-sec{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--accent);margin:6px 0 5px;}
+.nav-ord-sec .nav-ord-sub{font-size:10.5px;font-weight:600;color:var(--muted);}
+.nav-ord-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;min-height:54px;margin-bottom:6px;}
+.nav-ord-item{touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:54px;border:1px dashed transparent;border-radius:10px;background:var(--tint-soft);padding:2px 1px;cursor:grab;font-size:9.6px;font-weight:700;color:var(--text);letter-spacing:-.03em;white-space:nowrap;}
+.nav-ord-item svg{width:22px;height:22px;display:block;pointer-events:none;overflow:visible;}
+.nav-ord-item span{pointer-events:none;line-height:1;}
+.nav-ord-item.nav-ord-src{opacity:.25;}
+.nav-ord-ph{border:1.5px dashed var(--accent);border-radius:10px;background:var(--tint-10);height:54px;}
+.nav-ord-clone{position:fixed;z-index:9999;pointer-events:none;border:1px solid var(--accent);border-radius:10px;background:var(--panel);box-shadow:0 10px 24px rgba(14,26,36,.3);}
+body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:600;color:var(--warn);}
 .chk-row input{width:18px;height:18px;accent-color:var(--warn);}
@@ -779,14 +812,16 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .lb-doc-part-table tbody th{width:26%;}
 .lb-future-msg{padding:18px 8px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:10px;margin-top:10px;}
 
-/* ===== v2026-12-28.4 → 2026-12-29.12: 하단 탭(관리자 '알림' 포함) — 상단 헤더 아이콘과 같은 둥근사각 컬러 아이콘 버튼(글자 없음) =====
-   2026-12-29.12: 탭 수와 무관한 고정 규격 — 38×36(≤380px 34×35) · gap 12px · 자리가 부족하면 트랙이 가로 스와이프된다 */
+/* ===== v2026-12-28.4 → 2026-12-29.13: 하단 탭(관리자 '알림' 포함) — 투명 아이콘 버튼 + 글자(아이콘 위) · 기본 7개 꽉 참 =====
+   2026-12-29.13: 아이콘 테두리 박스 삭제 · 글자 복구 · flex 0 0 100%/7 (8개 이상이면 트랙이 가로 스와이프 · 끝에서 멈춤) */
 .tabbtn[data-tab="alerts"] svg{color:#e11d48;}
 :root[data-theme="dark"] .tabbtn[data-tab="alerts"] svg{color:#fb7185;}
-/* 2026-12-29.12: 알림 탭 활성 시 — 빨간(다크 분홍) 테두리 + 옅은 빨간 배경 */
-.tabbar-track.alerts-active .tabbtn.active{background:rgba(239,68,68,.10);border-color:#dc2626;color:#dc2626;}
+/* 2026-12-29.13: 알림 탭 활성 시 — 배경·테두리 박스 없이 빨간(다크 분홍) 글자·아이콘 강조 */
+.tabbar-track.alerts-active .tabbtn.active{background:transparent;border:0;color:#dc2626;}
+.tabbar-track.alerts-active .tabbtn.active span{color:#dc2626;}
 .tabbar-track.alerts-active .tab-indicator{background:transparent;box-shadow:none;opacity:0;}
-:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:rgba(251,113,133,.16);border-color:#fb7185;color:#fb7185;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:transparent;border:0;color:#fb7185;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active span{color:#fb7185;}
 :root[data-theme="dark"] .tabbar-track.alerts-active .tab-indicator{background:transparent;box-shadow:none;opacity:0;}
 /* 2026-12-29.7: 미확인 탭 표시 — 빨간 점 삭제 · 아이콘이 깜빡거리게 (활성 탭은 확인한 것이므로 깜빡이지 않음)
    2026-12-29.8: 알림(alerts) 탭은 깜빡이지 않는다 (관리자 전용 알림 탭 — 깜빡임 제외)
@@ -1419,28 +1454,41 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;}
   <span class="tab-indicator" aria-hidden="true"></span>
   <button class="tabbtn active" data-tab="electroless" aria-label="무전해 입력" title="무전해 입력">
     <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="t4DrumG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f766e"/><stop offset=".3" stop-color="#5eead4"/><stop offset=".65" stop-color="#14b8a6"/><stop offset="1" stop-color="#0d9488"/></linearGradient></defs><path d="M5.8 6.6v12.2c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5V6.6z" fill="url(#t4DrumG)" stroke="#065f46" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="12" cy="6.6" rx="6.2" ry="2.7" fill="#99f6e4" stroke="#065f46" stroke-width="1.5"/><ellipse cx="12" cy="6.6" rx="3.7" ry="1.5" fill="#ccfbf1" stroke="#0f766e" stroke-width=".9"/><ellipse cx="15.6" cy="5.6" rx="1.05" ry=".65" fill="#0f766e" stroke="#065f46" stroke-width=".7"/><path d="M5.8 11.2c1.5.9 3.6 1.4 6.2 1.4s4.7-.5 6.2-1.4" fill="none" stroke="#065f46" stroke-width="1.5" stroke-linecap="round"/><path d="M5.8 16.2c1.5.9 3.6 1.4 6.2 1.4s4.7-.5 6.2-1.4" fill="none" stroke="#065f46" stroke-width="1.5" stroke-linecap="round"/><path d="M8.3 9.2v9.7" stroke="#ccfbf1" stroke-width="1.1" stroke-linecap="round" opacity=".65"/></svg>
+    <span>무전해</span>
   </button>
   <button class="tabbtn" data-tab="silver" aria-label="은도금 Ah" title="은도금 Ah">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 1.8 4.4 13.4c-.4.5 0 1.2.6 1.2h5.1l-1.4 7.2c-.1.8.9 1.2 1.4.6l9.5-12c.4-.5 0-1.2-.6-1.2h-5.3l1.3-6.2c.2-.8-.8-1.3-1.4-.7z" fill="#fbbf24" stroke="#b45309" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.6 4.4 7.5 10.9" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/><path d="M18.3 2.3l.55 1.4 1.4.55-1.4.55-.55 1.4-.55-1.4-1.4-.55 1.4-.55z" fill="#fffbeb" stroke="#b45309" stroke-width=".55" stroke-linejoin="round"/></svg>
+    <span>은도금</span>
   </button>
   <button class="tabbtn" data-tab="loading" aria-label="로딩바" title="로딩바">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.8" y="1.4" width="12.4" height="5.4" rx="2.3" fill="#fb923c" stroke="#9a3412" stroke-width="1.5"/><circle cx="9.5" cy="4.1" r="1.15" fill="#fff7ed" stroke="#9a3412" stroke-width=".8"/><circle cx="14.5" cy="4.1" r="1.15" fill="#fff7ed" stroke="#9a3412" stroke-width=".8"/><path d="M12 7.2v4.9c-2.9.4-5 2.4-5 4.9 0 2.6 2.2 4.7 5 4.7 2.5 0 4.3-1.7 4.3-3.8 0-1.6-1-2.9-2.5-3.4" fill="none" stroke="#9a3412" stroke-width="4.3" stroke-linecap="round"/><path d="M12 7.2v4.9c-2.9.4-5 2.4-5 4.9 0 2.6 2.2 4.7 5 4.7 2.5 0 4.3-1.7 4.3-3.8 0-1.6-1-2.9-2.5-3.4" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <span>로딩바</span>
   </button>
   <button class="tabbtn" data-tab="sarc" aria-label="Calc 표면적·보충량 계산" title="Calc">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="2" width="15.6" height="20" rx="3" fill="#e0e7ff" stroke="#3730a3" stroke-width="1.5"/><rect x="6.8" y="4.6" width="10.4" height="4.2" rx="1.2" fill="#4f46e5"/><rect x="6.8" y="11.2" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="10.7" y="11.2" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="14.6" y="11.2" width="2.6" height="2.4" rx=".7" fill="#f59e0b"/><rect x="6.8" y="14.9" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="10.7" y="14.9" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="14.6" y="14.9" width="2.6" height="5" rx=".7" fill="#ef4444"/><rect x="6.8" y="18.6" width="6.5" height="2.4" rx=".7" fill="#818cf8"/></svg>
-  
+
+    <span>Calc</span>
+  </button>
   <!-- 2026-12-29.8: 약품 탭을 불량 왼쪽으로 이동 — 무전해 · 은도금 · 로딩바 · Calc · 약품 · 불량 · EDU · 알림 -->
   <button class="tabbtn" data-tab="chem" aria-label="약품투입" title="약품투입">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 2.2h5.6" stroke="#0f766e" stroke-width="1.9" stroke-linecap="round"/><path d="M10.4 2.5v5.3L5.3 17.6a2.6 2.6 0 0 0 2.3 3.8h8.8a2.6 2.6 0 0 0 2.3-3.8l-5.1-9.8V2.5" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.8 14.6h8.4l2.7 5.1a1.7 1.7 0 0 1-1.5 2.5H6.6a1.7 1.7 0 0 1-1.5-2.5z" fill="#14b8a6"/><circle cx="10.4" cy="18.4" r="1" fill="#ecfdf5"/><circle cx="13.8" cy="16.6" r=".8" fill="#ecfdf5"/></svg>
+    <span>약품</span>
   </button>
   <button class="tabbtn" data-tab="defects" aria-label="불량공유" title="불량공유">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4 22.3 20.4a1.5 1.5 0 0 1-1.3 2.2H3a1.5 1.5 0 0 1-1.3-2.2z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 8.2v6.4" stroke="#fff7ed" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.4" fill="#fff7ed"/></svg>
+    <span>불량</span>
   </button>
   <button class="tabbtn" data-tab="edu" aria-label="EDU" title="EDU">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22.4 8.4 12 13.6 1.6 8.4z" fill="#4f46e5" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.2 11.2v4.9c0 1.6 2.6 3 5.8 3s5.8-1.4 5.8-3v-4.9" fill="#818cf8" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M21.2 9v5.3" stroke="#f59e0b" stroke-width="1.9" stroke-linecap="round"/><circle cx="21.2" cy="15.3" r="1.5" fill="#fbbf24" stroke="#b45309" stroke-width=".9"/></svg>
+    <span>EDU</span>
   </button>
   <button class="tabbtn hidden" data-tab="alerts" id="tabAlerts" hidden aria-hidden="true" aria-label="알림" title="알림">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 3.4h15.2a2.8 2.8 0 0 1 2.8 2.8v8.6a2.8 2.8 0 0 1-2.8 2.8H10.6l-4.8 3.5c-.8.5-1.8-.1-1.8-1v-2.5h-.2a2.8 2.8 0 0 1-2.2-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.8 7.8h10.4M6.8 10.8h10.4M6.8 13.8h6.4" stroke="#fff1f2" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.4" cy="13.8" r="1.25" fill="#fde047"/></svg>
+    <span>알림</span>
+  </button>
+  <button class="tabexp" type="button" id="tabExpandBtn" aria-label="하단 메뉴 더보기" aria-expanded="false" title="하단 메뉴 더보기">
+    <span class="tabexp-arrow" aria-hidden="true">▲</span>
+    <span class="tabexp-lbl">더보기</span>
   </button>
  </div>
 </nav>
@@ -1625,7 +1673,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.12';   // 2026-12-29.12: 하단 아이콘 확대(상단 헤더 규격)·둥근사각 테두리·글자 삭제·가로 스와이프(끝에서 멈춤) + 약품 그래프 건욕 날짜 라벨·기준선 색(규격상 빨강/규격하 파랑/관리기준 검정) + 상단 ⚙ 우측 + 기록 버튼
+const TEAM4_VERSION = '2026-12-29.13';   // 2026-12-29.12: 하단 아이콘 확대(상단 헤더 규격)·둥근사각 테두리·글자 삭제·가로 스와이프(끝에서 멈춤) + 약품 그래프 건욕 날짜 라벨·기준선 색(규격상 빨강/규격하 파랑/관리기준 검정) + 상단 ⚙ 우측 + 기록 버튼
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -1799,37 +1847,190 @@ function positionTabIndicator(animate){
   }
   _indReady = true;
 }
-/* 2026-12-29.12: 하단 메뉴 가로 스와이프 — 상단 아이콘 크기(38×36)로 자연 배치해 트랙 폭을 넘으면 좌우 스와이프(끝에서 멈춤 · 무한 루프/복제 노드 없음)
-   · 내용이 다 들어가면 .is-scroll 제거 → 가운데 정렬(넘칠 때만 justify-content:flex-start 로 왼쪽 끝부터)
-   · 활성 탭이 화면 밖에 있으면(본문 엣지 스와이프·딥링크·탭 클릭) 트랙만 가로 스크롤해 보이게 한다 */
-function updateTabbarScroll(revealAnim){
-  const track = document.querySelector('.tabbar-track');
-  if (!track) return;
-  const over = track.scrollWidth > track.clientWidth + 1;
-  track.classList.toggle('is-scroll', over);
-  if (!over){ if (track.scrollLeft) track.scrollLeft = 0; return; }
-  revealActiveTab(revealAnim !== false);
+/* 2026-12-29.13: 하단 메뉴 — 가로 스와이프 취소 · 1열 6개 + 맨 우측 [▲] 2열 확장 · 기기별 순서(localStorage team4_nav_order_v1)
+   · 1열 = 7등분 그리드(메뉴 6개 + [▲]) · [▲]를 누르면 위로 2열이 펼쳐져 숨은 메뉴(7번째·8번째…)를 보여준다
+   · 사용자가 보여줄 탭이 6개를 초과할 때만 [▲] 표시 · 2열에 미확인(has-today) 메뉴가 있으면 [▲]가 깜빡인다(알림 제외) */
+const TAB_ORDER_KEY = 'team4_nav_order_v1';
+const TAB_DEFAULT_ORDER = ['electroless','silver','loading','sarc','chem','defects','edu','alerts'];
+const TAB_LABELS = { electroless:'무전해', silver:'은도금', loading:'로딩바', sarc:'Calc', chem:'약품', defects:'불량', edu:'EDU', alerts:'알림' };
+const TABNAV = { expanded: false, collapseTab: '' };
+function tabOrderSaved(){ try{ const a = JSON.parse(localStorage.getItem(TAB_ORDER_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; }catch(e){ return []; } }
+function tabOrderResolve(){
+  const all = $$('.tabbtn').map(b => b.dataset.tab);
+  const out = [];
+  for (const t of tabOrderSaved()) if (all.includes(t) && !out.includes(t)) out.push(t);
+  for (const t of TAB_DEFAULT_ORDER) if (all.includes(t) && !out.includes(t)) out.push(t);
+  for (const t of all) if (!out.includes(t)) out.push(t);
+  return out;
 }
-function revealActiveTab(smooth){
+function tabOrderSave(ids){ try{ localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(ids)); }catch(e){} }
+function tabNavVisibleTabs(){ return $$('.tabbtn').filter(b => !b.classList.contains('hidden')); }
+function tabIsExtra(tab){ const vis = tabNavVisibleTabs(); return vis.findIndex(b => b.dataset.tab === tab) >= 6; }
+function updateTabExpandBlink(){
+  const exp = $('#tabExpandBtn'); if (!exp) return;
+  const more = $$('.tabbtn.nav-more').filter(b => !b.classList.contains('hidden') && b.classList.contains('has-today'));
+  exp.classList.toggle('has-more', more.length > 0);
+}
+function applyTabNavLayout(){
   const track = document.querySelector('.tabbar-track');
   if (!track) return;
-  const btn = track.querySelector('.tabbtn.active');
-  if (!btn || btn.classList.contains('hidden')) return;
-  if (!(track.scrollWidth > track.clientWidth + 1)) return;
-  const tr = track.getBoundingClientRect();
-  const br = btn.getBoundingClientRect();
-  const visL = tr.left + track.clientLeft, visR = visL + track.clientWidth;
-  const pad = 6;
-  let d = 0;
-  if (br.left < visL + pad) d = br.left - (visL + pad);
-  else if (br.right > visR - pad) d = br.right - (visR - pad);
-  if (!d) return;
-  const target = Math.max(0, Math.min(track.scrollWidth - track.clientWidth, Math.round(track.scrollLeft + d)));
-  if (smooth && typeof track.scrollTo === 'function'){
-    try { track.scrollTo({ left: target, behavior: 'smooth' }); return; } catch(e){}
+  const exp = $('#tabExpandBtn');
+  // 1) 저장된 순서대로 DOM 배치 (탭 버튼 DOM 순서 = 본문 스와이프 순서)
+  for (const t of tabOrderResolve()){
+    const b = track.querySelector('.tabbtn[data-tab="' + t + '"]');
+    if (b) track.insertBefore(b, exp || null);
   }
-  track.scrollLeft = target;
+  const tabs = $$('.tabbtn', track);
+  const vis = tabs.filter(b => !b.classList.contains('hidden'));
+  const n = vis.length;
+  const canExpand = n > 6;
+  if (!canExpand) TABNAV.expanded = false;
+  // 2026-12-29.13: 딥링크·본문 스와이프로 2열(숨김 영역) 탭에 들어오면 펼쳐서 활성 탭이 보이게 한다
+  // (하단 메뉴에서 직접 고른 탭은 collapseTab 가드로 다시 펼치지 않는다)
+  if (TABNAV.collapseTab && TABNAV.collapseTab !== state.tab) TABNAV.collapseTab = '';
+  const activeEl = vis.find(b => b.classList.contains('active'));
+  const activeIdx = activeEl ? vis.indexOf(activeEl) : -1;
+  if (canExpand && activeIdx >= 6 && !TABNAV.expanded && TABNAV.collapseTab !== state.tab) TABNAV.expanded = true;
+  vis.forEach((b, i) => {
+    const more = i >= 6;
+    b.classList.toggle('nav-more', more);
+    b.style.gridColumn = String(more ? (((i - 6) % 6) + 1) : (i + 1));
+    b.style.gridRow = String(more ? (Math.floor((i - 6) / 6) + 2) : 1);
+    b.classList.toggle('nav-extra-hide', more && !TABNAV.expanded);
+  });
+  tabs.forEach(b => { if (!vis.includes(b)){ b.classList.remove('nav-more', 'nav-extra-hide'); b.style.gridColumn = ''; b.style.gridRow = ''; } });
+  if (exp){
+    exp.classList.toggle('hidden', !canExpand);
+    exp.hidden = !canExpand;
+    exp.style.gridColumn = '7';
+    exp.style.gridRow = '1';
+    const ar = exp.querySelector('.tabexp-arrow'), lb = exp.querySelector('.tabexp-lbl');
+    if (ar) ar.textContent = TABNAV.expanded ? '▼' : '▲';
+    if (lb) lb.textContent = TABNAV.expanded ? '접기' : '더보기';
+    exp.classList.toggle('nav-expanded', !!TABNAV.expanded);
+    exp.setAttribute('aria-expanded', TABNAV.expanded ? 'true' : 'false');
+    exp.setAttribute('aria-label', TABNAV.expanded ? '하단 메뉴 접기' : '하단 메뉴 더보기');
+    exp.setAttribute('title', TABNAV.expanded ? '하단 메뉴 접기' : '하단 메뉴 더보기');
+  }
+  track.style.setProperty('--nav-cols', String(canExpand ? 7 : Math.max(1, n)));
+  track.classList.toggle('nav-expanded', !!TABNAV.expanded);
+  document.body.classList.toggle('nav-expanded', !!TABNAV.expanded);
+  updateTabExpandBlink();
 }
+function updateTabbarScroll(revealAnim){ applyTabNavLayout(); }
+function revealActiveTab(){ /* 2026-12-29.13: 가로 스크롤 없음 — 2열 확장으로 대체 */ }
+/* 2026-12-29.13: 옵션 '하단 메뉴 순서' 항목 HTML + 꾹 눌러(350ms) 끌어 순서 바꾸기 — 모든 사용자( PIN 불필요) */
+function navOrdItemHTML(tab){
+  const btn = document.querySelector('.tabbtn[data-tab="' + tab + '"]');
+  const svg = btn && btn.querySelector('svg') ? btn.querySelector('svg').outerHTML : '';
+  const lbl = TAB_LABELS[tab] || tab;
+  return `<div class="nav-ord-item" data-tab="${esc(tab)}" role="button" tabindex="0" aria-label="${esc(lbl)}">${svg}<span>${esc(lbl)}</span></div>`;
+}
+const NAVORD_DRAG = { pending: null, active: false, src: null, ph: null, clone: null, offX: 0, offY: 0, startX: 0, startY: 0, timer: 0, moved: false };
+function navOrdItems(){ return $$('#navOrderRow1 .nav-ord-item, #navOrderRow2 .nav-ord-item'); }
+function navOrdBegin(item, x, y){
+  const r = item.getBoundingClientRect();
+  if (!(r.width > 1) || !(r.height > 1)) return;
+  NAVORD_DRAG.active = true; NAVORD_DRAG.pending = null; NAVORD_DRAG.src = item;
+  NAVORD_DRAG.offX = x - r.left; NAVORD_DRAG.offY = y - r.top;
+  // 2026-12-29.13: 끌기 시작 시점의 아이콘 좌표를 기억한다 — 자리표시(ph)가 그리드 칸을 차지해도 판정 기준이 흔들리지 않게
+  NAVORD_DRAG.snap = navOrdItems().map(el => { const b = el.getBoundingClientRect(); return { el, cx: b.left + b.width / 2, cy: b.top + b.height / 2 }; });
+  const clone = item.cloneNode(true);
+  clone.classList.add('nav-ord-clone'); clone.removeAttribute('data-tab'); clone.removeAttribute('role'); clone.setAttribute('aria-hidden', 'true');
+  clone.style.width = r.width + 'px'; clone.style.height = r.height + 'px';
+  clone.style.left = r.left + 'px'; clone.style.top = r.top + 'px';
+  document.body.appendChild(clone); NAVORD_DRAG.clone = clone;
+  const ph = document.createElement('div'); ph.className = 'nav-ord-ph'; ph.setAttribute('aria-hidden', 'true');
+  item.parentNode.insertBefore(ph, item); NAVORD_DRAG.ph = ph;
+  item.classList.add('nav-ord-src');
+  document.body.classList.add('nav-ord-dragging');
+  try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
+  try { _edgeSwipe = null; } catch(e){}
+}
+function navOrdMove(x, y){
+  const d = NAVORD_DRAG; if (!d.active) return;
+  if (d.clone){ d.clone.style.left = (x - d.offX) + 'px'; d.clone.style.top = (y - d.offY) + 'px'; }
+  const snap = (d.snap || []).filter(o => o.el !== d.src && document.body.contains(o.el));
+  let before = null;
+  for (const o of snap){
+    const sameRow = Math.abs(y - o.cy) <= 30;
+    if (y < o.cy - 2 || (sameRow && x < o.cx)){ before = o.el; break; }
+  }
+  if (before){ before.parentNode.insertBefore(d.ph, before); }
+  else {
+    const row1 = $('#navOrderRow1'), row2 = $('#navOrderRow2');
+    const target = (row2 && row2.children.length) ? row2 : (row1 || document.body);
+    target.appendChild(d.ph);
+  }
+}
+function navOrdCleanup(){
+  const d = NAVORD_DRAG;
+  try { if (d.clone) d.clone.remove(); } catch(e){}
+  try { if (d.ph) d.ph.remove(); } catch(e){}
+  try { if (d.src) d.src.classList.remove('nav-ord-src'); } catch(e){}
+  try { document.body.classList.remove('nav-ord-dragging'); } catch(e){}
+  d.active = false; d.src = null; d.clone = null; d.ph = null; d.pending = null; d.snap = null;
+  clearTimeout(d.timer); d.timer = 0;
+}
+function navOrdCommit(){
+  const d = NAVORD_DRAG; if (!d.active) return;
+  const srcTab = d.src ? d.src.dataset.tab : '';
+  const seq = [];
+  for (const c of [$('#navOrderRow1'), $('#navOrderRow2')]){
+    if (!c) continue;
+    for (const el of Array.from(c.children)){
+      if (el === d.ph){ if (srcTab) seq.push(srcTab); }
+      else if (el.classList && el.classList.contains('nav-ord-item') && el !== d.src && el.dataset.tab) seq.push(el.dataset.tab);
+    }
+  }
+  if (srcTab && !seq.includes(srcTab)) seq.push(srcTab);
+  navOrdCleanup();
+  if (!seq.length) return;
+  // 저장된 순서에 없던 탭(예: 비관리자 상태의 알림)은 뒤에 그대로 붙여 둔다
+  const rest = tabOrderResolve().filter(t => !seq.includes(t));
+  tabOrderSave(seq.concat(rest));
+  applyTabNavLayout();
+  render();
+  toast('하단 메뉴 순서를 저장했어요');
+}
+(function initNavOrderDrag(){
+  document.addEventListener('pointerdown', (e) => {
+    if (NAVORD_DRAG.active) return;
+    const item = e.target && e.target.closest ? e.target.closest('.nav-ord-item') : null;
+    if (!item) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    NAVORD_DRAG.pending = item;
+    NAVORD_DRAG.startX = e.clientX; NAVORD_DRAG.startY = e.clientY; NAVORD_DRAG.moved = false;
+    clearTimeout(NAVORD_DRAG.timer);
+    NAVORD_DRAG.timer = setTimeout(() => {
+      NAVORD_DRAG.timer = 0;
+      const p = NAVORD_DRAG.pending;
+      if (!p || NAVORD_DRAG.active || NAVORD_DRAG.moved) return;
+      if (!document.body.contains(p)){ NAVORD_DRAG.pending = null; return; }
+      navOrdBegin(p, NAVORD_DRAG.startX, NAVORD_DRAG.startY);
+    }, 350);
+  }, { passive: true });
+  document.addEventListener('pointermove', (e) => {
+    if (NAVORD_DRAG.active){
+      if (e.cancelable){ try { e.preventDefault(); } catch(err){} }
+      navOrdMove(e.clientX, e.clientY);
+      return;
+    }
+    if (NAVORD_DRAG.pending){
+      if (Math.abs(e.clientX - NAVORD_DRAG.startX) > 10 || Math.abs(e.clientY - NAVORD_DRAG.startY) > 10){
+        NAVORD_DRAG.moved = true; clearTimeout(NAVORD_DRAG.timer); NAVORD_DRAG.timer = 0; NAVORD_DRAG.pending = null;
+      }
+    }
+  }, { passive: false });
+  document.addEventListener('pointerup', () => {
+    if (NAVORD_DRAG.active){ navOrdCommit(); return; }
+    if (NAVORD_DRAG.pending){ clearTimeout(NAVORD_DRAG.timer); NAVORD_DRAG.timer = 0; NAVORD_DRAG.pending = null; }
+  });
+  document.addEventListener('pointercancel', () => {
+    if (NAVORD_DRAG.active){ navOrdCleanup(); return; }
+    clearTimeout(NAVORD_DRAG.timer); NAVORD_DRAG.timer = 0; NAVORD_DRAG.pending = null;
+  });
+})();
 
 /* ---------- 탭 전환: 알약은 그 프레임에 바로 출발, 무거운 콘텐츠는 다음 프레임에 교체 + 방향성 슬라이드/페이드 ---------- */
 let _lastTabPos = null;
@@ -1961,6 +2162,7 @@ function updateTabTodayMarks(){
   for (const k of Object.keys(sigs)) on[k] = !!sigs[k] && seen[k] !== sigs[k];
   // 2026-12-29.8: 알림(alerts) 탭은 깜빡이지 않는다
   $$('.tabbtn').forEach(b => { b.classList.toggle('has-today', b.dataset.tab !== 'alerts' && !!on[b.dataset.tab]); });
+  try { updateTabExpandBlink(); } catch(e){}
   TAB_TODAY.on = on;
   TAB_TODAY.sigs = sigs;
   return on;
@@ -2071,7 +2273,9 @@ function applyTabRender(prevTab, dir){
   renderContent();
   if (anim) animatePaneIn(activeContentPane(), dir);
 }
-function goTab(tab){
+function goTab(tab, opts){
+  const fromTab = !!(opts && opts.fromTab);
+  if (fromTab){ TABNAV.expanded = false; TABNAV.collapseTab = tab; }   // 2026-12-29.13: 메뉴 항목을 선택하면 2열은 자동으로 접힌다
   const prevTab = state.tab;
   // 2026-12-29.9: 은도금 입력 중이던 초안을 탭을 떠나기 전에 즉시 저장한다
   try { agDraftFlush(); } catch(e){}
@@ -2525,7 +2729,7 @@ function agDraftGet(date){
   return rec;
 }
 function agDraftRowsHaveContent(rows){
-  return !!(rows || []).some(r => r && (String(r.dm || '').trim() !== '' || String(r.q || '').trim() !== '' || String(r.m || '').trim() !== '' || normSlot(r.slot) !== 'am'));
+  return !!(rows || []).some(r => r && (String(r.dm || '').trim() !== '' || String(r.q || '').trim() !== '' || String(r.m || '').trim() !== '' || String(r.cd || '').trim() !== '' || String(r.a || '').trim() !== '' || normSlot(r.slot) !== 'am'));
 }
 function agDraftHas(date){
   const rec = agDraftGet(date);
@@ -2540,6 +2744,8 @@ function agDraftCollect(){
     dm: String((row.querySelector('.ag-dm') || {}).value || ''),
     q: String((row.querySelector('.ag-q') || {}).value || ''),
     m: String((row.querySelector('.ag-m') || {}).value || ''),
+    cd: String((row.querySelector('.ag-cd') || {}).value || ''),
+    a: String((row.querySelector('.ag-a') || {}).value || ''),
     slot: normSlot((row.querySelector('.ag-slot') || {}).value || 'am')
   }));
   return { date, rows };
@@ -2623,29 +2829,24 @@ function renderSilver(){
     const recent = [...days].reverse().slice(0, 8);
     const makeRowHTML = (idx, it, slot) => {
       const cdRow = it ? agItemCd(it) : '';
-      let dmRaw = '', aShow = '—', ahShow = '—', origA = '', origDm2 = '';
+      const cdRaw = it ? agFmtRaw(agItemCd(it), 2) : '';
+      let dmRaw = '', aRaw = '', origA = '', origDm2 = '';
       if (it){
         const dmVal = agItemDm2(it);
         if (Number.isFinite(dmVal) && dmVal > 0){ dmRaw = agFmtRaw(dmVal, 2); origDm2 = dmRaw; }
         const cdUse = agItemCd(it);
         let aVal = (it.a !== undefined && it.a !== null && it.a !== '' && Number.isFinite(Number(it.a)) && Number(it.a) > 0) ? Number(it.a) : NaN;
         if (!Number.isFinite(aVal) && dmRaw !== '') aVal = Math.round(Number(dmRaw) * cdUse * 10) / 10;
-        if (Number.isFinite(aVal) && aVal > 0){
-          origA = String(aVal);
-          aShow = fmtNum(aVal, 1);
-          const mVal = agItemM(it);
-          const ahVal = (it.ah !== undefined && it.ah !== null && it.ah !== '' && Number.isFinite(Number(it.ah))) ? Number(it.ah) : (aVal * mVal / 60);
-          ahShow = fmtNum(ahVal, 2);
-        }
+        if (Number.isFinite(aVal) && aVal > 0){ origA = String(aVal); aRaw = agFmtRaw(aVal, 1); }
       }
       return `
-      <div class="ag-row" data-row="${idx}" data-cd="${cdRow}" data-init-dm="${esc(dmRaw)}" data-orig-dm="${esc(origDm2)}" data-orig-a="${esc(origA)}">
-        <div class="ag-num">${idx}-</div>
+      <div class="ag-row" data-row="${idx}" data-cd="${cdRow}" data-init-dm="${esc(dmRaw)}" data-orig-dm="${esc(origDm2)}" data-orig-a="${esc(origA)}" data-last="dm">
+        <div class="ag-num">${idx}.</div>
         <input type="number" inputmode="decimal" step="0.1" class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm²" value="${esc(dmRaw)}">
-        <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" aria-label="${idx}번 EA" value="${it && it.qty !== null && it.qty !== undefined ? it.qty : ''}">
+        <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" aria-label="${idx}번 EA" value="${it && it.qty !== null && it.qty !== undefined ? esc(it.qty) : ''}">
         <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}" aria-label="${idx}번 h(분)" value="${it ? agItemM(it) : ''}">
-        <div class="ag-ah-out" aria-label="${idx}번 Ah">${ahShow}</div>
-        <div class="ag-a-out" aria-label="${idx}번 A">${aShow}</div>
+        <input type="number" inputmode="decimal" step="0.1" class="ag-cd" placeholder="${esc(dmDiv)}" aria-label="${idx}번 A/dm²" value="${esc(cdRaw)}">
+        <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A" aria-label="${idx}번 A" value="${esc(aRaw)}">
         <div class="ag-slot-wrap"><select class="ag-slot" data-slot="${normSlot(slot)}" aria-label="${idx}번 구분">${agSlotOptionsHTML(slot)}</select></div>
       </div>
     `;
@@ -2663,7 +2864,7 @@ function renderSilver(){
         <div class="card-title" style="gap:6px;">
           <span>은도금 Ah · 표면적 입력</span>
           <div style="display:flex;align-items:center;gap:6px;margin-left:auto;">
-            <span id="agHint" style="font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;">A=dm²×${dmDiv} · Ah=A×h/60</span>
+            <span id="agHint" style="font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap;">A=dm²×A/dm² · Ah=A×h/60</span>
             <button type="button" class="btn-sm" id="agAddRowTopBtn" style="height:28px;font-weight:800;color:var(--accent);border-color:var(--tint-line-45);padding:0 10px;">+</button>
           </div>
         </div>
@@ -2686,7 +2887,7 @@ function renderSilver(){
         </div>
         <div class="ag-slot-banner" id="agSlotBanner" aria-live="polite">자동 로딩바: 오전 0 · 오후 0 · 잔업 0 (합 0)</div>
         <div class="ag-hdr">
-          <div></div><div>dm²</div><div>EA</div><div>h(${defM})</div><div>Ah</div><div class="ag-a-hdr">A</div><div>구분</div>
+          <div></div><div>dm²</div><div>EA</div><div>h(${defM})</div><div title="A/dm² (기본 ${esc(dmDiv)})">A/dm²</div><div class="ag-a-hdr">A</div><div>구분</div>
         </div>
         <div id="agRowsWrap">${rowsHTML}</div>
         <button type="button" class="lb-save-btn lb-save-full lb-save-gap" id="agSaveBtn">저장</button>
@@ -2790,55 +2991,62 @@ function renderSilver(){
     const defRows = Number(state.settings.silver_default_rows) || 10;
     const existingItems = ((days.find(d => d.date === state.agDate) || {}).items) || [];
 
+    // 2026-12-29.13: 양방향 계산 — 유효 cd(A/dm²) = 행 입력값 > 옵션 기본 dmDiv · 유효 h = 행 입력값 > 옵션 기본 defM
+    const rowCdOf = (row) => {
+      const inp = row.querySelector('.ag-cd');
+      const v = inp ? Number(String(inp.value || '').trim()) : NaN;
+      return (Number.isFinite(v) && v > 0) ? v : dmDiv;
+    };
+    const rowMOf = (row) => {
+      const inp = row.querySelector('.ag-m');
+      const v = inp ? Number(String(inp.value || '').trim()) : NaN;
+      return (Number.isFinite(v) && v > 0) ? v : defM;
+    };
+    // A/dm²·h 변경: 마지막 기준이 dm²면 A = dm² × cd 재계산, A 직접 입력이면 dm² = A ÷ cd 역산(0 나누기 방지)
+    const syncAgRow = (row, src) => {
+      const dmInp = row.querySelector('.ag-dm'), aInp = row.querySelector('.ag-a');
+      if (!dmInp || !aInp) return;
+      const cd = rowCdOf(row);
+      const aStr = aInp.value.trim(), dmStr = dmInp.value.trim();
+      if (src === 'a'){
+        row.dataset.last = 'a';
+        const a = Number(aStr);
+        if (aStr !== '' && Number.isFinite(a) && a > 0) dmInp.value = agFmtRaw(a / cd, 2);
+        else if (aStr === '') row.dataset.last = 'dm';
+        return;
+      }
+      if (src === 'dm'){
+        row.dataset.last = 'dm';
+        const dm = Number(dmStr);
+        if (dmStr === '' || !Number.isFinite(dm) || dm <= 0){ aInp.value = ''; return; }
+        aInp.value = agFmtRaw(dm * cd, 1);
+        return;
+      }
+      if (row.dataset.last === 'a'){
+        const a = Number(aStr);
+        if (aStr !== '' && Number.isFinite(a) && a > 0) dmInp.value = agFmtRaw(a / cd, 2);
+      } else {
+        const dm = Number(dmStr);
+        if (dmStr !== '' && Number.isFinite(dm) && dm > 0) aInp.value = agFmtRaw(dm * cd, 1);
+      }
+    };
     const collectRows = () => {
       const items = [];
       $$('#agRowsWrap .ag-row').forEach(row => {
-        const dmInp = row.querySelector('.ag-dm');
-        const ahBox = row.querySelector('.ag-ah-out');
-        const aBox = row.querySelector('.ag-a-out');
-        const dmStr = dmInp ? dmInp.value.trim() : '';
-        if (dmStr === ''){
-          if (ahBox) ahBox.textContent = '—';
-          if (aBox) aBox.textContent = '—';
-          return;
-        }
-        const dmIn = Number(dmStr);
-        if (!dmIn || dmIn <= 0){
-          if (ahBox) ahBox.textContent = '—';
-          if (aBox) aBox.textContent = '—';
-          return;
-        }
-        const mStr = row.querySelector('.ag-m').value.trim();
-        // 줄마다 자기 h·전류밀도(기존 기록 기준)를 쓴다 — 새 빈 칸(빈 h·data-cd 없음)만 현재 옵션 기본값
-        const m = mStr === '' ? defM : Number(mStr);
-        if (!m || m <= 0){
-          if (ahBox) ahBox.textContent = '—';
-          if (aBox) aBox.textContent = '—';
-          return;
-        }
-        const rowCdAttr = row.dataset ? String(row.dataset.cd || '').trim() : '';
-        const cd = (rowCdAttr !== '' && Number(rowCdAttr) > 0) ? Number(rowCdAttr) : dmDiv;
-        // 2026-12-29.5: dm²·EA·h 입력 → A = dm² × 전류밀도(cd) · Ah = A × h / 60
-        // 기존 기록을 그대로 둔 줄(수정 없음)은 저장된 A·dm² 를 그대로 유지한다(과거 값 소급 변경 없음)
-        const initDm = row.dataset ? String(row.dataset.initDm || '') : '';
-        const origA = row.dataset && row.dataset.origA !== undefined && row.dataset.origA !== '' ? Number(row.dataset.origA) : NaN;
-        const origDm = row.dataset && row.dataset.origDm !== undefined && row.dataset.origDm !== '' ? Number(row.dataset.origDm) : NaN;
-        let aVal, dmVal;
-        if (initDm !== '' && dmStr === initDm && Number.isFinite(origA) && origA > 0){
-          aVal = origA; dmVal = (Number.isFinite(origDm) && origDm > 0) ? origDm : dmIn;
-        } else {
-          dmVal = dmIn;
-          aVal = Math.round(dmIn * cd * 10) / 10;
-        }
-        if (!(aVal > 0)){
-          if (ahBox) ahBox.textContent = '—';
-          if (aBox) aBox.textContent = '—';
-          return;
-        }
-        const ahVal = aVal * m / 60;
-        if (aBox) aBox.textContent = fmtNum(aVal, 1);
-        if (ahBox) ahBox.textContent = fmtNum(ahVal, 2);
-        const qStr = row.querySelector('.ag-q').value.trim();
+        const dmStr = String((row.querySelector('.ag-dm') || {}).value || '').trim();
+        const aStr = String((row.querySelector('.ag-a') || {}).value || '').trim();
+        const cd = rowCdOf(row);
+        const m = rowMOf(row);
+        let dmVal = Number(dmStr), aVal = Number(aStr);
+        const dmOk = dmStr !== '' && Number.isFinite(dmVal) && dmVal > 0;
+        const aOk = aStr !== '' && Number.isFinite(aVal) && aVal > 0;
+        if (!dmOk && !aOk) return;
+        if (!(m > 0)) return;
+        if (!aOk) aVal = Math.round(dmVal * cd * 10) / 10;           // dm² 기준 → A = dm² × cd
+        if (!dmOk) dmVal = Math.round((aVal / cd) * 100) / 100;      // A 직접 입력 → dm² = A ÷ cd 역산
+        if (!(aVal > 0) || !(dmVal > 0)) return;
+        const ahVal = aVal * m / 60;                                 // Ah = A × h / 60 (내부 계산 · 하단 총 Ah)
+        const qStr = String((row.querySelector('.ag-q') || {}).value || '').trim();
         const qty = qStr !== '' ? Number(qStr) : null;
         const slotSel = row.querySelector('.ag-slot');
         const slot = normSlot(slotSel ? slotSel.value : 'am');
@@ -2878,8 +3086,18 @@ function renderSilver(){
 
     const bindRowInputs = (root) => {
       root.querySelectorAll('input').forEach(inp => {
-        inp.addEventListener('input', () => { updAg(); agDraftScheduleSave(); });
-        inp.addEventListener('change', () => { updAg(); agDraftScheduleSave(); agDraftFlush(); });
+        const handle = (flush) => {
+          const row = inp.closest ? inp.closest('.ag-row') : null;
+          if (row){
+            if (inp.classList.contains('ag-dm')) syncAgRow(row, 'dm');
+            else if (inp.classList.contains('ag-a')) syncAgRow(row, 'a');
+            else if (inp.classList.contains('ag-cd')) syncAgRow(row, 'cd');
+            else if (inp.classList.contains('ag-m')) syncAgRow(row, 'm');
+          }
+          updAg(); agDraftScheduleSave(); if (flush) agDraftFlush();
+        };
+        inp.addEventListener('input', () => handle(false));
+        inp.addEventListener('change', () => handle(true));
       });
     };
     bindRowInputs($('#agRowsWrap'));
@@ -2908,9 +3126,13 @@ function renderSilver(){
       draftRowsB.forEach((r, i) => {
         const row = rows[i]; if (!row || !r) return;
         const dm = row.querySelector('.ag-dm'), q = row.querySelector('.ag-q'), m = row.querySelector('.ag-m'), sl = row.querySelector('.ag-slot');
+        const cd = row.querySelector('.ag-cd'), a = row.querySelector('.ag-a');
         if (dm && r.dm !== undefined && r.dm !== null) dm.value = String(r.dm);
         if (q && r.q !== undefined && r.q !== null) q.value = String(r.q);
         if (m && r.m !== undefined && r.m !== null) m.value = String(r.m);
+        if (cd && r.cd !== undefined && r.cd !== null) cd.value = String(r.cd);
+        if (a && r.a !== undefined && r.a !== null) a.value = String(r.a);
+        row.dataset.last = 'dm';
         if (sl){ const v = normSlot(r.slot); sl.value = v; sl.dataset.slot = v; }
       });
       // 초안보다 많은 빈 줄은 마지막 초안 줄의 구분을 물려받게 한다
@@ -2956,13 +3178,14 @@ function renderSilver(){
       const div = document.createElement('div');
       div.className = 'ag-row';
       div.dataset.row = idx;
+      div.dataset.last = 'dm';
       div.innerHTML = `
-        <div class="ag-num">${idx}-</div>
+        <div class="ag-num">${idx}.</div>
         <input type="number" inputmode="decimal" step="0.1" class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm²">
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" aria-label="${idx}번 EA">
         <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}" aria-label="${idx}번 h(분)">
-        <div class="ag-ah-out" aria-label="${idx}번 Ah">—</div>
-        <div class="ag-a-out" aria-label="${idx}번 A">—</div>
+        <input type="number" inputmode="decimal" step="0.1" class="ag-cd" placeholder="${esc(dmDiv)}" aria-label="${idx}번 A/dm²">
+        <input type="number" inputmode="decimal" step="0.1" class="ag-a" placeholder="A" aria-label="${idx}번 A">
         <div class="ag-slot-wrap"><select class="ag-slot" data-slot="${slot}" aria-label="${idx}번 구분">${agSlotOptionsHTML(slot)}</select></div>
       `;
       $('#agRowsWrap').appendChild(div);
@@ -3645,6 +3868,9 @@ function renderOptions(){
   let editAreaId = null;
 
   const curTheme = getTheme();
+  // 2026-12-29.13: 옵션 — 하단 메뉴 순서 편집(모든 사용자 가능 · PIN 불필요) · 1열 6개 / 더보기(2열)
+  const navOrdTabs = tabOrderResolve().filter(t => { const b = document.querySelector('.tabbtn[data-tab="' + t + '"]'); return !b || !b.classList.contains('hidden'); });
+  const navOrdR1 = navOrdTabs.slice(0, 6), navOrdR2 = navOrdTabs.slice(6);
   paneElFor('options').innerHTML = `
     <div class="card opt-card">
       <div class="opt-row" style="border-top:none;">
@@ -3660,6 +3886,15 @@ function renderOptions(){
       <div class="accent-head"><span class="opt-lbl">강조 색상</span><span class="accent-name" id="accentName">${esc(accentLabelOf(getAccent()))}</span></div>
       <div class="accent-strip" role="radiogroup" aria-label="강조 색상 선택" id="accentStrip">${accentStripHTML()}</div>
       <div class="accent-track">메뉴 버튼·토글·오늘 표시 등 앱의 강조 색을 바꿔요.</div>
+    </div>
+
+    <div class="card opt-card" id="navOrderCard">
+      <div class="card-title"><span>하단 메뉴 순서</span><button type="button" class="btn-sm" id="navOrderResetBtn">기본 순서</button></div>
+      <div class="nav-ord-sec"><span>1열 표시 (6개)</span><span class="nav-ord-sub">화면 아래에 항상 보이는 메뉴</span></div>
+      <div class="nav-ord-grid" id="navOrderRow1">${navOrdR1.map(navOrdItemHTML).join('')}</div>
+      <div class="nav-ord-sec"><span>더보기 / 2열</span><span class="nav-ord-sub">[▲]를 누르면 펼쳐지는 메뉴</span></div>
+      <div class="nav-ord-grid" id="navOrderRow2">${navOrdR2.map(navOrdItemHTML).join('')}</div>
+      <div class="nav-ord-note">아이콘을 꾹 눌러(0.35초) 끌어 옮기면 순서가 바뀌고 바로 저장돼요. 새 메뉴는 자동으로 뒤에 붙어요.</div>
     </div>
 
     <div class="card opt-card opt-alert-card" id="pushCard" data-unified="1"></div>
@@ -3920,6 +4155,14 @@ function renderOptions(){
     $('#optDefM').value = 12;
     $('#optDmDiv').value = 1.2;
     $('#optDefRows').value = 10;
+  });
+  // 2026-12-29.13: 하단 메뉴 순서 기본값 복원(모든 사용자)
+  const navOrdReset = $('#navOrderResetBtn');
+  if (navOrdReset) navOrdReset.addEventListener('click', () => {
+    try { localStorage.removeItem(TAB_ORDER_KEY); } catch(e){}
+    applyTabNavLayout();
+    render();
+    toast('하단 메뉴를 기본 순서로 되돌렸어요');
   });
 
   $('#optSaveBtn').addEventListener('click', async () => {
@@ -6666,8 +6909,17 @@ function dayCardHTML(d){
 }
 
 $$('.tabbtn').forEach(b => b.addEventListener('click', () => {
-  goTab(b.dataset.tab);
+  goTab(b.dataset.tab, { fromTab: true });
 }));
+// 2026-12-29.13: [▲]/[▼] 하단 메뉴 2열 펼침/접힘
+(function initTabExpandBtn(){
+  const btn = $('#tabExpandBtn');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    TABNAV.expanded = !TABNAV.expanded;
+    applyTabNavLayout();
+  });
+})();
 const optHeaderBtn = $('#optionsBtn');
 if (optHeaderBtn) optHeaderBtn.addEventListener('click', () => {
   goTab('options');
@@ -7769,6 +8021,7 @@ const EDGE_SWIPE_MIN_DX = 55;
 let _edgeSwipe = null;
 function edgeSwipeBlocked(target){
   if (typeof CHEM_DRAG === 'object' && CHEM_DRAG && (CHEM_DRAG.active || CHEM_DRAG.pending)) return true;   // 카드 드래그 중 무시
+  if (typeof NAVORD_DRAG === 'object' && NAVORD_DRAG && (NAVORD_DRAG.active || NAVORD_DRAG.pending)) return true;   // 하단 메뉴 순서 드래그 중 무시
   // 입력 중(포커스된 입력칸) — 사용자가 글자를 넣고 있으면 스와이프를 받지 않는다
   const ae = document.activeElement;
   if (ae && ae !== document.body){
@@ -7866,7 +8119,7 @@ function edgeSwipeEnd(e){
 const CHEM_TYPE_LABEL = { bath: '건욕', half_bath: '반건욕', replenish: '보충', dose: '투입', issue: '이슈' };
 const CHEM_TYPE_ORDER = ['bath', 'half_bath', 'replenish', 'dose', 'issue'];
 const CHEM_INPUT_TYPES = ['bath', 'half_bath', 'replenish'];
-const CHEM_UNIT_OPTS = ['L', 'kg', 'g', 'mL', 'EA'];
+const CHEM_UNIT_OPTS = ['말', 'L', 'kg', 'g', 'mL', 'EA'];
 const CHEM_PERIODS = [
   { key: '1m', label: '최근 1개월', days: 30 },
   { key: '3m', label: '3개월', days: 90 },
@@ -9079,7 +9332,7 @@ function openChemModal(ev, prefill){
     event_date: isEdit ? ev.event_date : (prefill.event_date || chemToday()),
     chemical_name: isEdit ? (ev.chemical_name || '') : '',
     amount: (isEdit && ev.amount !== null && ev.amount !== undefined) ? String(ev.amount) : '',
-    unit: isEdit ? (ev.unit || 'L') : 'L',
+    unit: isEdit ? (ev.unit || 'L') : '말',
     memo: isEdit ? (ev.memo || '') : '',
     created_by: by
   };
