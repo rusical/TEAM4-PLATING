@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.1">
+<meta name="team4-version" content="2026-12-30.2">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -254,6 +254,9 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 /* 2026-12-29.13: A 칸을 직접 입력 가능한 입력칸으로 — 기존 결과 박스(.ag-a-out)와 같은 굵은 글씨 스타일 유지 */
 .ag-row input.ag-a{font-size:14.5px;font-weight:800;letter-spacing:-.01em;border:1px solid var(--tint-line-45);background:var(--tint-12);color:var(--text);padding:0 2px;}
 .ag-row input.ag-a::placeholder{color:var(--placeholder);font-weight:600;}
+/* 2026-12-30.2: dm² 칸은 터치 시 키패드 없이 간이 계산기만 연다 — readonly · inputmode=none · 커서/선택 숨김 · 계산기 연출 느낌 */
+.ag-row input.ag-dm{caret-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:pointer;}
+.ag-row input.ag-dm:focus{border-color:var(--input-line);box-shadow:none;}
 .day-card{cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .day-detail{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:none;}
 .day-card.open .day-detail{display:block;}
@@ -416,6 +419,14 @@ body.nav-expanded{--tabbar-total:calc(var(--tabbar-h) + 43px + 8px + var(--tabba
 @media (max-width:380px){ .tabbtn svg{width:22px;height:22px;} }
 @media (prefers-reduced-motion: reduce){ .tabbtn:active{transform:none;} }
 
+/* 2026-12-30.2: 옵션 — 하단 메뉴 1열 표시 개수(1~7 · 기본 7) 사용자 설정 */
+.nav-ord-count{display:flex;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap;}
+.nav-ord-count-l{font-size:11.5px;font-weight:800;color:var(--text);white-space:nowrap;}
+.nav-ord-count-btns{display:flex;align-items:center;gap:3px;margin-left:auto;}
+.nav-ord-cnt-btn{min-width:28px;height:28px;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:11.5px;font-weight:800;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.nav-ord-cnt-btn.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+.nav-ord-cnt-btn:active{transform:scale(.94);}
+.nav-ord-empty{grid-column:1 / -1;font-size:11px;font-weight:600;color:var(--muted);padding:6px 2px;}
 /* 2026-12-29.13: 옵션 — 하단 메뉴 순서 편집(모든 사용자 · 꾹 눌러 끌기) */
 .nav-ord-note{font-size:11px;color:var(--muted);font-weight:600;margin:2px 0 8px;line-height:1.4;}
 .nav-ord-sec{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--accent);margin:6px 0 5px;}
@@ -1207,32 +1218,49 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chem-hist-body[hidden]{display:none!important;}
 .chem-hist-list.is-scroll{max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .chem-hist-more-btn{display:block;margin:8px auto 0;height:28px;padding:0 12px;font-size:11px;font-weight:800;line-height:1;border-radius:8px;color:var(--muted);}
-/* 2026-12-30.1: 은도금 dm² 간단 표면적 계산기 팝업 — 하단 메뉴(.tabbar-track) 바로 위 · 좌우 폭·위치 정확히 일치 */
+/* 2026-12-30.2: 은도금 dm² 간단 표면적 계산기 팝업 — 하단 메뉴(.tabbar-track) 바로 위 · 좌우 폭·위치 정확히 일치
+   · 도형 입력 = 2열 컴팩트(원|측면 한 줄 · 3번째부터 2줄) · 그 아래 'dm² 직접 입력' 칸 + 입력 버튼 */
 #agCalcHost{position:fixed;left:0;bottom:0;width:0;z-index:98;box-sizing:border-box;pointer-events:none;}
 #agCalcHost:empty{display:none!important;}
-.agc-panel{pointer-events:auto;box-sizing:border-box;width:100%;background:var(--panel);border:1px solid rgba(14,26,36,0.14);border-radius:13px;box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16);padding:7px 8px 6px;}
+.agc-panel{pointer-events:auto;box-sizing:border-box;width:100%;background:var(--panel);border:1px solid rgba(14,26,36,0.14);border-radius:13px;box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16);padding:6px 6px 5px;}
 :root[data-theme="dark"] .agc-panel{border-color:rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58);}
-.agc-head{display:flex;align-items:center;gap:2px;min-height:30px;margin-bottom:4px;}
+.agc-head{display:flex;align-items:center;gap:2px;min-height:26px;margin-bottom:4px;}
 .agc-checks{display:flex;align-items:center;gap:3px;flex:1 1 auto;min-width:0;}
-.agc-chk{display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 5px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-.agc-chk input{width:14px;height:14px;margin:0;accent-color:var(--accent);}
+.agc-chk{display:inline-flex;align-items:center;gap:2px;height:24px;padding:0 4px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);font-size:10.5px;font-weight:800;color:var(--muted);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.agc-chk input{width:13px;height:13px;margin:0;accent-color:var(--accent);}
 .agc-chk.on{border-color:var(--accent);background:var(--tint-soft);color:var(--text);}
-.agc-close{flex:0 0 auto;width:28px;height:28px;margin-left:2px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:16px;font-weight:800;line-height:1;cursor:pointer;}
-.agc-rows{display:flex;flex-direction:column;gap:4px;}
-.agc-row{display:flex;align-items:center;gap:3px;min-height:38px;}
-.agc-sh{flex:0 0 30px;font-size:10px;font-weight:900;color:var(--accent);text-align:center;line-height:1.05;word-break:break-all;}
-.agc-f{display:flex;flex-direction:column;gap:1px;flex:1 1 0;min-width:0;}
-.agc-f>span{font-size:9px;font-weight:700;color:var(--muted);line-height:1;padding-left:2px;white-space:nowrap;}
-.agc-f input{width:100%;box-sizing:border-box;height:26px;padding:0 3px;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12px;font-weight:700;text-align:center;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;}
-.agc-f input:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
-.agc-fq{flex:0 0 42px;}
-.agc-sub{flex:0 0 44px;font-size:10.5px;font-weight:800;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
-.agc-empty{padding:10px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);}
-.agc-foot{display:flex;align-items:center;gap:4px;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);min-height:24px;}
-.agc-tot-l{font-size:10.5px;font-weight:700;color:var(--muted);}
-.agc-tot{font-size:14px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums;}
-.agc-tot-u{font-size:10px;font-weight:700;color:var(--muted);margin-left:-2px;}
-.agc-target{margin-left:auto;font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.agc-close{flex:0 0 auto;width:26px;height:24px;margin-left:2px;padding:0;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:15px;font-weight:800;line-height:1;cursor:pointer;}
+.agc-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 4px;}
+.agc-row{display:flex;align-items:center;gap:2px;min-width:0;height:28px;padding:0 2px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--panel2);}
+.agc-sh{flex:0 0 auto;font-size:9px;font-weight:900;color:var(--accent);text-align:center;line-height:1;letter-spacing:-.03em;white-space:nowrap;}
+.agc-in{flex:1 1 0;min-width:0;width:0;box-sizing:border-box;height:22px;padding:0;border-radius:5px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:10.5px;font-weight:700;text-align:center;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
+.agc-in::placeholder{font-size:9px;font-weight:700;color:var(--muted);opacity:1;letter-spacing:-.04em;}
+.agc-in:focus{border-color:var(--focus);box-shadow:0 0 0 1.5px var(--focus-ring);}
+.agc-in::-webkit-outer-spin-button,.agc-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.agc-inq{flex:0 0 24px;}
+.agc-sub{flex:0 0 22px;font-size:9.5px;font-weight:800;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;}
+/* 2026-12-30.2: 375px 이하 초소형 폭 — 2열 칸을 조금 더 넓히고 글자를 줄여 직육면체 4칸 입력도 한 줄에 들어가게 */
+@media (max-width:380px){
+  .agc-panel{padding:6px 4px 5px;}
+  .agc-rows{gap:3px 3px;}
+  .agc-sh{font-size:8.5px;}
+  .agc-in{font-size:10px;}
+  .agc-inq{flex:0 0 22px;}
+  .agc-sub{flex:0 0 21px;font-size:9px;}
+}
+.agc-empty{grid-column:1 / -1;padding:7px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);}
+.agc-direct{display:flex;align-items:center;gap:3px;margin-top:4px;height:30px;}
+.agc-direct-l{flex:0 0 auto;font-size:9.5px;font-weight:900;color:var(--accent);white-space:nowrap;padding:0 1px;}
+.agc-direct-in{flex:1 1 auto;min-width:0;height:26px;box-sizing:border-box;padding:0 7px;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12px;font-weight:700;text-align:right;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
+.agc-direct-in::placeholder{font-size:10px;font-weight:600;color:var(--placeholder);}
+.agc-direct-in:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.agc-apply{flex:0 0 auto;height:26px;padding:0 11px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:11.5px;font-weight:800;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.agc-apply:active{opacity:.82;}
+.agc-foot{display:flex;align-items:center;gap:4px;margin-top:4px;padding-top:4px;border-top:1px dashed var(--line);min-height:20px;}
+.agc-tot-l{font-size:10px;font-weight:700;color:var(--muted);}
+.agc-tot{font-size:13px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums;}
+.agc-tot-u{font-size:9.5px;font-weight:700;color:var(--muted);margin-left:-2px;}
+.agc-target{margin-left:auto;font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 /* 자동 저장 상태 뱃지 (무전해 · 은도금 · 로딩바) */
 .auto-state{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;text-align:right;overflow:hidden;text-overflow:ellipsis;}
 .auto-state.ok{color:var(--accent);}
@@ -1293,6 +1321,16 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chem-hide-btn:active{transform:scale(.95);}
 .chem-tcard{position:relative;z-index:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;width:100%;min-width:0;text-align:left;padding:8px 9px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;}
 .chem-tcard:active{background:var(--tint-soft);}
+/* 2026-12-30.2: 약품 메인 탱크 카드 — 현재 규격 이탈 항목이 있는 탱크는 카드 자체에 경고 색 + 부드러운 깜빡임 (규격상 초과 red · 규격하 미달 blue) */
+@keyframes chemTcardBlinkRed{0%,100%{border-color:#dc2626;background:rgba(239,68,68,.11);box-shadow:0 0 0 2px rgba(239,68,68,.30),var(--shadow);}50%{border-color:rgba(220,38,38,.42);background:rgba(239,68,68,.02);box-shadow:0 0 0 1px rgba(239,68,68,.08),var(--shadow);}}
+@keyframes chemTcardBlinkBlue{0%,100%{border-color:#2563eb;background:rgba(37,99,235,.11);box-shadow:0 0 0 2px rgba(37,99,235,.30),var(--shadow);}50%{border-color:rgba(37,99,235,.42);background:rgba(37,99,235,.02);box-shadow:0 0 0 1px rgba(37,99,235,.08),var(--shadow);}}
+.chem-tcard.chem-tcard-out{border-color:#dc2626;background:rgba(239,68,68,.11);box-shadow:0 0 0 2px rgba(239,68,68,.30),var(--shadow);animation:chemTcardBlinkRed 1.35s ease-in-out infinite;}
+.chem-tcard.chem-tcard-out.out-low{border-color:#2563eb;background:rgba(37,99,235,.11);box-shadow:0 0 0 2px rgba(37,99,235,.30),var(--shadow);animation-name:chemTcardBlinkBlue;}
+:root[data-theme="dark"] .chem-tcard.chem-tcard-out{border-color:#f87171;background:rgba(248,113,113,.14);box-shadow:0 0 0 2px rgba(248,113,113,.34),var(--shadow);animation-name:chemTcardBlinkRedDark;}
+:root[data-theme="dark"] .chem-tcard.chem-tcard-out.out-low{border-color:#60a5fa;background:rgba(96,165,250,.14);box-shadow:0 0 0 2px rgba(96,165,250,.34),var(--shadow);animation-name:chemTcardBlinkBlueDark;}
+@keyframes chemTcardBlinkRedDark{0%,100%{border-color:#f87171;background:rgba(248,113,113,.16);box-shadow:0 0 0 2px rgba(248,113,113,.36),var(--shadow);}50%{border-color:rgba(248,113,113,.42);background:rgba(248,113,113,.04);box-shadow:0 0 0 1px rgba(248,113,113,.10),var(--shadow);}}
+@keyframes chemTcardBlinkBlueDark{0%,100%{border-color:#60a5fa;background:rgba(96,165,250,.16);box-shadow:0 0 0 2px rgba(96,165,250,.36),var(--shadow);}50%{border-color:rgba(96,165,250,.42);background:rgba(96,165,250,.04);box-shadow:0 0 0 1px rgba(96,165,250,.10),var(--shadow);}}
+@media (prefers-reduced-motion: reduce){ .chem-tcard.chem-tcard-out{animation:none;} }
 .chem-tcard-main{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:2px;}
 .chem-tcard-top{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap;}
 .chem-line-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:18px;padding:0 6px;border-radius:999px;font-size:10px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;}
@@ -1708,6 +1746,8 @@ function agItemDm2(it){
   return NaN;
 }
 function agFmtRaw(n, d){ const v = Number(n); if (!Number.isFinite(v)) return ''; const p = Math.pow(10, d === undefined ? 2 : d); return String(Math.round(v * p) / p); }
+// 2026-12-30.2: 은도금 A 표시·자동 산출은 소수점 없이 정수까지만 (Math.round)
+function agFmtA(n){ const v = Number(n); return Number.isFinite(v) ? String(Math.round(v)) : ''; }
 function agSlotOptionsHTML(slot){
   const cur = normSlot(slot);
   return AG_SLOTS.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${AG_SLOT_LABELS[k]}</option>`).join('');
@@ -1729,7 +1769,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.1';   // 2026-12-30.1: 무조건 자동 저장·실시간 공유 — 무전해·은도금·로딩바 입력 즉시 서버 저장, 로딩바 임시/최종 저장 팝업 제거, 과거 기록 바로 수정, 은도금 dm² 간단 표면적 계산기
+const TEAM4_VERSION = '2026-12-30.2';   // 2026-12-30.2: 은도금 dm² 간이 계산기 2열 1줄 개편(원|측면 한 줄·3번째부터 2줄)·dm² 직접 입력 자동 반영·입력 버튼 · A 정수 표시 · 하단 메뉴 1열 개수 설정(1~7) · 약품 그래프 3개월 기본
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -1907,10 +1947,24 @@ function positionTabIndicator(animate){
    · 기기별 순서(localStorage team4_nav_order_v1) · 1열 = repeat(7, minmax(0,1fr)) · 손잡이를 누르면 위로 2열이 펼쳐져 숨은 메뉴(8번째…)를 보여준다
    · 7개 초과일 때만 손잡이 표시 · 2열에 미확인(has-today) 메뉴가 있으면 손잡이 삼각형이 깜빡인다(알림 제외) */
 const TAB_ORDER_KEY = 'team4_nav_order_v1';
-const NAV_ROW1_MAX = 7;
+const NAV_ROW1_MAX = 7;   // 1열 최대 칸(옵션 1~7 밖의 상한)
+const TAB_ROW1_KEY = 'team4_nav_row1_v1';   // 2026-12-30.2: 1열 표시 개수(1~7 · 기본 7 · 모든 사용자 localStorage)
 const TAB_DEFAULT_ORDER = ['electroless','silver','loading','sarc','chem','defects','edu','alerts'];
 const TAB_LABELS = { electroless:'무전해', silver:'은도금', loading:'로딩바', sarc:'Calc', chem:'약품', defects:'불량', edu:'EDU', alerts:'알림' };
 const TABNAV = { expanded: false, collapseTab: '' };
+function navRow1Count(){
+  try{
+    const raw = localStorage.getItem(TAB_ROW1_KEY);
+    if (raw === null || raw === '') return NAV_ROW1_MAX;
+    const n = Math.round(Number(raw));
+    return (Number.isFinite(n) && n >= 1 && n <= NAV_ROW1_MAX) ? n : NAV_ROW1_MAX;
+  }catch(e){ return NAV_ROW1_MAX; }
+}
+function navRow1Save(n){
+  const v = Math.max(1, Math.min(NAV_ROW1_MAX, Math.round(Number(n) || NAV_ROW1_MAX)));
+  try{ localStorage.setItem(TAB_ROW1_KEY, String(v)); }catch(e){}
+  return v;
+}
 function tabOrderSaved(){ try{ const a = JSON.parse(localStorage.getItem(TAB_ORDER_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; }catch(e){ return []; } }
 function tabOrderResolve(){
   const all = $$('.tabbtn').map(b => b.dataset.tab);
@@ -1922,7 +1976,7 @@ function tabOrderResolve(){
 }
 function tabOrderSave(ids){ try{ localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(ids)); }catch(e){} }
 function tabNavVisibleTabs(){ return $$('.tabbtn').filter(b => !b.classList.contains('hidden')); }
-function tabIsExtra(tab){ const vis = tabNavVisibleTabs(); return vis.findIndex(b => b.dataset.tab === tab) >= NAV_ROW1_MAX; }
+function tabIsExtra(tab){ const vis = tabNavVisibleTabs(); return vis.findIndex(b => b.dataset.tab === tab) >= navRow1Count(); }
 function updateTabExpandBlink(){
   const exp = $('#tabExpandBtn'); if (!exp) return;
   const more = $$('.tabbtn.nav-more').filter(b => !b.classList.contains('hidden') && b.classList.contains('has-today'));
@@ -1940,22 +1994,23 @@ function applyTabNavLayout(){
   const tabs = $$('.tabbtn', track);
   const vis = tabs.filter(b => !b.classList.contains('hidden'));
   const n = vis.length;
-  // 2026-12-29.14: 1열은 7개(NAV_ROW1_MAX)까지 — 7개 초과(관리자 8탭 등)일 때만 2열 확장 손잡이를 보여준다
-  const canExpand = n > NAV_ROW1_MAX;
+  const row1Max = navRow1Count();   // 2026-12-30.2: 옵션에서 정한 1열 표시 개수(기본 7)
+  // 1열 개수보다 탭이 많으면(예: 1열 4개 + 사용자 7탭) 2열 확장 손잡이를 보여준다
+  const canExpand = n > row1Max;
   if (!canExpand) TABNAV.expanded = false;
-  // 2026-12-29.15: 손잡이가 보일 때만 트랙 우상단 모서리를 각지게 해 손잡이와 한 덩어리 L자 실루엣으로 이어지게 한다(7탭 이하면 기존 둥근 모서리 유지)
+  // 2026-12-29.15: 손잡이가 보일 때만 트랙 우상단 모서리를 각지게 해 손잡이와 한 덩어리 L자 실루엣으로 이어지게 한다
   track.classList.toggle('has-expand', canExpand);
   // 딥링크·본문 스와이프로 2열(숨김 영역) 탭에 들어오면 펼쳐서 활성 탭이 보이게 한다
   // (하단 메뉴에서 직접 고른 탭은 collapseTab 가드로 다시 펼치지 않는다)
   if (TABNAV.collapseTab && TABNAV.collapseTab !== state.tab) TABNAV.collapseTab = '';
   const activeEl = vis.find(b => b.classList.contains('active'));
   const activeIdx = activeEl ? vis.indexOf(activeEl) : -1;
-  if (canExpand && activeIdx >= NAV_ROW1_MAX && !TABNAV.expanded && TABNAV.collapseTab !== state.tab) TABNAV.expanded = true;
+  if (canExpand && activeIdx >= row1Max && !TABNAV.expanded && TABNAV.collapseTab !== state.tab) TABNAV.expanded = true;
   vis.forEach((b, i) => {
-    const more = i >= NAV_ROW1_MAX;
+    const more = i >= row1Max;
     b.classList.toggle('nav-more', more);
-    b.style.gridColumn = String(more ? (((i - NAV_ROW1_MAX) % NAV_ROW1_MAX) + 1) : (i + 1));
-    b.style.gridRow = String(more ? (Math.floor((i - NAV_ROW1_MAX) / NAV_ROW1_MAX) + 2) : 1);
+    b.style.gridColumn = String(more ? (((i - row1Max) % row1Max) + 1) : (i + 1));
+    b.style.gridRow = String(more ? (Math.floor((i - row1Max) / row1Max) + 2) : 1);
     b.classList.toggle('nav-extra-hide', more && !TABNAV.expanded);
   });
   tabs.forEach(b => { if (!vis.includes(b)){ b.classList.remove('nav-more', 'nav-extra-hide'); b.style.gridColumn = ''; b.style.gridRow = ''; } });
@@ -1968,7 +2023,7 @@ function applyTabNavLayout(){
     exp.setAttribute('aria-label', TABNAV.expanded ? '하단 메뉴 접기' : '하단 메뉴 더보기');
     exp.setAttribute('title', TABNAV.expanded ? '하단 메뉴 접기' : '하단 메뉴 더보기');
   }
-  track.style.setProperty('--nav-cols', String(canExpand ? NAV_ROW1_MAX : Math.max(1, Math.min(n, NAV_ROW1_MAX))));
+  track.style.setProperty('--nav-cols', String(canExpand ? row1Max : Math.max(1, Math.min(n, row1Max))));
   track.classList.toggle('nav-expanded', !!TABNAV.expanded);
   document.body.classList.toggle('nav-expanded', !!TABNAV.expanded);
   updateTabExpandBlink();
@@ -2943,7 +2998,7 @@ window.addEventListener('pagehide', () => { try { agDraftFlush(); } catch(e){} }
 window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e){} });
 
 /* ============================================================
-   3-2. 은도금 dm² 간단 표면적 계산기 팝업 (2026-12-30.1)
+   3-2. 은도금 dm² 간단 표면적 계산기 팝업 (2026-12-30.1 → 2026-12-30.2: 2열 1줄 개편·직접 입력·입력 버튼)
    · Calc(SARC) 탭과 같은 공식
      - 원     : 한 면 = 3.14 × r² (반지름)                     × 수량
      - 측면   : 원통 측면 = 3.14 × d × h (지름 × 높이)          × 수량
@@ -2954,7 +3009,7 @@ window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e)
    · 입력은 치수·수량만, 계산값(dm²)은 읽기 전용 표시 + 대상 행 .ag-dm 칸에 자동 입력(연쇄: A 계산 · 자동 저장)
    · 위치: 하단 메뉴(.tabbar-track) 바로 위 · 좌우 폭·좌우 끝 정확히 일치
    ============================================================ */
-const AGC = { open: false, target: null, shapes: { circle: true, side: true, box: false, cylinder: false }, vals: {} };
+const AGC = { open: false, target: null, shapes: { circle: true, side: true, box: false, cylinder: false }, vals: {}, direct: '', directActive: false };
 const AGC_SHAPES = [
   { key: 'circle', name: '원', fields: [['r', '반지름'], ['q', '수량']] },
   { key: 'side', name: '측면', fields: [['d', '지름'], ['h', '높이'], ['q', '수량']] },
@@ -2974,6 +3029,16 @@ function agcShapeArea(key){
   return 0;
 }
 function agcSum(){ let s = 0; for (const sh of AGC_SHAPES) if (AGC.shapes[sh.key]) s += agcShapeArea(sh.key); return s; }
+// 2026-12-30.2: 적용값 = 직접 입력값 우선(직접 타이핑 중), 비었으면 도형 합계값
+function agcEffective(){
+  const d = String(AGC.direct ?? '').trim();
+  const dn = Number(d);
+  if (AGC.directActive && d !== '' && Number.isFinite(dn) && dn > 0) return dn;
+  const sum = agcSum();
+  if (sum > 0) return sum;
+  if (d !== '' && Number.isFinite(dn) && dn > 0) return dn;
+  return 0;
+}
 function agcTargetLabel(){
   if (!AGC.target) return '';
   const row = AGC.target.closest ? AGC.target.closest('.ag-row') : null;
@@ -2981,22 +3046,29 @@ function agcTargetLabel(){
   const num = numEl ? String(numEl.textContent || '').replace(/\.$/, '') : '';
   return (num ? num + '번 ' : '') + 'dm² 칸에 자동 입력';
 }
-function agcApplyToTarget(){
+// 2026-12-30.2: 실시간(input 이벤트) 자동 반영 — 도형 합계가 바뀌면 직접 입력칸에도 같은 값을 비춘다(mirrorSum)
+function agcApplyToTarget(mirrorSum){
   const host = $('#agCalcHost');
-  const total = agcSum();
-  const tot = $('#agcTotal'); if (tot) tot.textContent = fmtNum(total, 2);
+  const sum = agcSum();
   for (const sh of AGC_SHAPES){
     const el = host && host.querySelector('[data-agc-sub="' + sh.key + '"]');
     if (el) el.textContent = fmtNum(agcShapeArea(sh.key), 2);
   }
+  if (mirrorSum && sum > 0){
+    AGC.direct = agFmtRaw(sum, 2);
+    AGC.directActive = false;
+    const din = host && host.querySelector('#agcDirect');
+    if (din && din.value !== AGC.direct) din.value = AGC.direct;
+  }
+  const eff = agcEffective();
+  const tot = host && host.querySelector('#agcTotal'); if (tot) tot.textContent = fmtNum(eff, 2);
   const tgt = AGC.target;
   if (!tgt || !tgt.isConnected) return;
-  if (total > 0){
-    const val = agFmtRaw(total, 2);
+  if (eff > 0){
+    const val = agFmtRaw(eff, 2);
     if (tgt.value !== val){
       tgt.value = val;
       tgt.dispatchEvent(new Event('input', { bubbles: true }));
-      tgt.dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
 }
@@ -3016,9 +3088,9 @@ function agcRender(){
     const fields = sh.fields.map(([f, label]) => {
       const k = sh.key + '.' + f;
       const q = f === 'q';
-      return `<label class="agc-f${q ? ' agc-fq' : ''}"><span>${label}${q ? '' : '(mm)'}</span><input type="number" inputmode="${q ? 'numeric' : 'decimal'}" step="any" data-agc="${k}" value="${esc(AGC.vals[k] ?? '')}" placeholder="${q ? '1' : ''}" aria-label="${sh.name} ${label}${q ? '' : ' mm'}"></label>`;
+      return `<input class="agc-in${q ? ' agc-inq' : ''}" type="number" inputmode="${q ? 'numeric' : 'decimal'}" step="any" data-agc="${k}" value="${esc(AGC.vals[k] ?? '')}" placeholder="${q ? '수량' : label}" aria-label="${sh.name} ${label}${q ? '' : ' mm'}">`;
     }).join('');
-    return `<div class="agc-row" data-agc-row="${sh.key}"><span class="agc-sh">${sh.name}</span>${fields}<span class="agc-sub" data-agc-sub="${sh.key}">0.00</span></div>`;
+    return `<div class="agc-row" data-agc-row="${sh.key}"><span class="agc-sh">${sh.name}</span>${fields}<span class="agc-sub" data-agc-sub="${sh.key}" title="${sh.name} dm²" aria-label="${sh.name} dm²">0.00</span></div>`;
   }).join('');
   host.innerHTML = `<div class="agc-panel" role="dialog" aria-label="간단 표면적 계산기">
     <div class="agc-head">
@@ -3026,6 +3098,11 @@ function agcRender(){
       <button type="button" class="agc-close" id="agcClose" aria-label="계산기 닫기" title="닫기">×</button>
     </div>
     <div class="agc-rows">${rows || '<div class="agc-empty">도형을 선택하세요</div>'}</div>
+    <div class="agc-direct">
+      <span class="agc-direct-l">dm² 직접 입력</span>
+      <input type="number" inputmode="decimal" step="0.01" id="agcDirect" class="agc-direct-in" value="${esc(AGC.direct ?? '')}" placeholder="직접 입력" aria-label="dm² 직접 입력">
+      <button type="button" class="agc-apply" id="agcApply">입력</button>
+    </div>
     <div class="agc-foot"><span class="agc-tot-l">합계</span><b class="agc-tot" id="agcTotal">0.00</b><span class="agc-tot-u">dm²</span><span class="agc-target" id="agcTarget">${esc(agcTargetLabel())}</span></div>
   </div>`;
   host.querySelectorAll('input[data-agc-shape]').forEach(cb => cb.addEventListener('change', () => {
@@ -3033,27 +3110,50 @@ function agcRender(){
     if (!k) return;
     AGC.shapes[k] = !!cb.checked;
     agcRender();
-    agcApplyToTarget();
+    agcApplyToTarget(true);
   }));
   host.querySelectorAll('input[data-agc]').forEach(inp => inp.addEventListener('input', () => {
     AGC.vals[inp.dataset.agc] = inp.value;
-    agcApplyToTarget();
+    agcApplyToTarget(true);
   }));
+  const directInp = host.querySelector('#agcDirect');
+  if (directInp) directInp.addEventListener('input', () => {
+    AGC.direct = directInp.value;
+    AGC.directActive = String(directInp.value).trim() !== '';
+    agcApplyToTarget(false);
+  });
+  const applyBtn = host.querySelector('#agcApply');
+  if (applyBtn) applyBtn.addEventListener('click', agcCommit);
   const closeBtn = $('#agcClose');
   if (closeBtn) closeBtn.addEventListener('click', agcClose);
+}
+function agcCommit(){
+  const tgt = AGC.target;
+  const eff = agcEffective();
+  if (tgt && tgt.isConnected && eff > 0){
+    tgt.value = agFmtRaw(eff, 2);
+    tgt.dispatchEvent(new Event('input', { bubbles: true }));
+    tgt.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  agcClose();
 }
 function agcOpen(dmInp){
   if (!dmInp) return;
   const opening = !AGC.open;
+  const targetChanged = AGC.target !== dmInp;
   if (opening){
     AGC.shapes = { circle: true, side: true, box: false, cylinder: false };   // 원·측면은 항상 기본 체크
     AGC.vals = {};
     AGC.open = true;
   }
   AGC.target = dmInp;
+  if (opening || targetChanged){
+    AGC.direct = String(dmInp.value ?? '').trim();   // 기존 dm² 값이 있으면 직접 입력칸에 보여준다
+    AGC.directActive = false;
+  }
   agcRender();
   agcPosition();
-  agcApplyToTarget();
+  agcApplyToTarget(opening || targetChanged);
 }
 function agcClose(){
   if (!AGC.open) return;
@@ -3071,7 +3171,7 @@ if (window.visualViewport){ try { window.visualViewport.addEventListener('resize
 if (window.ResizeObserver){
   try { const _at = document.querySelector('.tabbar-track'); if (_at) new ResizeObserver(() => { try { agcPosition(); } catch(e){} }).observe(_at); } catch(e){}
 }
-window.__team4Agc = { open: agcOpen, close: agcClose, state: AGC };
+window.__team4Agc = { open: agcOpen, close: agcClose, commit: agcCommit, state: AGC };
 
 /* ============================================================
    3. 은도금 Ah 탭
@@ -3117,13 +3217,13 @@ function renderSilver(){
         if (Number.isFinite(dmVal) && dmVal > 0){ dmRaw = agFmtRaw(dmVal, 2); origDm2 = dmRaw; }
         const cdUse = agItemCd(it);
         let aVal = (it.a !== undefined && it.a !== null && it.a !== '' && Number.isFinite(Number(it.a)) && Number(it.a) > 0) ? Number(it.a) : NaN;
-        if (!Number.isFinite(aVal) && dmRaw !== '') aVal = Math.round(Number(dmRaw) * cdUse * 10) / 10;
-        if (Number.isFinite(aVal) && aVal > 0){ origA = String(aVal); aRaw = agFmtRaw(aVal, 1); }
+        if (!Number.isFinite(aVal) && dmRaw !== '') aVal = Math.round(Number(dmRaw) * cdUse);
+        if (Number.isFinite(aVal) && aVal > 0){ origA = String(aVal); aRaw = agFmtA(aVal); }
       }
       return `
       <div class="ag-row" data-row="${idx}" data-cd="${cdRow}" data-init-dm="${esc(dmRaw)}" data-orig-dm="${esc(origDm2)}" data-orig-a="${esc(origA)}" data-last="dm">
         <div class="ag-num">${idx}.</div>
-        <input type="number" inputmode="decimal" step="0.1" class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm²" value="${esc(dmRaw)}">
+        <input type="number" inputmode="none" step="0.1" readonly class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm² — 터치하면 간이 계산기" title="터치하면 간이 계산기" value="${esc(dmRaw)}">
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" aria-label="${idx}번 EA" value="${it && it.qty !== null && it.qty !== undefined ? esc(it.qty) : ''}">
         <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}" aria-label="${idx}번 h(분)" value="${it ? agItemM(it) : ''}">
         <input type="number" inputmode="decimal" step="0.1" class="ag-cd" placeholder="${esc(dmDiv)}" aria-label="${idx}번 A/dm²" value="${esc(cdRaw)}">
@@ -3306,7 +3406,7 @@ function renderSilver(){
         row.dataset.last = 'dm';
         const dm = Number(dmStr);
         if (dmStr === '' || !Number.isFinite(dm) || dm <= 0){ aInp.value = ''; return; }
-        aInp.value = agFmtRaw(dm * cd, 1);
+        aInp.value = agFmtA(dm * cd);
         return;
       }
       if (row.dataset.last === 'a'){
@@ -3314,7 +3414,7 @@ function renderSilver(){
         if (aStr !== '' && Number.isFinite(a) && a > 0) dmInp.value = agFmtRaw(a / cd, 2);
       } else {
         const dm = Number(dmStr);
-        if (dmStr !== '' && Number.isFinite(dm) && dm > 0) aInp.value = agFmtRaw(dm * cd, 1);
+        if (dmStr !== '' && Number.isFinite(dm) && dm > 0) aInp.value = agFmtA(dm * cd);
       }
     };
     const collectRows = () => {
@@ -3329,7 +3429,8 @@ function renderSilver(){
         const aOk = aStr !== '' && Number.isFinite(aVal) && aVal > 0;
         if (!dmOk && !aOk) return;
         if (!(m > 0)) return;
-        if (!aOk) aVal = Math.round(dmVal * cd * 10) / 10;           // dm² 기준 → A = dm² × cd
+        if (!aOk) aVal = Math.round(dmVal * cd);                     // dm² 기준 → A = dm² × cd (2026-12-30.2: 정수)
+        else aVal = Math.round(aVal);                                // 2026-12-30.2: A 는 정수까지만 (직접 입력한 정수는 그대로)
         if (!dmOk) dmVal = Math.round((aVal / cd) * 100) / 100;      // A 직접 입력 → dm² = A ÷ cd 역산
         if (!(aVal > 0) || !(dmVal > 0)) return;
         const ahVal = aVal * m / 60;                                 // Ah = A × h / 60 (내부 계산 · 하단 총 Ah)
@@ -3367,7 +3468,7 @@ function renderSilver(){
       if ($('#agPvQty')) $('#agPvQty').textContent = hasQty ? (fmtNum(sumQty, 0) + ' EA') : '—';
       if ($('#agPvTime')) $('#agPvTime').textContent = sumM > 0 ? (fmtNum(sumM, 0) + '분') : '—';
       if ($('#agPvAh')) $('#agPvAh').textContent = fmtNum(sumAh, 2);
-      if ($('#agPvA')) $('#agPvA').textContent = sumA > 0 ? fmtNum(sumA, 1) : '—';
+      if ($('#agPvA')) $('#agPvA').textContent = sumA > 0 ? fmtNum(sumA, 0) : '—';
       refreshSlotBanner(slotCounts(items));
     };
 
@@ -3440,6 +3541,8 @@ function renderSilver(){
       root.querySelectorAll('input').forEach(inp => {
         const handle = (flush) => {
           const row = inp.closest ? inp.closest('.ag-row') : null;
+          // 2026-12-30.2: A 직접 입력을 마칠 때(blur/change) 소수점이 있으면 먼저 정수로 정리 → 그 정수로 dm² 역산 (정수 입력은 그대로)
+          if (row && flush && inp.classList.contains('ag-a') && String(inp.value).trim() !== '' && Number.isFinite(Number(inp.value))) inp.value = agFmtA(inp.value);
           if (row){
             if (inp.classList.contains('ag-dm')) syncAgRow(row, 'dm');
             else if (inp.classList.contains('ag-a')) syncAgRow(row, 'a');
@@ -3458,7 +3561,7 @@ function renderSilver(){
     // dm² 칸 클릭/포커스 → 하단 메뉴 바로 위 간단 표면적 계산기 팝업 (다른 행 dm² 를 누르면 그 행으로 대상 전환)
     $('#agRowsWrap').addEventListener('focusin', (e) => {
       const dm = e.target && e.target.closest ? e.target.closest('.ag-dm') : null;
-      if (dm) agcOpen(dm);
+      if (dm){ agcOpen(dm); try { dm.blur(); } catch(err){} }   // 2026-12-30.2: readonly+inputmode=none · focus 즉시 해제 → iOS 키패드 없이 계산기만
     });
     $('#agRowsWrap').addEventListener('click', (e) => {
       const dm = e.target && e.target.closest ? e.target.closest('.ag-dm') : null;
@@ -3495,7 +3598,7 @@ function renderSilver(){
         if (q && r.q !== undefined && r.q !== null) q.value = String(r.q);
         if (m && r.m !== undefined && r.m !== null) m.value = String(r.m);
         if (cd && r.cd !== undefined && r.cd !== null) cd.value = String(r.cd);
-        if (a && r.a !== undefined && r.a !== null) a.value = String(r.a);
+        if (a && r.a !== undefined && r.a !== null){ const an = Number(r.a); a.value = (String(r.a).trim() !== '' && Number.isFinite(an)) ? agFmtA(an) : String(r.a); }
         row.dataset.last = 'dm';
         if (sl){ const v = normSlot(r.slot); sl.value = v; sl.dataset.slot = v; }
       });
@@ -3552,7 +3655,7 @@ function renderSilver(){
       div.dataset.last = 'dm';
       div.innerHTML = `
         <div class="ag-num">${idx}.</div>
-        <input type="number" inputmode="decimal" step="0.1" class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm²">
+        <input type="number" inputmode="none" step="0.1" readonly class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm² — 터치하면 간이 계산기" title="터치하면 간이 계산기">
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" aria-label="${idx}번 EA">
         <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}" aria-label="${idx}번 h(분)">
         <input type="number" inputmode="decimal" step="0.1" class="ag-cd" placeholder="${esc(dmDiv)}" aria-label="${idx}번 A/dm²">
@@ -4310,8 +4413,9 @@ function renderOptions(){
 
   const curTheme = getTheme();
   // 2026-12-29.14: 옵션 — 하단 메뉴 순서 편집(모든 사용자 가능 · PIN 불필요) · 1열 7개 / 확장 손잡이(2열)
+  const navRow1 = navRow1Count();   // 2026-12-30.2: 옵션에서 정한 1열 표시 개수(1~7 · 기본 7)
   const navOrdTabs = tabOrderResolve().filter(t => { const b = document.querySelector('.tabbtn[data-tab="' + t + '"]'); return !b || !b.classList.contains('hidden'); });
-  const navOrdR1 = navOrdTabs.slice(0, NAV_ROW1_MAX), navOrdR2 = navOrdTabs.slice(NAV_ROW1_MAX);
+  const navOrdR1 = navOrdTabs.slice(0, navRow1), navOrdR2 = navOrdTabs.slice(navRow1);
   paneElFor('options').innerHTML = `
     <div class="card opt-card">
       <div class="opt-row" style="border-top:none;">
@@ -4331,11 +4435,15 @@ function renderOptions(){
 
     <div class="card opt-card" id="navOrderCard">
       <div class="card-title"><span>하단 메뉴 순서</span><button type="button" class="btn-sm" id="navOrderResetBtn">기본 순서</button></div>
-      <div class="nav-ord-sec"><span>1열 표시 (7개)</span><span class="nav-ord-sub">화면 아래에 항상 보이는 메뉴</span></div>
+      <div class="nav-ord-count">
+        <span class="nav-ord-count-l">1열 표시 개수</span>
+        <div class="nav-ord-count-btns" role="group" aria-label="1열 표시 개수">${[1,2,3,4,5,6,7].map(n => `<button type="button" class="nav-ord-cnt-btn${n === navRow1 ? ' active' : ''}" data-nav-row1="${n}" aria-pressed="${n === navRow1 ? 'true' : 'false'}">${n}</button>`).join('')}</div>
+      </div>
+      <div class="nav-ord-sec"><span id="navOrdR1Title">1열 표시 (${navRow1}개)</span><span class="nav-ord-sub">화면 아래에 항상 보이는 메뉴</span></div>
       <div class="nav-ord-grid" id="navOrderRow1">${navOrdR1.map(navOrdItemHTML).join('')}</div>
       <div class="nav-ord-sec"><span>더보기 / 2열</span><span class="nav-ord-sub">메뉴 우측 상단 ▲를 누르면 펼쳐지는 메뉴</span></div>
-      <div class="nav-ord-grid" id="navOrderRow2">${navOrdR2.map(navOrdItemHTML).join('')}</div>
-      <div class="nav-ord-note">아이콘을 꾹 눌러(0.35초) 끌어 옮기면 순서가 바뀌고 바로 저장돼요. 새 메뉴는 자동으로 뒤에 붙어요.</div>
+      <div class="nav-ord-grid" id="navOrderRow2">${navOrdR2.length ? navOrdR2.map(navOrdItemHTML).join('') : '<div class="nav-ord-empty">2열에 내려간 메뉴가 없어요. 1열 개수를 줄이면 여기로 내려가요.</div>'}</div>
+      <div class="nav-ord-note">아이콘을 꾹 눌러(0.35초) 끌어 옮기면 순서가 바뀌고 바로 저장돼요. 1열 개수를 줄이면 나머지 메뉴는 우측 상단 ▲의 2열로 내려가요.</div>
     </div>
 
     <div class="card opt-card opt-alert-card" id="pushCard" data-unified="1"></div>
@@ -4605,6 +4713,13 @@ function renderOptions(){
     render();
     toast('하단 메뉴를 기본 순서로 되돌렸어요');
   });
+  // 2026-12-30.2: 하단 메뉴 1열 표시 개수(1~7) — 모든 사용자 · PIN 불필요 · localStorage 저장 · 즉시 반영
+  $$('#navOrderCard .nav-ord-cnt-btn').forEach(btn => btn.addEventListener('click', () => {
+    const n = navRow1Save(btn.dataset.navRow1);
+    applyTabNavLayout();
+    render();
+    toast('하단 메뉴 1열 표시를 ' + n + '개로 바꿨어요');
+  }));
 
   $('#optSaveBtn').addEventListener('click', async () => {
     const defM = Number($('#optDefM').value) || 12;
@@ -7334,7 +7449,7 @@ function dayCardHTML(d){
           ${items.map((it, idx) => `<tr>
             <td style="color:var(--accent);font-weight:700;">${idx+1}</td>
             <td style="font-weight:700;">${AG_SLOT_LABELS[normSlot(it.slot)]}</td>
-            <td>${fmtNum(it.a, 1)}</td>
+            <td>${fmtNum(it.a, 0)}</td>
             <td>${fmtNum(agItemM(it), 0)}</td>
             <td style="color:var(--accent);font-weight:700;">${fmtNum(it.ah, 2)}</td>
             <td>${it.qty !== null && it.qty !== undefined ? fmtNum(it.qty, 0) : '—'}</td>
@@ -7392,7 +7507,7 @@ function buildExcelAoa(){
     const lb = silverLoadingBars(d);
     agDayRows.push([d.date, lb, d.total_ah, d.total_dm2, d.total_qty || '']);
     for (const it of (d.items || [])){
-      agItemRows.push([d.date, AG_SLOT_LABELS[normSlot(it.slot)], it.a, agItemM(it), it.ah, it.dm2, it.qty ?? '']);
+      agItemRows.push([d.date, AG_SLOT_LABELS[normSlot(it.slot)], (it.a !== null && it.a !== undefined && Number.isFinite(Number(it.a))) ? Math.round(Number(it.a)) : '', agItemM(it), it.ah, it.dm2, it.qty ?? '']);
     }
     const ym = (d.date || '').slice(0, 7);
     const yr = String(d.year || (d.date || '').slice(0, 4));
@@ -8438,7 +8553,7 @@ function navRestore(loc){
       const cLine = (c.line === 'silver' || c.line === 'electroless') ? c.line : CHEM.line;
       const cPeriod = c.period || CHEM.period;
       const needLoad = (CHEM.view !== cView) || (CHEM.line !== cLine) || (CHEM.period !== cPeriod);
-      CHEM.view = cView; CHEM.tankNo = cTankNo; CHEM.line = cLine; CHEM.period = cPeriod;
+      CHEM.view = cView; CHEM.tankNo = cTankNo; CHEM.line = cLine; CHEM.period = chemPeriodKey(cPeriod);
       CHEM.editMode = cEdit;
       CHEM.editDraft = cEdit ? (Array.isArray(c.draft) ? c.draft.map(x => Object.assign({}, x)) : chemBuildEditDraft()) : null;
       if (state.tab === 'chem'){
@@ -8553,7 +8668,7 @@ function edgeSwipeEnd(e){
 /* ============================================================
    2026-12-29.6: 약품투입 탭 v1 — 라인별 탱크 카드 → 탱크 상세(CMTS 스타일 그래프·분석값 표·입력 기록)
    · 보기: 탱크별(세로 카드 → 클릭 시 상세) | 전체 기록(라인 전체 이력)
-   · 라인: 은도금 / 무전해니켈 · 기간: 최근 1개월(기본) / 3개월 / 6개월 / 전체
+   · 라인: 은도금 / 무전해니켈 · 기간: 3개월(기본) / 6개월 / 1년 / 전체 (2026-12-30.2: 최근 1개월 삭제 · 3개월 기본)
    · 그래프: X·Y축 + 규격/관리 기준선 + 측정 꺾은선 + 건욕·반건욕·보충 아이콘 마커 (클릭 → 입력 모달)
    · 입력 모달: 구분(건욕/반건욕/보충) · 투입날짜 · 투입량+단위 · 특이사항 · 투입자(내 이름 자동·수정 가능)
    ============================================================ */
@@ -8562,15 +8677,21 @@ const CHEM_TYPE_ORDER = ['bath', 'half_bath', 'replenish', 'dose', 'issue'];
 const CHEM_INPUT_TYPES = ['bath', 'half_bath', 'replenish'];
 const CHEM_UNIT_OPTS = ['말', 'L', 'kg', 'g', 'mL', 'EA'];
 const CHEM_PERIODS = [
-  { key: '1m', label: '최근 1개월', days: 30 },
   { key: '3m', label: '3개월', days: 90 },
   { key: '6m', label: '6개월', days: 180 },
   { key: '1y', label: '1년', days: 365 },
   { key: 'all', label: '전체', days: 0 }
 ];
+const CHEM_PERIOD_DEFAULT = '3m';
+// 2026-12-30.2: '1m'(30일)·알 수 없는 기간값은 3개월로 자동 폴백
+function chemPeriodKey(k){
+  const key = String(k || '');
+  return CHEM_PERIODS.some(p => p.key === key) ? key : CHEM_PERIOD_DEFAULT;
+}
+function chemNormalizePeriod(){ CHEM.period = chemPeriodKey(CHEM.period); return CHEM.period; }
 const CHEM = {
   loaded: false, loading: false, error: '', reqSeq: 0, lastLoadAt: 0,
-  line: 'all', view: 'tanks', period: '1m', tankNo: '', editMode: false, editDraft: null,
+  line: 'all', view: 'tanks', period: '3m', tankNo: '', editMode: false, editDraft: null,
   tanks: [], items: [], analyses: [], events: [], links: [],
   recentAnalyses: [], recentEvents: [],
   todayCount: 0, todayLatest: '', todayAt: 0, todayBusy: false,
@@ -8580,6 +8701,7 @@ const CHEM = {
   tankModal: null, tankModalBusy: false, tankModalErr: '',
   controlModal: null, controlModalBusy: false, controlModalErr: ''
 };
+window.__team4Chem = { state: CHEM, periodKey: chemPeriodKey, normalizePeriod: chemNormalizePeriod, render: () => { try { renderChem(); } catch(e){} } };   // 디버그/검증용 훅 (기간 폴백 확인)
 function chemToday(){ return calKstToday(); }
 function chemAddDays(dateStr, delta){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
@@ -8650,14 +8772,15 @@ function chemTankCode(t){
 }
 function chemPeriodBounds(){
   const today = chemToday();
-  const p = CHEM_PERIODS.find(x => x.key === CHEM.period);
+  const key = chemPeriodKey(CHEM.period);
+  const p = CHEM_PERIODS.find(x => x.key === key);
   if (p && p.days > 0) return { from: chemAddDays(today, -p.days), to: today };
-  if (CHEM.period === 'all') return { from: '', to: '' };
-  return { from: chemAddDays(today, -30), to: today };
+  if (key === 'all') return { from: '', to: '' };
+  return { from: chemAddDays(today, -90), to: today };
 }
 function chemPeriodLabel(){
-  const p = CHEM_PERIODS.find(x => x.key === CHEM.period);
-  return p ? p.label : '최근 1개월';
+  const p = CHEM_PERIODS.find(x => x.key === chemPeriodKey(CHEM.period));
+  return p ? p.label : '3개월';
 }
 function chemDataDomain(tankNo){
   const b = chemPeriodBounds();
@@ -8666,7 +8789,7 @@ function chemDataDomain(tankNo){
   const ds = [];
   for (const a of CHEM.analyses) if (a.measured_at && (!tankNo || a.tank_no === tankNo)) ds.push(a.measured_at);
   for (const e of CHEM.events) if (e.event_date && (!tankNo || e.tank_no === tankNo)) ds.push(e.event_date);
-  let from = ds.length ? ds.reduce((m, x) => (x < m ? x : m)) : chemAddDays(today, -30);
+  let from = ds.length ? ds.reduce((m, x) => (x < m ? x : m)) : chemAddDays(today, -90);
   if (from > today) from = today;
   return { from, to: today };
 }
@@ -8697,8 +8820,10 @@ async function chemLoad(force){
   const seq = ++CHEM.reqSeq;
   try {
     const line = CHEM.line;
+    chemNormalizePeriod();
     const overviewP = fetch('/api/chem/overview?line=' + encodeURIComponent(line) + '&days=30', { cache: 'no-store' }).then(r => r.json());
-    const needHist = (CHEM.view === 'history') || (CHEM.period !== '1m');
+    // 2026-12-30.2: 최근 1개월 옵션이 없어져 기본(3개월)·모든 기간이 히스토리 조회 필요
+    const needHist = true;
     let histP = Promise.resolve(null);
     if (needHist){
       const qs = new URLSearchParams({ line });
@@ -8947,11 +9072,36 @@ function chemSpecStatus(it, v){
   const sMin = bnd(it.spec_min), sMax = bnd(it.spec_max);
   const val = Number(v);
   if (Number.isFinite(val)){
-    if (Number.isFinite(sMax) && val > sMax) return { cls: 'out-spec', dir: 'high', label: '▲ 규격이탈' };
-    if (Number.isFinite(sMin) && val < sMin) return { cls: 'out-spec', dir: 'low', label: '▼ 규격이탈' };
+    if (Number.isFinite(sMax) && val > sMax) return { cls: 'out-spec', dir: 'high', label: '▲ 규격이탈', out: true };
+    if (Number.isFinite(sMin) && val < sMin) return { cls: 'out-spec', dir: 'low', label: '▼ 규격이탈', out: true };
   }
   const any = Number.isFinite(sMin) || Number.isFinite(sMax);
-  return any ? { cls: 'ok', label: '정상' } : { cls: 'na', label: '—' };
+  return any ? { cls: 'ok', label: '정상', out: false } : { cls: 'na', label: '—', out: false };
+}
+// 2026-12-30.2: 약품 메인 탱크 카드 규격 이탈 판정 — 탱크 항목별 최신 분석값이 규격 바깥이면 경고(규격상 초과 high · 규격하 미달 low 우선)
+function chemLatestAnalysisValue(tankNo, it){
+  const nm = chemLow(it.item_name), un = chemLow(it.unit);
+  let best = null;
+  for (const arr of [CHEM.recentAnalyses, CHEM.analyses]){
+    for (const a of (arr || [])){
+      if (!a || a.tank_no !== tankNo || chemLow(a.item_name) !== nm || chemLow(a.unit) !== un) continue;
+      if (!best || String(a.measured_at) > String(best.measured_at)) best = a;
+    }
+  }
+  return best ? Number(best.value) : null;
+}
+function chemTankOutDir(tankNo){
+  let low = false;
+  for (const it of chemItemsOf(tankNo)){
+    const v = chemLatestAnalysisValue(tankNo, it);
+    if (v === null || !Number.isFinite(v)) continue;
+    const st = chemSpecStatus(it, v);
+    if (st.cls === 'out-spec'){
+      if (st.dir === 'high') return 'high';
+      low = true;
+    }
+  }
+  return low ? 'low' : '';
 }
 /* 2026-12-29.10: 분석값 표 — 기본 접힘 · 펼치면 좌→우 3행 블록(날짜/측정값/판정) 4열씩, 넘치면 아래로 새 블록 */
 function chemValTableHTML(it, pts){
@@ -9043,6 +9193,7 @@ function chemEventRowHTML(e, showTank){
 
 /* ---------- 탭 렌더 ---------- */
 function renderChem(){
+  chemNormalizePeriod();   // 2026-12-30.2: 예전 '1m'(30일) 등 값은 3개월로 자동 폴백
   markPaneFresh('chem');
   const wrap = paneElFor('chem');
   wrap.style.padding = '12px 14px';
@@ -9178,7 +9329,8 @@ function renderChem(){
           const lineShort = t.line_id === 'electroless' ? '무전해' : '은도금';
           const bathShort = bi.last ? ((bi.isInit ? '초기 ' : '건욕 ') + bi.last.slice(5).replace('-', '/')) : '건욕 -';
           const bathCls = bi.cls && bi.cls.indexOf('chem-bath-badge') === 0 ? bi.cls : ('chem-bath-badge' + (bi.last ? '' : ' none'));
-          html += `<button type="button" class="chem-tcard" data-chem-tank="${esc(t.tank_no)}" data-chem-tline="${esc(t.line_id)}" data-chem-tkey="${esc(t.tank_key)}" aria-label="${esc(lineShort)} ${esc(t.tank_no)} ${esc(chemTankDisplayName(t))}${code ? ' ' + esc(code) : ''} 상세 보기">
+          const outDir = chemTankOutDir(t.tank_no);   // 2026-12-30.2: 현재 규격 이탈 항목이 있으면 카드 자체 경고 색·깜빡임
+          html += `<button type="button" class="chem-tcard${outDir ? ' chem-tcard-out out-' + outDir : ''}" data-chem-tank="${esc(t.tank_no)}" data-chem-tline="${esc(t.line_id)}" data-chem-tkey="${esc(t.tank_key)}" data-chem-out="${outDir || 'none'}" aria-label="${esc(lineShort)} ${esc(t.tank_no)} ${esc(chemTankDisplayName(t))}${code ? ' ' + esc(code) : ''}${outDir ? ' · 규격 이탈' : ''} 상세 보기">
             <div class="chem-tcard-main">
               <div class="chem-tcard-top"><span class="chem-line-badge line-${esc(t.line_id === 'electroless' ? 'electroless' : 'silver')}">${esc(lineShort)}</span><span class="chem-tcard-no">${esc(t.tank_no)}</span></div>
               <div class="chem-tcard-name${chemTankNameClass(chemTankDisplayName(t))}">${chemTankNameHTML(chemTankDisplayName(t))}</div>
@@ -9733,7 +9885,7 @@ function bindChemShell(){
     }
     const periodBtn = e.target.closest('[data-chem-period]');
     if (periodBtn){
-      const pg = periodBtn.dataset.chemPeriod;
+      const pg = chemPeriodKey(periodBtn.dataset.chemPeriod);
       if (pg && pg !== CHEM.period){
         CHEM.period = pg;
         renderChem();

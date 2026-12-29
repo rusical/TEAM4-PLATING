@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.1";
-const TEAM4_UPDATE_NOTE = "무조건 자동 저장·실시간 공유 — 무전해·은도금·로딩바 입력 즉시 서버 저장, 로딩바 임시/최종 저장 팝업 제거, 과거 기록 바로 수정, 은도금 dm² 간단 표면적 계산기";
+const TEAM4_VERSION = "2026-12-30.2";
+const TEAM4_UPDATE_NOTE = "은도금 dm² 간이 계산기 2열 1줄 개편·직접 입력 자동 반영·A 정수 표시 · 하단 메뉴 1열 개수 설정(1~7) · 약품 그래프 3개월 기본·규격 이탈 탱크 카드 경고 · 저장 알림은 로딩바만·양라인 알림 시 18:30 브리핑 생략";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1793,6 +1793,9 @@ async function runDaily1830Briefing(env, at, today) {
     if (cfg.enabled === false) return { sent: false, reason: "disabled" };
     const stateKey = "briefing_1830:" + today;
     if (await getNotifyState(env, stateKey)) return { sent: false, reason: "already_sent" };
+    // 2026-12-30.2: 당일 은도금·무전해 2개 라인 모두 저장되어 양라인 알림이 이미 발송됐으면 18:30 통합 브리핑은 필요 없다(스킵)
+    const lbState = await getNotifyState(env, "lb_notify_state:" + today);
+    if (lbState && lbState.bothNotified === true) return { sent: false, reason: "both_already_notified" };
     // 2026-12-29.3: 18:30 통합 브리핑(로딩바 수·공표/작표·은도금 Ah·무전해 턴수)은 관리자(admin) + 라인장(lead) 모두 받는다.
     const targets = await getPushSubsByRoles(env, ["admin", "lead"]);
     if (!targets.length) return { sent: false, reason: "no_target_sub" };
@@ -3782,7 +3785,7 @@ export default {
         recalcEl(el);
         if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
         await bumpSyncRev(env);
-        if (body.auto !== true && ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
+        // 2026-12-30.2: 무전해 저장은 푸시 알림 없음 — 저장 시 알림은 로딩바 페이지 저장 버튼(PUT /api/loading-bars 수동)으로만 제한
         return jsonResp({ ok: true, electroless: el, saved: 1, mode: "set" });
       }
 
@@ -3848,7 +3851,7 @@ export default {
       recalcEl(el);
       if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
       await bumpSyncRev(env);
-      if (body.auto !== true && ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
+      // 2026-12-30.2: 무전해 저장은 푸시 알림 없음 — 저장 시 알림은 로딩바 페이지 저장 버튼(PUT /api/loading-bars 수동)으로만 제한
       return jsonResp({ ok: true, electroless: el });
     }
 
@@ -3877,12 +3880,12 @@ export default {
         const aIn = (it.a === null || it.a === undefined || it.a === "") ? NaN : Number(it.a);
         let a, dm2;
         if (Number.isFinite(dm2In) && dm2In > 0) {
-          // 입력 = dm² → A 를 계산 (소수 1자리) · dm² 는 소수 2자리로 보관
-          a = Math.round((dm2In * cd) * 10) / 10;
+          // 입력 = dm² → A 를 계산 (2026-12-30.2: A 는 정수까지만 — Math.round · dm² 는 소수 2자리로 보관)
+          a = Math.round(dm2In * cd);
           dm2 = Math.round(dm2In * 100) / 100;
         } else if (Number.isFinite(aIn) && aIn > 0) {
-          // 레거시(A 입력) 호환
-          a = aIn;
+          // 레거시(A 입력) 호환 — A 정수 유지
+          a = Math.round(aIn);
           dm2 = Math.round((a / cd) * 100) / 100;
         } else continue;
         if (!(a > 0)) continue;
@@ -3959,7 +3962,7 @@ export default {
       ag.days = days;
       if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
       await bumpSyncRev(env);
-      if (body.auto !== true && ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
+      // 2026-12-30.2: 은도금 Ah 저장은 자동 저장이든 수동 저장 버튼이든 푸시 알림 0건 — 저장 알림은 로딩바 페이지 저장 버튼으로만
       return jsonResp({ ok: true, silver: ag, added: validItems.length });
     }
 
