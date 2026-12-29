@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.11";
-const TEAM4_UPDATE_NOTE = "약품 탱크 카드 폭 축소·괄호 이름 2줄·검은 직교 연결선·상단 토글/옵션 배열";
+const TEAM4_VERSION = "2026-12-29.12";
+const TEAM4_UPDATE_NOTE = "하단 아이콘 확대·둥근사각 테두리·글자 삭제·가로 스와이프 + 약품 그래프 건욕 날짜 라벨·기준선 색 + 상단 + 기록 버튼";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -699,7 +699,7 @@ async function getPushConfig(env) {
 
 
 // ---------- 예약/반복 메시지 · 팀원 전체 알림 (D1 scheduled_pushes · push_history) ----------
-// 발송 대상은 항상 role === "member" 뿐이다 — 관리자(admin) 구독은 즉시 발송·예약 발송 모두에서 제외된다.
+// 발송 대상은 role === "member" 또는 role === "lead"(라인장) — 관리자(admin) 구독은 즉시 발송·예약 발송 모두에서 제외된다. (2026-12-29.12 라인장 포함)
 // 스키마는 첫 접근 때 CREATE TABLE IF NOT EXISTS 로 자동 생성한다(수동 SQL 불필요).
 const PUSH_SCHED_D1_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS scheduled_pushes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, repeat_type TEXT NOT NULL DEFAULT 'once', interval_days INTEGER NOT NULL DEFAULT 3, start_date TEXT NOT NULL, start_time TEXT NOT NULL, end_date TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, next_run_at INTEGER NOT NULL DEFAULT 0, last_sent_at TEXT NOT NULL DEFAULT '', last_sent_key TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
@@ -1127,10 +1127,12 @@ function schedRowToJson(r) {
     updated_at: String(r.updated_at || ""),
   };
 }
-// 팀원(role === "member") 전용 발송 — 관리자 구독은 절대 포함하지 않는다. 관리자 수는 제외 인원으로 함께 돌려준다.
+// 팀원·라인장(role === "member" || "lead") 발송 — 관리자 구독은 절대 포함하지 않는다. 관리자 수는 제외 인원으로 함께 돌려준다.
+// 2026-12-29.12: 라인장도 같이 받게 — memberCount 는 호환성을 위해 member + lead 총 대상 수, leadCount 를 따로 함께 돌려준다.
 async function sendMemberOnly(env, title, body, extra) {
   const all = await readPushSubs(env);
-  const members = all.filter((s) => s.role === "member");
+  const members = all.filter((s) => s.role === "member" || s.role === "lead");
+  const leadCount = all.filter((s) => s.role === "lead").length;
   const adminCount = all.filter((s) => s.role === "admin").length;
   const payload = Object.assign({
     title: String(title).slice(0, 120),
@@ -1145,7 +1147,7 @@ async function sendMemberOnly(env, title, body, extra) {
   let results = [];
   if (members.length) results = await sendPushToSubs(env, members, payload);
   const sent = results.filter((r) => r.ok).length;
-  return { memberCount: members.length, adminCount, sent, failed: results.length - sent, results };
+  return { memberCount: members.length, leadCount, adminCount, sent, failed: results.length - sent, results };
 }
 async function addPushHistory(env, entry) {
   if (!dbReady(env)) return;
@@ -2135,34 +2137,20 @@ async function runCalendarDayAlert(env, at, today) {
   }
 }
 
-// 2026-12-29.5: 앱 업데이트 자동 알림 — notify_state 'app_update:last_version' 이 현재 TEAM4_VERSION 과 다르면
-// 라인장·팀원(관리자 제외)에게 1회 발송하고 새 버전을 기록한다(동시 틱 중복 발송 방지 — 발송 전에 먼저 기록).
+// 2026-12-29.12: 앱 업데이트는 Web Push 를 보내지 않는다(관리자·라인장·팀원 누구에게도 0건) —
+// notify_state 'app_update:last_version' 이 현재 TEAM4_VERSION 과 다르면 버전을 기록하고,
+// push_history(kind='app_update') 공지 행만 남겨 앱 '공지' 팝업의 업데이트 탭(NEW 배지·하단 토스트)에서만 보이게 한다.
 async function runAppUpdateAlert(env) {
   const KEY = "app_update:last_version";
   try {
     const prev = await getNotifyState(env, KEY);
     const prevVer = prev && typeof prev === "object" ? String(prev.version || "") : String(prev || "");
     if (prevVer === TEAM4_VERSION) return { sent: false, reason: "same_version", version: TEAM4_VERSION };
-    // 2026-12-29.6: 관리자 전용 배포(TEAM4_NOTIFY_UPDATE=false)는 알림 없이 버전 기록만 남긴다.
-    // env.TEAM4_NOTIFY_UPDATE(boolean)로도 덮어쓸 수 있다(테스트·특정 배포 한정).
-    const notifyOn = (env && typeof env.TEAM4_NOTIFY_UPDATE === "boolean") ? env.TEAM4_NOTIFY_UPDATE : TEAM4_NOTIFY_UPDATE;
     await setNotifyState(env, KEY, { version: TEAM4_VERSION, at: Date.now() });
-    if (!notifyOn) return { sent: false, reason: "notify_disabled", version: TEAM4_VERSION, prev: prevVer || null };
-    // 2026-12-29.6: 업데이트 알림도 관리자 포함 모든 구독 기기(admin + lead + member)에게 발송
-    const targets = await getPushSubsByRoles(env, ["admin", "member", "lead"]);
-    if (!targets.length) return { sent: false, reason: "no_targets", version: TEAM4_VERSION, prev: prevVer || null };
-    const payload = {
-      title: "🆕 TEAM 4 업데이트 (" + TEAM4_VERSION + ")",
-      body: TEAM4_UPDATE_NOTE + " · 앱을 다시 열어 주세요.",
-      url: "/",
-      tag: "team4-update-" + TEAM4_VERSION,
-      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
-      type: "app_update", version: TEAM4_VERSION,
-    };
-    const results = await sendPushToSubs(env, targets, payload);
-    const sent = results.filter((r) => r.ok).length;
-    try { await addPushHistory(env, { kind: "app_update", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: targets.length }); } catch (e) {}
-    return { sent: sent > 0, sentCount: sent, count: targets.length, version: TEAM4_VERSION, prev: prevVer || null, title: payload.title, body: payload.body, roles: targets.map((s) => s.role) };
+    const title = "🆕 TEAM 4 업데이트 (" + TEAM4_VERSION + ")";
+    const body = TEAM4_UPDATE_NOTE + " · 앱을 다시 열어 주세요.";
+    try { await addPushHistory(env, { kind: "app_update", title, body, sent: 0, failed: 0, excluded_admin: 0, member_count: 0 }); } catch (e) {}
+    return { sent: false, reason: "notice_only", notice: true, noticeTitle: title, version: TEAM4_VERSION, prev: prevVer || null, title, body, sentCount: 0 };
   } catch (e) {
     return { sent: false, reason: "error", error: String((e && e.message) || e) };
   }
@@ -4026,7 +4014,7 @@ export default {
       return jsonResp({ ok: true, status: okRes.status, title: payload.title, body: payload.body, sent: results.filter((r) => r.ok).length });
     }
 
-    /* ---------- 팀원 전체 알림(즉시) · 예약/반복 메시지 (관리자 PIN 필수 · 발송 대상은 일반 팀원만) ---------- */
+    /* ---------- 팀원·라인장 전체 알림(즉시) · 예약/반복 메시지 (관리자 PIN 필수 · 발송 대상은 일반 팀원 + 라인장 · 관리자 제외) ---------- */
     if (p === "/api/push/broadcast" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
@@ -4036,9 +4024,9 @@ export default {
       if (!text) return jsonResp({ ok: false, message: "메시지 내용을 입력해 주세요" }, 400);
       const out = await sendMemberOnly(env, title, text, { tag: "team4-alert-" + Date.now() });
       await addPushHistory(env, { kind: "immediate", title, body: text, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
-      if (out.memberCount === 0) return jsonResp({ ok: false, message: "발송할 일반 팀원 구독이 없어요 (관리자 " + out.adminCount + "명 제외)", sent: 0, failed: 0, excludedAdmin: out.adminCount, memberCount: 0 }, 400);
-      if (out.sent === 0) return jsonResp({ ok: false, message: "팀원 " + out.memberCount + "명 모두 발송 실패", sent: 0, failed: out.failed, excludedAdmin: out.adminCount, memberCount: out.memberCount }, 502);
-      return jsonResp({ ok: true, sent: out.sent, failed: out.failed, excludedAdmin: out.adminCount, memberCount: out.memberCount });
+      if (out.memberCount === 0) return jsonResp({ ok: false, message: "발송할 팀원·라인장 구독이 없어요 (관리자 " + out.adminCount + "명 제외)", sent: 0, failed: 0, excludedAdmin: out.adminCount, memberCount: 0, leadCount: out.leadCount }, 400);
+      if (out.sent === 0) return jsonResp({ ok: false, message: "팀원·라인장 " + out.memberCount + "명 모두 발송 실패", sent: 0, failed: out.failed, excludedAdmin: out.adminCount, memberCount: out.memberCount, leadCount: out.leadCount }, 502);
+      return jsonResp({ ok: true, sent: out.sent, failed: out.failed, excludedAdmin: out.adminCount, memberCount: out.memberCount, leadCount: out.leadCount });
     }
 
     if (p === "/api/push/schedules" && request.method === "GET") {
@@ -4054,6 +4042,7 @@ export default {
         ok: true, schedules,
         history: await readPushHistory(env, 20),
         memberCount: allSubs.filter((s) => s.role === "member").length,
+        teamCount: allSubs.filter((s) => s.role === "member" || s.role === "lead").length,
         adminCount: allSubs.filter((s) => s.role === "admin").length,
         leadCount: allSubs.filter((s) => s.role === "lead").length,
         rosterStatus,

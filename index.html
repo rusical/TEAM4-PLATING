@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.11">
+<meta name="team4-version" content="2026-12-29.12">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -268,7 +268,8 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .calc-preview.ag-sum5{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:9px 4px;}
 .calc-preview.ag-sum5 .cp-lbl{font-size:10.5px;letter-spacing:-.03em;white-space:nowrap;}
 .calc-preview.ag-sum5 .cp-val{font-size:13.5px;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums;}
-.calc-preview.ag-sum5 .cp-val.ag-a-out{font-weight:900;}
+/* 2026-12-29.12: 5칸 요약에서는 총 A 값의 초록 배경·테두리·패딩 박스 삭제(입력 행의 .ag-a-out 스타일 무시) — 5칸 모두 같은 라벨/값 높이·정렬 */
+.calc-preview.ag-sum5 .cp-val.ag-a-out{background:transparent;border:none;border-radius:0;padding:0;height:auto;width:auto;line-height:inherit;font-weight:900;}
 @media (max-width:359px){ .calc-preview.ag-sum5 .cp-lbl{font-size:9.5px;} .calc-preview.ag-sum5 .cp-val{font-size:12.5px;} }
 
 .btn{
@@ -326,39 +327,45 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   -webkit-backdrop-filter:none;backdrop-filter:none;
   padding:0 10px var(--tabbar-safe-b);
 }
+/* 2026-12-29.12: 하단 메뉴 = 상단 헤더 아이콘과 같은 크기(38×36 / ≤380px 34×35)의 둥근사각 아이콘 버튼 · 글자 없음
+   · 트랙은 가로 스와이프 컨테이너(overflow-x:auto / overflow-y:hidden) — 내용이 폭 안에 다 들어가면 가운데 정렬,
+     넘치면 좌우 스와이프(끝에서 멈춤 · 무한 루프·복제 노드 없음). 활성 아이콘 팝 효과는 padding-top 4px 안에서 안 잘린다. */
 .tabbar-track{
   position:relative;isolation:isolate;
-  display:flex;align-items:center;gap:2px;width:100%;max-width:none;height:44px;padding:3px 4px;
+  display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;max-width:none;height:44px;padding:4px 4px 2px;
   pointer-events:auto;border-radius:13px;background:var(--panel);border:1px solid rgba(14,26,36,0.14);
   box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16), 0 1px 3px rgba(14,26,36,0.10);
+  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x;
+  scrollbar-width:none;-ms-overflow-style:none;
 }
+.tabbar-track::-webkit-scrollbar{display:none;}
+.tabbar-track:not(.is-scroll){justify-content:center;}
 :root[data-theme="dark"] .tabbar-track{border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);}
 .tab-indicator{
   position:absolute;top:0;bottom:0;left:0;width:0;border-radius:10px;background:transparent;
   box-shadow:none;opacity:0;pointer-events:none;z-index:0;
   transform:translate3d(0,0,0);-webkit-transform:translate3d(0,0,0);
 }
-/* 2026-12-29.10: 하단 활성 탭 — 색 배경 알약 삭제 · 아이콘만 팝업처럼 위로 튀어오르는(translateY + scale) 효과 + 굵은 강조 색 명칭 */
+/* 2026-12-29.12: 하단 활성 탭 — 상단 헤더 아이콘의 active 와 같은 규칙(강조 테두리 + 옅은 강조 배경) +
+   .10 의 팝업 효과(아이콘이 살짝 튀어나오며 translateY + scale) 유지 */
 .tabbtn{overflow:visible;}
 .tabbtn svg{transform-origin:50% 55%;transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;-webkit-transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;}
-.tabbtn.active{background:transparent!important;box-shadow:none!important;color:var(--accent);}
-.tabbtn.active span{font-weight:900;color:var(--accent);}
+.tabbtn.active{border-color:var(--accent);background:var(--tint-10);color:var(--accent);}
 .tabbtn.active svg{transform:translateY(-2.5px) scale(1.18);filter:drop-shadow(0 3px 3px rgba(14,26,36,.30));}
-:root[data-theme="dark"] .tabbtn.active{box-shadow:none!important;}
+:root[data-theme="dark"] .tabbtn.active{border-color:var(--accent);background:var(--tint-10);}
 :root[data-theme="dark"] .tabbtn.active svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));}
 .tabbar-track.ind-ready .tab-indicator{opacity:0;}
 .tabbar-track.ind-away .tab-indicator{opacity:0;}
-.tabbar-track.ind-ready.has-indicator .tabbtn.active{background:transparent;box-shadow:none;}
 @media (prefers-reduced-motion: reduce){ .tabbtn svg{transition:none!important;} .tabbtn.active svg{transform:none;filter:none;} }
+/* 2026-12-29.12: 버튼 = 상단 헤더 .hdr-icon 과 동일 규격(38×36 · radius 10 · 1px solid var(--line) · var(--btn-bg)) — 글자 없이 아이콘만 */
 .tabbtn{
   position:relative;z-index:1;
-  flex:1 1 0;min-width:0;height:36px;border:none;border-radius:10px;background:transparent;color:var(--muted);padding:0 2px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5px;font-size:9.8px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;line-height:1;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .225s ease,color .45s cubic-bezier(.22,1,.36,1);
+  flex:0 0 auto;width:38px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--btn-bg);color:var(--text);padding:0;
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .225s ease,border-color .225s ease,color .45s cubic-bezier(.22,1,.36,1);
 }
-.tabbtn span{white-space:nowrap;line-height:1;display:block;}
-.tabbtn.active{background:transparent;color:var(--accent);border-radius:10px;box-shadow:none;}
-:root[data-theme="dark"] .tabbtn.active{box-shadow:none;}
+.tabbtn:active{transform:scale(.94);}
+@media (max-width:380px){ .tabbtn{width:34px;height:35px;} }
 /* 2026-12-29.10: keep-alive 탭 패널 — 고스트 복제 삭제 · 패널 숨김/표시만 */
 #tabPanes{width:100%;}
 .tab-pane{will-change:auto;}
@@ -372,9 +379,10 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   .tab-indicator{transition:none !important;}
   .tab-pane.tab-in-right,.tab-pane.tab-in-left,#framePane.tab-in-right,#framePane.tab-in-left{animation:none !important;}
 }
-/* 2026-12-29.10: 하단 메뉴 아이콘 = 상단 헤더처럼 굵고 선명한 컬러 채움 SVG (아이콘 위 · 명칭 아래) */
-.tabbtn svg{width:21px;height:21px;flex:0 0 auto;display:block;overflow:visible;stroke-width:1.3;}
-@media (max-width:335px){ .tabbtn{font-size:9px;gap:1px;} .tabbtn svg{width:19px;height:19px;} }
+/* 2026-12-29.12: 하단 메뉴 아이콘 = 상단 헤더 아이콘과 같은 크기/비율 (25px · ≤380px 23px) — 컬러 채움 SVG */
+.tabbtn svg{width:25px;height:25px;flex:0 0 auto;display:block;overflow:visible;stroke-width:1.3;}
+@media (max-width:380px){ .tabbtn svg{width:23px;height:23px;} }
+@media (prefers-reduced-motion: reduce){ .tabbtn:active{transform:none;} }
 
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:600;color:var(--warn);}
 .chk-row input{width:18px;height:18px;accent-color:var(--warn);}
@@ -771,42 +779,34 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .lb-doc-part-table tbody th{width:26%;}
 .lb-future-msg{padding:18px 8px;text-align:center;font-size:12px;font-weight:600;color:var(--muted);border:1px dashed var(--line);border-radius:10px;margin-top:10px;}
 
-/* ===== v2026-12-28.4 → 2026-12-29.10: 하단 탭(관리자 '알림' 포함) — 컬러 채움 아이콘 + 명칭(아래) ===== */
+/* ===== v2026-12-28.4 → 2026-12-29.12: 하단 탭(관리자 '알림' 포함) — 상단 헤더 아이콘과 같은 둥근사각 컬러 아이콘 버튼(글자 없음) =====
+   2026-12-29.12: 탭 수와 무관한 고정 규격 — 38×36(≤380px 34×35) · gap 12px · 자리가 부족하면 트랙이 가로 스와이프된다 */
 .tabbtn[data-tab="alerts"] svg{color:#e11d48;}
 :root[data-theme="dark"] .tabbtn[data-tab="alerts"] svg{color:#fb7185;}
-.tabbar-track.tabs-7{gap:2px;}
-.tabbar-track.tabs-7 .tabbtn{font-size:10.2px;gap:2px;padding:0 1px;letter-spacing:-.03em;}
-.tabbar-track.tabs-7 .tabbtn svg{width:22px;height:22px;}
-@media (max-width:359px){ .tabbar-track.tabs-7 .tabbtn{font-size:9.5px;gap:1px;letter-spacing:-.05em;} .tabbar-track.tabs-7 .tabbtn svg{width:20px;height:20px;} }
-/* 2026-12-29.6: 관리자 8탭(약품 + 알림)도 375px에서 넘침 없이 — 조금 더 조밀하게 */
-.tabbar-track.tabs-8{gap:1.5px;}
-.tabbar-track.tabs-8 .tabbtn{font-size:9.3px;gap:1px;padding:0 0;letter-spacing:-.045em;}
-.tabbar-track.tabs-8 .tabbtn svg{width:20px;height:20px;}
-@media (max-width:359px){ .tabbar-track.tabs-8 .tabbtn{font-size:8.8px;gap:1px;letter-spacing:-.05em;} .tabbar-track.tabs-8 .tabbtn svg{width:19px;height:19px;} }
-/* 2026-12-29.6 → .10: 알림 탭 활성 시 — 색 배경 알약 없이 명칭만 진한 빨간색(다크 분홍) */
-.tabbar-track.alerts-active .tabbtn.active{background:transparent;color:#dc2626;box-shadow:none;}
-.tabbar-track.alerts-active .tabbtn.active span{color:#dc2626;}
+/* 2026-12-29.12: 알림 탭 활성 시 — 빨간(다크 분홍) 테두리 + 옅은 빨간 배경 */
+.tabbar-track.alerts-active .tabbtn.active{background:rgba(239,68,68,.10);border-color:#dc2626;color:#dc2626;}
 .tabbar-track.alerts-active .tab-indicator{background:transparent;box-shadow:none;opacity:0;}
-.tabbar-track.alerts-active.ind-ready.has-indicator .tabbtn.active{background:transparent;}
-:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:transparent;color:#fb7185;box-shadow:none;}
-:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active span{color:#fb7185;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:rgba(251,113,133,.16);border-color:#fb7185;color:#fb7185;}
 :root[data-theme="dark"] .tabbar-track.alerts-active .tab-indicator{background:transparent;box-shadow:none;opacity:0;}
-/* 2026-12-29.7: 미확인 탭 표시 — 빨간 점 삭제 · 아이콘과 명칭이 깜빡거리게 (활성 탭은 확인한 것이므로 깜빡이지 않음)
-   2026-12-29.8: 알림(alerts) 탭은 깜빡이지 않는다 (관리자 전용 알림 탭 — 깜빡임 제외) */
+/* 2026-12-29.7: 미확인 탭 표시 — 빨간 점 삭제 · 아이콘이 깜빡거리게 (활성 탭은 확인한 것이므로 깜빡이지 않음)
+   2026-12-29.8: 알림(alerts) 탭은 깜빡이지 않는다 (관리자 전용 알림 탭 — 깜빡임 제외)
+   2026-12-29.12: 하단 메뉴 글자 삭제 → 아이콘(svg)만 깜빡인다 */
 .tabbtn.has-today::after{content:none!important;display:none!important;}
-.tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg,
-.tabbtn.has-today:not(.active):not([data-tab="alerts"]) span{animation:tabUnreadBlink 1.2s ease-in-out infinite;}
+.tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg{animation:tabUnreadBlink 1.2s ease-in-out infinite;}
 @keyframes tabUnreadBlink{0%,100%{color:#dc2626;opacity:1;}50%{color:#f87171;opacity:.32;}}
-:root[data-theme="dark"] .tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg,
-:root[data-theme="dark"] .tabbtn.has-today:not(.active):not([data-tab="alerts"]) span{animation-name:tabUnreadBlinkDark;}
+:root[data-theme="dark"] .tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg{animation-name:tabUnreadBlinkDark;}
 @keyframes tabUnreadBlinkDark{0%,100%{color:#fb7185;opacity:1;}50%{color:#fda4af;opacity:.32;}}
 @media (prefers-reduced-motion: reduce){
-  .tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg,.tabbtn.has-today:not(.active):not([data-tab="alerts"]) span{animation:none;color:#dc2626;}
-  :root[data-theme="dark"] .tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg,:root[data-theme="dark"] .tabbtn.has-today:not(.active):not([data-tab="alerts"]) span{animation:none;color:#fb7185;}
+  .tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg{animation:none;color:#dc2626;}
+  :root[data-theme="dark"] .tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg{animation:none;color:#fb7185;}
 }
 
 /* ===== v2026-12-28.4: 🔔 알림 탭 (관리자 전용 — 팀원 즉시 발송 · 예약/반복 메시지) ===== */
 .al-card{padding:12px 13px;margin-bottom:10px;}
+/* 2026-12-29.12: '등록된 예약' · '최근 발송 기록' 카드 접기/펼치기 토글(기본 접힘) */
+.al-card .card-title .al-collapse-btn{margin-left:6px;height:24px;padding:0 9px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:11px;font-weight:800;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;flex:0 0 auto;}
+.al-card .card-title .al-collapse-btn:active{transform:scale(.95);}
+.al-collapse-body.hidden{display:none!important;}
 .al-card .card-title{margin-bottom:8px;font-size:13px;}
 .al-card .card-title .al-sub{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:-.01em;}
 .al-field{margin-bottom:8px;min-width:0;}
@@ -1072,6 +1072,10 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-seg-btn{height:30px;min-height:30px;padding:0 10px;border:none;border-radius:10px;background:transparent;color:var(--seg-ink);font-size:12px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chem-seg-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:700;box-shadow:var(--seg-shadow);}
 .chem-add-btn{height:34px;padding:0 12px;border-radius:9px;font-size:12.5px;font-weight:800;margin-left:auto;white-space:nowrap;flex:0 0 auto;}
+/* 2026-12-29.12: ⚙ 옵션 우측 + 아이콘 버튼(기록 추가) — 기록 버튼임이 한눈에 보이도록 강조색 */
+.chem-edit-gear.chem-add-icon{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);box-shadow:0 2px 6px var(--accent-shadow);}
+.chem-edit-gear.chem-add-icon:active{transform:scale(.94);}
+.chem-edit-gear.chem-add-icon svg{width:19px;height:19px;}
 .chem-period{display:flex;align-items:center;gap:5px;margin-top:8px;}
 .chem-period input[type="date"]{flex:1 1 0;min-width:0;width:auto;height:34px;min-height:34px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12.5px;font-weight:700;text-align:center;padding:0 4px;}
 .chem-period span{font-size:11px;color:var(--muted);font-weight:700;}
@@ -1097,9 +1101,36 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-empty b{display:block;color:var(--text);font-size:13.5px;margin-bottom:4px;}
 .chem-legend{display:flex;flex-wrap:wrap;gap:4px 9px;font-size:10.5px;color:var(--muted);font-weight:700;padding:2px 2px 8px;line-height:1.3;}
 .chem-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle;border:1px solid rgba(255,255,255,.85);box-shadow:0 0 0 .5px rgba(14,26,36,.18);}
+/* 2026-12-29.12: 범례 기준선 색 — 규격상 빨강 · 규격하 파랑 · 관리기준 검정(라이트/다크 반전, 그래프 기준선과 동일) */
+.chem-legend .chem-lg{display:inline-flex;align-items:center;gap:3px;}
+.chem-legend .chem-lg i{display:inline-block;width:13px;height:0;border-radius:0;border:none;border-top:1.7px dashed currentColor;box-shadow:none;margin-right:0;vertical-align:middle;}
+.chem-legend .chem-lg-specmax{color:#dc2626;}
+.chem-legend .chem-lg-specmin{color:#2563eb;}
+.chem-legend .chem-lg-control{color:#111827;}
+:root[data-theme="dark"] .chem-legend .chem-lg-specmax{color:#f87171;}
+:root[data-theme="dark"] .chem-legend .chem-lg-specmin{color:#60a5fa;}
+:root[data-theme="dark"] .chem-legend .chem-lg-control{color:#e5e7eb;}
 /* 2026-12-29.10: 그래프 위 이벤트 점 = 동그란 색상 점(아이콘 없음) — 범례 점과 같은 8px */
 .chem-ev-circle{stroke:#ffffff;stroke-width:1.2;}
 .chem-ev-mk{cursor:pointer;}
+/* 2026-12-29.12: 그래프 기준선 색 — 규격상 빨강 · 규격하 파랑 · 관리기준 검정 (선과 라벨 각각, 다크 반전) */
+.chem-line-specmax{stroke:#dc2626;}
+.chem-spec-lb-max{fill:#dc2626;}
+.chem-line-specmin{stroke:#2563eb;}
+.chem-spec-lb-min{fill:#2563eb;}
+.chem-line-control-line{stroke:#111827;}
+.chem-control-line-label{fill:#111827;}
+:root[data-theme="dark"] .chem-line-specmax{stroke:#f87171;}
+:root[data-theme="dark"] .chem-spec-lb-max{fill:#f87171;}
+:root[data-theme="dark"] .chem-line-specmin{stroke:#60a5fa;}
+:root[data-theme="dark"] .chem-spec-lb-min{fill:#60a5fa;}
+:root[data-theme="dark"] .chem-line-control-line{stroke:#e5e7eb;}
+:root[data-theme="dark"] .chem-control-line-label{fill:#e5e7eb;}
+/* 2026-12-29.12: 건욕 점 날짜 라벨 + 대각선 지시선 (x축 라벨과 같은 7.5px · 클릭은 점이 받도록 pointer-events:none) */
+.chem-ev-date{font-size:7.5px;font-weight:700;fill:#dc2626;stroke:var(--panel);stroke-width:1.5px;paint-order:stroke;pointer-events:none;}
+.chem-ev-lead{stroke:#dc2626;stroke-width:0.7;stroke-linecap:round;opacity:.85;pointer-events:none;}
+:root[data-theme="dark"] .chem-ev-date{fill:#f87171;}
+:root[data-theme="dark"] .chem-ev-lead{stroke:#f87171;}
 .chem-graph{cursor:default;}
 .chem-item-card{padding:10px 11px 8px;margin-bottom:8px;}
 .chem-item-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:2px;}
@@ -1205,9 +1236,10 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-edit-gear:active{transform:scale(.94);}
 .chem-edit-gear.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
 @media (max-width:400px){
-  .chem-row-controls .chem-seg-btn{padding:0 7px;}
-  .chem-row-controls .chem-line-seg .chem-seg-btn{padding:0 7px;}
-  .chem-row-controls .chem-edit-gear{width:32px;}
+  .chem-row-controls{column-gap:4px;}
+  .chem-row-controls .chem-seg-btn{padding:0 6px;}
+  .chem-row-controls .chem-line-seg .chem-seg-btn{padding:0 6px;}
+  .chem-row-controls .chem-edit-gear{width:30px;}
 }
 @media (max-width:359px){ .chem-line-seg .chem-seg-btn{padding:0 6px;font-size:11.5px;} }
 .chem-edit-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--tint-soft);border:1px solid var(--tint-line);border-radius:10px;padding:6px 8px;margin-bottom:8px;}
@@ -1222,6 +1254,20 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-edit-name{flex:1 1 auto;min-width:0;height:34px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 8px;font-size:13px;font-weight:700;outline:none;}
 .chem-edit-name:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
 .chem-tank-title{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+/* 2026-12-29.12: 탱크 상세 헤더 카드(2줄 콤팩트) — 1줄 탱크명 빨강 + 번호·코드 파랑 / 2줄 건욕 배지 초록 + 우측 끝 ⚙(탱크 설정) */
+.chem-tank-hd2{display:flex;flex-direction:column;gap:6px;}
+.chem-tank-hd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;}
+.chem-tank-hd-row1{align-items:baseline;}
+.chem-tank-hd-name{font-size:15px;font-weight:800;color:#dc2626;line-height:1.25;min-width:0;word-break:keep-all;overflow-wrap:anywhere;}
+:root[data-theme="dark"] .chem-tank-hd-name{color:#f87171;}
+.chem-tank-hd-code{display:inline-flex;align-items:baseline;gap:5px;flex:0 0 auto;white-space:nowrap;color:#2563eb;font-size:11.5px;font-weight:800;}
+.chem-tank-hd-code .chem-tank-no{font-size:13px;font-weight:900;color:#2563eb;}
+.chem-tank-hd-code .chem-tank-code{font-size:11.5px;color:#2563eb;font-weight:700;}
+:root[data-theme="dark"] .chem-tank-hd-code,:root[data-theme="dark"] .chem-tank-hd-code .chem-tank-no,:root[data-theme="dark"] .chem-tank-hd-code .chem-tank-code{color:#60a5fa;}
+.chem-tank-hd-row2 #chemBathBadge{min-width:0;white-space:normal;text-align:left;}
+.chem-tank-cfg-icon{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chem-tank-cfg-icon svg{width:19px;height:19px;display:block;}
+.chem-tank-cfg-icon:active{transform:scale(.94);}
 .chem-tank-code{font-size:11px;font-weight:700;color:var(--muted);}
 .chem-tank-name-line{font-size:12.5px;font-weight:700;color:var(--text);margin:1px 0 3px;}
 .chem-back-btn{height:28px;padding:0 9px;font-size:11px;font-weight:800;border-radius:8px;flex:0 0 auto;}
@@ -1371,38 +1417,30 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;}
 <nav class="tabbar" aria-label="주요 메뉴">
  <div class="tabbar-track">
   <span class="tab-indicator" aria-hidden="true"></span>
-  <button class="tabbtn active" data-tab="electroless">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.4" width="14" height="17.2" rx="2.8" fill="#10b981" stroke="#065f46" stroke-width="1.5"/><rect x="5" y="4.4" width="14" height="4.2" rx="2.2" fill="#6ee7b7" stroke="#065f46" stroke-width="1.5"/><path d="M5.5 11.4h13M5.5 15.6h13" stroke="#d1fae5" stroke-width="1.5" stroke-linecap="round"/><rect x="8.8" y="12.5" width="6.4" height="4.6" rx="1.2" fill="#ecfdf5" stroke="#065f46" stroke-width="1.1"/><path d="M10.3 14.8h3.4" stroke="#059669" stroke-width="1.5" stroke-linecap="round"/></svg>
-    <span>무전해</span>
+  <button class="tabbtn active" data-tab="electroless" aria-label="무전해 입력" title="무전해 입력">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="t4DrumG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f766e"/><stop offset=".3" stop-color="#5eead4"/><stop offset=".65" stop-color="#14b8a6"/><stop offset="1" stop-color="#0d9488"/></linearGradient></defs><path d="M5.8 6.6v12.2c0 1.4 2.8 2.5 6.2 2.5s6.2-1.1 6.2-2.5V6.6z" fill="url(#t4DrumG)" stroke="#065f46" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="12" cy="6.6" rx="6.2" ry="2.7" fill="#99f6e4" stroke="#065f46" stroke-width="1.5"/><ellipse cx="12" cy="6.6" rx="3.7" ry="1.5" fill="#ccfbf1" stroke="#0f766e" stroke-width=".9"/><ellipse cx="15.6" cy="5.6" rx="1.05" ry=".65" fill="#0f766e" stroke="#065f46" stroke-width=".7"/><path d="M5.8 11.2c1.5.9 3.6 1.4 6.2 1.4s4.7-.5 6.2-1.4" fill="none" stroke="#065f46" stroke-width="1.5" stroke-linecap="round"/><path d="M5.8 16.2c1.5.9 3.6 1.4 6.2 1.4s4.7-.5 6.2-1.4" fill="none" stroke="#065f46" stroke-width="1.5" stroke-linecap="round"/><path d="M8.3 9.2v9.7" stroke="#ccfbf1" stroke-width="1.1" stroke-linecap="round" opacity=".65"/></svg>
   </button>
-  <button class="tabbtn" data-tab="silver">
+  <button class="tabbtn" data-tab="silver" aria-label="은도금 Ah" title="은도금 Ah">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 1.8 4.4 13.4c-.4.5 0 1.2.6 1.2h5.1l-1.4 7.2c-.1.8.9 1.2 1.4.6l9.5-12c.4-.5 0-1.2-.6-1.2h-5.3l1.3-6.2c.2-.8-.8-1.3-1.4-.7z" fill="#fbbf24" stroke="#b45309" stroke-width="1.5" stroke-linejoin="round"/><path d="M12.6 4.4 7.5 10.9" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/><path d="M18.3 2.3l.55 1.4 1.4.55-1.4.55-.55 1.4-.55-1.4-1.4-.55 1.4-.55z" fill="#fffbeb" stroke="#b45309" stroke-width=".55" stroke-linejoin="round"/></svg>
-    <span>은도금</span>
   </button>
-  <button class="tabbtn" data-tab="loading">
+  <button class="tabbtn" data-tab="loading" aria-label="로딩바" title="로딩바">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.8" y="1.4" width="12.4" height="5.4" rx="2.3" fill="#fb923c" stroke="#9a3412" stroke-width="1.5"/><circle cx="9.5" cy="4.1" r="1.15" fill="#fff7ed" stroke="#9a3412" stroke-width=".8"/><circle cx="14.5" cy="4.1" r="1.15" fill="#fff7ed" stroke="#9a3412" stroke-width=".8"/><path d="M12 7.2v4.9c-2.9.4-5 2.4-5 4.9 0 2.6 2.2 4.7 5 4.7 2.5 0 4.3-1.7 4.3-3.8 0-1.6-1-2.9-2.5-3.4" fill="none" stroke="#9a3412" stroke-width="4.3" stroke-linecap="round"/><path d="M12 7.2v4.9c-2.9.4-5 2.4-5 4.9 0 2.6 2.2 4.7 5 4.7 2.5 0 4.3-1.7 4.3-3.8 0-1.6-1-2.9-2.5-3.4" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/></svg>
-    <span>로딩바</span>
   </button>
-  <button class="tabbtn" data-tab="sarc">
+  <button class="tabbtn" data-tab="sarc" aria-label="Calc 표면적·보충량 계산" title="Calc">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.2" y="2" width="15.6" height="20" rx="3" fill="#e0e7ff" stroke="#3730a3" stroke-width="1.5"/><rect x="6.8" y="4.6" width="10.4" height="4.2" rx="1.2" fill="#4f46e5"/><rect x="6.8" y="11.2" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="10.7" y="11.2" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="14.6" y="11.2" width="2.6" height="2.4" rx=".7" fill="#f59e0b"/><rect x="6.8" y="14.9" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="10.7" y="14.9" width="2.6" height="2.4" rx=".7" fill="#6366f1"/><rect x="14.6" y="14.9" width="2.6" height="5" rx=".7" fill="#ef4444"/><rect x="6.8" y="18.6" width="6.5" height="2.4" rx=".7" fill="#818cf8"/></svg>
-    <span>Calc</span>
-  </button>
+  
   <!-- 2026-12-29.8: 약품 탭을 불량 왼쪽으로 이동 — 무전해 · 은도금 · 로딩바 · Calc · 약품 · 불량 · EDU · 알림 -->
   <button class="tabbtn" data-tab="chem" aria-label="약품투입" title="약품투입">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 2.2h5.6" stroke="#0f766e" stroke-width="1.9" stroke-linecap="round"/><path d="M10.4 2.5v5.3L5.3 17.6a2.6 2.6 0 0 0 2.3 3.8h8.8a2.6 2.6 0 0 0 2.3-3.8l-5.1-9.8V2.5" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.8 14.6h8.4l2.7 5.1a1.7 1.7 0 0 1-1.5 2.5H6.6a1.7 1.7 0 0 1-1.5-2.5z" fill="#14b8a6"/><circle cx="10.4" cy="18.4" r="1" fill="#ecfdf5"/><circle cx="13.8" cy="16.6" r=".8" fill="#ecfdf5"/></svg>
-    <span>약품</span>
   </button>
-  <button class="tabbtn" data-tab="defects">
+  <button class="tabbtn" data-tab="defects" aria-label="불량공유" title="불량공유">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4 22.3 20.4a1.5 1.5 0 0 1-1.3 2.2H3a1.5 1.5 0 0 1-1.3-2.2z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 8.2v6.4" stroke="#fff7ed" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.4" fill="#fff7ed"/></svg>
-    <span>불량</span>
   </button>
-  <button class="tabbtn" data-tab="edu">
+  <button class="tabbtn" data-tab="edu" aria-label="EDU" title="EDU">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22.4 8.4 12 13.6 1.6 8.4z" fill="#4f46e5" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.2 11.2v4.9c0 1.6 2.6 3 5.8 3s5.8-1.4 5.8-3v-4.9" fill="#818cf8" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M21.2 9v5.3" stroke="#f59e0b" stroke-width="1.9" stroke-linecap="round"/><circle cx="21.2" cy="15.3" r="1.5" fill="#fbbf24" stroke="#b45309" stroke-width=".9"/></svg>
-    <span>EDU</span>
   </button>
-  <button class="tabbtn hidden" data-tab="alerts" id="tabAlerts" hidden aria-hidden="true">
+  <button class="tabbtn hidden" data-tab="alerts" id="tabAlerts" hidden aria-hidden="true" aria-label="알림" title="알림">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 3.4h15.2a2.8 2.8 0 0 1 2.8 2.8v8.6a2.8 2.8 0 0 1-2.8 2.8H10.6l-4.8 3.5c-.8.5-1.8-.1-1.8-1v-2.5h-.2a2.8 2.8 0 0 1-2.2-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.8 7.8h10.4M6.8 10.8h10.4M6.8 13.8h6.4" stroke="#fff1f2" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.4" cy="13.8" r="1.25" fill="#fde047"/></svg>
-    <span>알림</span>
   </button>
  </div>
 </nav>
@@ -1587,7 +1625,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.11';   // 2026-12-29.11: 약품 탱크 카드 폭 축소·괄호 이름 2줄 분리·검은 직교 연결선(화살표 없음)·상단 컨트롤 배열(토글·옵션을 기록 버튼 위로)
+const TEAM4_VERSION = '2026-12-29.12';   // 2026-12-29.12: 하단 아이콘 확대(상단 헤더 규격)·둥근사각 테두리·글자 삭제·가로 스와이프(끝에서 멈춤) + 약품 그래프 건욕 날짜 라벨·기준선 색(규격상 빨강/규격하 파랑/관리기준 검정) + 상단 ⚙ 우측 + 기록 버튼
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -1761,6 +1799,37 @@ function positionTabIndicator(animate){
   }
   _indReady = true;
 }
+/* 2026-12-29.12: 하단 메뉴 가로 스와이프 — 상단 아이콘 크기(38×36)로 자연 배치해 트랙 폭을 넘으면 좌우 스와이프(끝에서 멈춤 · 무한 루프/복제 노드 없음)
+   · 내용이 다 들어가면 .is-scroll 제거 → 가운데 정렬(넘칠 때만 justify-content:flex-start 로 왼쪽 끝부터)
+   · 활성 탭이 화면 밖에 있으면(본문 엣지 스와이프·딥링크·탭 클릭) 트랙만 가로 스크롤해 보이게 한다 */
+function updateTabbarScroll(revealAnim){
+  const track = document.querySelector('.tabbar-track');
+  if (!track) return;
+  const over = track.scrollWidth > track.clientWidth + 1;
+  track.classList.toggle('is-scroll', over);
+  if (!over){ if (track.scrollLeft) track.scrollLeft = 0; return; }
+  revealActiveTab(revealAnim !== false);
+}
+function revealActiveTab(smooth){
+  const track = document.querySelector('.tabbar-track');
+  if (!track) return;
+  const btn = track.querySelector('.tabbtn.active');
+  if (!btn || btn.classList.contains('hidden')) return;
+  if (!(track.scrollWidth > track.clientWidth + 1)) return;
+  const tr = track.getBoundingClientRect();
+  const br = btn.getBoundingClientRect();
+  const visL = tr.left + track.clientLeft, visR = visL + track.clientWidth;
+  const pad = 6;
+  let d = 0;
+  if (br.left < visL + pad) d = br.left - (visL + pad);
+  else if (br.right > visR - pad) d = br.right - (visR - pad);
+  if (!d) return;
+  const target = Math.max(0, Math.min(track.scrollWidth - track.clientWidth, Math.round(track.scrollLeft + d)));
+  if (smooth && typeof track.scrollTo === 'function'){
+    try { track.scrollTo({ left: target, behavior: 'smooth' }); return; } catch(e){}
+  }
+  track.scrollLeft = target;
+}
 
 /* ---------- 탭 전환: 알약은 그 프레임에 바로 출발, 무거운 콘텐츠는 다음 프레임에 교체 + 방향성 슬라이드/페이드 ---------- */
 let _lastTabPos = null;
@@ -1926,6 +1995,7 @@ function renderTabChrome(){
   const optBtn = $('#optionsBtn');
   if (optBtn) optBtn.classList.toggle('active', state.tab === 'options');
   positionTabIndicator(_indReady);
+  try { updateTabbarScroll(); } catch(e){}
   try { navSync(); } catch(e){}
 }
 function activeContentPane(){ return (state.tab === 'sarc' || state.tab === 'edu') ? $('#framePane') : paneElFor(state.tab); }
@@ -2050,10 +2120,10 @@ if (window.visualViewport){
   }catch(e){}
 }
 // resize·폰트·트랙 크기 변화: 이미 배치된 상태(_indReady)면 그대로 transition을 유지해 전환 중 스냅(ind-noanim)을 막는다
-window.addEventListener('resize', () => positionTabIndicator(_indReady));
-window.addEventListener('orientationchange', () => setTimeout(() => positionTabIndicator(false), 120));
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => positionTabIndicator(_indReady)).catch(() => {});
-if (window.ResizeObserver){ try { const _tt = document.querySelector('.tabbar-track'); if (_tt) new ResizeObserver(() => positionTabIndicator(_indReady)).observe(_tt); } catch(e){} }
+window.addEventListener('resize', () => { positionTabIndicator(_indReady); updateTabbarScroll(false); });
+window.addEventListener('orientationchange', () => setTimeout(() => { positionTabIndicator(false); updateTabbarScroll(false); }, 120));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { positionTabIndicator(_indReady); updateTabbarScroll(false); }).catch(() => {});
+if (window.ResizeObserver){ try { const _tt = document.querySelector('.tabbar-track'); if (_tt) new ResizeObserver(() => { positionTabIndicator(_indReady); updateTabbarScroll(false); }).observe(_tt); } catch(e){} }
 
 // 7번째 '알림' 탭은 관리자 인증(옵션 PIN 해제 = team4_admin_hash) 상태에서만 보인다.
 // 6탭 ↔ 7탭 전환 시 탭 폭·슬라이딩 인디케이터를 다시 계산한다.
@@ -2068,6 +2138,7 @@ function syncAlertsTab(){
   }
   if (track){ track.classList.add('tabs-7'); track.classList.toggle('tabs-8', on); }
   if (!on && state.tab === 'alerts') state.tab = 'loading';
+  try { if (typeof updateTabbarScroll === 'function') updateTabbarScroll(false); } catch(e){}
   return on;
 }
 function render(){
@@ -4711,11 +4782,12 @@ function alNewForm(){
 }
 const alertsState = {
   loaded: false, loading: false, error: '',
-  schedules: [], history: [], memberCount: 0, adminCount: 0,
+  schedules: [], history: [], memberCount: 0, leadCount: 0, adminCount: 0,
   editingId: null, form: alNewForm(), saving: false, busyId: null,
   bcast: { title: '', body: '', busy: false, result: '', err: false },
   formMsg: '', formErr: false,
   histExpanded: false,  // 최근 발송 기록: 기본 10건, '이전 기록 보기'로 펼침
+  schedOpen: false, histOpen: false,   // 2026-12-29.12: '등록된 예약' · '최근 발송 기록' 카드 기본 접힘(renderAlerts 마다 유지)
   rosterStatus: null, rosterOpen: false   // 2026-12-29.4: 알림 활성 현황(명단 10명 기준) + 명단 팝업
 };
 const ALERT_DEFAULT_TITLE = 'TEAM 4 알림';
@@ -4769,6 +4841,7 @@ async function alLoad(force){
     alertsState.schedules = Array.isArray(j.schedules) ? j.schedules : [];
     alertsState.history = Array.isArray(j.history) ? j.history : [];
     alertsState.memberCount = Number(j.memberCount) || 0;
+    alertsState.leadCount = Number(j.leadCount) || 0;
     alertsState.adminCount = Number(j.adminCount) || 0;
     alertsState.rosterStatus = (j.rosterStatus && typeof j.rosterStatus === 'object') ? j.rosterStatus : null;
     alertsState.loaded = true;
@@ -4791,7 +4864,7 @@ async function alSendBroadcast(){
     return;
   }
   let go = true;
-  try { go = window.confirm('팀원 ' + alertsState.memberCount + '명에게 지금 발송할까요?\n(관리자 ' + alertsState.adminCount + '명은 제외돼요)'); } catch(e){ go = true; }
+  try { go = window.confirm('팀원·라인장 ' + (alertsState.memberCount + alertsState.leadCount) + '명에게 지금 발송할까요?\n(관리자 ' + alertsState.adminCount + '명은 제외돼요)'); } catch(e){ go = true; }
   if (!go) return;
   b.busy = true; b.result = ''; b.err = false;
   renderAlerts();
@@ -4800,10 +4873,10 @@ async function alSendBroadcast(){
     if (res.status === 401){ b.busy = false; adminHashSet(''); toast('관리자 인증이 필요해요'); render(); return; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) throw new Error(j.message || ('발송 실패 (HTTP ' + res.status + ')'));
-    b.result = '팀원 ' + j.sent + '명 발송 완료 · 실패 ' + j.failed + '명 · 관리자 ' + j.excludedAdmin + '명 제외';
+    b.result = '팀원·라인장 ' + j.sent + '명 발송 완료 · 실패 ' + j.failed + '명 · 관리자 ' + j.excludedAdmin + '명 제외';
     b.err = false;
     b.title = ''; b.body = '';
-    toast('팀원 ' + j.sent + '명에게 발송했어요');
+    toast('팀원·라인장 ' + j.sent + '명에게 발송했어요');
   } catch(e){
     b.result = '발송 실패: ' + ((e && e.message) || e);
     b.err = true;
@@ -5049,11 +5122,11 @@ function renderAlerts(){
   paneElFor('alerts').innerHTML = `
     ${rosterPillHTML}
     <div class="card al-card" id="alBroadcastCard">
-      <div class="card-title"><span>팀원 알림 보내기</span><span class="al-sub" id="alSubInfo">팀원 ${alertsState.memberCount}명 · 관리자 ${alertsState.adminCount}명 제외</span></div>
+      <div class="card-title"><span>팀원·라인장 알림 보내기</span><span class="al-sub" id="alSubInfo">팀원·라인장 ${alertsState.memberCount + alertsState.leadCount}명 · 관리자 ${alertsState.adminCount}명 제외</span></div>
       <div class="al-field"><label for="alBBody">메시지 내용</label><textarea id="alBBody" rows="3" maxlength="500" placeholder="팀원에게 보낼 내용을 입력하세요">${esc(b.body)}</textarea></div>
-      <div class="al-actions"><button type="button" class="al-btn primary" id="alBSend" ${b.busy ? 'disabled' : ''}>${b.busy ? '발송 중…' : '팀원 전체 발송'}</button></div>
+      <div class="al-actions"><button type="button" class="al-btn primary" id="alBSend" ${b.busy ? 'disabled' : ''}>${b.busy ? '발송 중…' : '팀원·라인장 전체 발송'}</button></div>
       <div class="al-result ${b.err ? 'err' : ''}" id="alBResult">${esc(b.result || '')}</div>
-      <div class="al-note">관리자 기기에는 보내지 않고, 알림을 켠 일반 팀원에게만 즉시 발송돼요.</div>
+      <div class="al-note">관리자 기기에는 보내지 않고, 알림을 켠 일반 팀원·라인장에게만 즉시 발송돼요.</div>
     </div>
 
     <div class="card al-card" id="alFormCard">
@@ -5078,18 +5151,21 @@ function renderAlerts(){
     </div>
 
     <div class="card al-card" id="alListCard">
-      <div class="card-title"><span>등록된 예약</span><span class="al-sub">${schedules.length}개</span></div>
-      <div id="alList">${alertsState.loading && !alertsState.loaded ? '<div class="al-empty">불러오는 중…</div>' : (alertsState.error ? `<div class="al-result err" id="alErrorMsg">${esc(alertsState.error)}</div><div class="al-actions" style="margin-top:6px;"><button type="button" class="al-btn" id="alRetry">다시 불러오기</button></div>` : listHTML)}</div>
+      <div class="card-title"><span>등록된 예약</span><span class="al-sub">${schedules.length}개</span><button type="button" class="al-collapse-btn" id="alListToggle" aria-expanded="${alertsState.schedOpen ? 'true' : 'false'}" aria-controls="alList">${alertsState.schedOpen ? '접기' : '펼치기'}</button></div>
+      <div id="alList" class="al-collapse-body${alertsState.schedOpen ? '' : ' hidden'}">${alertsState.loading && !alertsState.loaded ? '<div class="al-empty">불러오는 중…</div>' : (alertsState.error ? `<div class="al-result err" id="alErrorMsg">${esc(alertsState.error)}</div><div class="al-actions" style="margin-top:6px;"><button type="button" class="al-btn" id="alRetry">다시 불러오기</button></div>` : listHTML)}</div>
     </div>
 
     <div class="card al-card" id="alHistCard">
-      <div class="card-title"><span>최근 발송 기록</span><span class="al-sub">${history.length > HIST_PAGE ? ('최근 ' + HIST_PAGE + '건 · 전체 ' + history.length + '건') : ('최근 ' + history.length + '건')}</span></div>
-      <div id="alHist">${histHTML}</div>
-      ${moreBtnHTML}
+      <div class="card-title"><span>최근 발송 기록</span><span class="al-sub">${history.length > HIST_PAGE ? ('최근 ' + HIST_PAGE + '건 · 전체 ' + history.length + '건') : ('최근 ' + history.length + '건')}</span><button type="button" class="al-collapse-btn" id="alHistToggle" aria-expanded="${alertsState.histOpen ? 'true' : 'false'}" aria-controls="alHist">${alertsState.histOpen ? '접기' : '펼치기'}</button></div>
+      <div id="alHist" class="al-collapse-body${alertsState.histOpen ? '' : ' hidden'}">${histHTML}${moreBtnHTML}</div>
     </div>`;
 
   const histMore = $('#alHistMore');
   if (histMore) histMore.addEventListener('click', () => { alertsState.histExpanded = !alertsState.histExpanded; renderAlerts(); });
+  const listToggle = $('#alListToggle');
+  if (listToggle) listToggle.addEventListener('click', () => { alertsState.schedOpen = !alertsState.schedOpen; renderAlerts(); });
+  const histToggle = $('#alHistToggle');
+  if (histToggle) histToggle.addEventListener('click', () => { alertsState.histOpen = !alertsState.histOpen; renderAlerts(); });
   const bBody = $('#alBBody');
   if (bBody) bBody.addEventListener('input', () => { alertsState.bcast.body = bBody.value; alertsState.bcast.result = ''; alertsState.bcast.err = false; const r = $('#alBResult'); if (r){ r.textContent = ''; r.classList.remove('err'); } });
   const repeatSel = $('#alRepeat');
@@ -7795,6 +7871,7 @@ const CHEM_PERIODS = [
   { key: '1m', label: '최근 1개월', days: 30 },
   { key: '3m', label: '3개월', days: 90 },
   { key: '6m', label: '6개월', days: 180 },
+  { key: '1y', label: '1년', days: 365 },
   { key: 'all', label: '전체', days: 0 }
 ];
 const CHEM = {
@@ -7871,8 +7948,8 @@ function chemTankCode(t){
 }
 function chemPeriodBounds(){
   const today = chemToday();
-  if (CHEM.period === '3m') return { from: chemAddDays(today, -90), to: today };
-  if (CHEM.period === '6m') return { from: chemAddDays(today, -180), to: today };
+  const p = CHEM_PERIODS.find(x => x.key === CHEM.period);
+  if (p && p.days > 0) return { from: chemAddDays(today, -p.days), to: today };
   if (CHEM.period === 'all') return { from: '', to: '' };
   return { from: chemAddDays(today, -30), to: today };
 }
@@ -8008,21 +8085,21 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   out += `<text x="${L}" y="${H - 5}" text-anchor="start" font-size="7.5" fill="var(--muted)">${esc(lab(dom.from))}</text>`;
   out += `<text x="${(L + pw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="7.5" fill="var(--muted)">${esc(lab(midD))}</text>`;
   out += `<text x="${W - R}" y="${H - 5}" text-anchor="end" font-size="7.5" fill="var(--muted)">${esc(lab(dom.to))}</text>`;
-  // MES 규격(회색 점선) — 관리 상·하한 대신 사용자가 정한 관리기준 1개(빨간 점선)를 그린다
+  // 2026-12-29.12: 기준선 색 — 규격 상(빨강) · 규격 하(파랑) · 관리기준(검정) · 라이트/다크는 CSS(.chem-line-specmax/-min, .chem-line-control-line)에서 결정
   const bounds = [];
-  if (item.spec_min !== null && item.spec_min !== undefined) bounds.push([Number(item.spec_min), '#94a3b8', '3 2', '규격 하', 'chem-line-spec']);
-  if (item.spec_max !== null && item.spec_max !== undefined) bounds.push([Number(item.spec_max), '#94a3b8', '3 2', '규격 상', 'chem-line-spec']);
-  for (const [v, col, dash, lb, cls] of bounds){
+  if (item.spec_min !== null && item.spec_min !== undefined) bounds.push([Number(item.spec_min), '3 2', '규격 하', 'chem-line-specmin', 'chem-spec-lb-min']);
+  if (item.spec_max !== null && item.spec_max !== undefined) bounds.push([Number(item.spec_max), '3 2', '규격 상', 'chem-line-specmax', 'chem-spec-lb-max']);
+  for (const [v, dash, lb, lineCls, lbCls] of bounds){
     if (!Number.isFinite(v)) continue;
     const y = yAt(v).toFixed(1);
-    out += `<line class="chem-line ${cls}" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="${col}" stroke-width="1" stroke-dasharray="${dash}" opacity="0.9"/>`;
-    out += `<text x="${W - R}" y="${(Number(y) - 2).toFixed(1)}" text-anchor="end" font-size="7" font-weight="700" fill="${col}">${lb} ${esc(chemFmtVal(v))}</text>`;
+    out += `<line class="chem-line chem-line-spec ${lineCls}" data-chem-spec="${lineCls === 'chem-line-specmax' ? 'max' : 'min'}" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke-width="1" stroke-dasharray="${dash}"/>`;
+    out += `<text class="chem-spec-lb ${lbCls}" data-chem-spec="${lbCls === 'chem-spec-lb-max' ? 'max' : 'min'}" x="${W - R}" y="${(Number(y) - 2).toFixed(1)}" text-anchor="end" font-size="7" font-weight="700">${lb} ${esc(chemFmtVal(v))}</text>`;
   }
   if (item.control_line !== null && item.control_line !== undefined && Number.isFinite(Number(item.control_line))){
     const cv = Number(item.control_line);
     const cyL = yAt(cv).toFixed(1);
-    out += `<line class="chem-line chem-line-control-line" x1="${L}" y1="${cyL}" x2="${W - R}" y2="${cyL}" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="5 3"/>`;
-    out += `<text class="chem-control-line-label" x="${W - R}" y="${(Number(cyL) - 2.5).toFixed(1)}" text-anchor="end" font-size="7.5" font-weight="800" fill="#ef4444">관리기준 ${esc(chemFmtVal(cv))}</text>`;
+    out += `<line class="chem-line chem-line-control-line" x1="${L}" y1="${cyL}" x2="${W - R}" y2="${cyL}" stroke-width="1.3" stroke-dasharray="5 3"/>`;
+    out += `<text class="chem-control-line-label" x="${W - R}" y="${(Number(cyL) - 2.5).toFixed(1)}" text-anchor="end" font-size="7.5" font-weight="800">관리기준 ${esc(chemFmtVal(cv))}</text>`;
   }
   if (pts.length){
     const coords = pts.map(p => xAt(p.measured_at).toFixed(1) + ',' + yAt(Number(p.value)).toFixed(1)).join(' ');
@@ -8048,6 +8125,7 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   }
   markers.sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
   const placed = [];
+  const dots = [];   // 2026-12-29.12: 이벤트 점 좌표 — 건욕 날짜 라벨 겹침 판정에 쓴다
   const midVal = (lo + hi) / 2;
   for (const e of markers){
     const cx = xAt(e.event_date);
@@ -8059,11 +8137,102 @@ function chemGraphSvg(item, tank, pts, evs, dom){
     let cy = base - 9 * step;
     if (cy < T + 6) cy = Math.min(T + ph - 6, base + 9 * step);
     placed.push({ x: cx, y: cy });
+    dots.push({ id: e.id, type: e.event_type, date: e.event_date, x: cx, y: cy });
     const col = CHEM_EV_COLOR[e.event_type] || '#64748b';
     out += `<g class="chem-ev-mk chem-ev-dot ev-${esc(e.event_type)}" data-chem-ev="${esc(e.id)}" data-chem-etype="${esc(e.event_type)}" data-chem-date="${esc(e.event_date)}">`
       + `<circle class="chem-ev-hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="transparent"/>`
       + `<circle class="chem-ev-circle" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${CHEM_DOT_R}" fill="${col}" stroke="#ffffff" stroke-width="1.2"/>`
       + `</g>`;
+  }
+  /* 2026-12-29.12: 건욕(bath) 점 상단에 날짜(MM/DD) 라벨 — x축 라벨과 같은 글자 크기(EV_LABEL_FS 7.5)
+     · 겹침 검사: ① 분석값 점·측정 곡선, ② 다른 이벤트 점, ③ 이미 배치된 날짜 라벨, ④ 플롯 경계
+     · 겹치지 않으면 점 바로 위 중앙(지시선 없음), 겹치면 주변 후보(상단 좌/우 대각선 → 더 높은 상단 좌/우 → 하단 좌/우 대각선) 중
+       충돌 없는 가장 가까운 자리를 골라 건욕 점 ↔ 날짜 라벨을 얇은 대각선 지시선(<line>)으로 잇는다 */
+  const EV_LABEL_FS = 7.5, EV_LABEL_H = 8.2, EV_LABEL_YOFF = 6.1;
+  // 실측(7.5px Pretendard, 'MM/DD') 폭 ≈ 17.3 → 여유 1px 포함 19.75
+  const evLabelW = (txt) => Math.round((txt.length * EV_LABEL_FS * 0.5 + 1) * 100) / 100;
+  const rectOverlap = (a, b, pad) => !(a.x1 + pad <= b.x0 || b.x1 + pad <= a.x0 || a.y1 + pad <= b.y0 || b.y1 + pad <= a.y0);
+  const rectCircle = (rc, cx, cy, r) => {
+    const nx = Math.max(rc.x0, Math.min(cx, rc.x1)), ny = Math.max(rc.y0, Math.min(cy, rc.y1));
+    const dx = cx - nx, dy = cy - ny;
+    return dx * dx + dy * dy < r * r;
+  };
+  const rectSegment = (rc, ax, ay, bx, by) => {
+    if (Math.max(ax, bx) < rc.x0 || Math.min(ax, bx) > rc.x1 || Math.max(ay, by) < rc.y0 || Math.min(ay, by) > rc.y1) return false;
+    let t0 = 0, t1 = 1;
+    const dx = bx - ax, dy = by - ay;
+    const clip = (p, q) => {
+      if (p === 0) return q >= 0;
+      const r = q / p;
+      if (p < 0){ if (r > t1) return false; if (r > t0) t0 = r; }
+      else { if (r < t0) return false; if (r < t1) t1 = r; }
+      return true;
+    };
+    return clip(-dx, ax - rc.x0) && clip(dx, rc.x1 - ax) && clip(-dy, ay - rc.y0) && clip(dy, rc.y1 - ay) && t0 <= t1;
+  };
+  const dataPts = pts.map(p => ({ x: xAt(p.measured_at), y: yAt(Number(p.value)) }));
+  const placedLabels = [];
+  const bathDots = dots.filter(d => d.type === 'bath');
+  for (const d of bathDots){
+    const txt = lab(d.date);
+    const w = evLabelW(txt);
+    const H = EV_LABEL_H;
+    // 후보는 모두 '라벨 rect' 기준 — top 만 지시선 없음, 나머지는 점 → 라벨 가장자리 대각선 지시선
+    // (y1 = rect 아랫변, y0 = y1 - H)  상단 중앙 → 상단 좌/우 대각 → 더 높은 상단 좌/우 → 옆(살짝 위) → 하단 좌/우 → 하단 중앙(멀리)
+    const cands = [
+      { key: 'top', anchor: 'middle', tx: d.x, x0: d.x - w / 2, y0: d.y - 6.5 - H },
+      { key: 'top-right', anchor: 'start', tx: d.x + 4, x0: d.x + 4, y0: d.y - 4 - H },
+      { key: 'top-left', anchor: 'end', tx: d.x - 4, x0: d.x - 4 - w, y0: d.y - 4 - H },
+      { key: 'high-right', anchor: 'start', tx: d.x + 7, x0: d.x + 7, y0: d.y - 14 - H },
+      { key: 'high-left', anchor: 'end', tx: d.x - 7, x0: d.x - 7 - w, y0: d.y - 14 - H },
+      { key: 'side-right', anchor: 'start', tx: d.x + 7, x0: d.x + 7, y0: d.y - 2 - H },
+      { key: 'side-left', anchor: 'end', tx: d.x - 7, x0: d.x - 7 - w, y0: d.y - 2 - H },
+      { key: 'bottom-right', anchor: 'start', tx: d.x + 4, x0: d.x + 4, y0: d.y + 6 },
+      { key: 'bottom-left', anchor: 'end', tx: d.x - 4, x0: d.x - 4 - w, y0: d.y + 6 },
+      { key: 'bottom', anchor: 'middle', tx: d.x, x0: d.x - w / 2, y0: d.y + 6 },
+      { key: 'side-right-far', anchor: 'start', tx: d.x + 12, x0: d.x + 12, y0: d.y - 2 - H },
+      { key: 'side-left-far', anchor: 'end', tx: d.x - 12, x0: d.x - 12 - w, y0: d.y - 2 - H },
+      { key: 'bottom-right-far', anchor: 'start', tx: d.x + 12, x0: d.x + 12, y0: d.y + 8 },
+      { key: 'bottom-left-far', anchor: 'end', tx: d.x - 12, x0: d.x - 12 - w, y0: d.y + 8 },
+      { key: 'top-right-far', anchor: 'start', tx: d.x + 14, x0: d.x + 14, y0: d.y - 4 - H },
+      { key: 'top-left-far', anchor: 'end', tx: d.x - 14, x0: d.x - 14 - w, y0: d.y - 4 - H }
+    ];
+    let best = null, bestScore = Infinity;
+    for (const c of cands){
+      // 플롯 경계(L..W-R, T..T+ph) 안으로 클램프 — 경계를 넘는 자리는 쓰지 않는다
+      const cx0 = Math.max(L, Math.min(W - R - w, c.x0));
+      const cy0 = Math.max(T, Math.min(T + ph - H, c.y0));
+      c.x0 = cx0; c.y0 = cy0;
+      c.tx = c.anchor === 'start' ? cx0 : (c.anchor === 'end' ? cx0 + w : cx0 + w / 2);
+      const rc = { x0: cx0, y0: cy0, x1: cx0 + w, y1: cy0 + H };
+      let score = 0;
+      // ① 분석값 점(반지름 2.7+stroke) · 측정 곡선
+      for (const p of dataPts){ if (rectCircle(rc, p.x, p.y, 4.0)) score++; }
+      for (let i = 0; i < dataPts.length - 1; i++){ if (rectSegment(rc, dataPts[i].x, dataPts[i].y, dataPts[i + 1].x, dataPts[i + 1].y)) score++; }
+      // ② 이벤트 점(반지름 3.4+stroke 1.2)
+      for (const o of dots){ if (rectCircle(rc, o.x, o.y, 5.0)) score++; }
+      // ③ 이미 배치한 날짜 라벨
+      for (const o of placedLabels){ if (rectOverlap(rc, o, 1)) score++; }
+      c.rc = rc;
+      if (score < bestScore){ bestScore = score; best = c; }
+      if (score === 0) break;
+    }
+    placedLabels.push(best.rc);
+    const yBase = best.y0 + EV_LABEL_YOFF;
+    if (best.key !== 'top'){
+      // 지시선: 점 가장자리 → 라벨 사각형에서 가장 가까운 경계점 (대각선) — 수평·수직이 되면 가장 가까운 모서리로
+      let ex = Math.max(best.rc.x0, Math.min(d.x, best.rc.x1));
+      let ey = Math.max(best.rc.y0, Math.min(d.y, best.rc.y1));
+      if (Math.abs(ex - d.x) < 0.5 || Math.abs(ey - d.y) < 0.5){
+        const corners = [[best.rc.x0, best.rc.y0], [best.rc.x0, best.rc.y1], [best.rc.x1, best.rc.y0], [best.rc.x1, best.rc.y1]];
+        let bd = Infinity;
+        for (const [kx, ky] of corners){ const dd = (kx - d.x) * (kx - d.x) + (ky - d.y) * (ky - d.y); if (dd < bd){ bd = dd; ex = kx; ey = ky; } }
+      }
+      const ldx = ex - d.x, ldy = ey - d.y, llen = Math.hypot(ldx, ldy) || 1;
+      const sx = d.x + (ldx / llen) * 4.4, sy = d.y + (ldy / llen) * 4.4;
+      out += `<line class="chem-ev-lead" data-chem-ev-lead="${esc(d.id)}" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"/>`;
+    }
+    out += `<text class="chem-ev-date" data-chem-ev-id="${esc(d.id)}" data-chem-ev-lpos="${best.key}" data-chem-ev-text="${esc(txt)}" x="${best.tx.toFixed(1)}" y="${yBase.toFixed(1)}" text-anchor="${best.anchor}" font-size="${EV_LABEL_FS}">${esc(txt)}</text>`;
   }
   out += `</svg>`;
   return out;
@@ -8190,7 +8359,9 @@ function renderChem(){
   let html = `<div id="chemRoot">`;
   // 2026-12-29.9: 보기 토글 + ＋기록을 첫 줄에, 라인 토글(전체·은도금·무전해) + 관리자 옵션(톱니) 아이콘을 바로 아래 한 줄에 배치
   const chemGearBtn = `<button type="button" class="chem-edit-gear${CHEM.editMode ? ' active' : ''}" id="chemEditBtn" aria-label="배치/명칭·공정 연결 편집" title="배치/명칭 편집" aria-pressed="${CHEM.editMode ? 'true' : 'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.25.42.5.42h3.84c.25 0 .45-.18.5-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>`;
-  // 2026-12-29.11: 상단 컨트롤 = [탱크별|전체 기록] → [전체|은도금|무전해] → [⚙] (모두 ＋ 기록 버튼 위) / ＋ 기록 버튼은 맨 아래 줄
+  // 2026-12-29.12: [⚙ 옵션] 우측에 + 기호만 있는 아이콘 버튼(기록 추가) — 맨 아래 전체 폭 ＋ 기록 버튼은 삭제
+  const chemAddBtn = `<button type="button" class="chem-edit-gear chem-add-icon" id="chemAddBtn" aria-label="기록 추가" title="기록 추가"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button>`;
+  // 2026-12-29.12: 상단 컨트롤 = [탱크별|전체 기록] · [전체|은도금|무전해] · [⚙] · [+] (한 줄 · 좁으면 순서대로 줄바꿈)
   html += `<div class="card chem-top-card">
     <div class="chem-row chem-row-top chem-row-controls">
       <div class="chem-seg chem-view-seg" role="group" aria-label="보기 선택">
@@ -8203,9 +8374,7 @@ function renderChem(){
         <button type="button" class="chem-seg-btn${line === 'electroless' ? ' active' : ''}" data-chem-line="electroless" aria-pressed="${line === 'electroless'}">무전해</button>
       </div>
       ${(CHEM.view === 'tanks' && adminHashGet()) ? chemGearBtn : ''}
-    </div>
-    <div class="chem-row chem-row-top chem-row-add">
-      <button type="button" class="btn btn-primary chem-add-btn" id="chemAddBtn">＋ 기록</button>
+      ${chemAddBtn}
     </div>
   </div>`;
 
@@ -8310,16 +8479,21 @@ function renderChem(){
   if (tank.max_partial_drain_pct !== null && tank.max_partial_drain_pct !== undefined) meta.push('최대 부분배수 ' + chemFmtVal(tank.max_partial_drain_pct) + '%');
   if (tank.default_chemical) meta.push('기본 약품 ' + esc(tank.default_chemical));
   const code = chemTankCode(tank);
+  /* 2026-12-29.12: 탱크 상세 상단 헤더 카드 — 2줄 콤팩트(← 탱크 목록 버튼 삭제)
+     1줄: 탱크명(빨강) + 탱크 번호·코드 b01 CTE-AG1-B01(파랑) / 2줄: 최근 건욕 배지(초록) + 우측 끝 ⚙ 탱크 설정 아이콘 버튼 */
   html += `<div class="card chem-tank-card" id="chemTankCard">
-    <div class="chem-tank-hd">
-      <button type="button" class="btn-sm chem-back-btn" id="chemBackBtn">← 탱크 목록</button>
-      <div class="chem-tank-title"><span class="chem-tank-no">${esc(tank.tank_no)}</span>${code ? `<span class="chem-tank-code">${esc(code)}</span>` : ''}</div>
-      <span class="${bi.cls}" id="chemBathBadge">${esc(bi.main)}${bi.alert ? ' · ' + esc(bi.alert) : ''}</span>
+    <div class="chem-tank-hd2">
+      <div class="chem-tank-hd-row chem-tank-hd-row1">
+        <span class="chem-tank-hd-name">${esc(chemTankDisplayName(tank))}</span>
+        <span class="chem-tank-hd-code"><span class="chem-tank-no">${esc(tank.tank_no)}</span>${code ? `<span class="chem-tank-code">${esc(code)}</span>` : ''}</span>
+      </div>
+      <div class="chem-tank-hd-row chem-tank-hd-row2">
+        <span class="${bi.cls}" id="chemBathBadge">${esc(bi.main)}${bi.alert ? ' · ' + esc(bi.alert) : ''}</span>
+        <button type="button" class="chem-tank-cfg-icon" id="chemTankCfgBtn" aria-label="탱크 설정" title="탱크 설정">${CHEM_GEAR_SVG}</button>
+      </div>
     </div>
-    <div class="chem-tank-name-line">${esc(chemTankDisplayName(tank))}</div>
     ${meta.length ? `<div class="chem-tank-meta">${meta.join(' · ')}</div>` : ''}
     ${tank.notes ? `<div class="chem-tank-notes">${esc(tank.notes)}</div>` : ''}
-    <div class="chem-tank-foot"><button type="button" class="btn-sm" id="chemTankCfgBtn">탱크 설정</button></div>
   </div>`;
   html += `<div class="chem-period-row">
     <div class="chem-seg" role="group" aria-label="기간 선택">
@@ -8331,7 +8505,9 @@ function renderChem(){
     <span><i style="background:#ef4444"></i>건욕</span>
     <span><i style="background:#f97316"></i>반건욕</span>
     <span><i style="background:#2563eb"></i>보충</span>
-    <span>— 규격</span><span style="color:#ef4444">— 관리기준</span>
+    <span class="chem-lg chem-lg-specmax"><i></i>규격상</span>
+    <span class="chem-lg chem-lg-specmin"><i></i>규격하</span>
+    <span class="chem-lg chem-lg-control"><i></i>관리기준</span>
   </div>`;
   if (items.length){
     for (const it of items) html += chemItemCardHTML(it, tank, tankEvents, dom);
@@ -8725,7 +8901,8 @@ function bindChemShell(){
     const viewBtn = e.target.closest('[data-chem-view]');
     if (viewBtn){
       const v = viewBtn.dataset.chemView;
-      if (v && v !== CHEM.view){
+      // 2026-12-29.12: 탱크 상세에서 '탱크별'을 누르면 탱크 목록으로 복귀(← 탱크 목록 버튼 삭제 대응)
+      if (v && (v !== CHEM.view || (v === 'tanks' && CHEM.tankNo))){
         CHEM.view = v; CHEM.tankNo = '';
         renderChem();
         chemLoad(true);
