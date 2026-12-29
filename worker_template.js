@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.18";
-const TEAM4_UPDATE_NOTE = "용액 분석 경고등 판정 정리 — 규격하~규격상 안쪽(관리기준 위·아래 무관) 경고 없음, 규격 바깥만 규격 이탈 경고·알림";
+const TEAM4_VERSION = "2026-12-30.1";
+const TEAM4_UPDATE_NOTE = "무조건 자동 저장·실시간 공유 — 무전해·은도금·로딩바 입력 즉시 서버 저장, 로딩바 임시/최종 저장 팝업 제거, 과거 기록 바로 수정, 은도금 dm² 간단 표면적 계산기";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1667,26 +1667,23 @@ function loadingBarDayStatus(ag, el, dateStr) {
     electroless: { total: elTotal, parts: elParts, has: elTotal > 0 },
   };
 }
-/* 2026-12-29.17: 로딩바 라인별 요약 문구 (공용 헬퍼) — 18:30 통합 브리핑 '로딩바 수' 줄과 최종저장 즉시 알림 본문이 같은 문구를 쓴다
-   · 라인별 로딩바수 + (최종저장)/(임시저장) 구분 · 상태가 없는 과거 데이터는 숫자만(하위 호환)
-   · 예: "은도금 3개 (오전 2 · 오후 1) (최종저장) · 무전해 8개 (전체 …) (임시저장) · 합 11개" */
+/* 2026-12-30.1: 로딩바 라인별 요약 문구 (공용 헬퍼) — 18:30 통합 브리핑 '로딩바 수' 줄과 로딩바 등록 즉시 알림 본문이 같은 문구를 쓴다
+   · 2026-12-29.17의 임시저장/최종저장 구분 표기는 팝업 폐기와 함께 제거 — 라인별 로딩바수만 표시
+   · 예: "은도금 3개 (오전 2 · 오후 1) · 무전해 8개 (전체 …) · 합 11개" */
 function loadingBarLineSummaryText(ag, el, dateStr) {
   const agI = agDayInfo(ag, dateStr);
   const elI = elDayInfo(el, dateStr);
   const elP = elLoadingParts(el, dateStr);
-  const lls = (ag && ag.loadingLineStatus && ag.loadingLineStatus[dateStr])
-    || (el && el.loadingLineStatus && el.loadingLineStatus[dateStr]) || {};
-  const statTxt = (s) => s === "final" ? " (최종저장)" : (s === "draft" ? " (임시저장)" : "");
   const agNum = (agI.lbSum > 0 || agI.hasDay) ? agI.lbSum : null;
-  const agTxt = agNum === null ? "미입력" : (agNum + "개" + (agI.lbParts ? lbPartsText(agI.lbParts, false) : "") + statTxt(lls.silver));
+  const agTxt = agNum === null ? "미입력" : (agNum + "개" + (agI.lbParts ? lbPartsText(agI.lbParts, false) : ""));
   let elNum = null, elTxt = "미입력";
-  if (elP) { elNum = elP.sum; elTxt = elP.sum + "개" + lbPartsText(elP, true) + statTxt(lls.electroless); }
-  else if (elI.lbHas) { elNum = elI.lbSum; elTxt = elI.lbSum + "개" + lbPartsText({ manual: elI.lbManual }, true) + statTxt(lls.electroless); }
+  if (elP) { elNum = elP.sum; elTxt = elP.sum + "개" + lbPartsText(elP, true); }
+  else if (elI.lbHas) { elNum = elI.lbSum; elTxt = elI.lbSum + "개" + lbPartsText({ manual: elI.lbManual }, true); }
   const parts = ["은도금 " + agTxt, "무전해 " + elTxt];
   if (agNum !== null && elNum !== null) parts.push("합 " + (agNum + elNum) + "개");
   return parts.join(" · ");
 }
-async function notifyLoadingBarState(env, dateStr, opts) {
+async function notifyLoadingBarState(env, dateStr) {
   try {
     if (!env || !dateStr) return { sent: false, reason: "no_date" };
     const today = kstDateStr();
@@ -1696,15 +1693,7 @@ async function notifyLoadingBarState(env, dateStr, opts) {
     const [ag, el] = await Promise.all([getAg(env), getEl(env)]);
     const st = loadingBarDayStatus(ag, el, today);
     if (!st.silver.has && !st.electroless.has) return { sent: false, reason: "not_registered" };
-    // 2026-12-29.17: 최종저장(final) — 체크된 라인(opts.lines) 기준으로 즉시 발송.
-    //  · opts.lines 가 있으면 선택한 라인만 대상(확인 누른 명시적 저장이므로 같은 날 중복 차단 state 로 막지 않는다)
-    //  · opts.lines 가 없으면(구버전 클라이언트 · 은도금/무전해 입력 저장) 기존 자동 판정 + 하루 1회 중복 차단 유지
-    const explicitLines = (opts && Array.isArray(opts.lines))
-      ? opts.lines.map((x) => String(x === null || x === undefined ? "" : x).trim().toLowerCase())
-          .filter((x) => x === "silver" || x === "electroless" || x === "ag" || x === "el" || x === "은도금" || x === "무전해")
-          .map((x) => (x === "silver" || x === "ag" || x === "은도금") ? "silver" : "electroless")
-      : null;
-    const explicit = !!explicitLines;
+    // 2026-12-30.1: 임시저장/최종저장 팝업 폐기 — 자동 저장은 알림 없음, 저장 버튼(수동) 저장은 기존 자동 판정 + 하루 1회 중복 차단 유지
     const stateKey = "lb_notify_state:" + today;
     let stRaw = await getNotifyState(env, stateKey);
     let state = {
@@ -1713,12 +1702,7 @@ async function notifyLoadingBarState(env, dateStr, opts) {
       bothNotified: !!(stRaw && stRaw.bothNotified),
     };
     let kind = "";
-    if (explicit) {
-      const wS = explicitLines.includes("silver") && st.silver.has;
-      const wE = explicitLines.includes("electroless") && st.electroless.has;
-      if (!wS && !wE) return { sent: false, reason: "no_data" };
-      kind = (wS && wE) ? "both" : (wS ? "silver" : "electroless");
-    } else if (st.silver.has && st.electroless.has) {
+    if (st.silver.has && st.electroless.has) {
       if (!state.bothNotified) kind = "both";
     } else if (st.silver.has) {
       if (!state.silverNotified && !state.bothNotified) kind = "silver";
@@ -1729,29 +1713,27 @@ async function notifyLoadingBarState(env, dateStr, opts) {
     // 2026-12-29.3: 로딩바 1라인·양라인 알림은 관리자(admin) + 라인장(lead) 모두 받는다 (일반 팀원 제외).
     const targets = await getPushSubsByRoles(env, ["admin", "lead"]);
     if (!targets.length) return { sent: false, reason: "no_target_sub" };
-    // 2026-12-29.17: 최종저장 즉시 알림 본문 = 18:30 통합 브리핑의 '로딩바 수' 항목과 같은 공용 요약 문구(라인별 수 + (최종저장)/(임시저장))
-    const summaryTxt = loadingBarLineSummaryText(ag, el, today);
     let payload;
     if (kind === "silver") {
       payload = {
         title: "로딩바 등록 (은도금)",
-        body: explicit ? summaryTxt : ("은도금 로딩바 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false)),
+        body: "은도금 로딩바 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false),
         url: "/?tab=loading", tag: "team4-lb-ag-" + today, type: "loading_bar",
         icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       };
     } else if (kind === "electroless") {
       payload = {
         title: "로딩바 등록 (무전해)",
-        body: explicit ? summaryTxt : ("무전해 로딩바 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true)),
+        body: "무전해 로딩바 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true),
         url: "/?tab=loading", tag: "team4-lb-el-" + today, type: "loading_bar",
         icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       };
     } else {
       payload = {
         title: "로딩바 양라인 입력 완료",
-        body: explicit ? summaryTxt : ("은도금 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false) +
+        body: "은도금 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false) +
           "\n무전해 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true) +
-          "\n총계 " + (st.silver.total + st.electroless.total) + "개"),
+          "\n총계 " + (st.silver.total + st.electroless.total) + "개",
         url: "/?tab=loading", tag: "team4-lb-both-" + today, type: "loading_bar",
         icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       };
@@ -1787,7 +1769,7 @@ function buildIntegratedBriefingPayload(ag, el, dateStr, opts) {
   const agAh = (agI.hasDay && (agI.itemsCount > 0 || agI.totalAh > 0)) ? (fmtAh(agI.totalAh) + "Ah") : "미입력";
   // 2) 무전해 턴수
   const elTurns = elI.hasEntry ? (elI.turns !== null ? (fmtTurns(elI.turns) + "턴") : "미입력") : "미입력";
-  // 3) 로딩바 수 (은도금 합계 / 무전해 합계(수작업 포함) / 합계) — 2026-12-29.17: 공용 헬퍼(라인별 (최종저장)/(임시저장) 표기 포함)
+  // 3) 로딩바 수 (은도금 합계 / 무전해 합계(수작업 포함) / 합계) — 2026-12-29.17 공용 헬퍼(2026-12-30.1: 임시/최종 표기 제거)
   const lbLine = loadingBarLineSummaryText(ag, el, dateStr);
   // 4) 공표 / 작표 (은도금·무전해 각각 loadingBarsDoc[date])
   const docTxt = (d) => d ? (d.gongpyo + "/" + d.jakpyo) : "미입력";
@@ -3656,18 +3638,27 @@ export default {
       const [el, ag] = await Promise.all([getEl(env), getAg(env)]);
       const silverList = Array.isArray(body.silver) ? body.silver : [];
       const elList = Array.isArray(body.electroless) ? body.electroless : [];
-      // 당일 공표/작표 (기존 데이터·평균 계산에 영향 없음): body.doc = { date, ag:{gongpyo,jakpyo}, el:{gongpyo,jakpyo} }
-      let docDate = "";
-      if (body.doc && typeof body.doc === "object" && dateOk(String(body.doc.date || "").trim())) {
-        docDate = String(body.doc.date).trim();
+      // 공표/작표 (기존 데이터·평균 계산에 영향 없음) — 2026-12-30.1: 당일뿐 아니라 과거 날짜 기록도 수정할 수 있게 docs[] 배열 지원
+      //  · body.doc = { date, ag:{gongpyo,jakpyo}, el:{gongpyo,jakpyo} } (구버전 호환) · body.docs = [ {date, ag, el}, ... ]
+      const docList = [];
+      if (body.doc && typeof body.doc === "object" && dateOk(String(body.doc.date || "").trim())) docList.push(body.doc);
+      if (Array.isArray(body.docs)) for (const d of body.docs) if (d && typeof d === "object" && dateOk(String(d.date || "").trim())) docList.push(d);
+      const docDates = [];
+      if (docList.length) {
         const normDoc = (d) => ({ gongpyo: clampLb(d && d.gongpyo), jakpyo: clampLb(d && d.jakpyo) });
-        const agDoc = normDoc(body.doc.ag);
-        const elDoc = normDoc(body.doc.el);
         if (!ag.loadingBarsDoc || typeof ag.loadingBarsDoc !== "object" || Array.isArray(ag.loadingBarsDoc)) ag.loadingBarsDoc = {};
         if (!el.loadingBarsDoc || typeof el.loadingBarsDoc !== "object" || Array.isArray(el.loadingBarsDoc)) el.loadingBarsDoc = {};
-        if (agDoc.gongpyo || agDoc.jakpyo) ag.loadingBarsDoc[docDate] = agDoc; else delete ag.loadingBarsDoc[docDate];
-        if (elDoc.gongpyo || elDoc.jakpyo) el.loadingBarsDoc[docDate] = elDoc; else delete el.loadingBarsDoc[docDate];
+        for (const dd of docList) {
+          const docDate = String(dd.date).trim();
+          if (docDates.includes(docDate)) continue;
+          docDates.push(docDate);
+          const agDoc = normDoc(dd.ag);
+          const elDoc = normDoc(dd.el);
+          if (agDoc.gongpyo || agDoc.jakpyo) ag.loadingBarsDoc[docDate] = agDoc; else delete ag.loadingBarsDoc[docDate];
+          if (elDoc.gongpyo || elDoc.jakpyo) el.loadingBarsDoc[docDate] = elDoc; else delete el.loadingBarsDoc[docDate];
+        }
       }
+      const docTouched = docDates.length > 0;
       if (!ag.days) ag.days = [];
       const silverAuto = day => Number(day.bars !== undefined && day.bars !== null ? day.bars : (day.items || []).length) || 0;
       for (const item of silverList) {
@@ -3726,63 +3717,21 @@ export default {
           el.loadingBars[date] = hasVal(item.value) ? clampLb(item.value) : null;
         }
       }
-      // 2026-12-29.17: 로딩바 저장 모드 — draft(임시저장 · 추가예정) / final(최종저장 · 작업완료)
-      //  · draft: 데이터는 저장하되 푸시 0건(관리자·라인장 포함), 해당 날짜·라인 상태를 draft 로 기록
-      //  · final: 체크된 라인(notifyLines)을 final 로 기록하고, 체크된 라인 기준으로 admin + lead 에게만 즉시 알림
-      //           (본문은 18:30 통합 브리핑 '로딩바 수' 항목과 같은 공용 요약 문구 · 라인별 로딩바수 + (최종저장)/(임시저장))
-      //  · saveMode 미전달(구버전 클라이언트) · 은도금/무전해 입력 저장 → 기존 자동 판정 유지(notify:false 만 예외)
-      const saveModeRaw = String(body.saveMode !== undefined ? body.saveMode : (body.mode !== undefined ? body.mode : "")).trim().toLowerCase();
-      const saveMode = (saveModeRaw === "draft" || saveModeRaw === "final") ? saveModeRaw : "";
-      const isDraftMode = (saveMode === "draft") || (body.notify === false && saveMode !== "final");
-      const normLbLine = (v) => {
-        const s = String(v === null || v === undefined ? "" : v).trim().toLowerCase();
-        if (s === "silver" || s === "ag" || s === "은도금") return "silver";
-        if (s === "electroless" || s === "el" || s === "무전해") return "electroless";
-        return "";
-      };
-      const notifyLines = Array.isArray(body.notifyLines) ? body.notifyLines.map(normLbLine).filter(Boolean) : [];
-      const sDates = new Set();
-      for (const it of silverList) { const d = String((it && it.date) || "").trim(); if (dateOk(d)) sDates.add(d); }
-      const eDates = new Set();
-      for (const it of elList) { const d = String((it && it.date) || "").trim(); if (dateOk(d)) eDates.add(d); }
-      const statusDates = new Set([...sDates, ...eDates]);
-      if (docDate) statusDates.add(docDate);
-      if (saveMode === "draft" || saveMode === "final") {
-        if (!ag.loadingLineStatus || typeof ag.loadingLineStatus !== "object" || Array.isArray(ag.loadingLineStatus)) ag.loadingLineStatus = {};
-        for (const d of statusDates) {
-          const cur = (ag.loadingLineStatus[d] && typeof ag.loadingLineStatus[d] === "object") ? Object.assign({}, ag.loadingLineStatus[d]) : {};
-          if (saveMode === "draft") {
-            if (sDates.has(d)) cur.silver = "draft";
-            if (eDates.has(d)) cur.electroless = "draft";
-          } else {
-            // 최종저장 — 체크된 라인은 final, 체크 안 한 라인은 기존 유지(이미 final 이면 유지, 아니면 draft)
-            if (notifyLines.includes("silver")) cur.silver = "final";
-            else if (cur.silver !== "final") cur.silver = "draft";
-            if (notifyLines.includes("electroless")) cur.electroless = "final";
-            else if (cur.electroless !== "final") cur.electroless = "draft";
-          }
-          ag.loadingLineStatus[d] = cur;
-        }
-        el.loadingLineStatus = ag.loadingLineStatus;
-      }
-      const statusTouched = (saveMode === "draft" || saveMode === "final") && statusDates.size > 0;
-      if (env.CMTS_DATA && (silverList.length || docDate || statusTouched)) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
-      if (env.CMTS_DATA && (elList.length || docDate || statusTouched)) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
+      // 2026-12-30.1: 임시저장/최종저장 팝업 폐기 — 저장 모드 구분(loadingLineStatus) 없음. 데이터는 항상 즉시 저장되고 sync_rev 로 실시간 공유된다.
+      //  · body.auto === true (입력 즉시 자동 저장) → 푸시 알림 0건 · body.notify === false → 푸시 0건(구버전 호환)
+      //  · 저장 버튼(수동) 저장 · 구버전 클라이언트 saveMode 전달 → 기존 자동 판정(admin+lead · 하루 1회 중복 차단) 그대로
+      const autoSave = body.auto === true;
+      if (env.CMTS_DATA && (silverList.length || docTouched)) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
+      if (env.CMTS_DATA && (elList.length || docTouched)) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
       await bumpSyncRev(env);
-      if (ctx && ctx.waitUntil) {
+      if (ctx && ctx.waitUntil && !autoSave && body.notify !== false) {
         const todayK = kstDateStr();
         const touched = new Set();
         for (const it of [...silverList, ...elList]) { const d = String((it && it.date) || "").trim(); if (d === todayK) touched.add(d); }
-        if (!touched.size && saveMode === "final" && docDate === todayK) touched.add(todayK);
-        if (isDraftMode) {
-          // 임시저장(추가예정) — 데이터만 저장, 푸시 알림 0건
-        } else if (saveMode === "final") {
-          for (const d of touched) ctx.waitUntil(notifyLoadingBarState(env, d, { lines: notifyLines }));
-        } else {
-          for (const d of touched) ctx.waitUntil(notifyLoadingBarState(env, d));
-        }
+        if (!touched.size && docDates.includes(todayK)) touched.add(todayK);
+        for (const d of touched) ctx.waitUntil(notifyLoadingBarState(env, d));
       }
-      return jsonResp({ ok: true, silver: ag, electroless: el, saveMode: saveMode || "auto", saved: { silver: silverList.length, electroless: elList.length, docDate: docDate || null } });
+      return jsonResp({ ok: true, silver: ag, electroless: el, saveMode: "auto", saved: { silver: silverList.length, electroless: elList.length, docDate: docDates[0] || null } });
     }
 
     if (p === "/api/electroless" && (request.method === "POST" || request.method === "PUT")) {
@@ -3797,6 +3746,45 @@ export default {
       const recs = el.records || [];
       const mmdd = dateStr.slice(5);
       const isEdit = request.method === "PUT" && Number.isInteger(body.edit_index) && recs[body.edit_index] && recs[body.edit_index].type === "entry";
+      // 2026-12-30.1: 자동 저장(mode:'set') — 같은 날짜 entry를 누적이 아니라 현재 입력값으로 '대입'으로 덮어씁니다.
+      //  · edit_index 가 있으면 그 기록을 수정(과거 기록 포함) · 같은 날짜 entry 가 마지막 bath_reset 뒤에 있으면 그 기록을 수정, 없으면 새 entry 생성
+      //  · bath_reset 체크 → 새 건욕 기록 추가 후 새 entry · body.auto === true → 푸시 알림 없음
+      if (String(body.mode || "").trim().toLowerCase() === "set") {
+        const toNumOrNull = (v) => (v === null || v === undefined || String(v).trim() === "") ? null : (Number.isFinite(Number(v)) ? Number(v) : null);
+        const a1 = toNumOrNull(body.a1_add), a2 = toNumOrNull(body.a2_add), a3 = toNumOrNull(body.a3_add), um = toNumOrNull(body.um_10min);
+        const dailyIn = toNumOrNull(body.daily_add);
+        const daily = dailyIn !== null ? dailyIn : ((a1 || 0) + (a2 || 0) + (a3 || 0));
+        const anyVal = a1 !== null || a2 !== null || a3 !== null || um !== null || dailyIn !== null;
+        const editIdxOk = Number.isInteger(body.edit_index) && recs[body.edit_index] && recs[body.edit_index].type === "entry";
+        const didReset = body.bath_reset === true || body.bath_reset === 1 || body.bath_reset === "true";
+        let targetIdx = editIdxOk ? body.edit_index : -1;
+        if (targetIdx < 0 && didReset) {
+          let maxBath = 1;
+          for (const r of recs) if (r.type === "bath_reset") maxBath = Math.max(maxBath, r.bath || 1);
+          recs.push({ type: "bath_reset", bath: maxBath + 1, date: dateStr, full_date: dateStr, label: "건욕" });
+        } else if (targetIdx < 0) {
+          const idx = recs.findLastIndex(r => r.type === "entry" && (r.full_date === dateStr || (!r.full_date && r.date === mmdd && Number(dateStr.slice(0, 4)) === 2026)));
+          const resetAfter = idx >= 0 ? recs.slice(idx + 1).some(r => r.type === "bath_reset") : false;
+          if (idx >= 0 && !resetAfter) targetIdx = idx;
+        }
+        if (targetIdx >= 0) {
+          const r = recs[targetIdx];
+          r.date = mmdd; r.full_date = dateStr; r.month = Number(dateStr.slice(5, 7)); r.day = Number(dateStr.slice(8, 10));
+          r.a1_add = a1; r.a2_add = a2; r.a3_add = a3;
+          r.daily_add = daily || null; r.um_10min = um;
+          if ("loadingBars" in body) r.loadingBars = lbVal;
+        } else if (anyVal) {
+          recs.push({ type: "entry", bath: 1, date: mmdd, full_date: dateStr, month: Number(dateStr.slice(5, 7)), day: Number(dateStr.slice(8, 10)), a1_add: a1, a2_add: a2, a3_add: a3, daily_add: daily || null, cum_add: 0, turns: 0, count: 0, um_10min: um, loadingBars: hasLB ? lbVal : null });
+        } else if (!didReset) {
+          return jsonResp({ ok: true, electroless: el, saved: 0, mode: "set" });
+        }
+        el.records = recs;
+        recalcEl(el);
+        if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
+        await bumpSyncRev(env);
+        if (body.auto !== true && ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
+        return jsonResp({ ok: true, electroless: el, saved: 1, mode: "set" });
+      }
 
       if (isEdit) {
         const r = recs[body.edit_index];
@@ -3860,7 +3848,7 @@ export default {
       recalcEl(el);
       if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
       await bumpSyncRev(env);
-      if (ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
+      if (body.auto !== true && ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
       return jsonResp({ ok: true, electroless: el });
     }
 
@@ -3971,7 +3959,7 @@ export default {
       ag.days = days;
       if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
       await bumpSyncRev(env);
-      if (ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
+      if (body.auto !== true && ctx && ctx.waitUntil) ctx.waitUntil(notifyLoadingBarState(env, dateStr));
       return jsonResp({ ok: true, silver: ag, added: validItems.length });
     }
 

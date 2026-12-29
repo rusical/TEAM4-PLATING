@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.18">
+<meta name="team4-version" content="2026-12-30.1">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -678,6 +678,7 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .lb-doc-lbl{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;flex:0 0 auto;letter-spacing:-.03em;}
 .lb-doc-inp{flex:0 1 auto;min-width:0;width:clamp(20px,calc(21.43vw - 45.4px),40px);height:27px;padding:0 1px;font-size:13.5px;border-radius:6px;}
 .lb-doc-sep{font-size:11px;color:var(--muted);font-weight:800;flex:0 0 auto;}
+.lb-doc-past{padding-top:1px;margin-top:-2px;}
 
 /* 불량 공유 탭 */
 .df-head{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;margin-bottom:10px;box-shadow:var(--shadow);}
@@ -1206,26 +1207,38 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chem-hist-body[hidden]{display:none!important;}
 .chem-hist-list.is-scroll{max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .chem-hist-more-btn{display:block;margin:8px auto 0;height:28px;padding:0 12px;font-size:11px;font-weight:800;line-height:1;border-radius:8px;color:var(--muted);}
-/* 2026-12-29.17: 로딩바 저장 팝업(임시저장/최종저장 + 원형 체크박스 라인 선택) */
-#lbSaveHost{position:fixed;inset:0;z-index:132;display:flex;align-items:flex-end;justify-content:center;}
-#lbSaveHost:empty{display:none!important;}
-.lb-save-info{font-size:12px;font-weight:700;color:var(--muted);line-height:1.45;margin:0 0 10px;}
-.lb-save-opts{display:flex;flex-direction:column;gap:8px;}
-.lb-save-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-.lb-save-opt:active{transform:scale(.985);}
-.lb-save-opt:disabled{opacity:.5;}
-.lb-save-opt-t{font-size:14px;font-weight:800;color:var(--text);}
-.lb-save-opt-d{font-size:11.5px;font-weight:600;color:var(--muted);}
-.lb-save-opt.is-primary{border-color:var(--accent);background:var(--tint-soft);}
-.lb-save-opt.is-primary .lb-save-opt-t{color:var(--accent);}
-.lb-save-cancel{flex:1 1 0;width:100%;}
-.lb-line-opts{display:flex;flex-direction:column;gap:8px;margin-bottom:4px;}
-.lb-line-opt{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;-webkit-tap-highlight-color:transparent;}
-.lb-line-opt.is-checked{border-color:var(--accent);background:var(--tint-soft);}
-.lb-line-cb{-webkit-appearance:none;appearance:none;flex:0 0 auto;width:24px;height:24px;margin:0;border-radius:50%;border:2px solid var(--btn-line);background:var(--panel);cursor:pointer;}
-.lb-line-cb:checked{border-color:var(--accent);background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.2 4.2L19 7' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/15px 15px no-repeat;}
-.lb-line-name{font-size:14px;font-weight:800;color:var(--text);}
-.lb-line-sub{font-size:11px;font-weight:600;color:var(--muted);margin-left:auto;}
+/* 2026-12-30.1: 은도금 dm² 간단 표면적 계산기 팝업 — 하단 메뉴(.tabbar-track) 바로 위 · 좌우 폭·위치 정확히 일치 */
+#agCalcHost{position:fixed;left:0;bottom:0;width:0;z-index:98;box-sizing:border-box;pointer-events:none;}
+#agCalcHost:empty{display:none!important;}
+.agc-panel{pointer-events:auto;box-sizing:border-box;width:100%;background:var(--panel);border:1px solid rgba(14,26,36,0.14);border-radius:13px;box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16);padding:7px 8px 6px;}
+:root[data-theme="dark"] .agc-panel{border-color:rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58);}
+.agc-head{display:flex;align-items:center;gap:2px;min-height:30px;margin-bottom:4px;}
+.agc-checks{display:flex;align-items:center;gap:3px;flex:1 1 auto;min-width:0;}
+.agc-chk{display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 5px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.agc-chk input{width:14px;height:14px;margin:0;accent-color:var(--accent);}
+.agc-chk.on{border-color:var(--accent);background:var(--tint-soft);color:var(--text);}
+.agc-close{flex:0 0 auto;width:28px;height:28px;margin-left:2px;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:16px;font-weight:800;line-height:1;cursor:pointer;}
+.agc-rows{display:flex;flex-direction:column;gap:4px;}
+.agc-row{display:flex;align-items:center;gap:3px;min-height:38px;}
+.agc-sh{flex:0 0 30px;font-size:10px;font-weight:900;color:var(--accent);text-align:center;line-height:1.05;word-break:break-all;}
+.agc-f{display:flex;flex-direction:column;gap:1px;flex:1 1 0;min-width:0;}
+.agc-f>span{font-size:9px;font-weight:700;color:var(--muted);line-height:1;padding-left:2px;white-space:nowrap;}
+.agc-f input{width:100%;box-sizing:border-box;height:26px;padding:0 3px;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12px;font-weight:700;text-align:center;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;}
+.agc-f input:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.agc-fq{flex:0 0 42px;}
+.agc-sub{flex:0 0 44px;font-size:10.5px;font-weight:800;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.agc-empty{padding:10px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);}
+.agc-foot{display:flex;align-items:center;gap:4px;margin-top:5px;padding-top:5px;border-top:1px dashed var(--line);min-height:24px;}
+.agc-tot-l{font-size:10.5px;font-weight:700;color:var(--muted);}
+.agc-tot{font-size:14px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums;}
+.agc-tot-u{font-size:10px;font-weight:700;color:var(--muted);margin-left:-2px;}
+.agc-target{margin-left:auto;font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+/* 자동 저장 상태 뱃지 (무전해 · 은도금 · 로딩바) */
+.auto-state{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;text-align:right;overflow:hidden;text-overflow:ellipsis;}
+.auto-state.ok{color:var(--accent);}
+.auto-state.err{color:var(--warn);}
+.ag-auto-row{display:flex;justify-content:flex-end;align-items:center;min-height:16px;margin-top:6px;}
+.lb-auto-row{display:flex;justify-content:flex-end;align-items:center;min-height:16px;margin-top:6px;}
 .chem-hist-item{border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-bottom:6px;background:var(--panel2);}
 .chem-hist-item:last-of-type{margin-bottom:0;}
 .chem-hist-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
@@ -1440,7 +1453,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .notice-toast .nt-ico{font-size:14px;line-height:1;flex:0 0 auto;}
 :root[data-theme="dark"] .notice-toast{background:#18232e;border-color:#fbbf24;}
 .notice-toast.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0);}
-/* 2026-12-29.9: 은도금 Ah 임시저장(초안) 안내 + 초안 지우기 */
+/* 2026-12-29.9: 은도금 Ah 자동 저장(로컬 초안) 안내 + 초안 지우기 */
 .ag-draft-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 9px;padding:5px 9px;border-radius:9px;background:var(--warn-bg);border:1px solid var(--warn-line);font-size:11px;font-weight:700;color:var(--warn);}
 .ag-draft-hint.hidden{display:none!important;}
 .ag-draft-hint button{flex:0 0 auto;height:24px;padding:0 8px;border-radius:7px;border:1px solid var(--warn-line);background:var(--panel);color:var(--warn);font-size:10.5px;font-weight:800;line-height:1;cursor:pointer;}
@@ -1543,7 +1556,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 <div id="calEditHost"></div>
 <div id="chemModalHost"></div>
 <div id="sirenModalHost"></div>
-<div id="lbSaveHost"></div>
+<div id="agCalcHost"></div>
 <div id="alRosterHost"></div>
 
 <script>
@@ -1655,8 +1668,9 @@ const state = {
   lbDirtyInit: false,
   // 저장 전 입력 중(입력칸에 글자를 넣은 상태) — 실시간 동기화가 화면을 덮어쓰지 않게 하는 표시
   appDirty: false,
-  // 로딩바 당일 공표/작표 (은도금/무전해)
+  // 로딩바 공표/작표 (은도금/무전해) — 2026-12-30.1: 날짜별 수정 지원(lbDocEdits[date])
   lbDocDirty: false,
+  lbDocEdits: {},
   lbTodayDoc: null
 };
 
@@ -1715,7 +1729,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.18';   // 2026-12-29.18: 용액 분석 경고등 판정 정리 — 규격하~규격상 안쪽(관리기준 위·아래 무관) 경고 없음 · 규격 바깥만 규격 이탈 경고·알림
+const TEAM4_VERSION = '2026-12-30.1';   // 2026-12-30.1: 무조건 자동 저장·실시간 공유 — 무전해·은도금·로딩바 입력 즉시 서버 저장, 로딩바 임시/최종 저장 팝업 제거, 과거 기록 바로 수정, 은도금 dm² 간단 표면적 계산기
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2319,8 +2333,9 @@ function goTab(tab, opts){
   const fromTab = !!(opts && opts.fromTab);
   if (fromTab){ TABNAV.expanded = false; TABNAV.collapseTab = tab; }   // 2026-12-29.13: 메뉴 항목을 선택하면 2열은 자동으로 접힌다
   const prevTab = state.tab;
-  // 2026-12-29.9: 은도금 입력 중이던 초안을 탭을 떠나기 전에 즉시 저장한다
+  // 2026-12-30.1: 무전해·은도금·로딩바 입력은 자동 저장 — 탭을 떠나거나 페이지를 닫기 전에 대기 중인 저장을 즉시 flush
   try { agDraftFlush(); } catch(e){}
+  try { flushAllAutosaves(); } catch(e){}
   const dir = tabMoveDir(tab);
   // 2026-12-29.8: 하위 페이지 내비게이션 기록 — 탭을 누르면 새 기록을 시작하고(스택 초기화),
   // 옵션 화면은 지금 탭의 하위 화면으로 기록한다(뒤로 스와이프로 이전 탭 복귀).
@@ -2520,6 +2535,8 @@ function renderElectroless(){
   const existingDayRec = !editRec ? rawRecs.slice().reverse().find(r => r.type === 'entry' && (r.full_date === selDate || (!r.full_date && r.date === mmdd && selDate.startsWith('2026-')))) : null;
   const existingLBv = elTotalFor(selDate);
   const existingLB = existingLBv.recorded ? existingLBv.value : null;
+  // 2026-12-30.1: 과거 날짜를 골라도 그 날짜의 기존 기록값을 입력칸에 그대로 불러와 바로 수정·자동 저장할 수 있게 한다
+  const prefillRec = editRec || existingDayRec;
 
   paneElFor('electroless').innerHTML = `
     <div class="kpi-grid">
@@ -2541,7 +2558,7 @@ function renderElectroless(){
         <span>✏️ <b>${esc(selDate)}</b> 기록 수정 중</span>
         <button type="button" class="btn-sm" id="elCancelEditBtn" style="height:26px;padding:0 8px;">취소</button>
       </div>` : (existingDayRec ? `<div style="background:var(--tint-mid);border:1px solid var(--tint-line-25);border-radius:9px;padding:5px 8px;margin-bottom:6px;font-size:11px;color:var(--muted);line-height:1.4;">
-        📌 <b>${esc(selDate)}</b> 기존 저장: 보충 <b>${fmtNum(existingDayRec.daily_add,1)}L</b> (08:30 ${fmtNum(existingDayRec.a1_add,1)} / 13:30 ${fmtNum(existingDayRec.a2_add,1)} / 15:30 ${fmtNum(existingDayRec.a3_add,1)}) · 로딩바 <b>${existingLB !== null ? fmtNum(existingLB,0)+'개' : '—'}</b> — 새 입력 시 당일 합산 누적됩니다.
+        📌 <b>${esc(selDate)}</b> 기존 저장: 보충 <b>${fmtNum(existingDayRec.daily_add,1)}L</b> (08:30 ${fmtNum(existingDayRec.a1_add,1)} / 13:30 ${fmtNum(existingDayRec.a2_add,1)} / 15:30 ${fmtNum(existingDayRec.a3_add,1)}) · 로딩바 <b>${existingLB !== null ? fmtNum(existingLB,0)+'개' : '—'}</b> — 입력하면 바로 자동 저장·수정됩니다.
       </div>` : '')}
       <div class="field">
         <label>날짜 (오늘 자동 입력)</label>
@@ -2555,18 +2572,19 @@ function renderElectroless(){
       </div>
       ${editRec ? '' : '<label class="chk-row"><input type="checkbox" id="elBathReset"> 오늘 새로 건욕함 (누적·턴수·횟수 초기화)</label>'}
       <div class="el-1row">
-        <div class="field"><label>08:30(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd1" placeholder="0" title="08:30 보충(L)" aria-label="08:30 보충(L)" value="${editRec && editRec.a1_add !== null && editRec.a1_add !== undefined ? editRec.a1_add : ''}"></div>
-        <div class="field"><label>13:30(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd2" placeholder="0" title="13:30 보충(L)" aria-label="13:30 보충(L)" value="${editRec && editRec.a2_add !== null && editRec.a2_add !== undefined ? editRec.a2_add : ''}"></div>
-        <div class="field"><label>15:30(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd3" placeholder="0" title="15:30 보충(L)" aria-label="15:30 보충(L)" value="${editRec && editRec.a3_add !== null && editRec.a3_add !== undefined ? editRec.a3_add : ''}"></div>
-        <div class="field"><label>두께속도</label><input type="number" inputmode="decimal" step="0.1" id="elUm" placeholder="예:3.3" title="두께 속도 (um/10min)" aria-label="두께 속도 (um/10min)" value="${editRec && editRec.um_10min !== null && editRec.um_10min !== undefined ? editRec.um_10min : ''}"></div>
+        <div class="field"><label>08:30(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd1" placeholder="0" title="08:30 보충(L)" aria-label="08:30 보충(L)" value="${prefillRec && prefillRec.a1_add !== null && prefillRec.a1_add !== undefined ? prefillRec.a1_add : ''}"></div>
+        <div class="field"><label>13:30(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd2" placeholder="0" title="13:30 보충(L)" aria-label="13:30 보충(L)" value="${prefillRec && prefillRec.a2_add !== null && prefillRec.a2_add !== undefined ? prefillRec.a2_add : ''}"></div>
+        <div class="field"><label>15:30(L)</label><input type="number" inputmode="decimal" step="0.1" id="elAdd3" placeholder="0" title="15:30 보충(L)" aria-label="15:30 보충(L)" value="${prefillRec && prefillRec.a3_add !== null && prefillRec.a3_add !== undefined ? prefillRec.a3_add : ''}"></div>
+        <div class="field"><label>두께속도</label><input type="number" inputmode="decimal" step="0.1" id="elUm" placeholder="예:3.3" title="두께 속도 (um/10min)" aria-label="두께 속도 (um/10min)" value="${prefillRec && prefillRec.um_10min !== null && prefillRec.um_10min !== undefined ? prefillRec.um_10min : ''}"></div>
       </div>
       <!-- 합계는 아래 일일 보충량 요약 바·updatePreview가 계산. 과거 daily 총량만 있는 레코드 호환을 위해 DOM 유지(숨김) -->
-      <div class="field hidden" hidden><label>합산</label><input type="number" inputmode="decimal" step="0.1" id="elDailyAdd" placeholder="자동합산" value="${editRec && editRec.daily_add !== null && editRec.daily_add !== undefined && editRec.a1_add === null && editRec.a2_add === null && editRec.a3_add === null ? editRec.daily_add : ''}"></div>
+      <div class="field hidden" hidden><label>합산</label><input type="number" inputmode="decimal" step="0.1" id="elDailyAdd" placeholder="자동합산" value="${prefillRec && prefillRec.daily_add !== null && prefillRec.daily_add !== undefined && prefillRec.a1_add === null && prefillRec.a2_add === null && prefillRec.a3_add === null ? prefillRec.daily_add : ''}"></div>
       <div class="calc-preview">
         <div><div class="cp-lbl">일일 보충량</div><div class="cp-val" id="pvDaily">0 L</div></div>
         <div><div class="cp-lbl">예상 누적</div><div class="cp-val" id="pvCum">${fmtNum(curBath.totalAdd,0)} L</div></div>
         <div><div class="cp-lbl">예상 턴수</div><div class="cp-val" id="pvTurn">${fmtNum(curBath.turns,2)} T</div></div>
       </div>
+      <div class="ag-auto-row"><span class="auto-state" id="elAutoState" role="status" aria-live="polite"></span></div>
       <button type="button" class="lb-save-btn lb-save-full" id="elSaveBtn">${editRec ? '수정 저장' : '저장'}</button>
     </div>
 
@@ -2610,21 +2628,112 @@ function renderElectroless(){
     state.elView = (v === 'stats' && state.elView === 'stats') ? 'records' : v;
     render();
   }));
-  if ($('#elCancelEditBtn')) $('#elCancelEditBtn').addEventListener('click', () => { state.elEditIdx = null; render(); });
+  // 2026-12-30.1: 무조건 자동 저장 — 입력이 멈추면 700ms 뒤 서버(POST/PUT mode:'set') 저장, blur/change · 날짜 이동 · 탭 이동 · 페이지 종료 시 즉시 flush
+  let elSeq = 0, elCurrent = null, resetDone = false;
+  const elAutoState = (txt, cls) => { const el = $('#elAutoState'); if (!el) return; el.textContent = txt || ''; el.className = 'auto-state' + (cls ? ' ' + cls : ''); };
+  const elCollect = () => {
+    const date = String(selDate || state.elDate || '').trim();
+    const reset = $('#elBathReset') ? ($('#elBathReset').checked && !resetDone) : false;
+    const a1 = $('#elAdd1').value.trim();
+    const a2 = $('#elAdd2').value.trim();
+    const a3 = $('#elAdd3').value.trim();
+    const manual = ($('#elDailyAdd') && $('#elDailyAdd').value.trim()) || '';
+    const um = $('#elUm').value.trim();
+    const daily = manual !== '' ? Number(manual) : ((Number(a1) || 0) + (Number(a2) || 0) + (Number(a3) || 0));
+    const hasAny = a1 !== '' || a2 !== '' || a3 !== '' || manual !== '' || um !== '';
+    return { date, reset, a1, a2, a3, manual, um, daily, hasAny };
+  };
+  function elSaveNow(opts){
+    opts = opts || {};
+    if (elCurrent) return elCurrent.then(() => elSaveNow(opts), () => elSaveNow(opts));
+    const c = elCollect();
+    if (!c.date) return Promise.resolve(false);
+    if (!c.hasAny && !c.reset && !editRec) return Promise.resolve(true);
+    const seqAt = elSeq;
+    clearTimeout(AUTOSAVE.timers.el); AUTOSAVE.timers.el = 0;
+    AUTOSAVE.inflight++;
+    elAutoState(opts.force ? '저장 중…' : '자동 저장 중…', '');
+    const p = (async () => {
+      try {
+        const res = await fetch('/api/electroless', {
+          method: editRec ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            mode: 'set',
+            auto: !opts.force,
+            edit_index: editRec ? state.elEditIdx : undefined,
+            date: c.date,
+            bath_reset: c.reset,
+            a1_add: c.a1 !== '' ? Number(c.a1) : null,
+            a2_add: c.a2 !== '' ? Number(c.a2) : null,
+            a3_add: c.a3 !== '' ? Number(c.a3) : null,
+            daily_add: (c.manual !== '' || c.daily) ? (c.daily || null) : null,
+            um_10min: c.um !== '' ? Number(c.um) : null
+          })
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j.ok) throw new Error((j && j.message) || '저장 실패');
+        state.electroless = j.electroless;
+        state.apiMode = true;
+        SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings });
+        SYNC.pendingData = null; SYNC.pendingRev = null;   // 2026-12-30.1: 내 저장으로 최신 데이터가 됐으니 이전에 보류해 둔 원격 스냅샷은 버린다
+        if (c.reset){ resetDone = true; const cb = $('#elBathReset'); if (cb) cb.checked = false; }
+        elAutoState('✓ 자동 저장됨 ' + hhmmss(), 'ok');
+        return true;
+      } catch(e){
+        elAutoState('저장 오류 — 저장을 다시 눌러 주세요', 'err');
+        if (opts.force) toast('저장 오류: ' + ((e && e.message) || e));
+        return false;
+      } finally {
+        AUTOSAVE.inflight = Math.max(0, AUTOSAVE.inflight - 1);
+        try { if (!autosaveAnyPending()) state.appDirty = false; } catch(e){}
+      }
+    })();
+    elCurrent = p;
+    p.then(() => {
+      if (elCurrent === p) elCurrent = null;
+      if (elSeq !== seqAt && state.tab === 'electroless' && $('#elAdd1')) elSaveNow({});
+    }, () => { if (elCurrent === p) elCurrent = null; });
+    return p;
+  }
+  const elAutoSchedule = (immediate) => {
+    elSeq++;
+    elAutoState('자동 저장 중…', '');
+    clearTimeout(AUTOSAVE.timers.el);
+    if (immediate){ AUTOSAVE.timers.el = 0; elSaveNow({}); return; }
+    AUTOSAVE.timers.el = setTimeout(() => { AUTOSAVE.timers.el = 0; elSaveNow({}); }, 700);
+  };
+  const flushElPending = () => {
+    if (AUTOSAVE.timers.el){ clearTimeout(AUTOSAVE.timers.el); AUTOSAVE.timers.el = 0; return elSaveNow({}); }
+    return elCurrent ? elCurrent : Promise.resolve(true);
+  };
+  EL_FLUSH = () => { try { flushElPending(); } catch(e){} };
+
+  if ($('#elCancelEditBtn')) $('#elCancelEditBtn').addEventListener('click', async () => {
+    await flushElPending();
+    state.elEditIdx = null; state.appDirty = false; render();
+  });
   if (!editRec) {
-    $('#elDate').addEventListener('change', (e) => { state.elDate = e.target.value; render(); });
-    const shiftElDate = (delta) => {
+    $('#elDate').addEventListener('change', async (e) => {
+      const next = e.target.value;
+      await flushElPending();
+      state.elDate = next; state.appDirty = false; render();
+    });
+    const shiftElDate = async (delta) => {
       const base = /^\d{4}-\d{2}-\d{2}$/.test(state.elDate || '') ? state.elDate : todayStr();
       const dt = new Date(base + 'T00:00:00');
       dt.setDate(dt.getDate() + delta);
-      state.elDate = dayStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
-      render();
+      const next = dayStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+      await flushElPending();
+      state.elDate = next; state.appDirty = false; render();
     };
     $('#elPrevDate').addEventListener('click', () => shiftElDate(-1));
     $('#elNextDate').addEventListener('click', () => shiftElDate(1));
   }
-  $$('.el-edit-btn').forEach(b => b.addEventListener('click', () => {
+  $$('.el-edit-btn').forEach(b => b.addEventListener('click', async () => {
+    await flushElPending();
     state.elEditIdx = Number(b.dataset.idx);
+    state.appDirty = false;
     render();
     scrollMainTop();
   }));
@@ -2646,50 +2755,29 @@ function renderElectroless(){
     $('#pvCum').textContent = fmtNum(cum, 0) + ' L';
     $('#pvTurn').textContent = fmtNum(cum / turnL, 2) + ' T';
   };
-  ['#elAdd1','#elAdd2','#elAdd3','#elDailyAdd','#elUm'].forEach(s => $(s).addEventListener('input', updatePreview));
-  if ($('#elBathReset')) $('#elBathReset').addEventListener('change', updatePreview);
+  ['#elAdd1','#elAdd2','#elAdd3','#elDailyAdd','#elUm'].forEach(s => {
+    const inp = $(s);
+    inp.addEventListener('input', () => { updatePreview(); elAutoSchedule(false); });
+    inp.addEventListener('change', () => { updatePreview(); elAutoSchedule(true); });
+  });
+  if ($('#elBathReset')) $('#elBathReset').addEventListener('change', () => { updatePreview(); elAutoSchedule(true); });
   updatePreview();
 
   async function saveElectroless(){
-    const date = $('#elDate').value;
-    const reset = $('#elBathReset') ? $('#elBathReset').checked : false;
-    const a1 = $('#elAdd1').value.trim();
-    const a2 = $('#elAdd2').value.trim();
-    const a3 = $('#elAdd3').value.trim();
-    const manual = $('#elDailyAdd').value.trim();
-    const um = $('#elUm').value.trim();
-    const hasAnyInput = reset || a1 !== '' || a2 !== '' || a3 !== '' || manual !== '' || um !== '';
-    if (!date || !hasAnyInput){
+    const c = elCollect();
+    if (!c.date || !(c.hasAny || c.reset)){
       toast('입력값이 없어서 저장하지 않았어요');
       return;
     }
-    const daily = manual !== '' ? Number(manual) : ((Number(a1)||0) + (Number(a2)||0) + (Number(a3)||0));
     const btn = $('#elSaveBtn');
     btn.disabled = true; btn.textContent = '저장 중…';
-    try {
-      const res = await fetch('/api/electroless', {
-        method: editRec ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          edit_index: editRec ? state.elEditIdx : undefined,
-          date,
-          bath_reset: reset,
-          a1_add: a1 !== '' ? Number(a1) : null,
-          a2_add: a2 !== '' ? Number(a2) : null,
-          a3_add: a3 !== '' ? Number(a3) : null,
-          daily_add: daily || null,
-          um_10min: um !== '' ? Number(um) : null
-        })
-      });
-      const j = await res.json();
-      if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
-      state.electroless = j.electroless;
-      state.elEditIdx = null;
-      toast(editRec ? '수정 완료!' : '저장 완료! 당일 기록에 누적되었습니다');
+    elSeq++;
+    const ok = await elSaveNow({ force: true });
+    btn.disabled = false; btn.textContent = editRec ? '수정 저장' : '저장';
+    if (ok){
+      toast(editRec ? '수정 완료!' : '저장 완료!');
+      state.elEditIdx = null; state.appDirty = false;
       render();
-    } catch(e){
-      toast('저장 오류: ' + e.message);
-      btn.disabled = false; btn.textContent = editRec ? '수정 저장' : '저장';
     }
   }
   $('#elSaveBtn').addEventListener('click', saveElectroless);
@@ -2753,7 +2841,26 @@ function bathStatsHTML(){
 }
 
 /* ============================================================
-   3-1. 은도금 Ah 입력 임시저장(초안) — 2026-12-29.9
+   3-0. 무조건 자동 저장 · 실시간 공유 (2026-12-30.1)
+   · 무전해·은도금·로딩바 입력 → 짧은 디바운스(700ms) 뒤 서버 저장 → /api/sync-rev 로 다른 기기와 실시간 공유
+   · blur/change · 탭 이동 · 월 이동 · 페이지 종료 시 즉시 flush · 저장 버튼은 같은 값을 한 번 더 즉시 저장
+   · 저장이 끝나기 전 폴링이 화면을 덮어쓰지 않도록 dirty/inflight 보호(syncHasDirty) 유지
+   ============================================================ */
+const AUTOSAVE = { inflight: 0, timers: { el: 0, ag: 0, lb: 0 } };
+let AG_FLUSH = null, EL_FLUSH = null, LB_FLUSH = null;
+function autosaveAnyPending(){ return !!(AUTOSAVE.timers.el || AUTOSAVE.timers.ag || AUTOSAVE.timers.lb) || AUTOSAVE.inflight > 0; }
+function hhmmss(){ const d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':'); }
+function flushAllAutosaves(){
+  try { if (AG_FLUSH) AG_FLUSH(); } catch(e){}
+  try { if (EL_FLUSH) EL_FLUSH(); } catch(e){}
+  try { if (LB_FLUSH) LB_FLUSH(); } catch(e){}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAllAutosaves(); });
+window.addEventListener('pagehide', flushAllAutosaves);
+window.addEventListener('beforeunload', flushAllAutosaves);
+
+/* ============================================================
+   3-1. 은도금 Ah 입력 자동 저장(로컬 초안) · 서버 자동 저장 — 2026-12-29.9 / 2026-12-30.1
    · 입력할 때마다 localStorage team4_silver_draft_v1[날짜] 에 저장(100ms 디바운스 + change·숨김·이탈 시 플러시)
    · 앱을 다시 열거나 은도금 탭/날짜로 돌아오면 입력칸·구분을 그대로 복원하고 Ah·A·요약 5칸을 즉시 계산
    · 서버 저장(저장 → 200 OK)이 끝나면 그 날짜 초안을 지운다
@@ -2820,7 +2927,7 @@ function agDraftScheduleSave(){
   const d = String((dateEl && dateEl.value) || state.agDate || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
   AG_DRAFT.dirtyDate = d;
-  agDraftHintShow('임시저장됨 · 자동 저장');
+  agDraftHintShow('자동 저장 중…');
   clearTimeout(AG_DRAFT.timer);
   AG_DRAFT.timer = setTimeout(agDraftFlush, 100);
 }
@@ -2836,9 +2943,141 @@ window.addEventListener('pagehide', () => { try { agDraftFlush(); } catch(e){} }
 window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e){} });
 
 /* ============================================================
+   3-2. 은도금 dm² 간단 표면적 계산기 팝업 (2026-12-30.1)
+   · Calc(SARC) 탭과 같은 공식
+     - 원     : 한 면 = 3.14 × r² (반지름)                     × 수량
+     - 측면   : 원통 측면 = 3.14 × d × h (지름 × 높이)          × 수량
+     - 직육면체: 높이 입력 시 6면 = 2(w·d + w·h + d·h) / 높이 미입력 시 1면 = w·d × 수량
+     - 원기둥 : 전체 = 3.14 × d × h + 2 × 3.14 × (d/2)² (높이 입력 필수) × 수량
+     · mm² → dm²: / 10000 · 수량 미입력 = 1
+   · 팝업을 열 때마다 원·측면은 항상 기본 체크(직육면체·원기둥은 해제)
+   · 입력은 치수·수량만, 계산값(dm²)은 읽기 전용 표시 + 대상 행 .ag-dm 칸에 자동 입력(연쇄: A 계산 · 자동 저장)
+   · 위치: 하단 메뉴(.tabbar-track) 바로 위 · 좌우 폭·좌우 끝 정확히 일치
+   ============================================================ */
+const AGC = { open: false, target: null, shapes: { circle: true, side: true, box: false, cylinder: false }, vals: {} };
+const AGC_SHAPES = [
+  { key: 'circle', name: '원', fields: [['r', '반지름'], ['q', '수량']] },
+  { key: 'side', name: '측면', fields: [['d', '지름'], ['h', '높이'], ['q', '수량']] },
+  { key: 'box', name: '직육면체', fields: [['w', '가로'], ['d', '세로'], ['h', '높이'], ['q', '수량']] },
+  { key: 'cylinder', name: '원기둥', fields: [['d', '지름'], ['h', '높이'], ['q', '수량']] }
+];
+function agcNum(v){ const n = Number(v); return Number.isFinite(n) ? Math.abs(n) : 0; }
+function agcNumMissing(v){ return v === undefined || v === null || String(v).trim() === ''; }
+function agcQty(v){ const t = String(v ?? '').trim(); if (t === '') return 1; const n = Math.abs(Number(t)); return Number.isFinite(n) ? n : 1; }
+function agcShapeArea(key){
+  const v = AGC.vals;
+  const q = agcQty(v[key + '.q']);
+  if (key === 'circle'){ const r = agcNum(v['circle.r']); return 3.14 * r * r * q / 10000; }
+  if (key === 'side'){ const d = agcNum(v['side.d']), h = agcNum(v['side.h']); return 3.14 * d * h * q / 10000; }
+  if (key === 'box'){ const w = agcNum(v['box.w']), d = agcNum(v['box.d']), h = agcNum(v['box.h']); const area = agcNumMissing(v['box.h']) ? w * d : 2 * (w * d + w * h + d * h); return area * q / 10000; }
+  if (key === 'cylinder'){ const d = agcNum(v['cylinder.d']), h = agcNum(v['cylinder.h']); const area = agcNumMissing(v['cylinder.h']) ? 0 : 3.14 * d * h + 2 * 3.14 * Math.pow(d / 2, 2); return area * q / 10000; }
+  return 0;
+}
+function agcSum(){ let s = 0; for (const sh of AGC_SHAPES) if (AGC.shapes[sh.key]) s += agcShapeArea(sh.key); return s; }
+function agcTargetLabel(){
+  if (!AGC.target) return '';
+  const row = AGC.target.closest ? AGC.target.closest('.ag-row') : null;
+  const numEl = row ? row.querySelector('.ag-num') : null;
+  const num = numEl ? String(numEl.textContent || '').replace(/\.$/, '') : '';
+  return (num ? num + '번 ' : '') + 'dm² 칸에 자동 입력';
+}
+function agcApplyToTarget(){
+  const host = $('#agCalcHost');
+  const total = agcSum();
+  const tot = $('#agcTotal'); if (tot) tot.textContent = fmtNum(total, 2);
+  for (const sh of AGC_SHAPES){
+    const el = host && host.querySelector('[data-agc-sub="' + sh.key + '"]');
+    if (el) el.textContent = fmtNum(agcShapeArea(sh.key), 2);
+  }
+  const tgt = AGC.target;
+  if (!tgt || !tgt.isConnected) return;
+  if (total > 0){
+    const val = agFmtRaw(total, 2);
+    if (tgt.value !== val){
+      tgt.value = val;
+      tgt.dispatchEvent(new Event('input', { bubbles: true }));
+      tgt.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+}
+function agcPosition(){
+  if (!AGC.open) return;
+  const host = $('#agCalcHost'); const track = document.querySelector('.tabbar-track');
+  if (!host || !track) return;
+  const r = track.getBoundingClientRect();
+  host.style.left = r.left + 'px';
+  host.style.width = r.width + 'px';
+  host.style.bottom = (window.innerHeight - r.top + 8) + 'px';
+}
+function agcRender(){
+  const host = $('#agCalcHost'); if (!host) return;
+  const checks = AGC_SHAPES.map(sh => `<label class="agc-chk${AGC.shapes[sh.key] ? ' on' : ''}"><input type="checkbox" data-agc-shape="${sh.key}"${AGC.shapes[sh.key] ? ' checked' : ''}><span>${sh.name}</span></label>`).join('');
+  const rows = AGC_SHAPES.filter(sh => AGC.shapes[sh.key]).map(sh => {
+    const fields = sh.fields.map(([f, label]) => {
+      const k = sh.key + '.' + f;
+      const q = f === 'q';
+      return `<label class="agc-f${q ? ' agc-fq' : ''}"><span>${label}${q ? '' : '(mm)'}</span><input type="number" inputmode="${q ? 'numeric' : 'decimal'}" step="any" data-agc="${k}" value="${esc(AGC.vals[k] ?? '')}" placeholder="${q ? '1' : ''}" aria-label="${sh.name} ${label}${q ? '' : ' mm'}"></label>`;
+    }).join('');
+    return `<div class="agc-row" data-agc-row="${sh.key}"><span class="agc-sh">${sh.name}</span>${fields}<span class="agc-sub" data-agc-sub="${sh.key}">0.00</span></div>`;
+  }).join('');
+  host.innerHTML = `<div class="agc-panel" role="dialog" aria-label="간단 표면적 계산기">
+    <div class="agc-head">
+      <div class="agc-checks" role="group" aria-label="도형 선택">${checks}</div>
+      <button type="button" class="agc-close" id="agcClose" aria-label="계산기 닫기" title="닫기">×</button>
+    </div>
+    <div class="agc-rows">${rows || '<div class="agc-empty">도형을 선택하세요</div>'}</div>
+    <div class="agc-foot"><span class="agc-tot-l">합계</span><b class="agc-tot" id="agcTotal">0.00</b><span class="agc-tot-u">dm²</span><span class="agc-target" id="agcTarget">${esc(agcTargetLabel())}</span></div>
+  </div>`;
+  host.querySelectorAll('input[data-agc-shape]').forEach(cb => cb.addEventListener('change', () => {
+    const k = cb.dataset.agcShape;
+    if (!k) return;
+    AGC.shapes[k] = !!cb.checked;
+    agcRender();
+    agcApplyToTarget();
+  }));
+  host.querySelectorAll('input[data-agc]').forEach(inp => inp.addEventListener('input', () => {
+    AGC.vals[inp.dataset.agc] = inp.value;
+    agcApplyToTarget();
+  }));
+  const closeBtn = $('#agcClose');
+  if (closeBtn) closeBtn.addEventListener('click', agcClose);
+}
+function agcOpen(dmInp){
+  if (!dmInp) return;
+  const opening = !AGC.open;
+  if (opening){
+    AGC.shapes = { circle: true, side: true, box: false, cylinder: false };   // 원·측면은 항상 기본 체크
+    AGC.vals = {};
+    AGC.open = true;
+  }
+  AGC.target = dmInp;
+  agcRender();
+  agcPosition();
+  agcApplyToTarget();
+}
+function agcClose(){
+  if (!AGC.open) return;
+  AGC.open = false; AGC.target = null;
+  const host = $('#agCalcHost'); if (host) host.innerHTML = '';
+}
+document.addEventListener('pointerdown', (e) => {
+  if (!AGC.open) return;
+  const t = e.target;
+  if (t && t.closest && (t.closest('#agCalcHost') || t.closest('.ag-dm'))) return;
+  agcClose();
+}, true);
+window.addEventListener('resize', () => { try { agcPosition(); } catch(e){} });
+if (window.visualViewport){ try { window.visualViewport.addEventListener('resize', () => { try { agcPosition(); } catch(e){} }); } catch(e){} }
+if (window.ResizeObserver){
+  try { const _at = document.querySelector('.tabbar-track'); if (_at) new ResizeObserver(() => { try { agcPosition(); } catch(e){} }).observe(_at); } catch(e){}
+}
+window.__team4Agc = { open: agcOpen, close: agcClose, state: AGC };
+
+/* ============================================================
    3. 은도금 Ah 탭
    ============================================================ */
 function renderSilver(){
+  try { agcClose(); } catch(e){}
   markPaneFresh('silver');
   const days = state.silver.days || [];
   const years = [...new Set(days.map(d => String(d.year || (d.date||'').slice(0,4))).filter(Boolean))].sort().reverse();
@@ -2864,7 +3103,7 @@ function renderSilver(){
     const existingLBText = existingDay ? silverLBText(existingDay) : '';
     const minRows = Math.max(defRows, existingItems.length + 5);
     if (!state.agRowsCount || state.agRowsCount < minRows) state.agRowsCount = minRows;
-    // 2026-12-29.9: 이 날짜에 임시저장 초안이 있으면 줄 수를 먼저 맞춰 두고 아래에서 입력칸에 그대로 복원한다
+    // 2026-12-29.9: 이 날짜에 자동 저장 초안이 있으면 줄 수를 먼저 맞춰 두고 아래에서 입력칸에 그대로 복원한다
     const draftRec = agDraftGet(state.agDate);
     const draftRows = (draftRec && Array.isArray(draftRec.rows) && agDraftRowsHaveContent(draftRec.rows)) ? draftRec.rows : null;
     if (draftRows && draftRows.length > state.agRowsCount) state.agRowsCount = draftRows.length;
@@ -2911,7 +3150,7 @@ function renderSilver(){
           </div>
         </div>
         ${existingItems.length ? `<div style="background:var(--tint-mid);border:1px solid var(--tint-line-25);border-radius:10px;padding:7px 10px;margin-bottom:10px;font-size:11px;color:var(--muted);">
-          📌 <b>${esc(state.agDate)}</b> 기존 <b>${existingItems.length}건</b> · 로딩바 <b>${existingLBText}</b>이 불러와져 있어요. 기존 값을 수정하거나 아래 빈 칸에 추가 후 저장하세요.
+          📌 <b>${esc(state.agDate)}</b> 기존 <b>${existingItems.length}건</b> · 로딩바 <b>${existingLBText}</b>이 불러와져 있어요. 기존 값을 수정하거나 아래 빈 칸에 추가하면 자동 저장됩니다.
         </div>` : ''}
         <div class="field" style="margin-bottom:10px;">
           <label>날짜 (오늘 자동 입력)</label>
@@ -2924,7 +3163,7 @@ function renderSilver(){
           </div>
         </div>
         <div class="ag-draft-hint hidden" id="agDraftHint" role="status">
-          <span id="agDraftHintTxt">임시저장 복원됨</span>
+          <span id="agDraftHintTxt">이전 입력 자동 복원됨</span>
           <button type="button" id="agDraftClearBtn">초안 지우기</button>
         </div>
         <div class="ag-slot-banner" id="agSlotBanner" aria-live="polite">자동 로딩바: 오전 0 · 오후 0 · 잔업 0 (합 0)</div>
@@ -2932,6 +3171,7 @@ function renderSilver(){
           <div></div><div>dm²</div><div>EA</div><div>h(${defM})</div><div title="A/dm² (기본 ${esc(dmDiv)})">A/dm²</div><div class="ag-a-hdr">A</div><div>구분</div>
         </div>
         <div id="agRowsWrap">${rowsHTML}</div>
+        <div class="ag-auto-row"><span class="auto-state" id="agAutoState" role="status" aria-live="polite"></span></div>
         <button type="button" class="lb-save-btn lb-save-full lb-save-gap" id="agSaveBtn">저장</button>
         <div class="calc-preview ag-sum5" style="margin-top:10px;" id="agSummary5">
           <div><div class="cp-lbl">dm²</div><div class="cp-val" id="agPvDm">0.00</div></div>
@@ -3011,7 +3251,10 @@ function renderSilver(){
 
   paneElFor('silver').innerHTML = subNav + body;
 
-  $$('#pane-silver .subtab').forEach(b => b.addEventListener('click', () => { state.silverSub = b.dataset.sub; render(); }));
+  $$('#pane-silver .subtab').forEach(b => b.addEventListener('click', async () => {
+    try { if (AG_FLUSH) AG_FLUSH(); } catch(e){}
+    state.silverSub = b.dataset.sub; state.appDirty = false; render();
+  }));
   if ($('#agYearSel')) $('#agYearSel').addEventListener('change', e => { state.silverYear = e.target.value; render(); });
 
   $$('.day-card').forEach(card => card.addEventListener('click', (e) => {
@@ -3020,9 +3263,11 @@ function renderSilver(){
   }));
   $$('.ag-edit-day-btn').forEach(btn => btn.addEventListener('click', (e) => {
     e.stopPropagation();
+    try { if (AG_FLUSH) AG_FLUSH(); } catch(e){}
     state.agDate = btn.dataset.date;
     state.silverSub = 'input';
     state.agRowsCount = null;
+    state.appDirty = false;
     render();
     scrollMainTop();
   }));
@@ -3126,6 +3371,71 @@ function renderSilver(){
       refreshSlotBanner(slotCounts(items));
     };
 
+    // 2026-12-30.1: 무조건 자동 저장 — 입력이 멈추면 700ms 뒤 서버 PUT /api/silver(auto:true) 저장, blur/change · 날짜 이동 · 탭 이동 · 페이지 종료 시 즉시 flush
+    const agAutoStateEl = (txt, cls) => { const el = $('#agAutoState'); if (!el) return; el.textContent = txt || ''; el.className = 'auto-state' + (cls ? ' ' + cls : ''); };
+    const agFormDate = String(state.agDate || '').trim();
+    let agSeq = 0, agCurrent = null;
+    function agSaveNow(opts){
+      opts = opts || {};
+      if (agCurrent) return agCurrent.then(() => agSaveNow(opts), () => agSaveNow(opts));
+      const date = agFormDate;
+      if (!date) return Promise.resolve(null);
+      const items = collectRows();
+      const curExisting = ((state.silver.days || []).find(d => d.date === date) || {}).items || [];
+      if (items.length === 0 && !(opts.force && curExisting.length)){
+        if (opts.force && !curExisting.length) return Promise.resolve(null);
+        return Promise.resolve(true);
+      }
+      const seqAt = agSeq;
+      clearTimeout(AUTOSAVE.timers.ag); AUTOSAVE.timers.ag = 0;
+      AUTOSAVE.inflight++;
+      agAutoStateEl(opts.force ? '저장 중…' : '자동 저장 중…', '');
+      const p = (async () => {
+        try {
+          const res = await fetch('/api/silver', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date, items: items.map(({dm2, qty, m, cd, a, ah, slot}) => ({dm2, qty, m, cd, a, ah, slot})), auto: !opts.force })
+          });
+          const j = await res.json().catch(() => ({}));
+          if (!res.ok || !j.ok) throw new Error((j && j.message) || '저장 실패');
+          state.silver = j.silver;
+          state.apiMode = true;
+          SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings });
+        SYNC.pendingData = null; SYNC.pendingRev = null;   // 2026-12-30.1: 내 저장으로 최신 데이터가 됐으니 이전에 보류해 둔 원격 스냅샷은 버린다
+          if (agSeq === seqAt){ agDraftClear(date); AG_DRAFT.dirtyDate = ''; agDraftHintHide(); }
+          agAutoStateEl('✓ 자동 저장됨 ' + hhmmss(), 'ok');
+          return j;
+        } catch(e){
+          agAutoStateEl('저장 오류 — 저장을 다시 눌러 주세요', 'err');
+          toast('저장 오류: ' + ((e && e.message) || e));
+          return null;
+        } finally {
+          AUTOSAVE.inflight = Math.max(0, AUTOSAVE.inflight - 1);
+          try { if (!autosaveAnyPending()) state.appDirty = false; } catch(e){}
+        }
+      })();
+      agCurrent = p;
+      p.then((j) => {
+        if (agCurrent === p) agCurrent = null;
+        if (j && agSeq !== seqAt && state.tab === 'silver' && state.silverSub === 'input' && $('#agRowsWrap')) agSaveNow({});
+      }, () => { if (agCurrent === p) agCurrent = null; });
+      return p;
+    }
+    const agAutoSchedule = (immediate) => {
+      agSeq++;
+      agAutoStateEl('자동 저장 중…', '');
+      clearTimeout(AUTOSAVE.timers.ag);
+      if (immediate){ AUTOSAVE.timers.ag = 0; agSaveNow({}); return; }
+      AUTOSAVE.timers.ag = setTimeout(() => { AUTOSAVE.timers.ag = 0; agSaveNow({}); }, 700);
+    };
+    const flushAgPending = () => {
+      try { agDraftFlush(); } catch(e){}
+      if (AUTOSAVE.timers.ag){ clearTimeout(AUTOSAVE.timers.ag); AUTOSAVE.timers.ag = 0; return agSaveNow({}); }
+      return agCurrent ? agCurrent : Promise.resolve(true);
+    };
+    AG_FLUSH = () => { try { flushAgPending(); } catch(e){} };
+
     const bindRowInputs = (root) => {
       root.querySelectorAll('input').forEach(inp => {
         const handle = (flush) => {
@@ -3136,13 +3446,24 @@ function renderSilver(){
             else if (inp.classList.contains('ag-cd')) syncAgRow(row, 'cd');
             else if (inp.classList.contains('ag-m')) syncAgRow(row, 'm');
           }
-          updAg(); agDraftScheduleSave(); if (flush) agDraftFlush();
+          updAg();
+          agAutoSchedule(flush);
+          agDraftScheduleSave(); if (flush) agDraftFlush();
         };
         inp.addEventListener('input', () => handle(false));
         inp.addEventListener('change', () => handle(true));
       });
     };
     bindRowInputs($('#agRowsWrap'));
+    // dm² 칸 클릭/포커스 → 하단 메뉴 바로 위 간단 표면적 계산기 팝업 (다른 행 dm² 를 누르면 그 행으로 대상 전환)
+    $('#agRowsWrap').addEventListener('focusin', (e) => {
+      const dm = e.target && e.target.closest ? e.target.closest('.ag-dm') : null;
+      if (dm) agcOpen(dm);
+    });
+    $('#agRowsWrap').addEventListener('click', (e) => {
+      const dm = e.target && e.target.closest ? e.target.closest('.ag-dm') : null;
+      if (dm && (!AGC.open || AGC.target !== dm)) agcOpen(dm);
+    });
     // 구분 드롭다운 변경 → 해당 줄부터 마지막 줄까지 연쇄 변경 (앞 줄은 유지)
     $('#agRowsWrap').addEventListener('change', (e) => {
       const sel = e.target && e.target.closest ? e.target.closest('.ag-slot') : null;
@@ -3158,9 +3479,10 @@ function renderSilver(){
         s.dataset.slot = val;
       }
       updAg();
+      agAutoSchedule(true);
       agDraftScheduleSave(); agDraftFlush();
     });
-    // 2026-12-29.9: 이 날짜의 임시저장 초안을 입력칸에 그대로 복원 → updAg() 로 Ah·A·요약 5칸 즉시 재계산
+    // 2026-12-29.9: 이 날짜의 자동 저장 초안을 입력칸에 그대로 복원 → updAg() 로 Ah·A·요약 5칸 즉시 재계산
     const draftRecB = agDraftGet(state.agDate);
     const draftRowsB = (draftRecB && Array.isArray(draftRecB.rows) && agDraftRowsHaveContent(draftRecB.rows)) ? draftRecB.rows : null;
     if (draftRowsB && draftRowsB.length){
@@ -3184,7 +3506,7 @@ function renderSilver(){
           const sl = rows[j].querySelector('.ag-slot'); if (sl){ sl.value = lastSlot; sl.dataset.slot = lastSlot; }
         }
       }
-      agDraftHintShow('임시저장 복원됨');
+      agDraftHintShow('이전 입력 자동 복원됨');
     }
     updAg();
     if ($('#agDraftClearBtn')) $('#agDraftClearBtn').addEventListener('click', () => {
@@ -3192,20 +3514,27 @@ function renderSilver(){
       agDraftClear(d);
       AG_DRAFT.dirtyDate = '';
       state.agRowsCount = null;
+      state.appDirty = false;
       render();
-      toast('임시저장 초안을 지웠어요');
+      toast('복원된 입력 초안을 지웠어요');
     });
-    $('#agDate').addEventListener('change', (e) => {
-      state.agDate = e.target.value;
+    $('#agDate').addEventListener('change', async (e) => {
+      const next = e.target.value;
+      await flushAgPending();
+      state.agDate = next;
       state.agRowsCount = null;
+      state.appDirty = false;
       render();
     });
-    const shiftAgDate = (delta) => {
+    const shiftAgDate = async (delta) => {
       const base = /^\d{4}-\d{2}-\d{2}$/.test(state.agDate || '') ? state.agDate : todayStr();
       const dt = new Date(base + 'T00:00:00');
       dt.setDate(dt.getDate() + delta);
-      state.agDate = dayStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+      const next = dayStr(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+      await flushAgPending();
+      state.agDate = next;
       state.agRowsCount = null;
+      state.appDirty = false;
       render();
     };
     $('#agPrevDate').addEventListener('click', () => shiftAgDate(-1));
@@ -3237,37 +3566,28 @@ function renderSilver(){
     $('#agAddRowTopBtn').addEventListener('click', addRow);
 
     async function saveSilver(){
-      const date = $('#agDate').value;
+      const date = agFormDate;
       const items = collectRows();
       if (!date){
         toast('날짜를 선택하세요');
         return;
       }
-      if (!existingItems.length && items.length === 0){
+      const curExisting = ((state.silver.days || []).find(d => d.date === date) || {}).items || [];
+      if (!curExisting.length && items.length === 0){
         toast('dm²가 입력된 칸이 없으면 저장되지 않아요');
         return;
       }
       const btn = $('#agSaveBtn');
       btn.disabled = true; btn.textContent = '저장 중…';
-      try {
-        const res = await fetch('/api/silver', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ date, items: items.map(({dm2, qty, m, cd, a, ah, slot}) => ({dm2, qty, m, cd, a, ah, slot})) })
-        });
-        const j = await res.json();
-        if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
-        state.silver = j.silver;
-        // 2026-12-29.9: 서버 저장 성공 → 그 날짜 임시저장 초안 삭제
-        agDraftClear(date);
-        AG_DRAFT.dirtyDate = '';
-        state.agRowsCount = null;
+      agSeq++;
+      const j = await agSaveNow({ force: true });
+      btn.disabled = false; btn.textContent = '저장';
+      if (j){
+        agDraftClear(date); AG_DRAFT.dirtyDate = ''; agDraftHintHide();
+        state.agRowsCount = null; state.appDirty = false;
         const sc = slotCounts(items);
-        toast(`${items.length}개 저장 완료 · 오전 ${sc.am} / 오후 ${sc.pm} / 잔업 ${sc.ot}`);
+        toast(items.length ? `${items.length}개 저장 완료 · 오전 ${sc.am} / 오후 ${sc.pm} / 잔업 ${sc.ot}` : '저장 완료 · 기록 삭제됨');
         render();
-      } catch(e){
-        toast('저장 오류: ' + e.message);
-        btn.disabled = false; btn.textContent = '저장';
       }
     }
     $('#agSaveBtn').addEventListener('click', saveSilver);
@@ -3446,6 +3766,16 @@ function lbDocFor(date){
   const el = elMap[date] && typeof elMap[date] === 'object' ? elMap[date] : {};
   return { ag: { gongpyo: normV(ag.gongpyo), jakpyo: normV(ag.jakpyo) }, el: { gongpyo: normV(el.gongpyo), jakpyo: normV(el.jakpyo) } };
 }
+// 2026-12-30.1: 편집 중(자동 저장 전) 공표/작표가 있으면 그것을, 없으면 저장값을 돌려준다
+function lbDocCur(date){
+  const e = state.lbDocEdits && state.lbDocEdits[date];
+  return e || lbDocFor(date);
+}
+function lbDocHasAny(date){
+  const d = lbDocCur(date);
+  const nv = (v) => String(v ?? '').trim() !== '';
+  return !!(d && ((d.ag && (nv(d.ag.gongpyo) || nv(d.ag.jakpyo))) || (d.el && (nv(d.el.gongpyo) || nv(d.el.jakpyo)))));
+}
 
 // 공표/작표 누적: 월 누적(선택한 달의 공표·작표 합계 — 매월 1일 새 달이 시작되면 0부터 다시) /
 // 총 누적(전체 기간 합계 — 달이 바뀌어도 초기화되지 않고 계속 누적).
@@ -3498,9 +3828,8 @@ function renderLoadingBars(){
   const docCell = (v) => (v && v.any) ? `<td class="lb-doc-v">${v.gongpyo}/${v.jakpyo}</td>` : '<td class="lb-doc-v na">—</td>';
 
   const dirtyS = state.lbDirty.silver, dirtyE = state.lbDirty.electroless;
-  const dirtyCount = Object.keys(dirtyS).length + Object.keys(dirtyE).length + (state.lbDocDirty ? 1 : 0);
-  if (!state.lbDocDirty || !state.lbTodayDoc) state.lbTodayDoc = lbDocFor(today);
-  const todayDoc = state.lbTodayDoc;
+  const docEditCount = Object.keys(state.lbDocEdits || {}).length;
+  const dirtyCount = Object.keys(dirtyS).length + Object.keys(dirtyE).length + docEditCount;
 
   // 행별 표시값: 신규(오전/오후/잔업) → 레거시 단일값은 오전 칸 → 자동(A 줄 수, slot별)은 각 칸에 회색 글씨
   const silverAutoVals = (p) => {
@@ -3558,6 +3887,24 @@ function renderLoadingBars(){
   //  · 이번 달: 오늘은 상단 당일 입력칸에만(목록 중복 없음) → 아래 목록은 어제부터 01까지
   //  · 지난 달: 그 달 전체 31 → 01
   //  · 다음 달(미래): 입력 행 없이 안내 문구만
+  const todayRowHTML = rowHTML(today, true);
+  // 2026-12-30.1: 공표/작표 — 날짜별 편집(과거 기록 포함) · data-doc-date 로 대상 날짜를 구분한다
+  const docInput = (kind, part, label, ds) => {
+    const dd = lbDocCur(ds);
+    const dirty = !!(state.lbDocEdits && state.lbDocEdits[ds]);
+    return `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-doc-inp ${kind === 'ag' ? 'lb-s' : 'lb-e'}${dirty ? ' dirty' : ''}" data-doc-kind="${kind}" data-doc-part="${part}" data-doc-date="${ds}" value="${esc(dd[kind][part])}" placeholder="0" title="${ds} ${kind === 'ag' ? '은도금' : '무전해'} ${label}" aria-label="${ds} ${kind === 'ag' ? '은도금' : '무전해'} ${label}">`;
+  };
+  const docRowHTMLFor = (ds, extra) => `<div class="lb-doc-row${extra || ''}" data-doc-date="${ds}">
+    <div class="lb-doc-side lb-doc-ag">
+      <span class="lb-doc-lbl">공표/작표</span>
+      ${docInput('ag', 'gongpyo', '공표', ds)}<span class="lb-doc-sep">/</span>${docInput('ag', 'jakpyo', '작표', ds)}
+    </div>
+    <div class="lb-doc-side lb-doc-el">
+      <span class="lb-doc-lbl">공표/작표</span>
+      ${docInput('el', 'gongpyo', '공표', ds)}<span class="lb-doc-sep">/</span>${docInput('el', 'jakpyo', '작표', ds)}
+    </div>
+  </div>`;
+  const docRowHTML = docRowHTMLFor(today, '');
   const curYm = tY + '-' + pad2(tM);
   const viewYm = y + '-' + pad2(m);
   const isCurMonth = viewYm === curYm;
@@ -3565,20 +3912,13 @@ function renderLoadingBars(){
   let rows = '';
   if (!isFutureMonth){
     const lastListDay = isCurMonth ? Math.min(Number(today.slice(8, 10)) - 1, dim) : dim;
-    for (let d = lastListDay; d >= 1; d--) rows += rowHTML(dayStr(y, m, d), false);
+    for (let d = lastListDay; d >= 1; d--){
+      const ds = dayStr(y, m, d);
+      rows += rowHTML(ds, false);
+      if (lbDocHasAny(ds)) rows += docRowHTMLFor(ds, ' lb-doc-past');
+    }
   }
-  const todayRowHTML = rowHTML(today, true);
-  const docInput = (kind, part, label) => `<input type="number" inputmode="numeric" min="0" step="1" class="lb-inp lb-doc-inp ${kind === 'ag' ? 'lb-s' : 'lb-e'}${state.lbDocDirty ? ' dirty' : ''}" data-doc-kind="${kind}" data-doc-part="${part}" data-doc-date="${today}" value="${esc(todayDoc[kind][part])}" placeholder="0" title="${today} ${kind === 'ag' ? '은도금' : '무전해'} ${label}" aria-label="${today} ${kind === 'ag' ? '은도금' : '무전해'} ${label}">`;
-  const docRowHTML = `<div class="lb-doc-row" data-doc-date="${today}">
-    <div class="lb-doc-side lb-doc-ag">
-      <span class="lb-doc-lbl">공표/작표</span>
-      ${docInput('ag', 'gongpyo', '공표')}<span class="lb-doc-sep">/</span>${docInput('ag', 'jakpyo', '작표')}
-    </div>
-    <div class="lb-doc-side lb-doc-el">
-      <span class="lb-doc-lbl">공표/작표</span>
-      ${docInput('el', 'gongpyo', '공표')}<span class="lb-doc-sep">/</span>${docInput('el', 'jakpyo', '작표')}
-    </div>
-  </div>`;
+
 
   // 확장 시 오전/오후/잔업(/수작업) 구분별 평균 표
   const partTable = (kind, title, parts) => {
@@ -3647,7 +3987,7 @@ function renderLoadingBars(){
         ${isCurMonth ? `<div class="lb-today-zone">${todayRowHTML}${docRowHTML}</div>` : ''}
         ${isFutureMonth
           ? `<div class="lb-future-msg">미래 날짜는 표시하지 않습니다</div>`
-          : `<button type="button" class="lb-save-btn lb-save-full${isCurMonth ? ' lb-save-gap' : ''}" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
+          : `<div class="lb-auto-row"><span class="auto-state" id="lbAutoState" role="status" aria-live="polite"></span></div><button type="button" class="lb-save-btn lb-save-full${isCurMonth ? ' lb-save-gap' : ''}" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
         <div class="lb-today-gap"></div>
         ${rows ? `<div class="lb-month-list">${rows}</div>` : `<div class="lb-future-msg">표시할 이전 날짜가 없습니다</div>`}`}
       </div>
@@ -3662,6 +4002,7 @@ function renderLoadingBars(){
   });
 
   const goMonth = (delta) => {
+    if (AUTOSAVE.timers.lb) lbAutoSchedule(true);
     const t = new Date(y, m - 1 + delta, 1);
     state.lbYear = t.getFullYear(); state.lbMonth = t.getMonth() + 1;
     state.lbWeek = null;
@@ -3670,7 +4011,7 @@ function renderLoadingBars(){
   };
   $('#lbPrevMonth').addEventListener('click', () => goMonth(-1));
   $('#lbNextMonth').addEventListener('click', () => goMonth(1));
-  $('#lbTodayMonth').addEventListener('click', () => { state.lbYear = tY; state.lbMonth = tM; state.lbWeek = null; render(); });
+  $('#lbTodayMonth').addEventListener('click', () => { if (AUTOSAVE.timers.lb) lbAutoSchedule(true); state.lbYear = tY; state.lbMonth = tM; state.lbWeek = null; render(); });
   paneElFor('loading').querySelectorAll('.lb-week-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -3694,7 +4035,7 @@ function renderLoadingBars(){
     });
   };
   const refreshLbSaveCount = () => {
-    const n = Object.keys(state.lbDirty.silver).length + Object.keys(state.lbDirty.electroless).length + (state.lbDocDirty ? 1 : 0);
+    const n = Object.keys(state.lbDirty.silver).length + Object.keys(state.lbDirty.electroless).length + Object.keys(state.lbDocEdits || {}).length;
     const btn = $('#lbSaveAll');
     if (btn) btn.textContent = n ? '저장 ' + n : '저장';
   };
@@ -3773,53 +4114,62 @@ function renderLoadingBars(){
     }
     syncTwins(inp);
     refreshLbSaveCount();
+    lbAutoSchedule(false);
   });
 
-  // 당일 공표/작표 입력
+  // 공표/작표 입력 (당일 · 과거 날짜 모두 — data-doc-date 기준)
   table.addEventListener('input', (e) => {
     const inp = e.target.closest('input.lb-doc-inp');
     if (!inp) return;
+    const ds = String(inp.dataset.docDate || today);
     const kind = inp.dataset.docKind === 'el' ? 'el' : 'ag';
     const part = inp.dataset.docPart === 'jakpyo' ? 'jakpyo' : 'gongpyo';
     let raw = String(inp.value).trim();
     if (raw !== ''){ const n = Math.max(0, Math.round(Number(raw) || 0)); if (Number.isNaN(Number(raw)) === false) raw = String(n); }
-    if (!state.lbTodayDoc) state.lbTodayDoc = lbDocFor(today);
-    state.lbTodayDoc[kind][part] = raw;
-    state.lbDocDirty = true;
+    if (!state.lbDocEdits) state.lbDocEdits = {};
+    if (!state.lbDocEdits[ds]) state.lbDocEdits[ds] = lbDocFor(ds);
+    state.lbDocEdits[ds][kind][part] = raw;
+    state.lbDocDirty = Object.keys(state.lbDocEdits).length > 0;
     inp.classList.add('dirty');
     refreshLbSaveCount();
+    lbAutoSchedule(false);
   });
 
   table.addEventListener('focusout', (e) => {
     const inp = e.target.closest('input.lb-inp');
-    if (!inp || inp.dataset.docKind) return;
+    if (!inp) return;
     const date = inp.dataset.date, kind = inp.dataset.kind;
-    if (!rowsOf(date).length) return;
-    if (kind === 'silver'){
-      const d = state.lbDirty.silver[date];
-      if (!(d && d.parts)) return;
-      const empty = LB_PARTS.every(pt => String(d.parts[pt] ?? '').trim() === '');
-      if (!empty) return;
-      const p = silverPartsFor(date);
-      const ap = p.autoParts || { am: p.auto || 0, pm: 0, ot: 0 };
-      const av = [ap.am > 0 ? String(ap.am) : '', ap.pm > 0 ? String(ap.pm) : '', ap.ot > 0 ? String(ap.ot) : ''];
-      if (!p.manual){
-        // 자동 상태에서 포커스만 했다가 나온 경우 → 변경 없음
-        delete state.lbDirty.silver[date];
-      } else {
-        // 수동값을 모두 비움 → 자동 복귀(저장 필요)
-        state.lbDirty.silver[date] = { revert: true };
+    if (!inp.dataset.docKind && rowsOf(date).length){
+      if (kind === 'silver'){
+        const d = state.lbDirty.silver[date];
+        if (d && d.parts){
+          const empty = LB_PARTS.every(pt => String(d.parts[pt] ?? '').trim() === '');
+          if (empty){
+            const p = silverPartsFor(date);
+            const ap = p.autoParts || { am: p.auto || 0, pm: 0, ot: 0 };
+            const av = [ap.am > 0 ? String(ap.am) : '', ap.pm > 0 ? String(ap.pm) : '', ap.ot > 0 ? String(ap.ot) : ''];
+            if (!p.manual){
+              // 자동 상태에서 포커스만 했다가 나온 경우 → 변경 없음
+              delete state.lbDirty.silver[date];
+            } else {
+              // 수동값을 모두 비움 → 자동 복귀
+              state.lbDirty.silver[date] = { revert: true };
+            }
+            setSilverInputs(date, av, p.auto > 0);
+            resetRevBtns(date);
+            refreshLbSaveCount();
+          }
+        }
+      } else if (kind === 'electroless'){
+        const d = state.lbDirty.electroless[date];
+        if (d && d.parts){
+          const empty = EL_PARTS.every(pt => String(d.parts[pt] ?? '').trim() === '');
+          const p = elPartsFor(date);
+          if (empty && !p.manual){ delete state.lbDirty.electroless[date]; refreshLbSaveCount(); }
+        }
       }
-      setSilverInputs(date, av, p.auto > 0);
-      resetRevBtns(date);
-      refreshLbSaveCount();
-    } else if (kind === 'electroless'){
-      const d = state.lbDirty.electroless[date];
-      if (!(d && d.parts)) return;
-      const empty = EL_PARTS.every(pt => String(d.parts[pt] ?? '').trim() === '');
-      const p = elPartsFor(date);
-      if (empty && !p.manual){ delete state.lbDirty.electroless[date]; refreshLbSaveCount(); }
     }
+    lbAutoSchedule(true);   // blur 즉시 flush (자동 저장)
   });
 
   table.addEventListener('click', (e) => {
@@ -3835,148 +4185,76 @@ function renderLoadingBars(){
       resetRevBtns(date);
     }
     refreshLbSaveCount();
-    toast(p.auto > 0 ? `${date.slice(5)} → 자동 오전 ${ap.am} · 오후 ${ap.pm} · 잔업 ${ap.ot}로 되돌림 (저장 필요)` : `${date.slice(5)} → 자동으로 되돌림 (저장 필요)`);
+    lbAutoSchedule(true);
+    toast(p.auto > 0 ? `${date.slice(5)} → 자동 오전 ${ap.am} · 오후 ${ap.pm} · 잔업 ${ap.ot}로 되돌림` : `${date.slice(5)} → 자동으로 되돌림`);
   });
+
+  // 2026-12-30.1: 로딩바 저장 — 임시/최종 저장 팝업 폐기.
+  //  · 입력하면 700ms 뒤 자동으로 서버 저장(auto:true · 푸시 없음) → sync_rev 로 실시간 공유
+  //  · blur/change · 탭 이동 · 월 이동 · 페이지 종료 시 즉시 flush
+  //  · 저장 버튼은 팝업 없이 현재 값(변경분)을 즉시 다시 서버에 저장하고 완료 토스트만 표시
+  const lbAutoStateEl = (txt, cls) => { const el = $('#lbAutoState'); if (!el) return; el.textContent = txt || ''; el.className = 'auto-state' + (cls ? ' ' + cls : ''); };
+  let lbSeq = 0, lbSaving = false, lbQueued = false, lbForceNext = false;
+  async function lbSaveNow(opts){
+    opts = opts || {};
+    if (lbSaving){ lbQueued = true; if (opts.force) lbForceNext = true; return false; }
+    const payload = lbBuildSavePayload();
+    const total = payload.silver.length + payload.electroless.length + (payload.doc ? 1 : 0);
+    if (!total && !opts.force){ lbAutoStateEl(''); return true; }
+    clearTimeout(AUTOSAVE.timers.lb); AUTOSAVE.timers.lb = 0;
+    const seqAt = lbSeq;
+    payload.auto = !opts.force;
+    lbSaving = true; AUTOSAVE.inflight++;
+    lbAutoStateEl(opts.force ? '저장 중…' : '자동 저장 중…', '');
+    try {
+      const res = await fetch('/api/loading-bars', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.ok) throw new Error((j && j.message) || '저장 실패');
+      if (j.silver) state.silver = j.silver;
+      if (j.electroless) state.electroless = j.electroless;
+      state.apiMode = true;
+      SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings });
+        SYNC.pendingData = null; SYNC.pendingRev = null;   // 2026-12-30.1: 내 저장으로 최신 데이터가 됐으니 이전에 보류해 둔 원격 스냅샷은 버린다
+      if (lbSeq === seqAt){
+        state.lbDirty = { silver: {}, electroless: {} };
+        state.lbDocDirty = false;
+        state.lbDocEdits = {};
+        $$('#lbTable .dirty').forEach(el => el.classList.remove('dirty'));
+        refreshLbSaveCount();
+      } else {
+        lbQueued = true;
+      }
+      lbAutoStateEl('✓ 자동 저장됨 ' + hhmmss(), 'ok');
+      if (opts.force) toast('저장 완료');
+      return true;
+    } catch(err){
+      lbAutoStateEl('저장 오류 — 저장을 다시 눌러 주세요', 'err');
+      if (opts.force) toast('저장 오류: ' + ((err && err.message) || err));
+      return false;
+    } finally {
+      lbSaving = false; AUTOSAVE.inflight = Math.max(0, AUTOSAVE.inflight - 1);
+      try { if (!autosaveAnyPending()) state.appDirty = false; } catch(e){}
+      if (lbQueued){
+        lbQueued = false; const f = lbForceNext; lbForceNext = false;
+        setTimeout(() => { if ($('#lbTable')) lbSaveNow({ force: f }); }, 0);
+      }
+    }
+  }
+  const lbAutoSchedule = (immediate) => {
+    lbSeq++;
+    lbAutoStateEl('자동 저장 중…', '');
+    clearTimeout(AUTOSAVE.timers.lb);
+    if (immediate){ AUTOSAVE.timers.lb = 0; lbSaveNow({}); return; }
+    AUTOSAVE.timers.lb = setTimeout(() => { AUTOSAVE.timers.lb = 0; lbSaveNow({}); }, 700);
+  };
+  LB_FLUSH = () => { if (AUTOSAVE.timers.lb){ clearTimeout(AUTOSAVE.timers.lb); AUTOSAVE.timers.lb = 0; lbSaveNow({}); } };
 
   const lbSaveBtnEl = $('#lbSaveAll');
-  if (lbSaveBtnEl) lbSaveBtnEl.addEventListener('click', openLbSaveModal);
+  if (lbSaveBtnEl) lbSaveBtnEl.addEventListener('click', () => { lbSeq++; lbSaveNow({ force: true }); });
 }
 
-/* ============================================================
-   2026-12-29.17: 로딩바 저장 팝업 — 1단계 임시저장(추가예정) / 최종저장(작업완료) → 2단계 라인 선택(원형 체크박스)
-   · 임시저장: 데이터만 서버 저장(saveMode:'draft', notify:false) — 푸시 0건
-   · 최종저장: 체크된 라인(notifyLines) 기준 admin+lead 즉시 알림 (saveMode:'final', notify:true)
-   ============================================================ */
-const LB_SAVE = { step: 1, checks: { silver: false, electroless: false }, busy: false };
 function lbDirtyCount(){
-  return Object.keys(state.lbDirty.silver || {}).length + Object.keys(state.lbDirty.electroless || {}).length + (state.lbDocDirty ? 1 : 0);
-}
-function closeLbSaveModal(){
-  LB_SAVE.step = 1; LB_SAVE.busy = false; LB_SAVE.checks = { silver: false, electroless: false };
-  const host = $('#lbSaveHost'); if (host) host.innerHTML = '';
-}
-function lbDefaultLineChecks(){
-  const today = calKstToday();
-  const dirty = state.lbDirty || { silver: {}, electroless: {} };
-  const checks = {
-    silver: !!(dirty.silver && Object.prototype.hasOwnProperty.call(dirty.silver, today)),
-    electroless: !!(dirty.electroless && Object.prototype.hasOwnProperty.call(dirty.electroless, today))
-  };
-  if (!checks.silver && !checks.electroless){
-    // 방금 수정한 당일 라인이 없으면 — 오늘 값이 있는 라인을 편의상 기본 체크(값이 없으면 미체크 → 사용자가 직접 선택)
-    try { if (silverPartsFor(today).sum > 0) checks.silver = true; } catch(e){}
-    try { if (elPartsFor(today).sum > 0) checks.electroless = true; } catch(e){}
-  }
-  return checks;
-}
-function lbLineTodayInfo(line){
-  const today = calKstToday();
-  try {
-    const n = line === 'silver' ? silverPartsFor(today).sum : elPartsFor(today).sum;
-    return n > 0 ? ('오늘 ' + n + '개') : '오늘 입력 없음';
-  } catch(e){ return ''; }
-}
-function drawLbSaveModal(){
-  const host = $('#lbSaveHost'); if (!host) return;
-  const n = lbDirtyCount();
-  if (LB_SAVE.step === 2){
-    const ck = LB_SAVE.checks || { silver: false, electroless: false };
-    const any = ck.silver || ck.electroless;
-    host.innerHTML = `<div class="cal-sheet-backdrop" id="lbSaveBackdrop"></div>
-      <div class="cal-sheet lb-save-sheet" role="dialog" aria-modal="true" aria-label="최종저장 알림 라인 선택">
-        <div class="cal-sheet-hd">
-          <div class="cal-sheet-title">최종저장 · 알림 라인 선택</div>
-          <button type="button" class="cal-ibtn" id="lbSaveClose" aria-label="닫기" title="닫기">✕</button>
-        </div>
-        <div class="lb-save-info">알림을 보낼 라인을 선택해 주세요. (관리자·라인장에게 발송)</div>
-        <div class="lb-line-opts" role="group" aria-label="알림 라인 선택">
-          <label class="lb-line-opt${ck.silver ? ' is-checked' : ''}" data-lb-line-opt="silver">
-            <input type="checkbox" class="lb-line-cb" id="lbLineSilver" data-lb-line="silver"${ck.silver ? ' checked' : ''}>
-            <span class="lb-line-name">은도금</span>
-            <span class="lb-line-sub">${esc(lbLineTodayInfo('silver'))}</span>
-          </label>
-          <label class="lb-line-opt${ck.electroless ? ' is-checked' : ''}" data-lb-line-opt="electroless">
-            <input type="checkbox" class="lb-line-cb" id="lbLineElectroless" data-lb-line="electroless"${ck.electroless ? ' checked' : ''}>
-            <span class="lb-line-name">무전해</span>
-            <span class="lb-line-sub">${esc(lbLineTodayInfo('electroless'))}</span>
-          </label>
-        </div>
-        <div class="cal-sheet-actions">
-          <button type="button" class="btn btn-sm" id="lbLineCancel">취소</button>
-          <button type="button" class="btn btn-primary cal-save-btn" id="lbLineOk"${any ? '' : ' disabled'}>확인</button>
-        </div>
-      </div>`;
-    if ($('#lbSaveBackdrop')) $('#lbSaveBackdrop').addEventListener('click', closeLbSaveModal);
-    if ($('#lbSaveClose')) $('#lbSaveClose').addEventListener('click', closeLbSaveModal);
-    if ($('#lbLineCancel')) $('#lbLineCancel').addEventListener('click', closeLbSaveModal);
-    $$('#lbSaveHost .lb-line-cb').forEach(cb => cb.addEventListener('change', () => {
-      const ln = cb.dataset.lbLine;
-      if (ln) LB_SAVE.checks[ln] = !!cb.checked;
-      const lab = cb.closest('.lb-line-opt');
-      if (lab) lab.classList.toggle('is-checked', !!cb.checked);
-      const ok = $('#lbLineOk');
-      if (ok) ok.disabled = !(LB_SAVE.checks.silver || LB_SAVE.checks.electroless);
-    }));
-    if ($('#lbLineOk')) $('#lbLineOk').addEventListener('click', async () => {
-      if (LB_SAVE.busy) return;
-      const lines = [];
-      if (LB_SAVE.checks && LB_SAVE.checks.silver) lines.push('silver');
-      if (LB_SAVE.checks && LB_SAVE.checks.electroless) lines.push('electroless');
-      if (!lines.length){ toast('알림을 보낼 라인을 선택해 주세요'); return; }
-      LB_SAVE.busy = true;
-      const ok = $('#lbLineOk'); const cc = $('#lbLineCancel');
-      if (ok){ ok.disabled = true; ok.textContent = '저장 중…'; }
-      if (cc) cc.disabled = true;
-      const done = await lbPerformSave('final', lines);
-      LB_SAVE.busy = false;
-      if (done) closeLbSaveModal(); else drawLbSaveModal();
-    });
-    return;
-  }
-  host.innerHTML = `<div class="cal-sheet-backdrop" id="lbSaveBackdrop"></div>
-    <div class="cal-sheet lb-save-sheet" role="dialog" aria-modal="true" aria-label="로딩바 저장">
-      <div class="cal-sheet-hd">
-        <div class="cal-sheet-title">로딩바 저장</div>
-        <button type="button" class="cal-ibtn" id="lbSaveClose" aria-label="닫기" title="닫기">✕</button>
-      </div>
-      <div class="lb-save-info">변경된 값 ${n}건 · 저장 방식을 선택해 주세요.</div>
-      <div class="lb-save-opts">
-        <button type="button" class="lb-save-opt" id="lbSaveDraft">
-          <span class="lb-save-opt-t">임시저장 (추가예정)</span>
-          <span class="lb-save-opt-d">데이터만 저장 · 알림 없음</span>
-        </button>
-        <button type="button" class="lb-save-opt is-primary" id="lbSaveFinal">
-          <span class="lb-save-opt-t">최종저장 (작업완료)</span>
-          <span class="lb-save-opt-d">라인 선택 후 관리자·라인장에게 알림</span>
-        </button>
-      </div>
-      <div class="cal-sheet-actions">
-        <button type="button" class="btn btn-sm lb-save-cancel" id="lbSaveCancel">취소</button>
-      </div>
-    </div>`;
-  if ($('#lbSaveBackdrop')) $('#lbSaveBackdrop').addEventListener('click', closeLbSaveModal);
-  if ($('#lbSaveClose')) $('#lbSaveClose').addEventListener('click', closeLbSaveModal);
-  if ($('#lbSaveCancel')) $('#lbSaveCancel').addEventListener('click', closeLbSaveModal);
-  if ($('#lbSaveDraft')) $('#lbSaveDraft').addEventListener('click', async () => {
-    if (LB_SAVE.busy) return;
-    LB_SAVE.busy = true;
-    const d = $('#lbSaveDraft'); const f = $('#lbSaveFinal');
-    if (d) d.disabled = true;
-    if (f) f.disabled = true;
-    const done = await lbPerformSave('draft', []);
-    LB_SAVE.busy = false;
-    if (done) closeLbSaveModal(); else drawLbSaveModal();
-  });
-  if ($('#lbSaveFinal')) $('#lbSaveFinal').addEventListener('click', () => {
-    LB_SAVE.step = 2;
-    LB_SAVE.checks = lbDefaultLineChecks();
-    drawLbSaveModal();
-  });
-}
-function openLbSaveModal(){
-  if (!lbDirtyCount()){ toast('변경된 값이 없어요'); return; }
-  LB_SAVE.step = 1; LB_SAVE.busy = false;
-  drawLbSaveModal();
+  return Object.keys(state.lbDirty.silver || {}).length + Object.keys(state.lbDirty.electroless || {}).length + Object.keys(state.lbDocEdits || {}).length;
 }
 function lbBuildSavePayload(){
   const today = calKstToday();
@@ -3990,37 +4268,20 @@ function lbBuildSavePayload(){
     const e = state.lbDirty.electroless[d];
     return { date: d, parts: { am: numOrEmpty(e.parts.am), pm: numOrEmpty(e.parts.pm), ot: numOrEmpty(e.parts.ot), manual: numOrEmpty(e.parts.manual) } };
   });
-  const doc = state.lbDocDirty ? {
-    date: today,
-    ag: { gongpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.ag && state.lbTodayDoc.ag.gongpyo), jakpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.ag && state.lbTodayDoc.ag.jakpyo) },
-    el: { gongpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.el && state.lbTodayDoc.el.gongpyo), jakpyo: numOrEmpty(state.lbTodayDoc && state.lbTodayDoc.el && state.lbTodayDoc.el.jakpyo) }
-  } : null;
-  return { silver, electroless, doc };
+  // 2026-12-30.1: 날짜별 공표/작표 — 과거 날짜 수정분도 함께 저장(docs[]), 구버전 호환으로 doc 도 함께 보낸다
+  const docs = Object.keys(state.lbDocEdits || {}).map(d => {
+    const e = state.lbDocEdits[d] || {};
+    return {
+      date: d,
+      ag: { gongpyo: numOrEmpty(e.ag && e.ag.gongpyo), jakpyo: numOrEmpty(e.ag && e.ag.jakpyo) },
+      el: { gongpyo: numOrEmpty(e.el && e.el.gongpyo), jakpyo: numOrEmpty(e.el && e.el.jakpyo) }
+    };
+  });
+  const todayKey = calKstToday();
+  const doc = docs.find(x => x.date === todayKey) || (docs.length === 1 ? docs[0] : null);
+  return { silver, electroless, doc, docs };
 }
-async function lbPerformSave(saveMode, notifyLines){
-  const payload = lbBuildSavePayload();
-  const total = payload.silver.length + payload.electroless.length + (payload.doc ? 1 : 0);
-  if (!total){ toast('변경된 값이 없어요'); return false; }
-  payload.saveMode = saveMode === 'final' ? 'final' : 'draft';
-  if (payload.saveMode === 'draft') { payload.notify = false; }
-  else { payload.notify = true; payload.notifyLines = Array.isArray(notifyLines) ? notifyLines.slice() : []; }
-  try {
-    const res = await fetch('/api/loading-bars', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j.ok) throw new Error((j && j.message) || '저장 실패');
-    if (j.silver) state.silver = j.silver;
-    if (j.electroless) state.electroless = j.electroless;
-    state.lbDirty = { silver: {}, electroless: {} };
-    state.lbDocDirty = false;
-    state.lbTodayDoc = lbDocFor(calKstToday());
-    toast(payload.saveMode === 'draft' ? '임시저장 완료 (알림 없음)' : '최종저장 완료 · 알림 발송');
-    render();
-    return true;
-  } catch(err){
-    toast('저장 오류: ' + ((err && err.message) || err));
-    return false;
-  }
-}
+
 /* ============================================================
    4. 옵션 탭 (은도금 Ah + SARC 프리셋 통합)
    ============================================================ */
@@ -8052,7 +8313,7 @@ if (sirenBtn) sirenBtn.addEventListener('click', () => {
   try { sirenBtn.blur(); } catch(e){}
   openSirenConfirm();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (document.querySelector('#sirenModalHost .cal-sheet')) closeSirenConfirm(); else if (document.querySelector('#lbSaveHost .cal-sheet')) closeLbSaveModal(); else if (CHEM.modal) closeChemModal(); else if (CHEM.tankModal) closeChemTankModal(); else if (alertsState.rosterOpen) alCloseRosterModal(); else if (NOTICES.open) closeNoticeModal(); else if (EX.open) closeExcelModal(); else if (CAL.editing) closeCalEdit(); else if (CAL.open) closeCalendar(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (AGC.open) agcClose(); else if (document.querySelector('#sirenModalHost .cal-sheet')) closeSirenConfirm(); else if (CHEM.modal) closeChemModal(); else if (CHEM.tankModal) closeChemTankModal(); else if (alertsState.rosterOpen) alCloseRosterModal(); else if (NOTICES.open) closeNoticeModal(); else if (EX.open) closeExcelModal(); else if (CAL.editing) closeCalEdit(); else if (CAL.open) closeCalendar(); } });
 
 /* ============================================================
    2026-12-29.8: 하위 페이지 뒤로/앞으로 스와이프 내비게이션
@@ -8211,7 +8472,7 @@ function edgeSwipeBlocked(target){
   if (!target || !target.closest) return false;
   if (target.closest('input,textarea,select,[contenteditable="true"],.accent-strip,.tabbar,.topbar')) return true;
   // 폼이 열린 모달·바텀시트는 스와이프 내비게이션 대상에서 제외 (불량 상세 보기 · 달력 보기 · 엑셀 선택만 허용)
-  if (target.closest('#chemModalHost .cal-sheet, #calEditHost .cal-sheet, #sirenModalHost .cal-sheet, #alRosterHost .cal-sheet, #lbSaveHost .cal-sheet')) return true;
+  if (target.closest('#chemModalHost .cal-sheet, #calEditHost .cal-sheet, #sirenModalHost .cal-sheet, #alRosterHost .cal-sheet, #agCalcHost .agc-panel')) return true;
   if (typeof alertsState === 'object' && alertsState && alertsState.rosterOpen) return true;
   if (target.closest('#dfModalHost')){
     if (DF.modal !== 'detail') return true;                 // 등록 모달 등 폼 모달
@@ -9996,9 +10257,10 @@ function syncHasDirty(){
   if (d && ((d.silver && Object.keys(d.silver).length) || (d.electroless && Object.keys(d.electroless).length))) return true;
   if (state.lbDocDirty) return true;
   if (state.appDirty) return true;
-  // 2026-12-29.9: 은도금 입력 화면에 저장하지 않은 임시저장 초안이 있으면 실시간 동기화가 화면을 덮어쓰지 않는다
+  // 2026-12-30.1: 자동 저장 대기(디바운스) · 저장 중에도 폴링이 화면을 덮어쓰지 않는다
+  if (autosaveAnyPending()) return true;
+  // 2026-12-29.9: 은도금 입력 화면에 저장하지 않은 자동 저장 초안이 있으면 실시간 동기화가 화면을 덮어쓰지 않는다
   if (state.tab === 'silver' && state.silverSub === 'input' && (AG_DRAFT.dirtyDate || agDraftHas(state.agDate))) return true;
-  if (state.elEditIdx !== null && state.elEditIdx !== undefined) return true;
   return false;
 }
 function syncCanOverwrite(){ return !syncEditableFocused() && !syncHasDirty(); }
