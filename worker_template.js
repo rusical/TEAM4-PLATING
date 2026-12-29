@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-29.8";
-const TEAM4_UPDATE_NOTE = "하위 화면 뒤로/앞으로 스와이프·하단 메뉴 순서·알림 탭 깜빡임 제외·카드 끌어 배치·공정 연결";
+const TEAM4_VERSION = "2026-12-29.9";
+const TEAM4_UPDATE_NOTE = "상단 공지 아이콘(알림·업데이트 팝업·NEW 개수·하단 토스트)·은도금 임시저장";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1148,7 +1148,8 @@ async function addPushHistory(env, entry) {
     if (!(await ensureSchedSchema(env))) return;
     await env.DB.prepare("INSERT INTO push_history (kind, schedule_id, title, body, sent, failed, excluded_admin, member_count, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
       .bind(entry.kind || "immediate", (entry.schedule_id === undefined || entry.schedule_id === null) ? null : Number(entry.schedule_id), String(entry.title || "").slice(0, 120), String(entry.body || "").slice(0, 1500), Number(entry.sent) || 0, Number(entry.failed) || 0, Number(entry.excluded_admin) || 0, Number(entry.member_count) || 0, new Date().toISOString()).run();
-    await env.DB.prepare("DELETE FROM push_history WHERE id NOT IN (SELECT id FROM push_history ORDER BY id DESC LIMIT 200)").run();
+    // 2026-12-29.9: 공지 팝업 기록이 계속 누적되도록 보존 한도를 200 → 2000건으로 늘린다(공지 팝업 페이징 대응)
+    await env.DB.prepare("DELETE FROM push_history WHERE id NOT IN (SELECT id FROM push_history ORDER BY id DESC LIMIT 2000)").run();
   } catch (e) {}
 }
 async function readPushHistory(env, limit) {
@@ -1162,6 +1163,102 @@ async function readPushHistory(env, limit) {
       excluded_admin: Number(r.excluded_admin) || 0, member_count: Number(r.member_count) || 0, created_at: r.created_at,
     }));
   } catch (e) { return []; }
+}
+// 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 모든 역할이 PIN 없이 읽는 공개 읽기 전용 목록.
+// push_history 에서 구독자·발송 대상·기기 수 같은 내부 정보는 빼고 id·kind·제목·본문·시각만 돌려준다.
+const NOTICE_KIND_LABEL = { immediate: "공지", scheduled: "예약", lb: "로딩바", briefing1830: "브리핑", edu0800: "교육", exambrief: "시험", calendar0700: "달력", siren: "긴급", app_update: "업데이트" };
+function noticeVersionTs(version) {
+  const m = /^(\d{4}-\d{2}-\d{2})/.exec(String(version || ""));
+  return m ? Date.parse(m[1] + "T00:00:00+09:00") : 0;
+}
+async function readNoticePage(env, isUpdates, limit, offset) {
+  if (!dbReady(env)) return { items: [], total: 0 };
+  try {
+    if (!(await ensureSchedSchema(env))) return { items: [], total: 0 };
+    const where = isUpdates ? "kind = 'app_update'" : "kind <> 'app_update'";
+    const cnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_history WHERE " + where).first();
+    const total = Number((cnt && cnt.n) || 0);
+    const res = await env.DB.prepare("SELECT id, kind, title, body, created_at FROM push_history WHERE " + where + " ORDER BY id DESC LIMIT ? OFFSET ?").bind(limit, offset).all();
+    const items = ((res && res.results) || []).map((r) => {
+      const kind = String(r.kind || "immediate");
+      const ts = Date.parse(r.created_at || "") || 0;
+      return {
+        id: Number(r.id), kind, category: NOTICE_KIND_LABEL[kind] || "알림",
+        title: String(r.title || "").slice(0, 120), body: String(r.body || "").slice(0, 1500),
+        created_at: r.created_at || "", ts,
+      };
+    });
+    return { items, total };
+  } catch (e) { return { items: [], total: 0 }; }
+}
+async function countNoticeUnread(env, isUpdates, sinceMs) {
+  if (!dbReady(env)) return 0;
+  try {
+    if (!(await ensureSchedSchema(env))) return 0;
+    const iso = new Date(sinceMs).toISOString();
+    const where = isUpdates ? "kind = 'app_update'" : "kind <> 'app_update'";
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_history WHERE " + where + " AND created_at > ?").bind(iso).first();
+    return Number((row && row.n) || 0);
+  } catch (e) { return 0; }
+}
+// 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 기본 10건씩 페이지(limit·offset / alerts_·updates_ 별도 지정 가능),
+// alerts_since·updates_since(ms) 를 주면 그 시각 이후 새 항목 수(unread)도 같이 돌려준다.
+async function buildNoticesPayload(env, sp) {
+  const num = (k) => {
+    const raw = sp && typeof sp.get === "function" ? sp.get(k) : null;
+    if (raw === null || raw === undefined || String(raw).trim() === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : null;
+  };
+  const clampLim = (v) => Math.max(1, Math.min(200, Math.round(v)));
+  const gLim = num("limit");
+  const gOff = num("offset");
+  const aLim = clampLim(num("alerts_limit") !== null ? num("alerts_limit") : (gLim !== null ? gLim : 10));
+  const uLim = clampLim(num("updates_limit") !== null ? num("updates_limit") : (gLim !== null ? gLim : 10));
+  const aOff = Math.max(0, Math.round(num("alerts_offset") !== null ? num("alerts_offset") : (gOff !== null ? gOff : 0)));
+  const uOff = Math.max(0, Math.round(num("updates_offset") !== null ? num("updates_offset") : (gOff !== null ? gOff : 0)));
+  const aPage = await readNoticePage(env, false, aLim, aOff);
+  const uPage = await readNoticePage(env, true, uLim, uOff);
+  let updates = uPage.items;
+  let updatesTotal = uPage.total;
+  let builtinTs = 0;
+  if (!updatesTotal) {
+    // 기록이 비어 있어도 현재 버전의 내장 릴리스 노트 1건은 보여 준다
+    builtinTs = noticeVersionTs(TEAM4_VERSION);
+    const builtin = {
+      id: "v" + TEAM4_VERSION, kind: "app_update", category: "업데이트",
+      title: "🆕 TEAM 4 업데이트 (" + TEAM4_VERSION + ")",
+      body: TEAM4_UPDATE_NOTE + " · 앱을 다시 열어 주세요.",
+      version: TEAM4_VERSION, created_at: new Date(builtinTs || 0).toISOString(), ts: builtinTs || 0, builtin: true,
+    };
+    updatesTotal = 1;
+    updates = uOff === 0 ? [builtin] : [];
+  }
+  const maxTs = (arr) => arr.reduce((m, x) => Math.max(m, Number(x.ts) || 0), 0);
+  const maxId = (arr) => arr.reduce((m, x) => (typeof x.id === "number" ? Math.max(m, x.id) : m), 0);
+  // 새 항목 수(unread) — since(ms) 를 준 탭만 계산
+  const aSince = num("alerts_since");
+  const uSince = num("updates_since");
+  let unread = null;
+  if (aSince !== null || uSince !== null) {
+    let ua = 0, uu = 0;
+    if (aSince !== null) ua = await countNoticeUnread(env, false, Math.max(0, Math.round(aSince)));
+    if (uSince !== null) {
+      if (builtinTs > 0) uu = (Math.max(0, Math.round(uSince)) < builtinTs) ? 1 : 0;
+      else uu = await countNoticeUnread(env, true, Math.max(0, Math.round(uSince)));
+    }
+    unread = { alerts: ua, updates: uu };
+  }
+  return {
+    ok: true, serverNow: Date.now(),
+    alerts: aPage.items, updates,
+    total: { alerts: aPage.total, updates: updatesTotal },
+    hasMore: { alerts: aOff + aPage.items.length < aPage.total, updates: uOff + updates.length < updatesTotal },
+    counts: { alerts: aPage.items.length, updates: updates.length },
+    unread,
+    latestTs: { alerts: maxTs(aPage.items), updates: maxTs(updates) },
+    latestIds: { alerts: maxId(aPage.items), updates: maxId(updates) },
+  };
 }
 // 크론(5분 간격)마다 호출: 발송 시각이 된 예약을 팀원에게만 보내고 다음 회차로 넘긴다.
 // next_run_at(UTC ms)은 중복 방지 키 역할 — 보낸 회차는 next_run_at 을 즉시 다음 회차로 옮기고,
@@ -2139,7 +2236,7 @@ const CHEM_SEED_ITEMS_SILVER = [
   ["b62","Free KCN","g/L"],
 ];
 const CHEM_D1_SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS chem_tanks (tank_key TEXT PRIMARY KEY, line_id TEXT NOT NULL DEFAULT 'silver', tank_no TEXT NOT NULL DEFAULT '', tank_name TEXT NOT NULL DEFAULT '', tank_volume_l REAL, initial_bath_date TEXT NOT NULL DEFAULT '', bath_cycle_days INTEGER, max_partial_drain_pct REAL, default_chemical TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', display_name TEXT NOT NULL DEFAULT '', sort_order INTEGER)",
+  "CREATE TABLE IF NOT EXISTS chem_tanks (tank_key TEXT PRIMARY KEY, line_id TEXT NOT NULL DEFAULT 'silver', tank_no TEXT NOT NULL DEFAULT '', tank_name TEXT NOT NULL DEFAULT '', tank_volume_l REAL, initial_bath_date TEXT NOT NULL DEFAULT '', bath_cycle_days INTEGER, max_partial_drain_pct REAL, default_chemical TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '', display_name TEXT NOT NULL DEFAULT '', sort_order INTEGER, is_hidden INTEGER NOT NULL DEFAULT 0)",
   "CREATE INDEX IF NOT EXISTS idx_chem_tanks_line ON chem_tanks(line_id, tank_no)",
   "CREATE TABLE IF NOT EXISTS chem_items (item_key TEXT PRIMARY KEY, tank_key TEXT NOT NULL DEFAULT '', line_id TEXT NOT NULL DEFAULT 'silver', item_name TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT '', spec_min REAL, spec_max REAL, control_min REAL, control_max REAL, target_value REAL, chemical_name TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL DEFAULT '')",
   "CREATE INDEX IF NOT EXISTS idx_chem_items_tank ON chem_items(tank_key, line_id)",
@@ -2229,6 +2326,8 @@ async function ensureChemSchema(env) {
       // 2026-12-29.6: 기존 DB(초기 chem_tanks)에 관리자 배치·명칭 컬럼이 없으면 추가 (이미 있으면 오류 무시)
       try { await env.DB.prepare("ALTER TABLE chem_tanks ADD COLUMN display_name TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
       try { await env.DB.prepare("ALTER TABLE chem_tanks ADD COLUMN sort_order INTEGER").run(); } catch (e) {}
+      // 2026-12-29.9: 관리자 숨김(메인 페이지에서 숨김) 컬럼 — 없으면 추가(멱등)
+      try { await env.DB.prepare("ALTER TABLE chem_tanks ADD COLUMN is_hidden INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
       // 시드(멱등): 은도금 15탱크 + 39항목 — INSERT OR IGNORE 로 기존 값(메모·부피 등)을 덮지 않는다.
       const tankVals = CHEM_SEED_TANKS_SILVER.map((no) => {
         const key = chemTankKey(no);
@@ -2263,6 +2362,7 @@ function normalizeChemTank(r) {
     notes: String(r.notes || ""),
     display_name: String(r.display_name || ""),
     sort_order: r.sort_order === null || r.sort_order === undefined ? null : Number(r.sort_order),
+    is_hidden: !!Number(r.is_hidden),
     updated_at: String(r.updated_at || ""),
   };
 }
@@ -2577,7 +2677,13 @@ async function handleChemApi(request, env, ctx, url, p) {
       if (!cur) return jsonResp({ ok: false, message: "탱크를 찾을 수 없습니다: " + key }, 404);
       const hasName = Object.prototype.hasOwnProperty.call(raw, "display_name") || Object.prototype.hasOwnProperty.call(raw, "displayName");
       const hasSort = Object.prototype.hasOwnProperty.call(raw, "sort_order") || Object.prototype.hasOwnProperty.call(raw, "sortOrder");
+      const hasHidden = Object.prototype.hasOwnProperty.call(raw, "is_hidden") || Object.prototype.hasOwnProperty.call(raw, "isHidden");
       const display_name = hasName ? cleanStr(raw.display_name !== undefined ? raw.display_name : raw.displayName, 60) : String(cur.display_name || "");
+      let is_hidden = Number(cur.is_hidden) ? 1 : 0;
+      if (hasHidden) {
+        const hv = raw.is_hidden !== undefined ? raw.is_hidden : raw.isHidden;
+        is_hidden = (hv === true || hv === 1 || hv === "1" || hv === "true") ? 1 : 0;
+      }
       let sort_order = (cur.sort_order === null || cur.sort_order === undefined) ? null : Number(cur.sort_order);
       if (hasSort) {
         const so = raw.sort_order !== undefined ? raw.sort_order : raw.sortOrder;
@@ -2588,7 +2694,7 @@ async function handleChemApi(request, env, ctx, url, p) {
           sort_order = Math.round(nn);
         }
       }
-      await env.DB.prepare("UPDATE chem_tanks SET display_name = ?, sort_order = ?, updated_at = ? WHERE tank_key = ?").bind(display_name, sort_order, now, key).run();
+      await env.DB.prepare("UPDATE chem_tanks SET display_name = ?, sort_order = ?, is_hidden = ?, updated_at = ? WHERE tank_key = ?").bind(display_name, sort_order, is_hidden, now, key).run();
       n++;
     }
     if (!n) return jsonResp({ ok: false, message: "변경할 탱크가 없습니다" }, 400);
@@ -3266,6 +3372,11 @@ export default {
     if (p === "/api/sync-rev" && request.method === "GET") {
       const r = await getSyncRev(env);
       return jsonResp({ ok: true, rev: r.rev, updatedAt: r.updatedAt, serverNow: Date.now() });
+    }
+
+    // 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 로그인·PIN 없이 읽기 전용(팀원·라인장·관리자 모두 같은 목록)
+    if (p === "/api/notices" && request.method === "GET") {
+      return jsonResp(await buildNoticesPayload(env, url.searchParams));
     }
 
     if (p === "/api/settings" && request.method === "POST") {

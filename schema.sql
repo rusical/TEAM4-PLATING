@@ -122,7 +122,8 @@ CREATE TABLE IF NOT EXISTS chem_tanks (
   notes TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT '',
   display_name TEXT NOT NULL DEFAULT '',
-  sort_order INTEGER
+  sort_order INTEGER,
+  is_hidden INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_chem_tanks_line ON chem_tanks(line_id, tank_no);
 

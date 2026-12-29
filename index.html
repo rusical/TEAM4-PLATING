@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-29.8">
+<meta name="team4-version" content="2026-12-29.9">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -177,6 +177,14 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .header-actions .excel-btn.hdr-icon svg{width:25px;height:25px;display:block;flex:0 0 auto;}
 .header-actions .excel-btn.hdr-icon:active{transform:scale(.94);}
 .header-actions .excel-btn.hdr-icon.active{border-color:var(--accent);background:var(--tint-10);}
+/* 2026-12-29.9: 상단 공지 아이콘(달력 왼쪽 · 메가폰) + 안 읽은 개수 배지 */
+.header-actions .excel-btn.hdr-icon#noticeBtn{position:relative;border-color:#fcd34d;background:#fffbeb;}
+:root[data-theme="dark"] .header-actions .excel-btn.hdr-icon#noticeBtn{border-color:rgba(252,211,77,.55);background:rgba(245,158,11,.16);}
+.header-actions .excel-btn.hdr-icon#noticeBtn:active{transform:scale(.9);background:#fef3c7;}
+:root[data-theme="dark"] .header-actions .excel-btn.hdr-icon#noticeBtn:active{background:rgba(245,158,11,.3);}
+.header-actions .excel-btn.hdr-icon .hdr-badge{position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#ef4444;color:#ffffff;border:1.5px solid var(--topbar-bg);font-size:9.5px;font-weight:900;line-height:12px;text-align:center;letter-spacing:-.02em;pointer-events:none;font-variant-numeric:tabular-nums;z-index:1;}
+.header-actions .excel-btn.hdr-icon .hdr-badge.hidden{display:none!important;}
+@media (max-width:380px){ .header-actions{gap:4px;} .header-actions .excel-btn.hdr-icon{width:34px;height:35px;} .header-actions .excel-btn.hdr-icon svg{width:23px;height:23px;} }
 /* 🚨 사이렌(긴급 알림) — 모든 역할에 보이는 빨간 아이콘 */
 .header-actions .excel-btn.hdr-icon#sirenBtn{border-color:#fca5a5;background:#fef2f2;}
 :root[data-theme="dark"] .header-actions .excel-btn.hdr-icon#sirenBtn{border-color:rgba(248,113,113,.6);background:rgba(239,68,68,.18);}
@@ -1132,7 +1140,15 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-section-cnt{font-size:11px;font-weight:700;color:var(--muted);}
 /* 2026-12-29.7: 탱크 목록 2열 컴팩트 카드 그리드 (편집 모드만 1열) */
 .chem-tank-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+/* 2026-12-29.9: 기본 배치 — 세로로 먼저 채우고 2열(1열 1..rows ↓ → 2열 rows+1..n ↓) */
+.chem-tank-list.is-col-major{grid-auto-flow:column;}
 .chem-tank-list.is-edit{display:flex;flex-direction:column;gap:6px;}
+/* 2026-12-29.9: 편집 행 숨김 표시 — 카드별 숨김/표시 토글 */
+.chem-edit-row.is-hidden{opacity:.55;background:var(--panel2);border-style:dashed;}
+.chem-edit-row.is-hidden .chem-edit-name{color:var(--muted);}
+.chem-hide-btn{flex:0 0 auto;height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chem-hide-btn.is-hidden{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn);}
+.chem-hide-btn:active{transform:scale(.95);}
 .chem-tcard{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;width:100%;min-width:0;text-align:left;padding:8px 9px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;}
 .chem-tcard:active{background:var(--tint-soft);}
 .chem-tcard-main{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:2px;}
@@ -1153,6 +1169,16 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-section-empty{padding:10px 8px;border:1px dashed var(--line);border-radius:10px;}
 .chem-edit-toggle{height:30px;padding:0 9px;font-size:11.5px;font-weight:800;border-radius:8px;flex:0 0 auto;white-space:nowrap;}
 .chem-edit-toggle.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+/* 2026-12-29.9: 라인 토글(전체|은도금|무전해) 오른쪽 컴팩트 옵션(톱니) 아이콘 — 관리자 전용 배치/명칭·공정 연결 편집 */
+.chem-row + .chem-row{margin-top:6px;}
+.chem-row-line{flex-wrap:nowrap;}
+.chem-line-seg{flex:0 1 auto;min-width:0;}
+.chem-line-seg .chem-seg-btn{padding:0 9px;}
+.chem-edit-gear{width:34px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chem-edit-gear svg{width:20px;height:20px;display:block;}
+.chem-edit-gear:active{transform:scale(.94);}
+.chem-edit-gear.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+@media (max-width:359px){ .chem-line-seg .chem-seg-btn{padding:0 6px;font-size:11.5px;} }
 .chem-edit-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--tint-soft);border:1px solid var(--tint-line);border-radius:10px;padding:6px 8px;margin-bottom:8px;}
 .chem-edit-note{flex:1 1 140px;font-size:11px;font-weight:700;color:var(--text);line-height:1.35;}
 .chem-edit-row{display:flex;align-items:center;gap:7px;padding:7px 8px;border:1px solid var(--line);border-radius:11px;background:var(--panel);}
@@ -1189,6 +1215,9 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .chem-tank-list-wrap{position:relative;}
 .chem-link-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible;}
 .chem-link-svg .chem-link-path{fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.62;}
+/* 2026-12-29.9: 기본 순차 연결선(커스텀 chem_links 없음) — 살짝 더 연하게 */
+.chem-link-svg .chem-link-path.chem-link-auto{opacity:.5;stroke-dasharray:0;}
+.chem-link-svg .chem-link-arrow.chem-link-auto{opacity:.58;}
 .chem-link-svg[data-line="silver"] .chem-link-path{stroke:#3b82f6;}
 .chem-link-svg[data-line="electroless"] .chem-link-path{stroke:#16a34a;}
 .chem-link-svg[data-line="silver"] .chem-link-arrow{fill:#3b82f6;opacity:.72;}
@@ -1197,7 +1226,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 :root[data-theme="dark"] .chem-link-svg[data-line="silver"] .chem-link-arrow{fill:#60a5fa;}
 :root[data-theme="dark"] .chem-link-svg[data-line="electroless"] .chem-link-path{stroke:#34d399;}
 :root[data-theme="dark"] .chem-link-svg[data-line="electroless"] .chem-link-arrow{fill:#34d399;}
-.chem-tcard.chem-drag-src{opacity:0;pointer-events:none;}
+.chem-tcard.chem-drag-src{display:none;}
 .chem-drag-ph{box-sizing:border-box;border:2px dashed var(--accent);border-radius:12px;background:var(--tint-soft);min-height:84px;}
 .chem-drag-clone{position:fixed;z-index:260;pointer-events:none;margin:0;box-sizing:border-box;box-shadow:0 16px 32px rgba(14,26,36,.30),0 4px 10px rgba(14,26,36,.18);transform:scale(1.04);opacity:.96;will-change:left,top;overflow:hidden;}
 :root[data-theme="dark"] .chem-drag-clone{box-shadow:0 18px 36px rgba(0,0,0,.72),0 4px 12px rgba(0,0,0,.5);}
@@ -1212,6 +1241,47 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;}
 .chem-link-row .chem-link-arrow-txt{color:var(--accent);font-weight:800;}
 .chem-link-row .chem-link-rm{flex:0 0 auto;height:26px;padding:0 9px;font-size:11px;border-radius:7px;}
 .chem-link-empty{font-size:11.5px;color:var(--muted);font-weight:600;padding:4px 2px;}
+/* ===== 2026-12-29.9: 📣 공지 팝업(알림 · 업데이트) + 하단 즉시 알림 토스트 ===== */
+.notice-overlay{position:fixed;inset:0;z-index:125;background:var(--bg);color:var(--text);display:flex;flex-direction:column;}
+.notice-topbar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px;background:var(--topbar-bg);border-bottom:1px solid var(--line-soft);}
+.notice-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));}
+.notice-inner{max-width:560px;margin:0 auto;padding:10px 12px 0;}
+.notice-tabs{margin-bottom:10px;}
+.notice-tab-inner{display:inline-flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;}
+.notice-tab-new{display:inline-block;margin-left:4px;font-size:10.5px;font-weight:900;letter-spacing:0;line-height:1.1;color:#fde047;-webkit-text-stroke:0.7px #000;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 1px #000;font-variant-numeric:tabular-nums;}
+.notice-list{display:flex;flex-direction:column;gap:8px;}
+.nt-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);}
+.nt-item.unread{border-color:#f59e0b;box-shadow:0 0 0 1px rgba(245,158,11,.28);}
+.nt-top{display:flex;align-items:center;gap:6px;margin-bottom:4px;}
+.nt-chip{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;font-size:10px;font-weight:800;background:var(--tint-10);color:var(--accent);border:1px solid var(--tint-line);white-space:nowrap;}
+.nt-chip.upd{background:#fef3c7;color:#92400e;border-color:#fcd34d;}
+:root[data-theme="dark"] .nt-chip.upd{background:rgba(245,158,11,.18);color:#fde68a;border-color:rgba(252,211,77,.45);}
+.nt-time{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.nt-title{font-size:13px;font-weight:800;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;}
+.nt-body{font-size:12.5px;font-weight:500;color:var(--text);line-height:1.5;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;margin-top:3px;}
+/* 2026-12-29.9: 목록 = 한 줄 요약 행(10건씩) · 이전 기록 버튼 · 상세 보기 카드 */
+.nt-row{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:10px 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:var(--shadow);}
+.nt-row:active{background:var(--tint-soft);}
+.nt-row.unread{border-color:#f59e0b;box-shadow:0 0 0 1px rgba(245,158,11,.25);}
+.nt-row-time{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.nt-row-sum{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nt-row-chev{flex:0 0 auto;color:var(--muted);font-size:15px;line-height:1;}
+.nt-more{display:block;width:100%;height:38px;margin-top:8px;border-radius:11px;border:1px dashed var(--line);background:var(--panel2);color:var(--muted);font-size:12px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.nt-more:active{background:var(--tint-soft);}
+.nt-detail{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 13px;box-shadow:var(--shadow);}
+.nt-detail-hd{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.nt-detail-title{font-size:14px;font-weight:800;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;margin-bottom:6px;}
+.nt-detail-body{font-size:13px;font-weight:500;line-height:1.6;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;color:var(--text);}
+.nt-loading,.nt-error{padding:30px 8px;text-align:center;font-size:12.5px;font-weight:600;color:var(--muted);}
+.nt-error{color:var(--danger-ink);}
+.notice-toast{position:absolute;left:50%;bottom:calc(var(--tabbar-total) + 12px);transform:translateX(-50%) translateY(8px);max-width:calc(100vw - 28px);display:flex;align-items:center;gap:7px;padding:10px 15px;border-radius:999px;background:#0f172a;color:#ffffff;border:1px solid #f59e0b;box-shadow:0 10px 24px rgba(15,23,42,.28);font-size:12.5px;font-weight:800;z-index:60;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.notice-toast .nt-ico{font-size:14px;line-height:1;flex:0 0 auto;}
+:root[data-theme="dark"] .notice-toast{background:#18232e;border-color:#fbbf24;}
+.notice-toast.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0);}
+/* 2026-12-29.9: 은도금 Ah 임시저장(초안) 안내 + 초안 지우기 */
+.ag-draft-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 9px;padding:5px 9px;border-radius:9px;background:var(--warn-bg);border:1px solid var(--warn-line);font-size:11px;font-weight:700;color:var(--warn);}
+.ag-draft-hint.hidden{display:none!important;}
+.ag-draft-hint button{flex:0 0 auto;height:24px;padding:0 8px;border-radius:7px;border:1px solid var(--warn-line);background:var(--panel);color:var(--warn);font-size:10.5px;font-weight:800;line-height:1;cursor:pointer;}
 </style>
 </head>
 <body>
@@ -1226,6 +1296,10 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;}
   <div class="header-actions" id="headerActions" data-role="member">
     <button class="excel-btn hdr-icon" id="sirenBtn" type="button" aria-label="긴급 알림" title="긴급 알림">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.1c-.62 0-1.1.46-1.1 1.05v1.3c0 .6.48 1.05 1.1 1.05s1.1-.45 1.1-1.05v-1.3c0-.59-.48-1.05-1.1-1.05z" fill="#ef4444"/><path d="M4.7 4.9a1.02 1.02 0 0 1 1.44 0l.9.9a1.02 1.02 0 1 1-1.44 1.44l-.9-.9a1.02 1.02 0 0 1 0-1.44z" fill="#f59e0b"/><path d="M19.3 4.9a1.02 1.02 0 0 0-1.44 0l-.9.9a1.02 1.02 0 1 0 1.44 1.44l.9-.9a1.02 1.02 0 0 0 0-1.44z" fill="#f59e0b"/><path d="M12 6.9c-2.6 0-4.6 2.05-4.6 4.6v3.5h9.2v-3.5c0-2.55-2-4.6-4.6-4.6z" fill="#dc2626"/><path d="M12 8.4c.42 0 .8.34.8.78v2.2c0 .44-.38.78-.8.78s-.8-.34-.8-.78v-2.2c0-.44.38-.78.8-.78z" fill="#fecaca"/><path d="M6 10.6c-1.5 0-2.7 1.2-2.7 2.7v.6h2.4v-.6c0-.16.14-.3.3-.3v-2.4z" fill="#fca5a5"/><path d="M18 10.6v2.4c.16 0 .3.14.3.3v.6h2.4v-.6c0-1.5-1.2-2.7-2.7-2.7z" fill="#fca5a5"/><path d="M4 15.6h16c.72 0 1.3.58 1.3 1.3v.9c0 .9-.73 1.6-1.6 1.6H4.3c-.9 0-1.6-.7-1.6-1.6v-.9c0-.72.58-1.3 1.3-1.3z" fill="#b91c1c"/><path d="M2.2 21h19.6" stroke="#7f1d1d" stroke-width="1.3" stroke-linecap="round"/></svg>
+    </button>
+    <button class="excel-btn hdr-icon" id="noticeBtn" type="button" aria-label="공지" title="공지">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.1 9.5 15.7 4.1v15.8L3.1 14.5z" fill="#f59e0b" stroke="#b45309" stroke-width="1.15" stroke-linejoin="round"/><path d="M15.7 7.3 19.5 5.5v13L15.7 16.7z" fill="#fbbf24" stroke="#b45309" stroke-width="1.15" stroke-linejoin="round"/><path d="M6.1 13.9l1.05 4.8c.15.66.73 1.12 1.4 1.12h1.05c.88 0 1.53-.84 1.3-1.69l-1.02-3.85z" fill="#fde047" stroke="#b45309" stroke-width="1.1" stroke-linejoin="round"/><path d="M21.3 9.4c.6.7.95 1.65.95 2.6s-.35 1.9-.95 2.6" stroke="#f59e0b" stroke-width="1.65" stroke-linecap="round" fill="none"/><circle cx="5.6" cy="12" r="1.15" fill="#fff7ed"/><path d="M5.6 10.85v2.3" stroke="#b45309" stroke-width="1" stroke-linecap="round"/></svg>
+      <span class="hdr-badge hidden" id="noticeBadge" aria-hidden="true">0</span>
     </button>
     <button class="excel-btn hdr-icon" id="calBtn" type="button" aria-label="달력" title="달력">
       <svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="t4CalClip"><rect x="2.5" y="4.5" width="19" height="17" rx="3.2"/></clipPath></defs><rect x="2.5" y="4.5" width="19" height="17" rx="3.2" fill="#ffffff"/><g clip-path="url(#t4CalClip)"><rect x="2.5" y="4.5" width="19" height="5.4" fill="#ef4444"/><rect x="2.5" y="4.5" width="19" height="17" rx="3.2" fill="none" stroke="#94a3b8" stroke-width="1.15"/></g><rect x="6.9" y="2.5" width="2.5" height="4.4" rx="1.25" fill="#475569"/><rect x="14.6" y="2.5" width="2.5" height="4.4" rx="1.25" fill="#475569"/><rect x="5.8" y="12.1" width="2.7" height="2.2" rx=".55" fill="#ef4444"/><rect x="10.7" y="12.1" width="2.7" height="2.2" rx=".55" fill="#64748b"/><rect x="15.6" y="12.1" width="2.7" height="2.2" rx=".55" fill="#64748b"/><rect x="5.8" y="16.1" width="2.7" height="2.2" rx=".55" fill="#64748b"/><rect x="10.7" y="16.1" width="2.7" height="2.2" rx=".55" fill="#64748b"/><rect x="15.6" y="16.1" width="2.7" height="2.2" rx=".55" fill="#f59e0b"/></svg>
@@ -1286,6 +1360,8 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;}
 </nav>
 
 <div class="toast" id="toast"></div>
+<div class="notice-toast" id="noticeToast" role="status" aria-live="polite"><span class="nt-ico" aria-hidden="true">📣</span><span id="noticeToastTxt"></span></div>
+<div id="noticeHost"></div>
 <div id="dfModalHost"></div>
 <div id="exModalHost"></div>
 <div id="calHost"></div>
@@ -1463,7 +1539,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-29.8';   // 2026-12-29.8: 하위 페이지 뒤로/앞으로 엣지 스와이프(backStack/forwardStack) · 하단 탭 약품을 불량 왼쪽으로 · 약품 카드 길게 눌러 끼워넣기 재정렬(점선 자리표시) · 공정 연결(chem_links·메인 SVG 연결선)
+const TEAM4_VERSION = '2026-12-29.9';   // 2026-12-29.9: 상단 공지 아이콘(알림·업데이트 팝업·NEW 개수·하단 토스트) + 은도금 Ah 입력 로컬 임시저장(초안 자동 복원)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -1966,6 +2042,8 @@ function applyTabRender(prevTab, dir){
 }
 function goTab(tab){
   const prevTab = state.tab;
+  // 2026-12-29.9: 은도금 입력 중이던 초안을 탭을 떠나기 전에 즉시 저장한다
+  try { agDraftFlush(); } catch(e){}
   const dir = tabMoveDir(tab);
   // 2026-12-29.8: 하위 페이지 내비게이션 기록 — 탭을 누르면 새 기록을 시작하고(스택 초기화),
   // 옵션 화면은 지금 탭의 하위 화면으로 기록한다(뒤로 스와이프로 이전 탭 복귀).
@@ -2379,6 +2457,87 @@ function bathStatsHTML(){
 }
 
 /* ============================================================
+   3-1. 은도금 Ah 입력 임시저장(초안) — 2026-12-29.9
+   · 입력할 때마다 localStorage team4_silver_draft_v1[날짜] 에 저장(100ms 디바운스 + change·숨김·이탈 시 플러시)
+   · 앱을 다시 열거나 은도금 탭/날짜로 돌아오면 입력칸·구분을 그대로 복원하고 Ah·A·요약 5칸을 즉시 계산
+   · 서버 저장(저장 → 200 OK)이 끝나면 그 날짜 초안을 지운다
+   ============================================================ */
+const AG_DRAFT_KEY = 'team4_silver_draft_v1';
+const AG_DRAFT = { timer: 0, dirtyDate: '' };
+function agDraftMap(){
+  try { const m = JSON.parse(localStorage.getItem(AG_DRAFT_KEY) || '{}'); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; } catch(e){ return {}; }
+}
+function agDraftWriteMap(map){ try { localStorage.setItem(AG_DRAFT_KEY, JSON.stringify(map)); } catch(e){} }
+function agDraftGet(date){
+  const d = String(date || '').trim(); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+  const rec = agDraftMap()[d];
+  if (!rec || typeof rec !== 'object' || !Array.isArray(rec.rows)) return null;
+  return rec;
+}
+function agDraftRowsHaveContent(rows){
+  return !!(rows || []).some(r => r && (String(r.dm || '').trim() !== '' || String(r.q || '').trim() !== '' || String(r.m || '').trim() !== '' || normSlot(r.slot) !== 'am'));
+}
+function agDraftHas(date){
+  const rec = agDraftGet(date);
+  return !!(rec && agDraftRowsHaveContent(rec.rows));
+}
+function agDraftCollect(){
+  const wrap = $('#agRowsWrap'); if (!wrap) return null;
+  const dateEl = $('#agDate');
+  const date = String((dateEl && dateEl.value) || state.agDate || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const rows = $$('#agRowsWrap .ag-row').map(row => ({
+    dm: String((row.querySelector('.ag-dm') || {}).value || ''),
+    q: String((row.querySelector('.ag-q') || {}).value || ''),
+    m: String((row.querySelector('.ag-m') || {}).value || ''),
+    slot: normSlot((row.querySelector('.ag-slot') || {}).value || 'am')
+  }));
+  return { date, rows };
+}
+function agDraftHintShow(txt){
+  const h = $('#agDraftHint'), t = $('#agDraftHintTxt');
+  if (!h) return;
+  if (t && txt) t.textContent = txt;
+  h.classList.remove('hidden');
+}
+function agDraftHintHide(){ const h = $('#agDraftHint'); if (h) h.classList.add('hidden'); }
+function agDraftFlush(){
+  clearTimeout(AG_DRAFT.timer); AG_DRAFT.timer = 0;
+  if (!AG_DRAFT.dirtyDate) return;
+  if (state.tab !== 'silver' || state.silverSub !== 'input') return;
+  const cur = agDraftCollect(); if (!cur || cur.date !== AG_DRAFT.dirtyDate) return;
+  const map = agDraftMap();
+  const hasContent = agDraftRowsHaveContent(cur.rows);
+  if (hasContent) map[cur.date] = { date: cur.date, rows: cur.rows, rowsCount: cur.rows.length, savedAt: Date.now() };
+  else delete map[cur.date];
+  const cutoff = Date.now() - 14 * 24 * 3600 * 1000;
+  for (const k of Object.keys(map)){ const v = map[k]; if (!v || !v.savedAt || v.savedAt < cutoff) delete map[k]; }
+  agDraftWriteMap(map);
+  AG_DRAFT.dirtyDate = '';
+  if (!hasContent) agDraftHintHide();
+}
+function agDraftScheduleSave(){
+  if (state.tab !== 'silver' || state.silverSub !== 'input') return;
+  const dateEl = $('#agDate');
+  const d = String((dateEl && dateEl.value) || state.agDate || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+  AG_DRAFT.dirtyDate = d;
+  agDraftHintShow('임시저장됨 · 자동 저장');
+  clearTimeout(AG_DRAFT.timer);
+  AG_DRAFT.timer = setTimeout(agDraftFlush, 100);
+}
+function agDraftClear(date){
+  const d = String(date || '').trim();
+  clearTimeout(AG_DRAFT.timer); AG_DRAFT.timer = 0;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+  const map = agDraftMap();
+  if (Object.prototype.hasOwnProperty.call(map, d)){ delete map[d]; agDraftWriteMap(map); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { try { agDraftFlush(); } catch(e){} } });
+window.addEventListener('pagehide', () => { try { agDraftFlush(); } catch(e){} });
+window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e){} });
+
+/* ============================================================
    3. 은도금 Ah 탭
    ============================================================ */
 function renderSilver(){
@@ -2406,6 +2565,10 @@ function renderSilver(){
     const existingLBText = existingDay ? silverLBText(existingDay) : '';
     const minRows = Math.max(defRows, existingItems.length + 5);
     if (!state.agRowsCount || state.agRowsCount < minRows) state.agRowsCount = minRows;
+    // 2026-12-29.9: 이 날짜에 임시저장 초안이 있으면 줄 수를 먼저 맞춰 두고 아래에서 입력칸에 그대로 복원한다
+    const draftRec = agDraftGet(state.agDate);
+    const draftRows = (draftRec && Array.isArray(draftRec.rows) && agDraftRowsHaveContent(draftRec.rows)) ? draftRec.rows : null;
+    if (draftRows && draftRows.length > state.agRowsCount) state.agRowsCount = draftRows.length;
     const recent = [...days].reverse().slice(0, 8);
     const makeRowHTML = (idx, it, slot) => {
       const cdRow = it ? agItemCd(it) : '';
@@ -2465,6 +2628,10 @@ function renderSilver(){
             </div>
             <button type="button" class="lb-nav-btn" id="agNextDate" aria-label="다음 날짜" title="다음 날짜 (+1일)">▶</button>
           </div>
+        </div>
+        <div class="ag-draft-hint hidden" id="agDraftHint" role="status">
+          <span id="agDraftHintTxt">임시저장 복원됨</span>
+          <button type="button" id="agDraftClearBtn">초안 지우기</button>
         </div>
         <div class="ag-slot-banner" id="agSlotBanner" aria-live="polite">자동 로딩바: 오전 0 · 오후 0 · 잔업 0 (합 0)</div>
         <div class="ag-hdr">
@@ -2550,7 +2717,7 @@ function renderSilver(){
 
   $('#app').innerHTML = subNav + body;
 
-  $$('.subtab').forEach(b => b.addEventListener('click', () => { state.silverSub = b.dataset.sub; render(); }));
+  $$('#app .subtab').forEach(b => b.addEventListener('click', () => { state.silverSub = b.dataset.sub; render(); }));
   if ($('#agYearSel')) $('#agYearSel').addEventListener('change', e => { state.silverYear = e.target.value; render(); });
 
   $$('.day-card').forEach(card => card.addEventListener('click', (e) => {
@@ -2659,7 +2826,10 @@ function renderSilver(){
     };
 
     const bindRowInputs = (root) => {
-      root.querySelectorAll('input').forEach(inp => inp.addEventListener('input', updAg));
+      root.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', () => { updAg(); agDraftScheduleSave(); });
+        inp.addEventListener('change', () => { updAg(); agDraftScheduleSave(); agDraftFlush(); });
+      });
     };
     bindRowInputs($('#agRowsWrap'));
     // 구분 드롭다운 변경 → 해당 줄부터 마지막 줄까지 연쇄 변경 (앞 줄은 유지)
@@ -2677,8 +2847,39 @@ function renderSilver(){
         s.dataset.slot = val;
       }
       updAg();
+      agDraftScheduleSave(); agDraftFlush();
     });
+    // 2026-12-29.9: 이 날짜의 임시저장 초안을 입력칸에 그대로 복원 → updAg() 로 Ah·A·요약 5칸 즉시 재계산
+    const draftRecB = agDraftGet(state.agDate);
+    const draftRowsB = (draftRecB && Array.isArray(draftRecB.rows) && agDraftRowsHaveContent(draftRecB.rows)) ? draftRecB.rows : null;
+    if (draftRowsB && draftRowsB.length){
+      const rows = $$('#agRowsWrap .ag-row');
+      draftRowsB.forEach((r, i) => {
+        const row = rows[i]; if (!row || !r) return;
+        const dm = row.querySelector('.ag-dm'), q = row.querySelector('.ag-q'), m = row.querySelector('.ag-m'), sl = row.querySelector('.ag-slot');
+        if (dm && r.dm !== undefined && r.dm !== null) dm.value = String(r.dm);
+        if (q && r.q !== undefined && r.q !== null) q.value = String(r.q);
+        if (m && r.m !== undefined && r.m !== null) m.value = String(r.m);
+        if (sl){ const v = normSlot(r.slot); sl.value = v; sl.dataset.slot = v; }
+      });
+      // 초안보다 많은 빈 줄은 마지막 초안 줄의 구분을 물려받게 한다
+      if (rows.length > draftRowsB.length){
+        const lastSlot = normSlot(draftRowsB[draftRowsB.length - 1] && draftRowsB[draftRowsB.length - 1].slot);
+        for (let j = draftRowsB.length; j < rows.length; j++){
+          const sl = rows[j].querySelector('.ag-slot'); if (sl){ sl.value = lastSlot; sl.dataset.slot = lastSlot; }
+        }
+      }
+      agDraftHintShow('임시저장 복원됨');
+    }
     updAg();
+    if ($('#agDraftClearBtn')) $('#agDraftClearBtn').addEventListener('click', () => {
+      const d = String(state.agDate || '');
+      agDraftClear(d);
+      AG_DRAFT.dirtyDate = '';
+      state.agRowsCount = null;
+      render();
+      toast('임시저장 초안을 지웠어요');
+    });
     $('#agDate').addEventListener('change', (e) => {
       state.agDate = e.target.value;
       state.agRowsCount = null;
@@ -2715,6 +2916,7 @@ function renderSilver(){
       `;
       $('#agRowsWrap').appendChild(div);
       bindRowInputs(div);
+      agDraftScheduleSave();
     };
     $('#agAddRowTopBtn').addEventListener('click', addRow);
 
@@ -2740,6 +2942,9 @@ function renderSilver(){
         const j = await res.json();
         if (!res.ok || !j.ok) throw new Error(j.message || '저장 실패');
         state.silver = j.silver;
+        // 2026-12-29.9: 서버 저장 성공 → 그 날짜 임시저장 초안 삭제
+        agDraftClear(date);
+        AG_DRAFT.dirtyDate = '';
         state.agRowsCount = null;
         const sc = slotCounts(items);
         toast(`${items.length}개 저장 완료 · 오전 ${sc.am} / 오후 ${sc.pm} / 잔업 ${sc.ot}`);
@@ -4924,6 +5129,309 @@ function renderAlerts(){
 }
 
 /* ============================================================
+   4-5-2. 공지 팝업(알림 · 업데이트) — 2026-12-29.9
+   · 상단 헤더 공지 아이콘(달력 왼쪽) → 모달: 알림 | 업데이트 두 탭
+   · 안 읽은 항목이 있으면 탭 이름 옆에 (NEW N) 노란 글씨·검은 테두리, 헤더 아이콘에 빨간 배지
+   · 목록은 한 줄 요약 10건씩 — 아래 '이전 기록 (+10개)' 로 10건씩 더 불러온다
+   · 행을 탭하면 같은 모달 안 상세 보기 — 상세일 때만 좌측 상단 ← 뒤로 가기 버튼 표시
+   · 모든 역할(member·lead·admin)이 GET /api/notices 로 같은 목록을 읽는다(읽기 전용 · PIN 없음)
+   · 하단 즉시 알림 토스트: 앱을 열거나 새 항목이 도착하면 하단 탭바 위에 잠깐 표시 → 탭하면 팝업
+   ============================================================ */
+const NOTICES = {
+  loaded: false, loading: false, open: false, tab: 'alerts',
+  alerts: [], updates: [],
+  total: { alerts: 0, updates: 0 }, unread: { alerts: 0, updates: 0 },
+  shown: { alerts: 10, updates: 10 },
+  latestTs: { alerts: 0, updates: 0 }, latestIds: { alerts: 0, updates: 0 },
+  detail: null, detailTab: 'alerts',
+  openSeen: {}, snapshotUnread: { alerts: 0, updates: 0 },
+  toasted: {}, toastTimer: 0, toastTab: 'alerts',
+  error: '', seq: 0
+};
+const NOTICE_SEEN_KEY = { alerts: 'team4_notice_seen_alerts_ts', updates: 'team4_notice_seen_updates_ts' };
+const NOTICE_PAGE_SIZE = 10;
+const NOTICE_KIND_LABEL = { immediate: '공지', scheduled: '예약', lb: '로딩바', briefing1830: '브리핑', edu0800: '교육', exambrief: '시험', calendar0700: '달력', siren: '긴급', app_update: '업데이트' };
+function noticeSeenTs(tab){
+  try { const v = Number(localStorage.getItem(NOTICE_SEEN_KEY[tab] || '')); return Number.isFinite(v) && v > 0 ? v : 0; } catch(e){ return 0; }
+}
+function noticeSetSeenTs(tab, ts){
+  try { if (ts > 0 && NOTICE_SEEN_KEY[tab]) localStorage.setItem(NOTICE_SEEN_KEY[tab], String(ts)); } catch(e){}
+}
+function noticeItemTs(it){
+  const t = Number(it && it.ts);
+  if (Number.isFinite(t) && t > 0) return t;
+  const p = Date.parse((it && it.created_at) || '');
+  return Number.isFinite(p) ? p : 0;
+}
+function noticeSeenKey(it){ return String((it && it.kind) || '') + ':' + String(it && it.id !== undefined ? it.id : '') + ':' + noticeItemTs(it); }
+function noticeTabItems(tab){ return (tab === 'updates') ? (NOTICES.updates || []) : (NOTICES.alerts || []); }
+// 지금까지 불러온 목록 기준 안 읽은 항목
+function noticeUnreadLoaded(tab){ const seen = noticeSeenTs(tab); return noticeTabItems(tab).filter(it => noticeItemTs(it) > seen); }
+// 서버가 since(확인한 시각) 이후로 계산해 준 안 읽은 수 (없으면 불러온 목록으로 대신)
+function noticeUnread(tab){ return Number(NOTICES.unread && NOTICES.unread[tab]) || 0; }
+function noticeUnreadTotal(){ return noticeUnread('alerts') + noticeUnread('updates'); }
+function noticeMarkSeen(tab){
+  let mx = NOTICES.open && NOTICES.tab === tab && NOTICES.snapshotUnread ? 0 : 0;
+  for (const it of noticeTabItems(tab)) mx = Math.max(mx, noticeItemTs(it));
+  mx = Math.max(mx, Number(NOTICES.latestTs && NOTICES.latestTs[tab]) || 0);
+  if (mx > noticeSeenTs(tab)) noticeSetSeenTs(tab, mx);
+  if (NOTICES.unread) NOTICES.unread[tab] = 0;
+  return mx;
+}
+// 지금 화면에 보여 줄 안 읽은 기준 — 보고 있는 탭은 '열었을 때'의 기준을 유지해 방금 연 탭도 (NEW N) 이 보이게 한다
+function noticeDisplaySeen(tab){
+  if (NOTICES.open && NOTICES.tab === tab) return Number(NOTICES.openSeen && NOTICES.openSeen[tab]) || 0;
+  return noticeSeenTs(tab);
+}
+function noticeDisplayUnread(tab){
+  if (NOTICES.open && NOTICES.tab === tab && NOTICES.snapshotUnread) return Number(NOTICES.snapshotUnread[tab]) || 0;
+  return noticeUnread(tab);
+}
+function noticeBadgeUpdate(){
+  const total = noticeUnreadTotal();
+  const badge = $('#noticeBadge'); const btn = $('#noticeBtn');
+  if (badge){ badge.textContent = total > 99 ? '99+' : String(total); badge.classList.toggle('hidden', total <= 0); }
+  if (btn){
+    btn.classList.toggle('has-unread', total > 0);
+    btn.setAttribute('aria-label', total > 0 ? ('공지 · 새 알림 ' + total + '건') : '공지');
+  }
+}
+function noticeTabNewHTML(tab){
+  const n = noticeDisplayUnread(tab);
+  return n > 0 ? `<span class="notice-tab-new" data-notice-new="${tab}">(NEW ${n})</span>` : '';
+}
+function noticeTabsHTML(){
+  const mk = (tab, label) => `<button type="button" class="subtab${NOTICES.tab === tab ? ' active' : ''}" data-notice-tab="${tab}" role="tab" aria-selected="${NOTICES.tab === tab ? 'true' : 'false'}"><span class="notice-tab-inner"><span>${label}</span>${noticeTabNewHTML(tab)}</span></button>`;
+  return mk('alerts', '알림') + mk('updates', '업데이트');
+}
+function noticeCategory(it, tab){
+  const kind = String((it && it.kind) || '');
+  return (it && it.category) || NOTICE_KIND_LABEL[kind] || (tab === 'updates' ? '업데이트' : '알림');
+}
+function noticeRowSummary(it){
+  const title = String((it && it.title) || '').trim();
+  const body = String((it && it.body) || '').trim();
+  if (!title || title === 'TEAM 4 알림') return body || title || '(내용 없음)';
+  if (body && body !== title) return title + ' — ' + body;
+  return title;
+}
+// 목록 행: 날짜 + 한 줄 요약(말줄임) — 탭하면 상세 보기
+function noticeRowHTML(it, tab){
+  const ts = noticeItemTs(it);
+  const unread = ts > noticeDisplaySeen(tab);
+  const id = String(it && it.id !== undefined ? it.id : '');
+  return `<button type="button" class="nt-row${unread ? ' unread' : ''}" data-notice-open="${esc(id)}" data-notice-row="${tab}">
+    <span class="nt-row-time">${esc(alKstShort(it && it.created_at))}</span>
+    <span class="nt-row-sum">${esc(noticeRowSummary(it))}</span>
+    <span class="nt-row-chev" aria-hidden="true">›</span>
+  </button>`;
+}
+function noticeDetailHTML(){
+  const it = NOTICES.detail; if (!it) return '';
+  const tab = NOTICES.detailTab === 'updates' ? 'updates' : 'alerts';
+  const kind = String(it.kind || '');
+  const cat = noticeCategory(it, tab);
+  const title = String(it.title || '').trim();
+  const body = String(it.body || '').trim();
+  const ver = it.version ? (' · v' + String(it.version)) : '';
+  return `<div class="nt-detail" id="noticeDetail" data-notice-id="${esc(String(it.id))}">
+    <div class="nt-detail-hd">
+      <span class="nt-chip${tab === 'updates' ? ' upd' : ''}">${esc(cat)}${esc(ver)}</span>
+      <span class="nt-time">${esc(alKstShort(it.created_at))}</span>
+    </div>
+    ${title ? `<div class="nt-detail-title">${esc(title)}</div>` : ''}
+    <div class="nt-detail-body">${esc(body || title)}</div>
+  </div>`;
+}
+function noticeListHTML(){
+  const tab = NOTICES.tab;
+  const list = noticeTabItems(tab);
+  const total = Math.max(Number(NOTICES.total[tab]) || 0, list.length);
+  if (NOTICES.loading && !NOTICES.loaded) return `<div class="nt-loading">불러오는 중…</div>`;
+  if (NOTICES.error && !NOTICES.loaded) return `<div class="nt-error">${esc(NOTICES.error)}</div><div style="text-align:center;"><button type="button" class="btn-sm" id="noticeRetry">다시 불러오기</button></div>`;
+  if (!list.length) return `<div class="nt-empty">${tab === 'updates' ? '업데이트 내역이 없어요.' : '알림이 없어요.'}</div>`;
+  const remain = Math.max(0, total - list.length);
+  return `<div class="notice-list">${list.map(it => noticeRowHTML(it, tab)).join('')}</div>` +
+    (remain > 0 ? `<button type="button" class="nt-more" id="noticeMoreBtn">이전 기록 (+${Math.min(NOTICE_PAGE_SIZE, remain)}개)</button>` : '');
+}
+function noticeOnClick(e){
+  const t = e.target; if (!t || !t.closest) return;
+  if (t.closest('#noticeCloseBtn')){ NOTICES.detail = null; closeNoticeModal(); return; }
+  if (t.closest('#noticeBackBtn')){ noticeDetailBack(); return; }
+  const tabBtn = t.closest('[data-notice-tab]');
+  if (tabBtn){ noticeSwitchTab(tabBtn.dataset.noticeTab); return; }
+  const row = t.closest('[data-notice-open]');
+  if (row){ noticeOpenDetail(row.dataset.noticeOpen); return; }
+  if (t.closest('#noticeMoreBtn')){ noticeLoadMore(); return; }
+}
+function drawNoticeModal(){
+  const host = $('#noticeHost'); if (!host) return;
+  if (!NOTICES.open){ host.innerHTML = ''; return; }
+  const inDetail = !!NOTICES.detail;
+  host.innerHTML = `<div class="notice-overlay" id="noticeOverlay" role="dialog" aria-modal="true" aria-label="공지">
+    <div class="notice-topbar">
+      <div class="cal-topbar-l">
+        ${inDetail
+          ? `<button type="button" class="cal-back" id="noticeBackBtn" aria-label="뒤로 가기" title="뒤로 가기">←</button>`
+          : `<button type="button" class="cal-back" id="noticeCloseBtn" aria-label="공지 닫기" title="닫기">✕</button>`}
+        <span class="cal-topbar-title">${inDetail ? '공지 상세' : '공지'}</span>
+      </div>
+      ${inDetail ? `<div class="cal-topbar-r"><button type="button" class="cal-ibtn" id="noticeCloseBtn" aria-label="공지 닫기" title="닫기">✕</button></div>` : ''}
+    </div>
+    <div class="notice-scroll" id="noticeScroll">
+      <div class="notice-inner">
+        ${inDetail
+          ? noticeDetailHTML()
+          : `<div class="subtabs notice-tabs" role="tablist" id="noticeTabs">${noticeTabsHTML()}</div><div id="noticeList">${noticeListHTML()}</div>`}
+      </div>
+    </div>
+  </div>`;
+  const ov = $('#noticeOverlay');
+  if (ov) ov.addEventListener('click', noticeOnClick);
+  const retry = $('#noticeRetry'); if (retry) retry.addEventListener('click', () => noticeLoad(true));
+}
+function noticeSwitchTab(tab){
+  const cur = (tab === 'updates') ? 'updates' : 'alerts';
+  if (NOTICES.tab === cur && !NOTICES.detail) return;
+  NOTICES.tab = cur;
+  NOTICES.detail = null;
+  NOTICES.openSeen[cur] = noticeSeenTs(cur);
+  NOTICES.snapshotUnread[cur] = Number(NOTICES.unread[cur]) || 0;
+  noticeMarkSeen(cur);
+  noticeBadgeUpdate();
+  drawNoticeModal();
+  if (!NOTICES.loaded && !NOTICES.loading) noticeLoad(true);
+}
+function noticeOpenDetail(id){
+  const tab = NOTICES.tab;
+  const it = noticeTabItems(tab).find(x => String(x && x.id) === String(id));
+  if (!it) return;
+  NOTICES.detail = it;
+  NOTICES.detailTab = tab;
+  drawNoticeModal();
+  const sc = $('#noticeScroll'); if (sc) sc.scrollTop = 0;
+  try { navSync(); } catch(e){}
+}
+function noticeDetailBack(){
+  if (!navBack()){ NOTICES.detail = null; drawNoticeModal(); try { navSync(); } catch(e){} }
+}
+function noticeLoadMore(){
+  const tab = NOTICES.tab;
+  if (NOTICES.loading) return;
+  NOTICES.shown[tab] = (Number(NOTICES.shown[tab]) || NOTICE_PAGE_SIZE) + NOTICE_PAGE_SIZE;
+  noticeLoad();
+}
+function openNoticeModal(tab){
+  let cur = (tab === 'alerts' || tab === 'updates') ? tab : '';
+  if (!cur){
+    // 기본 탭: 안 읽은 항목이 있는 탭 (둘 다 있거나 둘 다 없으면 알림 우선)
+    cur = noticeUnread('alerts') > 0 ? 'alerts' : (noticeUnread('updates') > 0 ? 'updates' : 'alerts');
+  }
+  NOTICES.open = true;
+  NOTICES.tab = cur;
+  NOTICES.detail = null;
+  NOTICES.openSeen = {};
+  NOTICES.snapshotUnread = { alerts: Number(NOTICES.unread.alerts) || 0, updates: Number(NOTICES.unread.updates) || 0 };
+  NOTICES.openSeen[cur] = noticeSeenTs(cur);
+  noticeMarkSeen(cur);
+  noticeBadgeUpdate();
+  noticeHideToast();
+  drawNoticeModal();
+  if (!NOTICES.loaded && !NOTICES.loading) noticeLoad(true);
+  try { navSync(); } catch(e){}
+  const sc = $('#noticeScroll'); if (sc) sc.scrollTop = 0;
+}
+function closeNoticeModal(){
+  if (!NOTICES.open) return;
+  NOTICES.open = false;
+  NOTICES.detail = null;
+  NOTICES.openSeen = {};
+  const host = $('#noticeHost'); if (host) host.innerHTML = '';
+  noticeBadgeUpdate();
+  try { navSync(); } catch(e){}
+}
+function noticeHideToast(){
+  const el = $('#noticeToast'); if (el) el.classList.remove('show');
+  clearTimeout(NOTICES.toastTimer); NOTICES.toastTimer = 0;
+}
+function noticeShowToast(text, tab){
+  const el = $('#noticeToast'); const tx = $('#noticeToastTxt');
+  if (!el || !tx) return;
+  tx.textContent = text;
+  NOTICES.toastTab = (tab === 'updates') ? 'updates' : 'alerts';
+  el.classList.add('show');
+  clearTimeout(NOTICES.toastTimer);
+  NOTICES.toastTimer = setTimeout(() => { el.classList.remove('show'); NOTICES.toastTimer = 0; }, 4200);
+}
+function noticeMaybeToast(){
+  if (!NOTICES.loaded) return;
+  const newA = noticeUnreadLoaded('alerts').filter(it => !NOTICES.toasted[noticeSeenKey(it)]);
+  const newU = noticeUnreadLoaded('updates').filter(it => !NOTICES.toasted[noticeSeenKey(it)]);
+  if (!newA.length && !newU.length) return;
+  // 같은 세션에서 이미 토스트한 항목은 다시 띄우지 않는다
+  for (const it of newA) NOTICES.toasted[noticeSeenKey(it)] = 1;
+  for (const it of newU) NOTICES.toasted[noticeSeenKey(it)] = 1;
+  if (NOTICES.open) return;   // 팝업이 이미 열려 있으면 방해하지 않음
+  const cntA = Math.max(newA.length, noticeUnread('alerts'));
+  const cntU = Math.max(newU.length, noticeUnread('updates'));
+  let text = ''; let tab = 'alerts';
+  if (cntA && cntU) text = `새 알림 ${cntA}건 · 새 업데이트 ${cntU}건이 있어요`;
+  else if (cntA) text = `새 알림 ${cntA}건이 있어요`;
+  else { text = cntU > 1 ? `새 업데이트 ${cntU}건이 있어요` : '새 업데이트가 있어요'; tab = 'updates'; }
+  noticeShowToast(text, tab);
+}
+async function noticeLoad(force){
+  if (NOTICES.loading) return;
+  NOTICES.loading = true;
+  const seq = ++NOTICES.seq;
+  try {
+    const sinceA = noticeSeenTs('alerts'), sinceU = noticeSeenTs('updates');
+    const qs = 'alerts_limit=' + (Number(NOTICES.shown.alerts) || NOTICE_PAGE_SIZE) +
+      '&updates_limit=' + (Number(NOTICES.shown.updates) || NOTICE_PAGE_SIZE) +
+      '&alerts_since=' + sinceA + '&updates_since=' + sinceU;
+    const res = await fetch('/api/notices?' + qs, { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (seq !== NOTICES.seq) return;
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
+    const prevKey = JSON.stringify([(NOTICES.alerts || []).map(x => x && x.id), (NOTICES.updates || []).map(x => x && x.id)]);
+    NOTICES.alerts = Array.isArray(j.alerts) ? j.alerts : [];
+    NOTICES.updates = Array.isArray(j.updates) ? j.updates : [];
+    if (j.total && typeof j.total === 'object') NOTICES.total = { alerts: Number(j.total.alerts) || NOTICES.alerts.length, updates: Number(j.total.updates) || NOTICES.updates.length };
+    else NOTICES.total = { alerts: NOTICES.alerts.length, updates: NOTICES.updates.length };
+    if (j.unread && typeof j.unread === 'object') NOTICES.unread = { alerts: Number(j.unread.alerts) || 0, updates: Number(j.unread.updates) || 0 };
+    else NOTICES.unread = { alerts: noticeUnreadLoaded('alerts').length, updates: noticeUnreadLoaded('updates').length };
+    if (j.latestTs && typeof j.latestTs === 'object') NOTICES.latestTs = { alerts: Number(j.latestTs.alerts) || 0, updates: Number(j.latestTs.updates) || 0 };
+    if (j.latestIds && typeof j.latestIds === 'object') NOTICES.latestIds = j.latestIds;
+    NOTICES.loaded = true; NOTICES.error = '';
+    const nextKey = JSON.stringify([NOTICES.alerts.map(x => x && x.id), NOTICES.updates.map(x => x && x.id)]);
+    if (NOTICES.open && (prevKey !== nextKey || force)){
+      const sc = $('#noticeScroll'); const top = sc ? sc.scrollTop : 0;
+      if (NOTICES.detail){
+        const upd = noticeTabItems(NOTICES.detailTab).find(x => String(x && x.id) === String(NOTICES.detail && NOTICES.detail.id));
+        if (upd) NOTICES.detail = upd;
+      }
+      drawNoticeModal();
+      const sc2 = $('#noticeScroll'); if (sc2) sc2.scrollTop = top;
+    }
+    noticeBadgeUpdate();
+    noticeMaybeToast();
+  } catch(e){
+    if (seq === NOTICES.seq && !NOTICES.loaded){ NOTICES.error = '공지를 불러오지 못했어요'; drawNoticeModal(); }
+  } finally {
+    if (seq === NOTICES.seq) NOTICES.loading = false;
+  }
+}
+const noticeBtnEl = $('#noticeBtn');
+if (noticeBtnEl) noticeBtnEl.addEventListener('click', () => {
+  try { noticeBtnEl.blur(); } catch(e){}
+  openNoticeModal('');
+});
+const noticeToastEl = $('#noticeToast');
+if (noticeToastEl) noticeToastEl.addEventListener('click', () => {
+  openNoticeModal(NOTICES.toastTab === 'updates' ? 'updates' : 'alerts');
+});
+
+/* ============================================================
    4-6. 불량 공유 탭 (D1 메타 · R2 사진 · 관리자 PIN 승인 · 엑셀 임베드)
    ============================================================ */
 const DF_AUTHORS_KEY = 'team4_df_authors';
@@ -7034,7 +7542,7 @@ if (sirenBtn) sirenBtn.addEventListener('click', () => {
   try { sirenBtn.blur(); } catch(e){}
   openSirenConfirm();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (document.querySelector('#sirenModalHost .cal-sheet')) closeSirenConfirm(); else if (CHEM.modal) closeChemModal(); else if (CHEM.tankModal) closeChemTankModal(); else if (alertsState.rosterOpen) alCloseRosterModal(); else if (EX.open) closeExcelModal(); else if (CAL.editing) closeCalEdit(); else if (CAL.open) closeCalendar(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape'){ if (document.querySelector('#sirenModalHost .cal-sheet')) closeSirenConfirm(); else if (CHEM.modal) closeChemModal(); else if (CHEM.tankModal) closeChemTankModal(); else if (alertsState.rosterOpen) alCloseRosterModal(); else if (NOTICES.open) closeNoticeModal(); else if (EX.open) closeExcelModal(); else if (CAL.editing) closeCalEdit(); else if (CAL.open) closeCalendar(); } });
 
 /* ============================================================
    2026-12-29.8: 하위 페이지 뒤로/앞으로 스와이프 내비게이션
@@ -7060,6 +7568,8 @@ function navSnapshot(){
   }
   if (CAL.open) loc.cal = { selected: CAL.selected, y: CAL.y, m: CAL.m, view: CAL.view };
   if (EX.open) loc.ex = true;
+  // 2026-12-29.9: 공지 팝업(알림·업데이트)도 하위 화면으로 기록 (상세 보기는 그 안의 한 단계 더)
+  if (NOTICES.open) loc.notice = { tab: NOTICES.tab, detailId: NOTICES.detail ? String(NOTICES.detail.id) : '' };
   return loc;
 }
 function navKey(loc){
@@ -7069,12 +7579,14 @@ function navKey(loc){
   if (loc.df && loc.df.detailId) k += '|df:' + loc.df.detailId;
   if (loc.cal) k += '|cal';
   if (loc.ex) k += '|ex';
+  if (loc.notice) k += '|notice' + (loc.notice.detailId ? ':d' : '');
   return k;
 }
 function navIsSub(loc){
   loc = loc || navSnapshot();
   if (loc.tab === 'options') return true;
   if (loc.cal || loc.ex) return true;
+  if (loc.notice) return true;
   if (loc.tab === 'chem' && loc.chem && (loc.chem.tankNo || loc.chem.view === 'history' || loc.chem.editMode)) return true;
   if (loc.tab === 'defects' && loc.df) return true;
   return false;
@@ -7130,6 +7642,19 @@ function navRestore(loc){
       if (!EX.open) openExcelModal();
     } else if (EX.open){
       closeExcelModal();
+    }
+    // 2026-12-29.9: 공지 팝업(알림·업데이트 · 상세 보기) 뒤로/앞으로 스와이프
+    if (loc.notice){
+      const wantN = loc.notice || {};
+      if (!NOTICES.open) openNoticeModal(wantN.tab || '');
+      if (wantN.detailId){
+        const dtab = (wantN.tab === 'updates') ? 'updates' : 'alerts';
+        const dit = noticeTabItems(dtab).find(x => String(x && x.id) === String(wantN.detailId));
+        if (dit){ NOTICES.detail = dit; NOTICES.detailTab = dtab; }
+      } else if (NOTICES.detail){ NOTICES.detail = null; }
+      drawNoticeModal();
+    } else if (NOTICES.open){
+      closeNoticeModal();
     }
     // 2) 탭
     if (state.tab !== loc.tab) goTab(loc.tab);
@@ -7598,19 +8123,23 @@ function renderChem(){
   const tank = CHEM.tankNo ? chemTankOf(CHEM.tankNo) : null;
 
   let html = `<div id="chemRoot">`;
+  // 2026-12-29.9: 보기 토글 + ＋기록을 첫 줄에, 라인 토글(전체·은도금·무전해) + 관리자 옵션(톱니) 아이콘을 바로 아래 한 줄에 배치
+  const chemGearBtn = `<button type="button" class="chem-edit-gear${CHEM.editMode ? ' active' : ''}" id="chemEditBtn" aria-label="배치/명칭·공정 연결 편집" title="배치/명칭 편집" aria-pressed="${CHEM.editMode ? 'true' : 'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.25.42.5.42h3.84c.25 0 .45-.18.5-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>`;
   html += `<div class="card chem-top-card">
-    <div class="chem-row">
+    <div class="chem-row chem-row-top">
       <div class="chem-seg" role="group" aria-label="보기 선택">
         <button type="button" class="chem-seg-btn${CHEM.view === 'tanks' ? ' active' : ''}" data-chem-view="tanks" aria-pressed="${CHEM.view === 'tanks'}">탱크별</button>
         <button type="button" class="chem-seg-btn${CHEM.view === 'history' ? ' active' : ''}" data-chem-view="history" aria-pressed="${CHEM.view === 'history'}">전체 기록</button>
       </div>
-      <div class="chem-seg" role="group" aria-label="라인 선택">
+      <button type="button" class="btn btn-primary chem-add-btn" id="chemAddBtn">＋ 기록</button>
+    </div>
+    <div class="chem-row chem-row-line">
+      <div class="chem-seg chem-line-seg" role="group" aria-label="라인 선택">
         <button type="button" class="chem-seg-btn${line === 'all' ? ' active' : ''}" data-chem-line="all" aria-pressed="${line === 'all'}">전체</button>
         <button type="button" class="chem-seg-btn${line === 'silver' ? ' active' : ''}" data-chem-line="silver" aria-pressed="${line === 'silver'}">은도금</button>
-        <button type="button" class="chem-seg-btn${line === 'electroless' ? ' active' : ''}" data-chem-line="electroless" aria-pressed="${line === 'electroless'}">무전해니켈</button>
+        <button type="button" class="chem-seg-btn${line === 'electroless' ? ' active' : ''}" data-chem-line="electroless" aria-pressed="${line === 'electroless'}">무전해</button>
       </div>
-      ${(CHEM.view === 'tanks' && adminHashGet()) ? `<button type="button" class="btn-sm chem-edit-toggle${CHEM.editMode ? ' active' : ''}" id="chemEditBtn">${CHEM.editMode ? '편집 닫기' : '배치/명칭 편집'}</button>` : ''}
-      <button type="button" class="btn btn-primary chem-add-btn" id="chemAddBtn">＋ 기록</button>
+      ${(CHEM.view === 'tanks' && adminHashGet()) ? chemGearBtn : ''}
     </div>
   </div>`;
 
@@ -7633,34 +8162,41 @@ function renderChem(){
     const sections = (line === 'all') ? ['silver', 'electroless'] : [line];
     if (CHEM.editMode){
       html += `<div class="chem-edit-bar">
-        <span class="chem-edit-note">▲▼로 순서를 바꾸고 명칭을 고친 뒤 저장하세요 (관리자)</span>
+        <span class="chem-edit-note">▲▼ 또는 길게 눌러 끌어 순서 변경 · 명칭·숨김 수정 후 저장 (관리자)</span>
         <button type="button" class="btn-sm" id="chemEditCancel">취소</button>
         <button type="button" class="btn btn-primary btn-sm" id="chemEditSave">저장</button>
       </div>`;
     }
     let anyTank = false;
     for (const ln of sections){
+      const lineAll = CHEM.tanks.filter(t => t.line_id === ln);
+      const lineVisible = lineAll.filter(t => !t.is_hidden);
+      const hiddenCnt = CHEM.editMode ? 0 : (lineAll.length - lineVisible.length);
       const list = CHEM.editMode && CHEM.editDraft
         ? CHEM.editDraft.filter(t => t.line_id === ln)
-        : CHEM.tanks.filter(t => t.line_id === ln);
+        : lineVisible;
       if (list.length) anyTank = true;
       html += `<div class="chem-section" data-chem-section="${ln}">
-        <div class="chem-section-hd"><span class="chem-section-title">${chemLineLabel(ln)}</span><span class="chem-section-cnt">${list.length}개 탱크</span></div>`;
+        <div class="chem-section-hd"><span class="chem-section-title">${chemLineLabel(ln)}</span><span class="chem-section-cnt">${list.length}개 탱크${hiddenCnt > 0 ? ' · 숨김 ' + hiddenCnt : ''}</span></div>`;
       if (CHEM.editMode){
         html += `<div class="chem-tank-list is-edit">`;
       } else {
         // 2026-12-29.8: 공정 연결 SVG 오버레이 레이어를 그리드 랩퍼 안에 둔다(카드 위 얇은 곡선+화살촉)
-        html += `<div class="chem-tank-list-wrap" data-chem-link-wrap="${esc(ln)}"><svg class="chem-link-svg" data-chem-link-svg="${esc(ln)}" data-line="${esc(ln)}" aria-hidden="true"></svg><div class="chem-tank-list">`;
+        // 2026-12-29.9: 기본 배치 = 세로 먼저 2열(column-major) — 1열 1..rows ↓, 2열 rows+1..n ↓
+        const colRows = Math.max(1, Math.ceil(list.length / 2));
+        html += `<div class="chem-tank-list-wrap" data-chem-link-wrap="${esc(ln)}"><svg class="chem-link-svg" data-chem-link-svg="${esc(ln)}" data-line="${esc(ln)}" aria-hidden="true"></svg><div class="chem-tank-list is-col-major" style="grid-template-rows:repeat(${colRows},auto);">`;
       }
       if (CHEM.editMode){
         list.forEach((t, idx) => {
-          html += `<div class="chem-edit-row" data-chem-edit-key="${esc(t.tank_key)}">
+          const hid = !!t.is_hidden;
+          html += `<div class="chem-edit-row${hid ? ' is-hidden' : ''}" data-chem-edit-key="${esc(t.tank_key)}" data-chem-tkey="${esc(t.tank_key)}" data-chem-tline="${esc(t.line_id)}">
             <div class="chem-edit-ord">
               <button type="button" class="chem-ord-btn" data-chem-move="up" data-key="${esc(t.tank_key)}" aria-label="${esc(t.tank_no)} 위로"${idx === 0 ? ' disabled' : ''}>▲</button>
               <button type="button" class="chem-ord-btn" data-chem-move="down" data-key="${esc(t.tank_key)}" aria-label="${esc(t.tank_no)} 아래로"${idx === list.length - 1 ? ' disabled' : ''}>▼</button>
             </div>
             <div class="chem-edit-info"><span class="chem-tcard-no">${esc(t.tank_no)}</span><span class="chem-tcard-code">${esc(chemTankCode(t))}</span></div>
             <input type="text" class="chem-edit-name" data-chem-name="${esc(t.tank_key)}" maxlength="60" value="${esc(t.display_name || '')}" placeholder="${esc(t.tank_name || t.tank_no)}" aria-label="${esc(t.tank_no)} 표시 명칭" autocomplete="off">
+            <button type="button" class="chem-hide-btn${hid ? ' is-hidden' : ''}" data-chem-hide="${esc(t.tank_key)}" aria-pressed="${hid ? 'true' : 'false'}" aria-label="${esc(t.tank_no)} ${hid ? '메인에 표시하기' : '메인에서 숨기기'}" title="${hid ? '메인에 표시하기' : '메인에서 숨기기'}">${hid ? '숨김' : '표시중'}</button>
           </div>`;
         });
       } else {
@@ -7684,15 +8220,15 @@ function renderChem(){
         }
       }
       if (!list.length && !CHEM.editMode){
-        html += `<div class="chem-empty chem-section-empty">${chemLineLabel(ln)} 탱크가 아직 없어요.</div>`;
+        html += `<div class="chem-empty chem-section-empty">${hiddenCnt > 0 ? '숨긴 탱크만 있어요 — 편집(톱니)에서 표시로 바꿀 수 있어요.' : chemLineLabel(ln) + ' 탱크가 아직 없어요.'}</div>`;
       }
       // 비편집 모드는 그리드 랩퍼 + 그리드 +
       html += CHEM.editMode ? `</div></div>` : `</div></div></div>`;
     }
-    if (!anyTank && !CHEM.editMode){
+    if (!anyTank && !CHEM.editMode && !CHEM.tanks.length){
       html += `<div class="card"><div class="chem-empty"><b>탱크가 아직 없어요</b><div>MES 동기화가 들어오거나 ＋ 탱크로 등록하면 탱크별 분석값·입력 이력을 관리할 수 있어요.</div></div></div>`;
     }
-    if (CHEM.editMode) html += chemLinkEditHTML();
+    // 2026-12-29.9: 수동 공정 연결 선택 UI 제거 — 순서(배치)만으로 기본 연결선이 자동으로 그려진다
     if (!CHEM.editMode) html += `<button type="button" class="btn-sm chem-tank-add-row" id="chemTankAddBtn">＋ 탱크 추가</button>`;
   } else {
   // 탱크 상세
@@ -7749,62 +8285,39 @@ function renderChem(){
   try { navSync(); } catch(e){}
 }
 
-/* ---------- 2026-12-29.8: 공정 연결(chem_links) 편집 UI · 메인 그리드 SVG 연결선 ---------- */
-function chemLinkTankLabel(t){
-  if (!t) return '';
-  const ln = t.line_id === 'electroless' ? '무전해' : '은도금';
-  const nm = chemTankDisplayName(t);
-  return ln + ' ' + t.tank_no + (nm && nm !== t.tank_no ? ' · ' + nm : '');
-}
-function chemLinkTankByNo(lineId, tankNo){
-  return CHEM.tanks.find(t => t.line_id === lineId && t.tank_no === tankNo) || null;
-}
-function chemLinkEditHTML(){
-  const tanks = CHEM.tanks;
-  const opts = tanks.map(t => `<option value="${esc(t.tank_key)}">${esc(chemLinkTankLabel(t))}</option>`).join('');
-  const links = (CHEM.links || []).slice().sort((a, b) => (((a.line_id === 'silver') ? 0 : 1) - ((b.line_id === 'silver') ? 0 : 1)) || ((Number(a.sort_order) || 0) - (Number(b.sort_order) || 0)) || ((Number(a.id) || 0) - (Number(b.id) || 0)));
-  const rows = links.map(l => {
-    const a = chemLinkTankByNo(l.line_id, l.from_tank); const b = chemLinkTankByNo(l.line_id, l.to_tank);
-    return `<div class="chem-link-row" data-chem-link-row="${esc(l.id)}">
-      <span class="chem-link-txt">${esc(a ? chemLinkTankLabel(a) : l.from_tank)} <span class="chem-link-arrow-txt">→</span> ${esc(b ? chemLinkTankLabel(b) : l.to_tank)}</span>
-      <button type="button" class="btn-sm chem-link-rm" data-chem-link-del="${esc(l.id)}" aria-label="연결 삭제" title="연결 삭제">✕</button>
-    </div>`;
-  }).join('');
-  return `<div class="card chem-link-edit" id="chemLinkEdit">
-    <div class="card-title"><span>공정 연결</span><span class="chem-hist-range">${links.length}개</span></div>
-    <div class="chem-link-form">
-      <select id="chemLinkFrom" aria-label="출발 탱크"><option value="">출발 탱크</option>${opts}</select>
-      <span class="chem-link-arrow-txt" aria-hidden="true">→</span>
-      <select id="chemLinkTo" aria-label="도착 탱크"><option value="">도착 탱크</option>${opts}</select>
-      <button type="button" class="btn-sm" id="chemLinkAddBtn">연결 추가</button>
-    </div>
-    ${rows || `<div class="chem-link-empty">아직 연결된 공정이 없어요. 같은 라인의 탱크끼리 연결할 수 있어요.</div>`}
-  </div>`;
-}
+/* ---------- 2026-12-29.9: 메인 그리드 기본 공정 순서 연결선 (자동 · 탱크 순서 그대로) ----------
+   · 탱크 순서(배치)가 유일한 기준 — 편집 패널의 ▲▼ 또는 메인 카드 길게 눌러 끌기로 순서를 바꾸면 즉시 다시 그려진다
+   · 세로 먼저 2열 배치: 1열 1→2→…→rows (세로 아래 화살표), rows→rows+1 (1열 맨 아래 → 2열 맨 위로 넘어가는 곡선),
+     2열 rows+1→…→n (세로 아래 화살표)
+   · 서버의 chem_links 테이블/API 는 그대로 두고 프론트에서는 사용하지 않는다 */
 function drawChemLinks(){
   try {
     $$('[data-chem-link-wrap]').forEach((wrap) => {
-      const line = wrap.dataset.chemLinkWrap || '';
       const svg = wrap.querySelector('svg[data-chem-link-svg]');
       if (!svg) return;
-      const cards = {};
-      $$('.chem-tcard', wrap).forEach((c) => { const no = c.dataset.chemTank; if (no) cards[no] = c; });
+      const cardsArr = $$('.chem-tcard', wrap);
       const wr = wrap.getBoundingClientRect();
       if (!(wr.width > 1) || !(wr.height > 1)) return;
-      const links = (CHEM.links || []).filter(l => l && l.line_id === line);
       const r1 = (n) => Math.round(n * 10) / 10;
       const parts = [];
-      for (const l of links){
-        const a = cards[l.from_tank], b = cards[l.to_tank];
-        if (!a || !b || a === b) continue;
+      for (let i = 0; i < cardsArr.length - 1; i++){
+        const a = cardsArr[i], b = cardsArr[i + 1];
         const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         if (!(ra.width > 1) || !(rb.width > 1)) continue;
         const ax = ra.left + ra.width / 2 - wr.left, ay = ra.top + ra.height / 2 - wr.top;
         const bx = rb.left + rb.width / 2 - wr.left, by = rb.top + rb.height / 2 - wr.top;
         const dx = bx - ax, dy = by - ay;
         const GAP = 2;
+        const isBridge = (rb.top < ra.top - 4) && (rb.left > ra.left + 4);   // 1열 맨 아래 → 2열 맨 위
         let sx, sy, ex, ey, c1x, c1y, c2x, c2y, tdx, tdy;
-        if (Math.abs(dx) >= Math.abs(dy)){
+        if (isBridge){
+          sx = ax; sy = ra.bottom - wr.top + GAP;
+          ex = bx; ey = rb.top - wr.top - GAP;
+          const k = Math.min(26, Math.max(12, Math.abs(ex - sx) * 0.24));
+          c1x = sx; c1y = sy + k;
+          c2x = ex; c2y = ey - k;
+          tdx = 0; tdy = 1;
+        } else if (Math.abs(dx) >= Math.abs(dy)){
           const dirX = dx >= 0 ? 1 : -1;
           sx = (dirX > 0 ? ra.right : ra.left) - wr.left + dirX * GAP;
           sy = ay;
@@ -7825,55 +8338,22 @@ function drawChemLinks(){
           c2x = ex; c2y = ey - dirY * k;
           tdx = 0; tdy = dirY;
         }
-        parts.push(`<path class="chem-link-path" data-chem-link-path="${esc(l.id)}" d="M${r1(sx)} ${r1(sy)} C${r1(c1x)} ${r1(c1y)} ${r1(c2x)} ${r1(c2y)} ${r1(ex)} ${r1(ey)}"/>`);
+        const aid = 'auto-' + (i + 1);
+        parts.push(`<path class="chem-link-path chem-link-auto" data-chem-link-path="${aid}" data-chem-link-auto="1" data-from="${esc(a.dataset.chemTank || '')}" data-to="${esc(b.dataset.chemTank || '')}" d="M${r1(sx)} ${r1(sy)} C${r1(c1x)} ${r1(c1y)} ${r1(c2x)} ${r1(c2y)} ${r1(ex)} ${r1(ey)}"/>`);
         const hl = 7, hw = 3.3;
         const b1x = ex - tdx * hl, b1y = ey - tdy * hl;
         const px = -tdy, py = tdx;
-        parts.push(`<polygon class="chem-link-arrow" data-chem-link-arrow="${esc(l.id)}" points="${r1(ex)},${r1(ey)} ${r1(b1x + px * hw)},${r1(b1y + py * hw)} ${r1(b1x - px * hw)},${r1(b1y - py * hw)}"/>`);
+        parts.push(`<polygon class="chem-link-arrow chem-link-auto" data-chem-link-arrow="${aid}" points="${r1(ex)},${r1(ey)} ${r1(b1x + px * hw)},${r1(b1y + py * hw)} ${r1(b1x - px * hw)},${r1(b1y - py * hw)}"/>`);
       }
       svg.innerHTML = parts.join('');
     });
   } catch(e){}
 }
-function chemLinkTankKey(k){ return CHEM.tanks.find(t => t.tank_key === k) || null; }
-async function chemAddLink(){
-  const fromSel = $('#chemLinkFrom'); const toSel = $('#chemLinkTo');
-  const fk = fromSel ? fromSel.value : ''; const tk = toSel ? toSel.value : '';
-  if (!fk || !tk){ toast('출발·도착 탱크를 선택해 주세요'); return; }
-  if (fk === tk){ toast('같은 탱크는 연결할 수 없어요'); return; }
-  const ft = chemLinkTankKey(fk); const tt = chemLinkTankKey(tk);
-  if (!ft || !tt){ toast('탱크를 찾을 수 없어요'); return; }
-  if (ft.line_id !== tt.line_id){ toast('같은 라인의 탱크끼리만 연결할 수 있어요'); return; }
-  if ((CHEM.links || []).some(l => l.line_id === ft.line_id && l.from_tank === ft.tank_no && l.to_tank === tt.tank_no)){ toast('이미 연결된 공정이에요'); return; }
-  const h = adminHashGet(); if (!h){ toast('관리자 PIN을 먼저 풀어 주세요'); return; }
-  try {
-    const res = await fetch('/api/chem/links', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Admin-Pin-Hash': h }, body: JSON.stringify({ line_id: ft.line_id, from_tank: ft.tank_no, to_tank: tt.tank_no }) });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
-    if (Array.isArray(j.links)) CHEM.links = j.links;
-    else if (j.link) CHEM.links = (CHEM.links || []).concat([j.link]);
-    toast('공정 연결을 추가했어요');
-    renderChem();
-  } catch(err){ toast((err && err.message) || '연결 추가 실패'); }
-}
-async function chemDeleteLink(id){
-  if (!id) return;
-  const h = adminHashGet(); if (!h){ toast('관리자 PIN을 먼저 풀어 주세요'); return; }
-  try {
-    const res = await fetch('/api/chem/links/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'X-Admin-Pin-Hash': h } });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
-    if (Array.isArray(j.links)) CHEM.links = j.links;
-    else CHEM.links = (CHEM.links || []).filter(l => String(l.id) !== String(id));
-    toast('공정 연결을 삭제했어요');
-    renderChem();
-  } catch(err){ toast((err && err.message) || '연결 삭제 실패'); }
-}
 function chemBuildEditDraft(){
   const draft = [];
   for (const ln of ['silver', 'electroless']){
     for (const t of CHEM.tanks.filter(t => t.line_id === ln)){
-      draft.push({ tank_key: t.tank_key, line_id: t.line_id, tank_no: t.tank_no, tank_name: t.tank_name || '', display_name: t.display_name || '' });
+      draft.push({ tank_key: t.tank_key, line_id: t.line_id, tank_no: t.tank_no, tank_name: t.tank_name || '', display_name: t.display_name || '', is_hidden: !!t.is_hidden });
     }
   }
   return draft;
@@ -7885,23 +8365,28 @@ function chemBuildEditDraft(){
    · 끌고 있는 카드는 손가락을 따라다니는 복제본(chem-drag-clone), 원래 자리·목표 자리는 점선 자리표시(chem-drag-ph)
    · 다른 카드 앞/뒤로 들어가면 그 사이에 '끼워넣기'(swap 아님) → 놓으면 라인별 sort_order 로 PATCH /api/chem/tanks
    ============================================================ */
-const CHEM_DRAG = { pending: null, active: false, key: '', lineId: '', list: null, wrap: null, src: null, clone: null, ph: null, offX: 0, offY: 0, startX: 0, startY: 0, timer: 0, moved: false, suppressClickUntil: 0 };
+const CHEM_DRAG = { pending: null, active: false, mode: '', key: '', lineId: '', list: null, wrap: null, src: null, clone: null, ph: null, offX: 0, offY: 0, startX: 0, startY: 0, timer: 0, moved: false, suppressClickUntil: 0 };
 
 function chemDragCanStart(card){
   if (!card || !card.closest) return false;
-  if (CHEM.editMode || CHEM.modal || CHEM.tankModal) return false;
+  if (CHEM.modal || CHEM.tankModal) return false;
   if (typeof adminHashGet === 'function' && !adminHashGet()) return false;
+  // 2026-12-29.9: 편집 패널의 탱크 행(.chem-edit-row)도 같은 길게 눌러 끌기 재정렬을 지원한다
+  if (card.classList.contains('chem-edit-row')) return !!(CHEM.editMode && card.closest('.chem-tank-list.is-edit'));
+  if (CHEM.editMode) return false;
   if (!card.closest('.chem-tank-list-wrap')) return false;
   return true;
 }
 function chemDragBegin(card, x, y){
+  const isEdit = card.classList.contains('chem-edit-row');
   const list = card.closest('.chem-tank-list');
   const wrap = card.closest('.chem-tank-list-wrap');
-  if (!list || !wrap) return false;
+  if (!list || (!isEdit && !wrap)) return false;
   const rect = card.getBoundingClientRect();
   if (!(rect.width > 1) || !(rect.height > 1)) return false;
   CHEM_DRAG.active = true;
   CHEM_DRAG.pending = null;
+  CHEM_DRAG.mode = isEdit ? 'edit' : 'main';
   CHEM_DRAG.key = card.dataset.chemTkey || '';
   CHEM_DRAG.lineId = card.dataset.chemTline || '';
   CHEM_DRAG.list = list; CHEM_DRAG.wrap = wrap; CHEM_DRAG.src = card;
@@ -7911,6 +8396,8 @@ function chemDragBegin(card, x, y){
   clone.classList.add('chem-drag-clone');
   clone.removeAttribute('data-chem-tank');
   clone.removeAttribute('data-chem-tkey');
+  clone.removeAttribute('data-chem-tline');
+  clone.removeAttribute('data-chem-edit-key');
   clone.setAttribute('aria-hidden', 'true');
   clone.style.width = rect.width + 'px';
   clone.style.height = rect.height + 'px';
@@ -7927,8 +8414,7 @@ function chemDragBegin(card, x, y){
   CHEM_DRAG.ph = ph;
   card.classList.add('chem-drag-src');
   document.body.classList.add('chem-dragging');
-  const svg = wrap.querySelector('svg[data-chem-link-svg]');
-  if (svg) svg.style.visibility = 'hidden';
+  if (wrap){ const svg = wrap.querySelector('svg[data-chem-link-svg]'); if (svg) svg.style.visibility = 'hidden'; }
   try { if (navigator.vibrate) navigator.vibrate(20); } catch(e){}
   _edgeSwipe = null;   // 드래그 중에는 스와이프 내비게이션 무시
   return true;
@@ -7938,14 +8424,32 @@ function chemDragMoveTo(x, y){
   if (!d.active || !d.clone || !d.list) return;
   d.clone.style.left = (x - d.offX) + 'px';
   d.clone.style.top = (y - d.offY) + 'px';
-  // 끼워넣기 위치: 같은 라인 목록 카드들의 '중심선'(읽기 순서)과 비교해 그 앞에 자리표시를 끼워 넣는다
-  const cards = Array.from(d.list.children).filter(el => el.classList && el.classList.contains('chem-tcard') && el !== d.src);
+  // 끼워넣기 위치: 2026-12-29.9 세로 먼저 2열(column-major) 배치 — 먼저 열(왼쪽/오른쪽)을 보고, 같은 열이면 위/아래 중심선으로 판단해 그 앞에 자리표시를 끼워 넣는다
+  const cards = Array.from(d.list.children).filter(el => el.classList && (el.classList.contains('chem-tcard') || el.classList.contains('chem-edit-row')) && el !== d.src);
   let before = null;
-  for (const c of cards){
-    const r = c.getBoundingClientRect();
-    const cy = r.top + r.height / 2;
-    const cx = r.left + r.width / 2;
-    if (y < cy - 2 || (Math.abs(y - cy) <= r.height / 2 && x < cx)){ before = c; break; }
+  if (d.mode === 'edit'){
+    // 편집 패널은 1열 세로 목록 — 위/아래 중심선만 본다
+    for (const c of cards){
+      const r = c.getBoundingClientRect();
+      const cy = r.top + r.height / 2;
+      const cx = r.left + r.width / 2;
+      if (y < cy - 2 || (Math.abs(y - cy) <= r.height / 2 && x < cx)){ before = c; break; }
+    }
+  } else {
+    const wrapRect = d.wrap ? d.wrap.getBoundingClientRect() : null;
+    const colMid = wrapRect ? (wrapRect.left + wrapRect.width / 2) : 0;
+    const inRightCol = x >= colMid;
+    for (const c of cards){
+      const r = c.getBoundingClientRect();
+      const cRight = (r.left + r.width / 2) >= colMid;
+      if (cRight !== inRightCol){
+        if (inRightCol) continue;                // 오른쪽 열에 놓는 중 — 왼쪽 열 카드는 건너뛴다
+        before = c; break;                       // 왼쪽 열에 놓는 중 — 오른쪽 열 첫 카드 앞에 끼운다
+      }
+      const cy = r.top + r.height / 2;
+      const cx = r.left + r.width / 2;
+      if (y < cy - 2 || (Math.abs(y - cy) <= r.height / 2 && x < cx)){ before = c; break; }
+    }
   }
   if (before){
     if (d.ph.nextElementSibling !== before) d.list.insertBefore(d.ph, before);
@@ -7960,7 +8464,7 @@ function chemDragCleanup(){
   try { if (d.ph) d.ph.remove(); } catch(e){}
   try { if (d.src) d.src.classList.remove('chem-drag-src'); } catch(e){}
   try { document.body.classList.remove('chem-dragging'); } catch(e){}
-  d.active = false; d.key = ''; d.lineId = ''; d.list = null; d.wrap = null; d.src = null; d.clone = null; d.ph = null;
+  d.active = false; d.mode = ''; d.key = ''; d.lineId = ''; d.list = null; d.wrap = null; d.src = null; d.clone = null; d.ph = null;
   clearTimeout(d.timer); d.timer = 0; d.pending = null;
 }
 function chemDragCancel(){
@@ -7972,14 +8476,33 @@ async function chemDragCommit(){
   const d = CHEM_DRAG;
   if (!d.active) return;
   const list = d.list, ph = d.ph, srcKey = d.key, lineId = d.lineId, src = d.src;
+  const isEdit = d.mode === 'edit';
   const orderKeys = [];
   if (list && ph){
     for (const el of Array.from(list.children)){
       if (el === ph){ if (srcKey) orderKeys.push(srcKey); continue; }
-      if (el === src || !el.classList || !el.classList.contains('chem-tcard')) continue;
+      if (el === src || !el.classList) continue;
+      if (!isEdit && !el.classList.contains('chem-tcard')) continue;
+      if (isEdit && !el.classList.contains('chem-edit-row')) continue;
       const k = el.dataset.chemTkey || '';
       if (k) orderKeys.push(k);
     }
+  }
+  if (isEdit){
+    // 2026-12-29.9: 편집 패널 안 끌어 재정렬 — ▲▼와 동일하게 초안(CHEM.editDraft)의 그 라인 순서만 바꾼다
+    // (저장을 누르면 PATCH /api/chem/tanks → 메인 페이지 자동 연결선도 새 순서로 다시 그려짐)
+    chemDragCleanup();
+    CHEM_DRAG.suppressClickUntil = Date.now() + 350;
+    const draft = CHEM.editDraft || [];
+    const prev = draft.filter(x => x.line_id === lineId).map(x => x.tank_key);
+    if (!orderKeys.length || orderKeys.join('|') === prev.join('|')){ renderChem(); return; }
+    const byKey = new Map(draft.filter(x => x.line_id === lineId).map(x => [x.tank_key, x]));
+    const slots = [];
+    draft.forEach((x, i) => { if (x.line_id === lineId) slots.push(i); });
+    slots.forEach((idx, n) => { const it = byKey.get(orderKeys[n]); if (it) draft[idx] = it; });
+    CHEM.editDraft = draft;
+    renderChem();
+    return;
   }
   const prevOrder = CHEM.tanks.filter(t => t.line_id === lineId).map(t => t.tank_key);
   chemDragCleanup();
@@ -8010,8 +8533,14 @@ async function chemDragCommit(){
 (function initChemDrag(){
   function cardOf(target){
     if (!target || !target.closest) return null;
-    const card = target.closest('.chem-tcard');
-    return (card && chemDragCanStart(card)) ? card : null;
+    const card = target.closest('.chem-tcard, .chem-edit-row');
+    if (!card || !chemDragCanStart(card)) return null;
+    if (card.classList.contains('chem-edit-row')){
+      // 편집 행 안의 ▲▼·숨김 버튼·입력칸에서 시작한 터치는 드래그로 보지 않는다
+      const inter = target.closest('button, input, select, textarea');
+      if (inter && inter !== card) return null;
+    }
+    return card;
   }
   // --- 터치 ---
   document.addEventListener('touchstart', (e) => {
@@ -8161,11 +8690,12 @@ function bindChemShell(){
       if (Date.now() < CHEM_DRAG.suppressClickUntil) return;   // 2026-12-29.8: 길게 눌러 끌던 카드의 클릭은 무시
       CHEM.view = 'tanks';
       CHEM.tankNo = tankBtn.dataset.chemTank || '';
+      const ms0 = $('#mainScroll'); if (ms0) ms0.scrollTop = 0;   // 2026-12-29.9: 상세는 맨 위부터
       renderChem();
       return;
     }
     const linkDel = e.target.closest('[data-chem-link-del]');
-    if (linkDel){ chemDeleteLink(linkDel.dataset.chemLinkDel); return; }
+    if (linkDel){ return; }   // 2026-12-29.9: 수동 공정 연결 UI 제거 — 남은 핸들러는 동작하지 않는다
     const editBtn = e.target.closest('[data-chem-edit]');
     if (editBtn){
       const ev = CHEM.events.find(x => x.id === editBtn.dataset.chemEdit);
@@ -8176,13 +8706,20 @@ function bindChemShell(){
     if (delBtn){ deleteChemEvent(delBtn.dataset.chemDel); return; }
     if (e.target.closest('#chemBackBtn')){
       // 2026-12-29.8: 뒤로 가기는 스와이프와 같은 backStack 헬퍼를 쓴다 (forward 스택에 남겨 두어 앞으로 스와이프로 재진입)
-      if (!navBack()){ CHEM.tankNo = ''; renderChem(); }
+      if (!navBack()){ CHEM.tankNo = ''; const ms0 = $('#mainScroll'); if (ms0) ms0.scrollTop = 0; renderChem(); }
       return;
     }
     if (e.target.closest('#chemAddBtn')){ openChemModal(null); return; }
-    if (e.target.closest('#chemLinkAddBtn')){ chemAddLink(); return; }
     if (e.target.closest('#chemTankAddBtn') || e.target.closest('#chemEmptyAddBtn')){ openChemTankModal(null); return; }
     if (e.target.closest('#chemTankCfgBtn')){ openChemTankModal(chemTankOf(CHEM.tankNo)); return; }
+    // 2026-12-29.9: 편집 패널 각 행의 숨김/표시 토글 — 초안에만 반영, 저장을 누르면 PATCH 로 저장
+    const hideBtn = e.target.closest('[data-chem-hide]');
+    if (hideBtn){
+      const hk = hideBtn.dataset.chemHide;
+      const hit = (CHEM.editDraft || []).find(x => x.tank_key === hk);
+      if (hit){ hit.is_hidden = !hit.is_hidden; renderChem(); }
+      return;
+    }
     const mv = e.target.closest('[data-chem-move]');
     if (mv){ chemEditMove(mv.dataset.key, mv.dataset.chemMove === 'up' ? -1 : 1); return; }
     if (e.target.closest('#chemEditBtn')){
@@ -8231,14 +8768,17 @@ async function saveChemLayout(){
   const cnt = {};
   const tanks = d.map(x => {
     cnt[x.line_id] = cnt[x.line_id] === undefined ? 0 : cnt[x.line_id] + 1;
-    return { tank_key: x.tank_key, display_name: String(x.display_name || '').trim(), sort_order: cnt[x.line_id] };
+    return { tank_key: x.tank_key, display_name: String(x.display_name || '').trim(), sort_order: cnt[x.line_id], is_hidden: !!x.is_hidden };
   });
   try {
     const res = await fetch('/api/chem/tanks', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Admin-Pin-Hash': h }, body: JSON.stringify({ tanks }) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    // 응답의 최신 탱크 목록으로 즉시 반영 — 메인 2열 그리드·자동 연결선이 새 순서/숨김으로 다시 그려진다
+    if (Array.isArray(j.tanks)) CHEM.tanks = j.tanks;
     CHEM.editMode = false; CHEM.editDraft = null;
-    toast('배치·명칭을 저장했어요');
+    toast('배치·명칭·숨김을 저장했어요');
+    renderChem();
     chemLoad(true);
   } catch(err){ toast((err && err.message) || '저장 실패'); }
 }
@@ -8589,6 +9129,8 @@ function syncHasDirty(){
   if (d && ((d.silver && Object.keys(d.silver).length) || (d.electroless && Object.keys(d.electroless).length))) return true;
   if (state.lbDocDirty) return true;
   if (state.appDirty) return true;
+  // 2026-12-29.9: 은도금 입력 화면에 저장하지 않은 임시저장 초안이 있으면 실시간 동기화가 화면을 덮어쓰지 않는다
+  if (state.tab === 'silver' && state.silverSub === 'input' && (AG_DRAFT.dirtyDate || agDraftHas(state.agDate))) return true;
   if (state.elEditIdx !== null && state.elEditIdx !== undefined) return true;
   return false;
 }
@@ -8633,6 +9175,8 @@ async function silentCheck(opts){
   SYNC.lastCheckAt = now;
   SYNC.inFlight = true;
   let changed = false;
+  // 2026-12-29.9: 공지 목록도 같은 폴링 주기로 확인 — 새 알림/업데이트가 있으면 하단 토스트·NEW 배지 갱신
+  try { noticeLoad(); } catch(e){}
   try {
     try { syncFlushPending(); } catch(e){}
     const r = await fetch('/api/sync-rev', { cache: 'no-store' });
@@ -8742,6 +9286,7 @@ refreshTabTodayDefects();
 try { refreshTabTodayChem(); } catch(e){}
 try { if (adminHashGet()) alLoad().then(() => updateTabTodayMarks()).catch(() => {}); } catch(e){}
 initRealtimeSync();
+try { noticeLoad(); } catch(e){}
 try { const sp2 = new URLSearchParams(location.search); if (sp2.get('open') === 'calendar') openCalendar(sp2.get('date') || ''); } catch(e){}
 })();
 </script>
