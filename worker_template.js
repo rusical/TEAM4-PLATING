@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.18";
-const TEAM4_UPDATE_NOTE = "채팅방을 TEAM 4 테마 색으로 변경 · 로딩바 은도금/무전해 확정 버튼(확정 시 관리자에게 즉시 알림 · 18:30 자동 브리핑 폐기) · 로딩바·약품·무전해도 다른 사람 입력 중이면 입력 잠금·알림";
+const TEAM4_VERSION = "2026-12-30.19";
+const TEAM4_UPDATE_NOTE = "불량 댓글·팀 채팅방 사진 촬영·사진첩 첨부(최대 4장) · 댓글 사진을 원인 규명 사진으로 채택 · 모든 사진 확대(핀치 줌·드래그·더블탭) · 로딩바 3버튼 동일 크기 · 근퇴는 여러 명이 동시에 입력";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -126,9 +126,12 @@ const DEFECT_SCHEMA_STATEMENTS = [
   "CREATE INDEX IF NOT EXISTS idx_defects_created ON defects(created_at DESC, id DESC)",
   "CREATE INDEX IF NOT EXISTS idx_defects_line_status ON defects(line, status)",
   "CREATE INDEX IF NOT EXISTS idx_defects_keyword ON defects(keyword)",
-  "CREATE TABLE IF NOT EXISTS defect_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, defect_id INTEGER NOT NULL REFERENCES defects(id) ON DELETE CASCADE, author TEXT NOT NULL DEFAULT '', cause_text TEXT NOT NULL DEFAULT '', action_text TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS defect_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, defect_id INTEGER NOT NULL REFERENCES defects(id) ON DELETE CASCADE, author TEXT NOT NULL DEFAULT '', cause_text TEXT NOT NULL DEFAULT '', action_text TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', photos_json TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_defect_comments_defect ON defect_comments(defect_id, created_at)",
   "CREATE TABLE IF NOT EXISTS defect_keywords (keyword TEXT PRIMARY KEY, created_at TEXT NOT NULL)",
+  // 2026-12-30.19: 댓글 사진 중 \"원인 규명 사진\"으로 채택한 사진(불량별 · 사진 키 유니크) — 댓글 사진 키는 defects/comments/...
+  "CREATE TABLE IF NOT EXISTS defect_cause_photos (id INTEGER PRIMARY KEY AUTOINCREMENT, defect_id INTEGER NOT NULL, comment_id INTEGER NOT NULL, photo_key TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(defect_id, photo_key))",
+  "CREATE INDEX IF NOT EXISTS idx_defect_cause_photos_defect ON defect_cause_photos(defect_id, created_at)",
 ];
 let defectSchemaReady = false;
 let defectSchemaPromise = null;
@@ -140,6 +143,8 @@ async function ensureDefectSchema(env) {
       for (const sql of DEFECT_SCHEMA_STATEMENTS) {
         await env.DB.prepare(sql).run();
       }
+      // 2026-12-30.19: 기존 defect_comments 테이블에 photos_json 컬럼 추가 (이미 있으면 오류 무시)
+      try { await env.DB.prepare("ALTER TABLE defect_comments ADD COLUMN photos_json TEXT NOT NULL DEFAULT '[]'").run(); } catch (e) {}
       const cntRow = await env.DB.prepare("SELECT COUNT(*) AS c FROM defect_keywords").first();
       const kwCount = Number((cntRow && cntRow.c) || 0);
       if (kwCount === 0) {
@@ -187,6 +192,45 @@ function parseImageDataUrl(s) {
   const ext = type === "jpeg" ? "jpg" : type;
   return { bytes, contentType: "image/" + type, ext };
 }
+/* ---------- 2026-12-30.19: 공용 사진 첨부 헬퍼 (채팅·댓글 — 최대 4장 · 사진당 1.5MB · JPEG/PNG/WebP) ---------- */
+const PHOTO_MAX_COUNT = 4;
+const PHOTO_MAX_BYTES = Math.round(1.5 * 1024 * 1024);
+function parsePhotoKeys(raw) {
+  if (Array.isArray(raw)) return raw.filter((k) => typeof k === "string" && k);
+  try {
+    const a = JSON.parse(String(raw || "[]"));
+    return Array.isArray(a) ? a.filter((k) => typeof k === "string" && k) : [];
+  } catch (e) { return []; }
+}
+function parsePhotoPayload(rawList) {
+  if (rawList === undefined || rawList === null) return { photos: [] };
+  if (!Array.isArray(rawList)) return { error: "사진 목록 형식이 올바르지 않습니다" };
+  if (rawList.length > PHOTO_MAX_COUNT) return { error: "사진은 한 번에 최대 4장까지 첨부할 수 있어요" };
+  const photos = [];
+  for (const raw of rawList) {
+    const img = parseImageDataUrl(raw);
+    if (!img) return { error: "사진은 JPEG/PNG/WebP 이미지만 첨부할 수 있어요" };
+    if (img.bytes.length > PHOTO_MAX_BYTES) return { error: "사진 용량이 너무 큽니다 (사진당 1.5MB 이하)" };
+    photos.push(img);
+  }
+  return { photos };
+}
+async function storePhotosR2(env, basePrefix, photos) {
+  const ymd = kstDateStr().split("-");
+  const keys = [];
+  try {
+    for (const img of photos) {
+      const uid = (typeof crypto.randomUUID === "function") ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+      const key = basePrefix + "/" + ymd[0] + "/" + ymd[1] + "/" + uid + "." + img.ext;
+      await env.DEFECTS_R2.put(key, img.bytes, { httpMetadata: { contentType: img.contentType, cacheControl: "public, max-age=31536000, immutable" } });
+      keys.push(key);
+    }
+  } catch (e) {
+    try { if (keys.length) await env.DEFECTS_R2.delete(keys); } catch (e2) {}
+    throw e;
+  }
+  return keys;
+}
 function guessImageType(key) {
   const k = String(key || "").toLowerCase();
   if (k.endsWith(".png")) return "image/png";
@@ -218,11 +262,28 @@ function normalizeDefect(r) {
   };
 }
 function normalizeComment(r) {
+  const photoKeys = parsePhotoKeys(r.photos_json);
   return {
     id: r.id, defect_id: r.defect_id, author: r.author || "",
     cause_text: r.cause_text || "", action_text: r.action_text || "", body: r.body || "",
+    photos: photoKeys.map((k) => ({ key: k, url: "/api/defects/image/" + k })),
     created_at: r.created_at || "",
   };
+}
+// 2026-12-30.19: 불량별 "원인 규명 사진" — 댓글 사진 중 채택된 것(작성자·댓글 날짜·메모 발췌 포함)
+async function getDefectCausePhotos(env, defectId) {
+  const res = await env.DB.prepare("SELECT cp.comment_id, cp.photo_key, cp.created_at AS adopted_at, c.author AS author, c.created_at AS comment_at, c.cause_text AS cause_text, c.action_text AS action_text, c.body AS body FROM defect_cause_photos cp LEFT JOIN defect_comments c ON c.id = cp.comment_id WHERE cp.defect_id = ? ORDER BY cp.created_at ASC, cp.id ASC").bind(defectId).all();
+  const rows = ((res && res.results) || []);
+  return rows.map((r) => {
+    const key = String(r.photo_key || "");
+    const noteSrc = String(r.cause_text || "").trim() || String(r.action_text || "").trim() || String(r.body || "").trim();
+    return {
+      photo_key: key, comment_id: Number(r.comment_id) || 0,
+      url: "/api/defects/image/" + key,
+      author: String(r.author || "익명"), comment_at: String(r.comment_at || ""),
+      adopted_at: String(r.adopted_at || ""), note: truncateText(noteSrc, 80),
+    };
+  });
 }
 function parseDefectFilter(url) {
   const sp = url.searchParams;
@@ -729,7 +790,7 @@ async function ensureSchedSchema(env) {
 // 저장: D1 team_chat_messages(첫 접근 때 자동 생성) · 푸시: 보낸 사람 기기(endpoint)만 빼고 전 활성 구독(관리자·라인장·팀원).
 // 예약 메시지(scheduled_pushes)는 종전처럼 관리자 PIN 전용이다.
 const CHAT_D1_SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS team_chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', client_id TEXT NOT NULL DEFAULT '', sender_id TEXT NOT NULL DEFAULT '', reply_to_id INTEGER, reply_to_author TEXT NOT NULL DEFAULT '', reply_to_text TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '')",
+  "CREATE TABLE IF NOT EXISTS team_chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', client_id TEXT NOT NULL DEFAULT '', sender_id TEXT NOT NULL DEFAULT '', reply_to_id INTEGER, reply_to_author TEXT NOT NULL DEFAULT '', reply_to_text TEXT NOT NULL DEFAULT '', photos_json TEXT NOT NULL DEFAULT '[]', created_at TEXT NOT NULL DEFAULT '')",
   "CREATE INDEX IF NOT EXISTS idx_team_chat_created ON team_chat_messages(created_at DESC, id DESC)",
   "CREATE INDEX IF NOT EXISTS idx_team_chat_client ON team_chat_messages(client_id)",
 ];
@@ -741,6 +802,8 @@ async function ensureChatSchema(env) {
   if (!chatSchemaPromise) {
     chatSchemaPromise = (async () => {
       for (const sql of CHAT_D1_SCHEMA) await env.DB.prepare(sql).run();
+      // 2026-12-30.19: 기존 team_chat_messages 테이블에 photos_json 컬럼 추가 (이미 있으면 오류 무시)
+      try { await env.DB.prepare("ALTER TABLE team_chat_messages ADD COLUMN photos_json TEXT NOT NULL DEFAULT '[]'").run(); } catch (e) {}
       chatSchemaReady = true;
       return true;
     })().catch((e) => { chatSchemaPromise = null; throw e; });
@@ -750,6 +813,7 @@ async function ensureChatSchema(env) {
 const CHAT_BODY_MAX = 1000;
 const CHAT_KEEP_MAX = 5000;
 const CHAT_REPLY_SNIPPET = 120;
+function chatPhotoUrl(key) { return "/api/chat/photo/" + key; }
 function chatRowToJson(r) {
   if (!r) return null;
   return {
@@ -757,6 +821,7 @@ function chatRowToJson(r) {
     client_id: String(r.client_id || ""), sender_id: String(r.sender_id || ""),
     reply_to_id: (r.reply_to_id === null || r.reply_to_id === undefined) ? null : Number(r.reply_to_id),
     reply_to_author: String(r.reply_to_author || ""), reply_to_text: String(r.reply_to_text || ""),
+    photos: parsePhotoKeys(r.photos_json).map((k) => ({ key: k, url: chatPhotoUrl(k) })),
     created_at: String(r.created_at || ""),
   };
 }
@@ -789,7 +854,9 @@ async function sendChatPush(env, msg, opts) {
   });
   if (!targets.length) return { targetCount: 0, sent: 0, failed: 0 };
   const author = String(msg.author || "").slice(0, 30);
-  const text = String(msg.body || "").replace(/\s+/g, " ").trim();
+  let text = String(msg.body || "").replace(/\s+/g, " ").trim();
+  // 2026-12-30.19: 사진 메시지 푸시 본문 — "📷 사진" 또는 "📷 사진 · 내용"
+  if (Array.isArray(msg.photos) && msg.photos.length) text = text ? ("📷 사진 · " + text) : "📷 사진";
   const replyPrefix = msg.reply_to_id ? ("↩ " + truncateText(msg.reply_to_text || "", 40) + " · ") : "";
   const payload = {
     title: "💬 " + author,
@@ -4177,7 +4244,8 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       const defect = await getDefectById(env, id);
       if (!defect) return jsonResp({ ok: false, message: "불량을 찾을 수 없습니다" }, 404);
       const comments = await getDefectComments(env, id);
-      return jsonResp({ ok: true, defect, comments });
+      const causePhotos = await getDefectCausePhotos(env, id);
+      return jsonResp({ ok: true, defect, comments, cause_photos: causePhotos });
     }
     if (method === "PATCH") {
       let body;
@@ -4219,10 +4287,15 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       const id = Number(mDetail[1]);
       const cur = await getDefectById(env, id);
       if (!cur) return jsonResp({ ok: true, deleted: false, message: "이미 삭제된 불량입니다" });
+      // 2026-12-30.19: 댓글 사진·원인 규명 사진도 함께 정리
+      const commentsBefore = await getDefectComments(env, id);
+      await env.DB.prepare("DELETE FROM defect_cause_photos WHERE defect_id = ?").bind(id).run();
       await env.DB.prepare("DELETE FROM defect_comments WHERE defect_id = ?").bind(id).run();
       await env.DB.prepare("DELETE FROM defects WHERE id = ?").bind(id).run();
       if (r2Ready(env)) {
-        const keys = [...new Set([cur.image_key, cur.thumb_key].filter(Boolean))];
+        const commentPhotoKeys = [];
+        for (const c of commentsBefore) for (const p of (c.photos || [])) if (p && p.key) commentPhotoKeys.push(p.key);
+        const keys = [...new Set([cur.image_key, cur.thumb_key, ...commentPhotoKeys].filter(Boolean))];
         if (keys.length) { try { await env.DEFECTS_R2.delete(keys); } catch (e) {} }
       }
       return jsonResp({ ok: true, deleted: true });
@@ -4242,16 +4315,33 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     const cause_text = cleanStr(body.cause_text, 2000);
     const action_text = cleanStr(body.action_text, 2000);
     const memo = cleanStr(body.body, 4000);
-    if (!cause_text && !action_text && !memo) return jsonResp({ ok: false, message: "댓글 내용(원인·대안 또는 메모)을 입력해 주세요" }, 400);
+    // 2026-12-30.19: 댓글 사진 첨부(최대 4장) — 사진만 올려도 등록된다
+    const parsedPhotos = parsePhotoPayload(body && body.photos);
+    if (parsedPhotos.error) return jsonResp({ ok: false, message: parsedPhotos.error }, 400);
+    const photoImgs = parsedPhotos.photos;
+    if (!cause_text && !action_text && !memo && !photoImgs.length) return jsonResp({ ok: false, message: "댓글 내용(원인·대안 또는 메모)을 입력하거나 사진을 첨부해 주세요" }, 400);
+    if (photoImgs.length && !r2Ready(env)) return jsonResp({ ok: false, code: "STORAGE_NOT_READY", missing: ["R2"], message: "R2 저장소가 아직 연결되지 않았습니다" }, 503);
+    let photoKeys = [];
+    if (photoImgs.length) {
+      try { photoKeys = await storePhotosR2(env, "defects/comments", photoImgs); }
+      catch (e) { return jsonResp({ ok: false, message: "사진 저장(R2) 실패: " + String((e && e.message) || e) }, 502); }
+    }
     const now = nowIso();
-    const r = await env.DB.prepare("INSERT INTO defect_comments (defect_id, author, cause_text, action_text, body, created_at) VALUES (?,?,?,?,?,?)").bind(id, author, cause_text, action_text, memo, now).run();
+    let r;
+    try {
+      r = await env.DB.prepare("INSERT INTO defect_comments (defect_id, author, cause_text, action_text, body, photos_json, created_at) VALUES (?,?,?,?,?,?,?)").bind(id, author, cause_text, action_text, memo, JSON.stringify(photoKeys), now).run();
+    } catch (e) {
+      if (photoKeys.length) { try { await env.DEFECTS_R2.delete(photoKeys); } catch (e2) {} }
+      return jsonResp({ ok: false, message: "댓글을 저장하지 못했어요" }, 500);
+    }
     const newId = (r && r.meta && r.meta.last_row_id !== undefined) ? Number(r.meta.last_row_id) : null;
     const row = newId ? await env.DB.prepare("SELECT * FROM defect_comments WHERE id = ?").bind(newId).first() : null;
-    const comment = row ? normalizeComment(row) : { id: newId, defect_id: id, author, cause_text, action_text, body: memo, created_at: now };
+    const comment = row ? normalizeComment(row) : { id: newId, defect_id: id, author, cause_text, action_text, body: memo, photos: photoKeys.map((k) => ({ key: k, url: "/api/defects/image/" + k })), created_at: now };
     const summaryBits = [];
+    if (photoImgs.length) summaryBits.push("📷 사진 " + photoImgs.length + "장");
     if (cause_text) summaryBits.push("원인 " + truncateText(cause_text, 60));
     if (action_text) summaryBits.push("대안 " + truncateText(action_text, 60));
-    if (!summaryBits.length && memo) summaryBits.push(truncateText(memo, 90));
+    if (!cause_text && !action_text && memo) summaryBits.push(truncateText(memo, 90));
     // 2026-12-29.5: 알림 클릭 → 해당 불량 상세의 댓글 위치로 바로 이동 (defectId + focus=comment)
     runPushInBackground(env, ctx, ["member", "admin"], {
       title: "💬 불량 댓글 · " + truncateText(defect.title, 40),
@@ -4291,6 +4381,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     await env.DB.prepare("UPDATE defects SET final_cause=?, final_action=?, keyword=?, approved_comment_id=?, status='approved', approved_at=?, updated_at=? WHERE id=?").bind(final_cause, final_action, keyword, commentId, now, now, id).run();
     const updated = await getDefectById(env, id);
     const comments = await getDefectComments(env, id);
+    const causePhotosAfterApprove = await getDefectCausePhotos(env, id);
     runPushInBackground(env, ctx, ["member", "admin"], {
       title: "✅ 불량 승인 · " + truncateText(cur.title, 40),
       body: "[원인] " + truncateText(final_cause, 80) + (final_action ? "\n[대안] " + truncateText(final_action, 80) : ""),
@@ -4299,7 +4390,32 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
       type: "defect_approved", defectId: id, commentId: commentId || "", focus: "comment",
     });
-    return jsonResp({ ok: true, defect: updated, comments });
+    return jsonResp({ ok: true, defect: updated, comments, cause_photos: causePhotosAfterApprove });
+  }
+
+  // 2026-12-30.19: 댓글 사진 → "원인 규명 사진" 채택/해제 (불량별 · 댓글 사진 키 검증)
+  const mCausePhotos = /^\/api\/defects\/(\d+)\/cause-photos$/.exec(p);
+  if (mCausePhotos && (method === "POST" || method === "PUT")) {
+    if (!(await ensure())) return storageNotReadyResp(env);
+    const id = Number(mCausePhotos[1]);
+    const defect = await getDefectById(env, id);
+    if (!defect) return jsonResp({ ok: false, message: "불량을 찾을 수 없습니다" }, 404);
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    const commentId = Number(body && body.commentId);
+    const photoKey = cleanStr(body && body.photoKey, 300);
+    const adopt = !(body && (body.adopt === false || body.adopt === 0 || body.adopt === "0" || body.adopt === "false"));
+    if (!Number.isFinite(commentId) || commentId <= 0) return jsonResp({ ok: false, message: "댓글 정보가 올바르지 않습니다" }, 400);
+    if (!/^defects\/comments\/[A-Za-z0-9_\-.\/]+$/.test(photoKey) || photoKey.includes("..")) return jsonResp({ ok: false, message: "사진 경로가 올바르지 않습니다" }, 400);
+    const cmt = await env.DB.prepare("SELECT * FROM defect_comments WHERE id = ? AND defect_id = ?").bind(Math.round(commentId), id).first();
+    if (!cmt) return jsonResp({ ok: false, message: "선택한 댓글을 찾을 수 없습니다" }, 404);
+    if (!parsePhotoKeys(cmt.photos_json).includes(photoKey)) return jsonResp({ ok: false, message: "이 댓글에 없는 사진입니다" }, 400);
+    if (adopt) {
+      await env.DB.prepare("INSERT OR IGNORE INTO defect_cause_photos (defect_id, comment_id, photo_key, created_at) VALUES (?,?,?,?)").bind(id, Math.round(commentId), photoKey, nowIso()).run();
+    } else {
+      await env.DB.prepare("DELETE FROM defect_cause_photos WHERE defect_id = ? AND photo_key = ?").bind(id, photoKey).run();
+    }
+    return jsonResp({ ok: true, adopted: adopt, photo_key: photoKey, comment_id: Math.round(commentId), cause_photos: await getDefectCausePhotos(env, id) });
   }
 
   return jsonResp({ ok: false, message: "Not Found" }, 404);
@@ -4421,6 +4537,22 @@ export default {
       return jsonResp({ ok: true, tab, serverNow: now, ttlMs: PRESENCE_TTL_MS, list, holder });
     }
 
+    /* ---------- 2026-12-30.19: 💬 팀 채팅방 사진 서빙 (R2 chat/... — 불량 사진과 같은 방식) ---------- */
+    if (p.startsWith("/api/chat/photo/") && request.method === "GET") {
+      if (!r2Ready(env)) return jsonResp({ ok: false, code: "STORAGE_NOT_READY", missing: ["R2"], message: "R2 저장소가 아직 연결되지 않았습니다" }, 503);
+      let key = "";
+      try { key = decodeURIComponent(p.slice("/api/chat/photo/".length)); } catch (e) { key = ""; }
+      if (!/^chat\/[A-Za-z0-9_\-.\/]+$/.test(key) || key.includes("..")) return jsonResp({ ok: false, message: "잘못된 이미지 경로" }, 400);
+      let obj = null;
+      try { obj = await env.DEFECTS_R2.get(key); } catch (e) { obj = null; }
+      if (!obj) return new Response("Not Found", { status: 404, headers: { "Cache-Control": "no-store" } });
+      const meta = obj.httpMetadata || {};
+      return new Response(obj.body, { headers: {
+        "Content-Type": meta.contentType || guessImageType(key),
+        "Cache-Control": meta.cacheControl || "public, max-age=31536000, immutable",
+      } });
+    }
+
     /* ---------- 2026-12-30.17: 💬 팀 채팅방 — 전 팀원이 읽고 보낸다 (PIN 없음 · 예약 메시지는 종전처럼 관리자 PIN 전용) ---------- */
     if (p === "/api/chat/messages" && request.method === "GET") {
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
@@ -4449,7 +4581,12 @@ export default {
       const author = cleanStr(body && body.author, 30);
       if (!author) return jsonResp({ ok: false, message: "옵션 → 내 이름을 먼저 설정해 주세요" }, 400);
       const text = cleanStr(body && body.body, CHAT_BODY_MAX);
-      if (!text) return jsonResp({ ok: false, message: "메시지 내용을 입력해 주세요" }, 400);
+      // 2026-12-30.19: 사진 첨부(최대 4장) — 사진만 보내도 되고 사진+내용도 된다
+      const parsedPhotos = parsePhotoPayload(body && body.photos);
+      if (parsedPhotos.error) return jsonResp({ ok: false, message: parsedPhotos.error }, 400);
+      const photoImgs = parsedPhotos.photos;
+      if (!text && !photoImgs.length) return jsonResp({ ok: false, message: "메시지 내용이나 사진을 첨부해 주세요" }, 400);
+      if (photoImgs.length && !r2Ready(env)) return jsonResp({ ok: false, code: "STORAGE_NOT_READY", missing: ["R2"], message: "R2 저장소가 아직 연결되지 않았습니다" }, 503);
       const rawClient = String((body && body.clientId) || "").trim();
       const clientId = /^[A-Za-z0-9_-]{6,80}$/.test(rawClient) ? rawClient : "";
       const senderId = cleanStr(body && body.senderId, 64);
@@ -4464,20 +4601,31 @@ export default {
         if (orig) {
           replyToId = Number(orig.id);
           replyToAuthor = cleanStr(orig.author, 30);
-          replyToText = truncateText(orig.body || "", CHAT_REPLY_SNIPPET);
+          // 2026-12-30.19: 사진 메시지 답장 인용 — 사진이 있으면 "📷 사진" (+ 내용 요약)
+          const origBody = String(orig.body || "");
+          const origHasPhotos = parsePhotoKeys(orig.photos_json).length > 0;
+          const quoteSrc = origHasPhotos ? (origBody.trim() ? ("📷 사진 · " + origBody.trim()) : "📷 사진") : origBody;
+          replyToText = truncateText(quoteSrc, CHAT_REPLY_SNIPPET);
         }
+      }
+      // 2026-12-30.19: 사진을 R2(chat/YYYY/MM/...)에 저장
+      let photoKeys = [];
+      if (photoImgs.length) {
+        try { photoKeys = await storePhotosR2(env, "chat", photoImgs); }
+        catch (e) { return jsonResp({ ok: false, message: "사진 저장(R2) 실패: " + String((e && e.message) || e) }, 502); }
       }
       const createdAt = new Date().toISOString();
       let ins;
       try {
-        ins = await env.DB.prepare("INSERT INTO team_chat_messages (author, body, client_id, sender_id, reply_to_id, reply_to_author, reply_to_text, created_at) VALUES (?,?,?,?,?,?,?,?)")
-          .bind(author, text, clientId, senderId, replyToId, replyToAuthor, replyToText, createdAt).run();
+        ins = await env.DB.prepare("INSERT INTO team_chat_messages (author, body, client_id, sender_id, reply_to_id, reply_to_author, reply_to_text, photos_json, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
+          .bind(author, text, clientId, senderId, replyToId, replyToAuthor, replyToText, JSON.stringify(photoKeys), createdAt).run();
       } catch (e) {
+        if (photoKeys.length) { try { await env.DEFECTS_R2.delete(photoKeys); } catch (e2) {} }
         return jsonResp({ ok: false, message: "메시지를 저장하지 못했어요" }, 500);
       }
       const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
       const row = id ? await env.DB.prepare("SELECT * FROM team_chat_messages WHERE id = ?").bind(id).first() : null;
-      const msg = chatRowToJson(row) || { id, author, body: text, client_id: clientId, sender_id: senderId, reply_to_id: replyToId, reply_to_author: replyToAuthor, reply_to_text: replyToText, created_at: createdAt };
+      const msg = chatRowToJson(row) || { id, author, body: text, client_id: clientId, sender_id: senderId, reply_to_id: replyToId, reply_to_author: replyToAuthor, reply_to_text: replyToText, photos: photoKeys.map((k) => ({ key: k, url: chatPhotoUrl(k) })), created_at: createdAt };
       if (id && id % 50 === 0) {
         try { await env.DB.prepare("DELETE FROM team_chat_messages WHERE id NOT IN (SELECT id FROM team_chat_messages ORDER BY id DESC LIMIT ?)").bind(CHAT_KEEP_MAX).run(); } catch (e) {}
       }

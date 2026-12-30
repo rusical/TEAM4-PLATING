@@ -31,9 +31,24 @@ CREATE TABLE IF NOT EXISTS defect_comments (
   cause_text TEXT NOT NULL DEFAULT '',
   action_text TEXT NOT NULL DEFAULT '',
   body TEXT NOT NULL DEFAULT '',
+  photos_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL
 );
+-- 2026-12-30.19: 기존 D1 마이그레이션 (이미 있으면 무시)
+-- ALTER TABLE defect_comments ADD COLUMN photos_json TEXT NOT NULL DEFAULT '[]';
 CREATE INDEX IF NOT EXISTS idx_defect_comments_defect ON defect_comments(defect_id, created_at);
+
+-- 2026-12-30.19: 댓글 사진 중 "원인 규명 사진"으로 채택한 사진 (불량별 · 사진 키 유니크)
+-- photo_key = R2 키(defects/comments/YYYY/MM/<uuid>.jpg) · /api/defects/:id/cause-photos 로 채택/해제
+CREATE TABLE IF NOT EXISTS defect_cause_photos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  defect_id INTEGER NOT NULL,
+  comment_id INTEGER NOT NULL,
+  photo_key TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(defect_id, photo_key)
+);
+CREATE INDEX IF NOT EXISTS idx_defect_cause_photos_defect ON defect_cause_photos(defect_id, created_at);
 
 CREATE TABLE IF NOT EXISTS defect_keywords (
   keyword TEXT PRIMARY KEY,
@@ -255,7 +270,10 @@ CREATE TABLE IF NOT EXISTS team_chat_messages (
   reply_to_id INTEGER,
   reply_to_author TEXT NOT NULL DEFAULT '',
   reply_to_text TEXT NOT NULL DEFAULT '',
+  photos_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL DEFAULT ''
 );
+-- 2026-12-30.19: 채팅 사진 첨부 — photos_json 은 R2 키 배열(chat/YYYY/MM/<uuid>.jpg) · GET /api/chat/photo/<key>
+-- ALTER TABLE team_chat_messages ADD COLUMN photos_json TEXT NOT NULL DEFAULT '[]';
 CREATE INDEX IF NOT EXISTS idx_team_chat_created ON team_chat_messages(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_team_chat_client ON team_chat_messages(client_id);

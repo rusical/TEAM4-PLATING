@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.18">
+<meta name="team4-version" content="2026-12-30.19">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -484,10 +484,12 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 /* 카드 하단 원위치 저장 버튼: 높이 32px(.lb-save-btn) 유지 · 가로만 카드 너비 100% */
 .lb-save-full{display:block;width:100%;}
 /* 2026-12-30.18: 로딩바 저장 바 — [은도금 확정(다홍)][저장(초록)][무전해 확정(다홍)] 한 줄 (390/375px 넘침 없음 · 라이트/다크 동일 · 흰 글씨) */
-.lb-actionbar{display:flex;align-items:stretch;gap:5px;margin-top:8px;}
-.lb-actionbar .lb-save-btn{flex:0 0 auto;padding:0 10px;min-width:46px;background:#16a34a;color:#ffffff;border:1px solid #15803d;}
+/* 2026-12-30.19: 3버튼 완전 동일 크기 — 3열 1fr 그리드 · 같은 높이 36px · 같은 패딩/글자크기/줄임 (확정 ✓ 상태도 동일) */
+.lb-actionbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px;margin-top:8px;}
+.lb-actionbar .lb-save-btn,.lb-actionbar .lb-confirm-btn{width:100%;min-width:0;height:36px;min-height:36px;padding:0 4px;border-radius:8px;font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;margin:0;line-height:1;}
+.lb-actionbar .lb-save-btn{background:#16a34a;color:#ffffff;border:1px solid #15803d;}
 .lb-actionbar .lb-save-btn:active{background:#15803d;}
-.lb-confirm-btn{flex:1 1 0;min-width:0;height:32px;padding:0 5px;border-radius:8px;border:1px solid #c9301f;background:#e5392a;color:#ffffff;font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.lb-confirm-btn{flex:1 1 0;min-width:0;height:36px;padding:0 4px;border-radius:8px;border:1px solid #c9301f;background:#e5392a;color:#ffffff;font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .lb-confirm-btn:active{background:#c9301f;}
 .lb-confirm-btn:disabled{opacity:.5;}
 .lb-confirm-btn.on{border-color:#7f1d1d;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92);background:#e5392a;}
@@ -815,6 +817,38 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .df-comment-piece b{color:var(--accent);font-weight:800;}
 .df-comment-actions{margin-top:6px;display:flex;justify-content:flex-end;}
 .df-approve-btn{height:30px;padding:0 9px;border-radius:8px;border:1px solid var(--tint-line-40);background:var(--accent-grad);color:var(--on-accent);font-size:11px;font-weight:800;}
+/* ===== 2026-12-30.19: 불량 댓글 사진 · 원인 규명 사진 ===== */
+.df-detail-img{cursor:zoom-in;}
+.df-comment-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px;}
+.df-comment-photos.single{grid-template-columns:minmax(0,1fr);max-width:220px;}
+.df-cphoto{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.df-cphoto-img{display:block;padding:0;border:none;background:transparent;cursor:zoom-in;border-radius:10px;overflow:hidden;width:100%;aspect-ratio:1/1;-webkit-tap-highlight-color:transparent;}
+.df-comment-photos.single .df-cphoto-img{aspect-ratio:auto;max-height:220px;}
+.df-cphoto-img img{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;background:var(--tint-soft);}
+.df-comment-photos.single .df-cphoto-img img{height:auto;max-height:220px;object-fit:contain;}
+.df-cphoto-adopt{height:28px;padding:0 6px;border-radius:8px;border:1px solid var(--tint-line-40);background:var(--panel);color:var(--accent);font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-tap-highlight-color:transparent;}
+.df-cphoto-adopt[aria-pressed="true"]{background:var(--accent-grad);border-color:transparent;color:var(--on-accent);}
+.df-cmt-photo-strip{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px;}
+.df-cmt-photo-strip.empty{display:none;}
+.df-cmt-thumb{position:relative;width:52px;height:52px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);}
+.df-cmt-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.df-cmt-photo-rm{position:absolute;top:1px;right:1px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(14,26,36,.78);color:#ffffff;font-size:12px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.df-cmt-busy{font-size:11px;font-weight:700;color:var(--muted);}
+.df-cause-photos{border:1px solid var(--tint-line-40);background:var(--tint-soft);border-radius:12px;padding:9px 10px;margin-bottom:10px;}
+.df-cause-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;}
+.df-cause-title{font-size:12.5px;font-weight:800;color:var(--accent);}
+.df-cause-count{font-size:11px;font-weight:700;color:var(--muted);}
+.df-cause-empty{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.45;}
+.df-cause-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
+.df-cause-card{flex:0 0 auto;width:144px;display:flex;flex-direction:column;gap:4px;background:var(--panel);border:1px solid var(--line-soft);border-radius:10px;padding:5px;min-width:0;}
+.df-cause-img-btn{display:block;padding:0;border:none;background:transparent;cursor:zoom-in;border-radius:8px;overflow:hidden;width:100%;height:96px;-webkit-tap-highlight-color:transparent;}
+.df-cause-img-btn img{display:block;width:100%;height:100%;object-fit:cover;border-radius:8px;background:var(--tint-soft);}
+.df-cause-meta{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.df-cause-note{font-size:11px;font-weight:600;color:var(--text);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.df-cause-btns{display:flex;gap:4px;}
+.df-cause-goto,.df-cause-unpin{flex:1 1 0;min-width:0;height:26px;padding:0 4px;border-radius:7px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;}
+.df-cause-goto{border:1px solid var(--line);background:var(--panel2);color:var(--text);}
+.df-cause-unpin{border:1px solid var(--danger-line);background:var(--danger-bg);color:var(--danger-ink);}
 .df-adopted-badge{font-size:11px;font-weight:800;color:#15803d;background:rgba(22,163,74,.16);border-radius:999px;padding:2px 7px;}
 .df-approve-panel{border:1.5px solid var(--accent);border-radius:12px;padding:11px;margin:10px 0;background:var(--tint-soft);}
 .df-approve-panel h4{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--accent);}
@@ -1027,6 +1061,44 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chat-input:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
 .chat-send{flex:0 0 auto;height:40px;padding:0 14px;border-radius:18px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:13px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chat-send:disabled{opacity:.5;}
+/* ===== 2026-12-30.19: 채팅 사진 첨부 — + 버튼 · 팝오버 · 미리보기 스트립 · 말풍선 사진 ===== */
+.chat-inrow{position:relative;}
+.chat-plus-btn{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--input-line);background:var(--panel2);color:var(--text);font-size:20px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;}
+.chat-plus-btn:active{background:var(--tint-12);}
+.chat-plus-btn[aria-expanded="true"]{border-color:var(--accent);background:var(--tint-12);color:var(--accent);}
+.chat-plus-pop{position:absolute;left:0;bottom:48px;z-index:8;display:flex;flex-direction:column;gap:4px;min-width:136px;padding:5px;border-radius:12px;border:1px solid var(--line);background:var(--panel);box-shadow:0 8px 24px rgba(0,0,0,.2);}
+.chat-plus-pop.hidden{display:none!important;}
+.chat-plus-opt{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border:none;border-radius:9px;background:transparent;color:var(--text);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;text-align:left;-webkit-tap-highlight-color:transparent;}
+.chat-plus-opt:active{background:var(--tint-12);}
+.chat-photo-strip{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:2px 2px 0;min-height:0;}
+.chat-photo-thumb{position:relative;flex:0 0 auto;width:52px;height:52px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);}
+.chat-photo-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.chat-photo-rm{position:absolute;top:1px;right:1px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(14,26,36,.78);color:#ffffff;font-size:12px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.chat-photo-busy{font-size:11px;font-weight:700;color:var(--muted);}
+.chat-bubble.photo-only{padding:4px;}
+.chat-bubble.photo-only .chat-quote{margin-bottom:4px;}
+.chat-photo-single{display:block;padding:0;border:none;background:transparent;cursor:zoom-in;border-radius:10px;overflow:hidden;max-width:220px;-webkit-tap-highlight-color:transparent;}
+.chat-photo-single img{display:block;width:100%;max-width:220px;max-height:220px;object-fit:cover;border-radius:10px;background:var(--panel2);}
+.chat-photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;width:208px;max-width:100%;margin-top:2px;}
+.chat-photo-grid.n3{width:176px;}
+.chat-photo-cell{display:block;padding:0;border:none;background:transparent;cursor:zoom-in;border-radius:8px;overflow:hidden;aspect-ratio:1/1;-webkit-tap-highlight-color:transparent;}
+.chat-photo-cell img{display:block;width:100%;height:100%;object-fit:cover;border-radius:8px;background:var(--panel2);}
+
+/* ===== 2026-12-30.19: 💬 채팅/불량 사진 확대 라이트박스 (공용) ===== */
+.img-lb{position:fixed;inset:0;z-index:9999;background:rgba(4,10,16,.94);display:flex;flex-direction:column;align-items:stretch;justify-content:center;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;}
+.img-lb.hidden{display:none!important;}
+.img-lb-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;cursor:zoom-in;}
+.img-lb-stage.zoomed{cursor:grab;}
+.img-lb-img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform-origin:center center;will-change:transform;pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;display:block;}
+.img-lb-top{position:absolute;top:calc(10px + env(safe-area-inset-top, 0px));left:0;right:0;display:flex;justify-content:center;pointer-events:none;padding:0 12px;z-index:2;}
+.img-lb-cap{max-width:100%;padding:6px 12px;border-radius:999px;background:rgba(10,18,26,.72);color:#f1f5f9;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;}
+.img-lb-cap:empty{display:none;}
+.img-lb-bar{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(10,18,26,.82);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 22px rgba(0,0,0,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
+.img-lb-btn{min-width:40px;height:40px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#ffffff;font-size:18px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.img-lb-btn:active{background:rgba(255,255,255,.24);}
+.img-lb-pct{min-width:56px;text-align:center;color:#ffffff;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;}
+.img-lb-reset{font-size:13px;font-weight:800;}
+.img-lb-close{background:rgba(229,57,42,.85);border-color:rgba(255,255,255,.25);}
 
 /* ===== 2026-12-29: 옵션 강조 색상 — 한 줄 직각 스트립 (구분선·여백·둥근 모서리 없음) ===== */
 .accent-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;}
@@ -1380,7 +1452,9 @@ body.chem-item-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-
 .auto-state.ok{color:var(--accent);}
 .auto-state.err{color:var(--warn);}
 .ag-auto-row{display:flex;justify-content:flex-end;align-items:center;min-height:16px;margin-top:6px;}
-.lb-auto-row{display:flex;justify-content:flex-end;align-items:center;min-height:16px;margin-top:6px;}
+/* 2026-12-30.19: 자동 저장 상태 줄은 글자가 있을 때만 표시 — 빈 줄이 입력 카드와 저장 버튼 사이 공간을 벌리지 않게 */
+.lb-auto-row{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;}
+.lb-auto-row .auto-state{font-size:10.5px;}
 .chem-hist-item{border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-bottom:6px;background:var(--panel2);}
 .chem-hist-item:last-of-type{margin-bottom:0;}
 .chem-hist-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
@@ -1685,6 +1759,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-nomeal input{width:16px;height:16px;margin:0;accent-color:#d97706;}
 .att-nomeal span{display:inline!important;margin:0!important;color:inherit!important;font-size:11.5px!important;}
 .att-hint{font-size:10.5px;font-weight:700;color:var(--muted);margin-top:4px;}
+.att-prev-week td{font-size:11px;font-weight:800;color:var(--muted);background:var(--panel2);padding:5px 6px;text-align:left;white-space:nowrap;}
 .att-preview{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:9px;background:var(--tint-soft);border:1px solid var(--tint-line);font-size:12px;font-weight:700;color:var(--text);margin-top:3px;}
 .att-preview b{font-size:14px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;}
 /* 2026-12-30.11: 근퇴 저장/삭제 버튼 밸런스 — 높이·폰트·굵기·라운드·패딩 통일 · 삭제는 빨간 버튼(글자 안 밀림) · 저장은 남은 폭 전체 */
@@ -2099,7 +2174,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.18';   // 2026-12-30.18: 채팅방 TEAM 4 테마 · 로딩바 확정 버튼(관리자 즉시 알림 · 18:30 폐기) · 로딩바·약품·무전해 편집 잠금 확장
+const TEAM4_VERSION = '2026-12-30.19';   // 2026-12-30.19: 채팅·불량 댓글 사진 첨부(최대 4장) · 댓글 사진 원인 규명 채택 · 공용 사진 확대 라이트박스(핀치 줌·드래그·더블탭)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -5355,7 +5430,7 @@ function renderLoadingBars(){
       return true;
     } catch(err){
       lbAutoStateEl('저장 오류 — 저장을 다시 눌러 주세요', 'err');
-      if (opts.force) toast('저장 오류: ' + ((err && err.message) || err));
+      toast('저장 오류: ' + ((err && err.message) || err));
       return false;
     } finally {
       lbSaving = false; AUTOSAVE.inflight = Math.max(0, AUTOSAVE.inflight - 1);
@@ -6922,6 +6997,215 @@ function alCloseRosterModal(){
   const host = $('#alRosterHost'); if (host) host.innerHTML = '';
 }
 /* ============================================================
+   4-6B. 🔍 사진 확대 라이트박스 (2026-12-30.19) — 불량 등록·댓글·원인 규명·채팅 사진 공용
+   · 핀치 줌(2손가락 1×~4×) · 1손가락 드래그(줌>1 · 이미지가 화면 밖으로 나가지 않게 제한)
+   · 더블탭(모바일)/더블클릭(PC) 1× ↔ 2.5×(탭한 지점 중심) · PC 마우스 휠 확대/축소
+   · 컨트롤 바: − / 배율 % / + / 1× / ✕ (40px 터치 타겟 · 어두운 반투명 스크림)
+   ============================================================ */
+const IMG_LB = { open: false, scale: 1, min: 1, max: 4, tx: 0, ty: 0, baseW: 0, baseH: 0, pointers: new Map(), pinch: null, drag: null, lastTap: 0, lastTapX: 0, lastTapY: 0, cap: '', prevOverflow: '', onClose: null, bound: false };
+const IMG_LB_DBL_SCALE = 2.5;
+function imgLbEls(){ return { root: $('#imgLb'), stage: $('#imgLbStage'), img: $('#imgLbImg'), pct: $('#imgLbPct'), cap: $('#imgLbCap') }; }
+function imgLbBuild(){
+  if ($('#imgLb')) return;
+  const el = document.createElement('div');
+  el.id = 'imgLb'; el.className = 'img-lb hidden'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '사진 확대 보기');
+  el.innerHTML = `<div class="img-lb-stage" id="imgLbStage"><img class="img-lb-img" id="imgLbImg" src="" alt="확대 사진" draggable="false"></div><div class="img-lb-top"><div class="img-lb-cap" id="imgLbCap"></div></div><div class="img-lb-bar" id="imgLbBar" role="group" aria-label="사진 확대 컨트롤"><button type="button" class="img-lb-btn" id="imgLbOut" aria-label="축소">−</button><span class="img-lb-pct" id="imgLbPct" aria-live="polite">100%</span><button type="button" class="img-lb-btn" id="imgLbIn" aria-label="확대">+</button><button type="button" class="img-lb-btn img-lb-reset" id="imgLbReset" aria-label="원본 크기로 되돌리기">1×</button><button type="button" class="img-lb-btn img-lb-close" id="imgLbClose" aria-label="사진 닫기">✕</button></div>`;
+  document.body.appendChild(el);
+}
+function imgLbApply(){
+  const { img, pct, stage } = imgLbEls();
+  if (!img) return;
+  img.style.transform = 'translate(' + IMG_LB.tx.toFixed(1) + 'px,' + IMG_LB.ty.toFixed(1) + 'px) scale(' + IMG_LB.scale.toFixed(4) + ')';
+  if (pct) pct.textContent = Math.round(IMG_LB.scale * 100) + '%';
+  if (stage) stage.classList.toggle('zoomed', IMG_LB.scale > 1.001);
+}
+function imgLbClamp(){
+  const { stage } = imgLbEls();
+  const sw = stage ? stage.clientWidth : window.innerWidth, sh = stage ? stage.clientHeight : window.innerHeight;
+  const w = IMG_LB.baseW * IMG_LB.scale, h = IMG_LB.baseH * IMG_LB.scale;
+  const mx = Math.max(0, (w - sw) / 2), my = Math.max(0, (h - sh) / 2);
+  IMG_LB.tx = Math.max(-mx, Math.min(mx, IMG_LB.tx));
+  IMG_LB.ty = Math.max(-my, Math.min(my, IMG_LB.ty));
+}
+function imgLbSetScale(next, cx, cy){
+  const { stage } = imgLbEls();
+  const sw = stage ? stage.clientWidth : window.innerWidth, sh = stage ? stage.clientHeight : window.innerHeight;
+  next = Math.max(IMG_LB.min, Math.min(IMG_LB.max, next));
+  const old = IMG_LB.scale;
+  if (cx === undefined || cx === null) cx = sw / 2;
+  if (cy === undefined || cy === null) cy = sh / 2;
+  const ox = cx - sw / 2, oy = cy - sh / 2;
+  const ratio = next / old;
+  IMG_LB.tx = ox - (ox - IMG_LB.tx) * ratio;
+  IMG_LB.ty = oy - (oy - IMG_LB.ty) * ratio;
+  IMG_LB.scale = next;
+  if (next <= 1.001){ IMG_LB.tx = 0; IMG_LB.ty = 0; }
+  imgLbClamp();
+  imgLbApply();
+}
+function imgLbReset(){ IMG_LB.scale = 1; IMG_LB.tx = 0; IMG_LB.ty = 0; imgLbApply(); }
+function imgLbMeasure(){
+  const { img } = imgLbEls();
+  if (!img) return;
+  // offsetWidth/Height 는 transform(scale)의 영향을 받지 않는 레이아웃 크기
+  IMG_LB.baseW = img.offsetWidth || img.naturalWidth || 0;
+  IMG_LB.baseH = img.offsetHeight || img.naturalHeight || 0;
+}
+function openImageLightbox(src, opts){
+  opts = opts || {};
+  if (!src) return;
+  imgLbBuild();
+  const { root, img, cap } = imgLbEls();
+  if (!root || !img) return;
+  IMG_LB.open = true; IMG_LB.cap = opts.caption || ''; IMG_LB.onClose = (typeof opts.onClose === 'function') ? opts.onClose : null;
+  IMG_LB.scale = 1; IMG_LB.tx = 0; IMG_LB.ty = 0; IMG_LB.pointers.clear(); IMG_LB.pinch = null; IMG_LB.drag = null; IMG_LB.lastTap = 0;
+  IMG_LB.baseW = 0; IMG_LB.baseH = 0;
+  img.src = src; img.alt = opts.caption || '확대 사진';
+  if (cap) cap.textContent = opts.caption || '';
+  root.classList.remove('hidden');
+  try { IMG_LB.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; } catch(e){}
+  img.style.transform = 'translate(0px,0px) scale(1)';
+  imgLbApply();
+  if (img.complete && img.naturalWidth){ imgLbMeasure(); imgLbApply(); }
+  else img.onload = () => { try { imgLbMeasure(); imgLbApply(); } catch(e){} };
+  imgLbBindOnce();
+}
+function closeImageLightbox(){
+  const { root, img } = imgLbEls();
+  IMG_LB.open = false;
+  if (img) img.src = '';
+  if (root) root.classList.add('hidden');
+  try { document.body.style.overflow = IMG_LB.prevOverflow || ''; } catch(e){}
+  IMG_LB.pointers.clear(); IMG_LB.pinch = null; IMG_LB.drag = null; IMG_LB.scale = 1; IMG_LB.tx = 0; IMG_LB.ty = 0;
+  const f = IMG_LB.onClose; IMG_LB.onClose = null;
+  if (typeof f === 'function'){ try { f(); } catch(e){} }
+}
+function imgLbBindOnce(){
+  if (IMG_LB.bound) return; IMG_LB.bound = true;
+  imgLbBuild();
+  const root = $('#imgLb'); const stage = $('#imgLbStage');
+  if (!root || !stage) return;
+  root.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#imgLbClose')){ closeImageLightbox(); return; }
+    if (t.closest('#imgLbIn')){ imgLbSetScale(IMG_LB.scale * 1.5); return; }
+    if (t.closest('#imgLbOut')){ imgLbSetScale(IMG_LB.scale / 1.5); return; }
+    if (t.closest('#imgLbReset')){ imgLbReset(); return; }
+  });
+  root.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    const t = e.target;
+    if (t && t.closest && (t.closest('.img-lb-bar') || t.closest('.img-lb-top'))) return;
+    const r = root.getBoundingClientRect();
+    const cx = (e.clientX || (r.left + r.width / 2)) - r.left, cy = (e.clientY || (r.top + r.height / 2)) - r.top;
+    if (IMG_LB.scale > 1.05) imgLbReset(); else imgLbSetScale(IMG_LB_DBL_SCALE, cx, cy);
+  });
+  root.addEventListener('wheel', (e) => {
+    if (!IMG_LB.open) return;
+    if (e.target && e.target.closest && (e.target.closest('.img-lb-bar') || e.target.closest('.img-lb-top'))) return;
+    e.preventDefault();
+    const r = root.getBoundingClientRect();
+    const f = e.deltaY < 0 ? 1.18 : (1 / 1.18);
+    imgLbSetScale(IMG_LB.scale * f, (e.clientX || 0) - r.left, (e.clientY || 0) - r.top);
+  }, { passive: false });
+  stage.addEventListener('pointerdown', (e) => {
+    if (!IMG_LB.open) return;
+    e.preventDefault();
+    try { stage.setPointerCapture(e.pointerId); } catch(e2){}
+    IMG_LB.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (IMG_LB.pointers.size === 1){
+      IMG_LB.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: IMG_LB.tx, ty: IMG_LB.ty, moved: 0, bg: (e.target === stage) };
+      if (e.pointerType !== 'mouse'){
+        const now = Date.now();
+        if (now - IMG_LB.lastTap < 320 && Math.abs(e.clientX - IMG_LB.lastTapX) < 36 && Math.abs(e.clientY - IMG_LB.lastTapY) < 36){
+          const r = root.getBoundingClientRect();
+          if (IMG_LB.scale > 1.05) imgLbReset(); else imgLbSetScale(IMG_LB_DBL_SCALE, e.clientX - r.left, e.clientY - r.top);
+          IMG_LB.lastTap = 0;
+        } else { IMG_LB.lastTap = now; IMG_LB.lastTapX = e.clientX; IMG_LB.lastTapY = e.clientY; }
+      }
+    } else if (IMG_LB.pointers.size === 2){
+      const pts = Array.from(IMG_LB.pointers.values());
+      const dx = pts[0].x - pts[1].x, dy = pts[0].y - pts[1].y;
+      IMG_LB.pinch = { dist: Math.max(1, Math.hypot(dx, dy)), mx: (pts[0].x + pts[1].x) / 2, my: (pts[0].y + pts[1].y) / 2 };
+      IMG_LB.drag = null;
+    }
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!IMG_LB.open || !IMG_LB.pointers.has(e.pointerId)) return;
+    IMG_LB.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (IMG_LB.pointers.size >= 2 && IMG_LB.pinch){
+      const pts = Array.from(IMG_LB.pointers.values());
+      const dx = pts[0].x - pts[1].x, dy = pts[0].y - pts[1].y;
+      const dist = Math.max(1, Math.hypot(dx, dy));
+      const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+      const r = root.getBoundingClientRect();
+      const next = Math.max(IMG_LB.min, Math.min(IMG_LB.max, IMG_LB.scale * (dist / IMG_LB.pinch.dist)));
+      const ratio = next / IMG_LB.scale;
+      const ox = IMG_LB.pinch.mx - r.left - r.width / 2, oy = IMG_LB.pinch.my - r.top - r.height / 2;
+      IMG_LB.tx = ox - (ox - IMG_LB.tx) * ratio + (mx - IMG_LB.pinch.mx);
+      IMG_LB.ty = oy - (oy - IMG_LB.ty) * ratio + (my - IMG_LB.pinch.my);
+      IMG_LB.scale = next;
+      IMG_LB.pinch.dist = dist; IMG_LB.pinch.mx = mx; IMG_LB.pinch.my = my;
+      if (next <= 1.001){ IMG_LB.tx = 0; IMG_LB.ty = 0; }
+      imgLbClamp(); imgLbApply();
+      return;
+    }
+    if (IMG_LB.drag && IMG_LB.drag.id === e.pointerId){
+      const dx = e.clientX - IMG_LB.drag.x, dy = e.clientY - IMG_LB.drag.y;
+      IMG_LB.drag.moved = Math.max(IMG_LB.drag.moved, Math.abs(dx) + Math.abs(dy));
+      if (IMG_LB.scale > 1.001){
+        IMG_LB.tx = IMG_LB.drag.tx + dx; IMG_LB.ty = IMG_LB.drag.ty + dy;
+        imgLbClamp(); imgLbApply();
+      }
+    }
+  });
+  const imgLbEnd = (e) => {
+    if (!IMG_LB.pointers.has(e.pointerId)) return;
+    const wasSingle = IMG_LB.pointers.size === 1;
+    IMG_LB.pointers.delete(e.pointerId);
+    if (IMG_LB.drag && IMG_LB.drag.id === e.pointerId){
+      if (wasSingle && IMG_LB.scale <= 1.001 && IMG_LB.drag.moved < 8 && IMG_LB.drag.bg) closeImageLightbox();   // 배경(스크림) 탭만 닫기 — 포인터 캡처로 e.target 이 stage 여도 이미지 위 클릭은 닫지 않는다
+      IMG_LB.drag = null;
+    }
+    if (IMG_LB.pointers.size < 2) IMG_LB.pinch = null;
+    if (IMG_LB.pointers.size === 1){
+      const left = Array.from(IMG_LB.pointers.entries())[0];
+      IMG_LB.drag = { id: left[0], x: left[1].x, y: left[1].y, tx: IMG_LB.tx, ty: IMG_LB.ty, moved: 99, bg: false };
+    }
+  };
+  stage.addEventListener('pointerup', imgLbEnd);
+  stage.addEventListener('pointercancel', imgLbEnd);
+  document.addEventListener('keydown', (e) => {
+    if (!IMG_LB.open) return;
+    if (e.key === 'Escape'){ e.preventDefault(); closeImageLightbox(); }
+    else if (e.key === '+' || e.key === '='){ imgLbSetScale(IMG_LB.scale * 1.5); }
+    else if (e.key === '-'){ imgLbSetScale(IMG_LB.scale / 1.5); }
+    else if (e.key === '0'){ imgLbReset(); }
+  });
+  window.addEventListener('resize', () => { if (IMG_LB.open){ imgLbMeasure(); imgLbClamp(); imgLbApply(); } });
+}
+// 공용 위임: [data-lb-src] 를 누르면 어디서든(채팅·불량 등록 사진·댓글 사진·원인 규명 사진) 확대 라이트박스가 열린다
+function initImageLightbox(){
+  imgLbBuild();
+  imgLbBindOnce();
+  if (initImageLightbox._bound) return;
+  initImageLightbox._bound = true;
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#imgLb')) return;
+    const el = t.closest('[data-lb-src]');
+    if (!el) return;
+    const src = el.getAttribute('data-lb-src');
+    if (!src) return;
+    e.preventDefault();
+    openImageLightbox(src, { caption: el.getAttribute('data-lb-cap') || '' });
+  });
+}
+window.__team4Lightbox = { state: IMG_LB, open: openImageLightbox, close: closeImageLightbox, setScale: imgLbSetScale, reset: imgLbReset };
+
+/* ============================================================
    4-6C. 💬 팀 채팅방 (2026-12-30.17) — 알림 탭 · 전 팀원
    · 카톡식 대화: 날짜 구분선(가운데 알약) · 받은 말풍선(왼쪽·이름 위·시간 오른쪽) · 내 말풍선(오른쪽·노랑·시간 왼쪽)
    · 길게 누르기(400ms)·PC 우클릭·호버 ↩ 답장 → 입력칸 위 답장 막대 → 보내면 인용 상자(누르면 원본으로 스크롤 + 강조)
@@ -6936,6 +7220,7 @@ const CHAT = {
   messages: [], latestId: 0, hasMore: false,
   pollTimer: 0, polling: false, lastLoadAt: 0,
   draft: '', replyTo: null, sending: false, sendErr: '', clientId: '',
+  photos: [], photoBusy: false, plusOpen: false,   // 2026-12-30.19: 첨부 사진(최대 4장 · dataUrl+thumbUrl) · + 팝오버 열림
   nameDraft: '', highlightTimer: 0,
   pendingBottom: true   // 맨 아래(최신) 고정 요청 — 패널이 숨겨진 채 먼저 그려졌으면 보이게 된 뒤 적용
 };
@@ -6983,6 +7268,64 @@ function chatMerge(list){
   CHAT.messages = Array.from(byId.values()).sort((a, b) => Number(a.id) - Number(b.id));
   return added;
 }
+function chatQuotePreviewText(m){
+  if (!m) return '';
+  const hasPhotos = Array.isArray(m.photos) && m.photos.length > 0;
+  const body = String(m.body || '').replace(/\s+/g, ' ').trim();
+  if (hasPhotos) return body ? ('📷 사진 · ' + body) : '📷 사진';
+  return String(m.body || '');
+}
+function chatMsgPhotosHTML(m){
+  const photos = Array.isArray(m.photos) ? m.photos : [];
+  if (!photos.length) return '';
+  const cap = (m.author || '') + (m.body ? (' · ' + String(m.body).replace(/\s+/g, ' ').slice(0, 40)) : ' · 사진');
+  if (photos.length === 1){
+    return `<button type="button" class="chat-photo-single" data-lb-src="${esc(photos[0].url)}" data-lb-cap="${esc(cap)}" aria-label="사진 확대"><img src="${esc(photos[0].url)}" alt="채팅 사진" loading="lazy"></button>`;
+  }
+  const cls = photos.length === 3 ? 'n3' : (photos.length === 4 ? 'n4' : 'n2');
+  return `<div class="chat-photo-grid ${cls}">${photos.map((p, i) => `<button type="button" class="chat-photo-cell" data-lb-src="${esc(p.url)}" data-lb-cap="${esc(cap)}" aria-label="사진 확대 ${i + 1}"><img src="${esc(p.url)}" alt="채팅 사진 ${i + 1}" loading="lazy"></button>`).join('')}</div>`;
+}
+function chatPhotoStripHTML(){
+  const list = Array.isArray(CHAT.photos) ? CHAT.photos : [];
+  if (!list.length && !CHAT.photoBusy) return '';
+  const thumbs = list.map((p, i) => `<span class="chat-photo-thumb"><img src="${esc(p.thumbUrl || p.dataUrl)}" alt="첨부 사진 ${i + 1}"><button type="button" class="chat-photo-rm" data-chat-photo-rm="${i}" aria-label="첨부 사진 ${i + 1} 삭제">×</button></span>`).join('');
+  return `<div class="chat-photo-strip" id="chatPhotoStrip">${thumbs}${CHAT.photoBusy ? '<span class="chat-photo-busy">변환 중…</span>' : ''}</div>`;
+}
+function chatPatchPhotoStrip(){
+  const bar = $('#chatInputBar'); if (!bar) return;
+  let strip = $('#chatPhotoStrip');
+  const html = chatPhotoStripHTML();
+  if (!html){ if (strip) strip.remove(); return; }
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  const next = tmp.firstElementChild;
+  if (strip) strip.replaceWith(next);
+  else { const err = $('#chatErr'); if (err && err.parentNode) err.parentNode.insertBefore(next, err); else bar.appendChild(next); }
+}
+function chatPatchPlusPop(){
+  const pop = $('#chatPlusPop'); if (pop) pop.classList.toggle('hidden', !CHAT.plusOpen);
+  const btn = $('#chatPlusBtn'); if (btn) btn.setAttribute('aria-expanded', CHAT.plusOpen ? 'true' : 'false');
+}
+async function chatAddPhotoFiles(files){
+  if (CHAT.photoBusy) return;
+  const incoming = Array.from(files || []).filter(Boolean);
+  if (!incoming.length) return;
+  const room = 4 - (CHAT.photos || []).length;
+  if (room <= 0){ toast('사진은 최대 4장까지 첨부할 수 있어요'); return; }
+  const use = incoming.slice(0, room);
+  if (incoming.length > room) toast('사진은 최대 4장까지 첨부할 수 있어요');
+  CHAT.photoBusy = true; chatPatchPhotoStrip();
+  for (const f of use){
+    try {
+      const p = await resizeImageFile(f);
+      if (CHAT.photos.length >= 4) break;
+      CHAT.photos.push({ dataUrl: p.dataUrl, thumbUrl: p.thumbUrl, width: p.width, height: p.height, bytes: p.bytes });
+    } catch(e){ const errEl = $('#chatErr'); if (errEl) errEl.textContent = (e && e.message) || '사진 첨부 실패'; }
+  }
+  CHAT.photoBusy = false; chatPatchPhotoStrip();
+}
+function chatRemovePhoto(i){
+  if (i >= 0 && i < (CHAT.photos || []).length){ CHAT.photos.splice(i, 1); chatPatchPhotoStrip(); }
+}
 function chatMsgHTML(m, me){
   const mine = !!me && String(m.author || '') === me;
   const quote = m.reply_to_id
@@ -6990,12 +7333,16 @@ function chatMsgHTML(m, me){
     : '';
   const av = mine ? '' : `<span class="chat-av" style="background:${chatAvatarColor(m.author)}" aria-hidden="true">${esc(chatInitial(m.author))}</span>`;
   const name = mine ? '' : `<div class="chat-name">${esc(m.author || '이름 없음')}</div>`;
+  // 2026-12-30.19: 사진 첨부 말풍선 — 사진만/사진+내용. 사진을 누르면 공용 확대 라이트박스
+  const photosHTML = chatMsgPhotosHTML(m);
+  const bodyHTML = m.body ? `${esc(m.body || '')}` : '';
+  const bubbleCls = 'chat-bubble' + (photosHTML ? ' has-photo' : '') + (photosHTML && !m.body ? ' photo-only' : '');
   return `<div class="chat-msg ${mine ? 'out' : 'in'}" data-chat-id="${Number(m.id)}" data-chat-author="${esc(m.author || '')}">
     ${av}
     <div class="chat-col">
       ${name}
       <div class="chat-bubble-row">
-        <div class="chat-bubble">${quote}${esc(m.body || '')}</div>
+        <div class="${bubbleCls}">${quote}${bodyHTML}${photosHTML}</div>
         <span class="chat-time">${esc(chatTimeLabel(m.created_at))}</span>
       </div>
     </div>
@@ -7042,8 +7389,16 @@ function chatRoomHTML(){
     <div class="chat-inputbar" id="chatInputBar">
       <div class="chat-namebar${myName ? '' : ' show'}" id="chatNameBar">${myName ? '' : chatNameBarHTML()}</div>
       <div class="chat-replybar hidden" id="chatReplyBar"></div>
+      ${chatPhotoStripHTML()}
       <div class="chat-err" id="chatErr">${esc(CHAT.sendErr || '')}</div>
       <div class="chat-inrow">
+        <button type="button" class="chat-plus-btn" id="chatPlusBtn" aria-label="사진 첨부" aria-haspopup="menu" aria-expanded="${CHAT.plusOpen ? 'true' : 'false'}">＋</button>
+        <div class="chat-plus-pop${CHAT.plusOpen ? '' : ' hidden'}" id="chatPlusPop" role="menu">
+          <button type="button" class="chat-plus-opt" id="chatPickCam" role="menuitem">📷 사진 찍기</button>
+          <button type="button" class="chat-plus-opt" id="chatPickLib" role="menuitem">🖼️ 사진첩</button>
+        </div>
+        <input type="file" id="chatCamInput" accept="image/*" capture="environment" style="display:none;">
+        <input type="file" id="chatLibInput" accept="image/*" multiple style="display:none;">
         <input type="text" class="chat-input" id="chatInput" maxlength="1000" placeholder="메시지 입력" autocomplete="off" enterkeyhint="send" aria-label="메시지 입력" value="${esc(CHAT.draft || '')}">
         <button type="button" class="chat-send" id="chatSend"${CHAT.sending ? ' disabled' : ''}>전송</button>
       </div>
@@ -7171,7 +7526,7 @@ async function chatLoadOlder(){
 function chatStartReply(id){
   const m = CHAT.messages.find(x => Number(x.id) === Number(id));
   if (!m) return;
-  CHAT.replyTo = { id: Number(m.id), author: m.author || '', text: m.body || '' };
+  CHAT.replyTo = { id: Number(m.id), author: m.author || '', text: chatQuotePreviewText(m) };   // 2026-12-30.19: 사진 메시지는 '📷 사진' (+ 내용)
   CHAT.sendErr = '';
   const errEl = $('#chatErr'); if (errEl) errEl.textContent = '';
   try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
@@ -7224,7 +7579,9 @@ async function chatSend(){
   const inp = $('#chatInput');
   const text = String((inp ? inp.value : CHAT.draft) || '').trim();
   const errEl = $('#chatErr');
-  if (!text){ if (errEl) errEl.textContent = '메시지 내용을 입력해 주세요'; return; }
+  const photos = Array.isArray(CHAT.photos) ? CHAT.photos.slice() : [];
+  if (!text && !photos.length){ if (errEl) errEl.textContent = '메시지 내용이나 사진을 첨부해 주세요'; return; }
+  if (CHAT.photoBusy){ if (errEl) errEl.textContent = '사진 변환 중이에요. 잠시 후 다시 보내 주세요'; return; }
   const myName = getUserName();
   if (!myName){
     const bar = $('#chatNameBar'); if (bar) bar.classList.add('show');
@@ -7238,7 +7595,8 @@ async function chatSend(){
     author: myName, body: text, clientId: CHAT.clientId,
     senderId: (typeof presenceDeviceId === 'function') ? presenceDeviceId() : '',
     replyToId: reply ? Number(reply.id) : null,
-    excludeEndpoint: (pushState && pushState.endpoint) || (typeof savedPushEndpoint === 'function' ? savedPushEndpoint() : '')
+    excludeEndpoint: (pushState && pushState.endpoint) || (typeof savedPushEndpoint === 'function' ? savedPushEndpoint() : ''),
+    photos: photos.map(p => p.dataUrl)   // 2026-12-30.19: 사진 첨부(최대 4장) — 사진만 전송 허용
   };
   CHAT.sending = true;
   if (errEl) errEl.textContent = '';
@@ -7249,12 +7607,14 @@ async function chatSend(){
     if (!res.ok || !j.ok) throw new Error((j && j.message) || ('전송 실패 (HTTP ' + res.status + ')'));
     if (j.message) chatMerge([j.message]);
     CHAT.clientId = '';
-    CHAT.draft = ''; CHAT.replyTo = null; CHAT.sendErr = '';
+    CHAT.draft = ''; CHAT.replyTo = null; CHAT.sendErr = ''; CHAT.photos = []; CHAT.plusOpen = false;
     if (inp) inp.value = '';
     CHAT.sending = false;
     if (sendBtn) sendBtn.disabled = false;
     document.querySelectorAll('.chat-msg.replying').forEach(e => e.classList.remove('replying'));
     chatRefreshDom(true);
+    chatPatchPhotoStrip();
+    chatPatchPlusPop();
   } catch(e){
     CHAT.sending = false;
     if (sendBtn) sendBtn.disabled = false;
@@ -7308,6 +7668,13 @@ function bindChatDelegation(){
   pane.addEventListener('click', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;
+    // 2026-12-30.19: 사진 첨부 + 버튼 → 사진 찍기 / 사진첩 팝오버
+    if (t.closest('#chatPlusBtn')){ CHAT.plusOpen = !CHAT.plusOpen; chatPatchPlusPop(); return; }
+    if (t.closest('#chatPickCam')){ CHAT.plusOpen = false; chatPatchPlusPop(); const ci = $('#chatCamInput'); if (ci) ci.click(); return; }
+    if (t.closest('#chatPickLib')){ CHAT.plusOpen = false; chatPatchPlusPop(); const li = $('#chatLibInput'); if (li) li.click(); return; }
+    const rmPhoto = t.closest('[data-chat-photo-rm]');
+    if (rmPhoto){ chatRemovePhoto(Number(rmPhoto.dataset.chatPhotoRm)); return; }
+    if (CHAT.plusOpen && !t.closest('#chatPlusPop')){ CHAT.plusOpen = false; chatPatchPlusPop(); }
     const replyBtn = t.closest('[data-chat-reply]');
     if (replyBtn){ chatStartReply(Number(replyBtn.dataset.chatReply)); return; }
     const quote = t.closest('[data-chat-goto]');
@@ -7319,6 +7686,15 @@ function bindChatDelegation(){
     if (t.closest('#chatReplyCancel')){ chatCancelReply(); return; }
     if (t.closest('#chatNameSave')){ chatSaveName(); return; }
     if (t.closest('#chatOlder')){ chatLoadOlder(); return; }
+  });
+  pane.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === 'chatCamInput' || t.id === 'chatLibInput'){
+      const fs = Array.from(t.files || []);
+      t.value = '';
+      if (fs.length) chatAddPhotoFiles(fs);
+    }
   });
   pane.addEventListener('input', (e) => {
     const t = e.target;
@@ -7341,7 +7717,7 @@ function openChatRoom(){
   chatStartPoll();
   setTimeout(() => { const list = $('#chatList'); if (list) list.scrollTop = list.scrollHeight; }, 80);
 }
-window.__team4Chat = { state: CHAT, send: chatSend, startReply: chatStartReply, cancelReply: chatCancelReply, goto: chatGotoMessage, load: chatLoad, poll: chatPollNow, refresh: chatRefreshDom, roomHTML: chatRoomHTML, listHTML: chatListHTML, open: openChatRoom, press: CHAT_PRESS };
+window.__team4Chat = { state: CHAT, send: chatSend, startReply: chatStartReply, cancelReply: chatCancelReply, goto: chatGotoMessage, load: chatLoad, poll: chatPollNow, refresh: chatRefreshDom, roomHTML: chatRoomHTML, listHTML: chatListHTML, open: openChatRoom, press: CHAT_PRESS, addPhotos: chatAddPhotoFiles, removePhoto: chatRemovePhoto };
 window.__team4OpenChat = openChatRoom;
 
 function renderAlerts(){
@@ -7848,7 +8224,7 @@ const DF = {
   regPhoto: null, regBusy: false, regMsg: '', regErr: false, regAuthorSel: '', regAuthorCustom: '', regKeywordSel: '',
   approval: null, approveMsg: '', approveErr: false,
   edit: null, editMsg: '', editErr: false, editKeywordCustom: '',
-  cmtMsg: '', cmtErr: false,
+  cmtMsg: '', cmtErr: false, cmtPhotos: [], cmtPhotoBusy: false, causeBusy: '',   // 2026-12-30.19: 댓글 첨부 사진(최대 4장) · 원인 규명 채택 처리 중
   busy: false, exporting: false, pendingOpenId: null, searchTimer: null,
   deepFocus: '',   // 2026-12-29.5: 불량 댓글 알림 딥링크 — 상세가 열리면 댓글 영역으로 스크롤+강조할지('comment')
   deepCommentId: '', // 2026-12-29.6: 댓글 알림에 comment_id 가 있으면 그 댓글을 우선 강조
@@ -8187,7 +8563,8 @@ function closeDfModal(){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 모달 닫기 → 키패드 회피 임시 여백 원복
   DF.modal = null; DF.detailId = null; DF.detail = null; DF.detailErr = ''; DF.detailLoading = false;
   DF.approval = null; DF.edit = null; DF.regPhoto = null; DF.regBusy = false;
-  DF.approveMsg = ''; DF.approveErr = false; DF.editMsg = ''; DF.editErr = false; DF.cmtMsg = ''; DF.cmtErr = false;
+  DF.approveMsg = ''; DF.approveErr = false; DF.editMsg = ''; DF.editErr = false; DF.cmtMsg = ''; DF.cmtErr = false; DF.cmtPhotos = []; DF.cmtPhotoBusy = false; DF.causeBusy = '';
+  try { if (typeof IMG_LB !== 'undefined' && IMG_LB.open) closeImageLightbox(); } catch(e){}
   const host = $('#dfModalHost'); if (host) host.innerHTML = '';
   try { navSync(); } catch(e){}
 }
@@ -8517,7 +8894,7 @@ function openDefectDeepLink(id, focus, commentId){
 function openDfDetail(id){
   DF.modal = 'detail'; DF.detailId = id; DF.detail = null; DF.detailLoading = true; DF.detailErr = '';
   DF.approval = null; DF.approveMsg = ''; DF.approveErr = false; DF.edit = null; DF.editMsg = ''; DF.editErr = false;
-  DF.cmtMsg = ''; DF.cmtErr = false;
+  DF.cmtMsg = ''; DF.cmtErr = false; DF.cmtPhotos = []; DF.cmtPhotoBusy = false; DF.causeBusy = '';
   stripDefectQueryParams();
   try { navSync(); } catch(e){}
   drawDfDetailModal();
@@ -8533,7 +8910,7 @@ function openDfDetail(id){
       }
       if (!res.ok || !j.ok) throw new Error(j.message || '불러오기 실패');
       if (DF.modal !== 'detail' || DF.detailId !== id) return;
-      DF.detail = { defect: j.defect, comments: j.comments || [] };
+      DF.detail = { defect: j.defect, comments: j.comments || [], cause_photos: j.cause_photos || [] };
     } catch(e){ DF.detailErr = e.message || '불러오기 실패'; }
     DF.detailLoading = false;
     if (DF.modal === 'detail' && DF.detailId === id){
@@ -8551,6 +8928,65 @@ function bindDetailCommon(){
   const close = $('#dfDetailClose'); if (close) close.addEventListener('click', closeViaNav);
 }
 
+/* ---------- 2026-12-30.19: 불량 댓글 사진 · 원인 규명 사진 ---------- */
+function dfCmtPhotoStripHTML(){
+  const list = Array.isArray(DF.cmtPhotos) ? DF.cmtPhotos : [];
+  const thumbs = list.map((p, i) => `<span class="df-cmt-thumb"><img src="${esc(p.thumbUrl || p.dataUrl)}" alt="댓글 사진 ${i + 1}"><button type="button" class="df-cmt-photo-rm" data-df-cmt-photo-rm="${i}" aria-label="댓글 사진 ${i + 1} 삭제">×</button></span>`).join('');
+  return thumbs + (DF.cmtPhotoBusy ? '<span class="df-cmt-busy">변환 중…</span>' : '');
+}
+function dfPatchCmtPhotoStrip(){
+  const strip = $('#dfCmtPhotoStrip'); if (!strip) return;
+  strip.innerHTML = dfCmtPhotoStripHTML();
+  const list = Array.isArray(DF.cmtPhotos) ? DF.cmtPhotos : [];
+  strip.classList.toggle('empty', !list.length && !DF.cmtPhotoBusy);
+  const cnt = $('#dfCmtPhotoCount'); if (cnt) cnt.textContent = list.length ? (' · ' + list.length + '/4') : '';
+}
+async function dfCmtAddPhotoFiles(files){
+  if (DF.cmtPhotoBusy) return;
+  const incoming = Array.from(files || []).filter(Boolean);
+  if (!incoming.length) return;
+  const room = 4 - (DF.cmtPhotos || []).length;
+  if (room <= 0){ toast('사진은 최대 4장까지 첨부할 수 있어요'); return; }
+  const use = incoming.slice(0, room);
+  if (incoming.length > room) toast('사진은 최대 4장까지 첨부할 수 있어요');
+  DF.cmtPhotoBusy = true; dfPatchCmtPhotoStrip();
+  for (const f of use){
+    try {
+      const p = await resizeImageFile(f);
+      if ((DF.cmtPhotos || []).length >= 4) break;
+      DF.cmtPhotos.push({ dataUrl: p.dataUrl, thumbUrl: p.thumbUrl, width: p.width, height: p.height, bytes: p.bytes });
+    } catch(e){ const m = $('#dfCmtMsg'); if (m){ m.textContent = (e && e.message) || '사진 처리 실패'; m.classList.add('err'); } }
+  }
+  DF.cmtPhotoBusy = false; dfPatchCmtPhotoStrip();
+}
+function dfCmtRemovePhoto(i){
+  if (i >= 0 && i < (DF.cmtPhotos || []).length){ DF.cmtPhotos.splice(i, 1); dfPatchCmtPhotoStrip(); }
+}
+// 댓글 사진 → 원인 규명 사진 채택/해제 (서버 D1 defect_cause_photos · 되돌이 스크롤 유지)
+async function dfToggleCausePhoto(commentId, photoKey, adopt, btn){
+  if (!DF.detailId || !photoKey || DF.causeBusy) return;
+  DF.causeBusy = photoKey;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch('/api/defects/' + DF.detailId + '/cause-photos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ commentId, photoKey, adopt: !!adopt }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || '원인 사진 처리 실패');
+    DF.causeBusy = '';
+    if (DF.detail && DF.modal === 'detail'){
+      DF.detail.cause_photos = Array.isArray(j.cause_photos) ? j.cause_photos : (DF.detail.cause_photos || []);
+      const before = document.querySelector('#dfDetailHost .df-modal');
+      const st = before ? before.scrollTop : 0;
+      drawDfDetailModal();
+      const after = document.querySelector('#dfDetailHost .df-modal');
+      if (after) after.scrollTop = st;
+    }
+    toast(adopt ? '원인 규명 사진으로 채택했어요' : '원인 규명 사진에서 해제했어요');
+  } catch(e){
+    DF.causeBusy = '';
+    toast((e && e.message) || '원인 사진 처리 실패');
+    if (btn) btn.disabled = false;
+  }
+}
 function drawDfDetailModal(){
   const host = $('#dfModalHost');
   if (!host) return;
@@ -8629,18 +9065,38 @@ function drawDfDetailModal(){
   </div>` : '';
 
   const adoptedId = d.approved_comment_id;
+  // 2026-12-30.19: 원인 규명 사진 — 댓글 사진 중 채택된 사진 스트립 (썸네일 탭 확대 · 출처/메모 · 댓글로/해제)
+  const causePhotos = Array.isArray(DF.detail.cause_photos) ? DF.detail.cause_photos : [];
+  const adoptedCauseKeys = new Set(causePhotos.map(cp => String((cp && cp.photo_key) || '')));
+  const causeHTML = `<div class="df-cause-photos" id="dfCausePhotos">
+        <div class="df-cause-hd"><span class="df-cause-title">🔎 원인 규명 사진</span><span class="df-cause-count" id="dfCauseCount">${causePhotos.length ? (causePhotos.length + '장 · 댓글에서 채택') : '댓글 사진에서 채택'}</span></div>
+        ${causePhotos.length ? `<div class="df-cause-strip">${causePhotos.map(cp => `<div class="df-cause-card" data-cause-key="${esc(cp.photo_key)}">
+          <button type="button" class="df-cause-img-btn" data-lb-src="${esc(cp.url)}" data-lb-cap="${esc('원인 규명 · ' + (cp.author || '익명') + (cp.note ? (' · ' + cp.note) : ''))}" aria-label="원인 규명 사진 확대"><img src="${esc(cp.url)}" alt="원인 규명 사진" loading="lazy"></button>
+          <div class="df-cause-meta">댓글 · ${esc(cp.author || '익명')} · ${esc(dfFmtDateTime(cp.comment_at))}</div>
+          ${cp.note ? `<div class="df-cause-note">${esc(cp.note)}</div>` : ''}
+          <div class="df-cause-btns"><button type="button" class="df-cause-goto" data-df-goto-comment="${Number(cp.comment_id)}">댓글로</button><button type="button" class="df-cause-unpin" data-df-cause-toggle="0" data-df-cause-key="${esc(cp.photo_key)}" data-df-comment-id="${Number(cp.comment_id)}">해제</button></div>
+        </div>`).join('')}</div>` : `<div class="df-cause-empty">댓글에 첨부된 사진의 <b>[원인 사진 채택]</b>을 누르면 여기에 모여 원인 규명에 바로 쓸 수 있어요.</div>`}
+      </div>`;
   const commentsHtml = comments.length ? comments.map(c => {
     const adopted = adoptedId !== null && adoptedId !== undefined && Number(adoptedId) === Number(c.id);
     const pieces = [];
     if (c.cause_text) pieces.push(`<div class="df-comment-piece"><b>원인</b> ${esc(c.cause_text)}</div>`);
     if (c.action_text) pieces.push(`<div class="df-comment-piece"><b>대안</b> ${esc(c.action_text)}</div>`);
     if (c.body) pieces.push(`<div class="df-comment-piece">${esc(c.body)}</div>`);
+    // 2026-12-30.19: 댓글 사진 + [원인 사진 채택/해제] 토글 (사진 탭 → 확대 라이트박스)
+    const cphotos = Array.isArray(c.photos) ? c.photos : [];
+    const cphotoCap = '댓글 · ' + (c.author || '익명') + ' · ' + dfFmtDateTime(c.created_at);
+    const cphotosHtml = cphotos.length ? `<div class="df-comment-photos${cphotos.length === 1 ? ' single' : ''}">${cphotos.map((p, pi) => {
+      const on = adoptedCauseKeys.has(String(p.key || ''));
+      return `<div class="df-cphoto${on ? ' on' : ''}" data-df-cphoto="${esc(p.key)}"><button type="button" class="df-cphoto-img" data-lb-src="${esc(p.url)}" data-lb-cap="${esc(cphotoCap)}" aria-label="댓글 사진 확대"><img src="${esc(p.url)}" alt="댓글 사진 ${pi + 1}" loading="lazy"></button><button type="button" class="df-cphoto-adopt" data-df-cause-toggle="${on ? '0' : '1'}" data-df-cause-key="${esc(p.key)}" data-df-comment-id="${Number(c.id)}" aria-pressed="${on ? 'true' : 'false'}">${on ? '✓ 원인 사진 해제' : '원인 사진 채택'}</button></div>`;
+    }).join('')}</div>` : '';
     return `<div class="df-comment${adopted ? ' adopted' : ''}" data-df-comment="${c.id}">
       <div class="df-comment-hd">
         <span class="df-comment-author">${esc(c.author || '익명')} ${adopted ? '<span class="df-adopted-badge">채택됨</span>' : ''}</span>
         <span class="df-comment-time">${esc(dfFmtDateTime(c.created_at))}</span>
       </div>
       ${pieces.join('')}
+      ${cphotosHtml}
       ${admin ? `<div class="df-comment-actions"><button type="button" class="df-approve-btn" data-df-approve-comment="${c.id}">✅ 승인 (원인·대안 채택)</button></div>` : ''}
     </div>`;
   }).join('') : `<div style="font-size:12px;color:var(--muted);padding:8px 2px;">아직 댓글이 없습니다. 첫 의견을 남겨 보세요.</div>`;
@@ -8653,13 +9109,14 @@ function drawDfDetailModal(){
         <div class="df-modal-title">${esc(d.title)}</div>
         <button type="button" class="df-close" id="dfDetailClose" aria-label="닫기">✕</button>
       </div>
-      ${d.image_url ? `<img class="df-detail-img" src="${esc(d.image_url)}" alt="${esc(d.title)}">` : ''}
+      ${d.image_url ? `<img class="df-detail-img" src="${esc(d.image_url)}" alt="${esc(d.title)}" data-lb-src="${esc(d.image_url)}" data-lb-cap="${esc(d.title)}" title="눌러서 확대">` : ''}
       <div class="df-detail-badges">
         <span class="df-pill line-${esc(d.line)}">${esc(d.line)}</span>
         <span class="df-pill ${approved ? 'approved' : 'pending'}">${approved ? '승인완료' : '검토중'}</span>
         ${d.keyword ? `<span class="df-chip${approved ? '' : ' est'}">${esc(d.keyword)}</span>` : ''}
         <span style="font-size:11px;color:var(--muted);font-weight:600;">#${d.id} · ${esc(dfFmtDateTime(d.created_at))}</span>
       </div>
+      ${causeHTML}
       ${verdict}
       ${approveHtml}
       ${editHtml}
@@ -8679,6 +9136,16 @@ function drawDfDetailModal(){
         <div class="df-field"><label>예상 원인</label><textarea id="dfCmtCause" maxlength="2000" placeholder="이 불량의 원인이라고 생각하는 내용"></textarea></div>
         <div class="df-field"><label>제안 대안</label><textarea id="dfCmtAction" maxlength="2000" placeholder="대안/조치 제안"></textarea></div>
         <div class="df-field"><label>일반 메모</label><textarea id="dfCmtBody" maxlength="4000" placeholder="자유 메모 (원인·대안 없이 메모만도 등록 가능)"></textarea></div>
+        <div class="df-field"><label>사진 첨부 <span class="df-opt" id="dfCmtPhotoCount">${(DF.cmtPhotos || []).length ? (' · ' + DF.cmtPhotos.length + '/4') : ''}</span></label>
+          <div class="df-photo-btns">
+            <button type="button" class="btn-sm" id="dfCmtCamBtn">📷 사진 찍기</button>
+            <button type="button" class="btn-sm" id="dfCmtLibBtn">🖼️ 사진첩</button>
+          </div>
+          <input type="file" id="dfCmtCamInput" accept="image/*" capture="environment" style="display:none;">
+          <input type="file" id="dfCmtLibInput" accept="image/*" multiple style="display:none;">
+          <div class="df-cmt-photo-strip${(DF.cmtPhotos || []).length || DF.cmtPhotoBusy ? '' : ' empty'}" id="dfCmtPhotoStrip">${dfCmtPhotoStripHTML()}</div>
+          <div class="df-note">사진은 최대 4장 · 사진만 올려도 댓글이 등록돼요. 채택한 사진은 위 [원인 규명 사진]에 모입니다.</div>
+        </div>
         <div class="df-form-msg ${DF.cmtErr ? 'err' : ''}" id="dfCmtMsg">${esc(DF.cmtMsg || '')}</div>
         <button type="button" class="btn btn-primary" id="dfCmtSubmit" style="height:44px;">댓글 등록</button>
       </div>
@@ -8763,6 +9230,24 @@ function bindDetailEvents(){
     } catch(e){ toast(e.message || '삭제 실패'); delBtn.disabled = false; }
   });
 
+  // 2026-12-30.19: 댓글 사진 첨부(사진 찍기·사진첩) · 원인 규명 사진 채택/해제 · 댓글로 이동
+  const cmtCamBtn = $('#dfCmtCamBtn'); const cmtCamInp = $('#dfCmtCamInput');
+  if (cmtCamBtn && cmtCamInp) cmtCamBtn.addEventListener('click', () => cmtCamInp.click());
+  const cmtLibBtn = $('#dfCmtLibBtn'); const cmtLibInp = $('#dfCmtLibInput');
+  if (cmtLibBtn && cmtLibInp) cmtLibBtn.addEventListener('click', () => cmtLibInp.click());
+  [cmtCamInp, cmtLibInp].forEach(inp => { if (inp) inp.addEventListener('change', () => { const fs = Array.from(inp.files || []); inp.value = ''; if (fs.length) dfCmtAddPhotoFiles(fs); }); });
+  const cmtStrip = $('#dfCmtPhotoStrip');
+  if (cmtStrip) cmtStrip.addEventListener('click', (e) => { const b = e.target.closest ? e.target.closest('[data-df-cmt-photo-rm]') : null; if (b) dfCmtRemovePhoto(Number(b.dataset.dfCmtPhotoRm)); });
+  $$('[data-df-cause-toggle]').forEach(btn => btn.addEventListener('click', () => { dfToggleCausePhoto(Number(btn.dataset.dfCommentId), btn.dataset.dfCauseKey || '', btn.dataset.dfCauseToggle === '1', btn); }));
+  $$('[data-df-goto-comment]').forEach(btn => btn.addEventListener('click', () => {
+    const cid = Number(btn.dataset.dfGotoComment);
+    const el = document.querySelector('.df-comment[data-df-comment="' + cid + '"]');
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e){ try { el.scrollIntoView(); } catch(e2){} }
+    el.classList.remove('df-comment-target'); void el.offsetWidth; el.classList.add('df-comment-target');
+    setTimeout(() => { try { el.classList.remove('df-comment-target'); } catch(e){} }, 1900);
+  }));
+
   const cmtSubmit = $('#dfCmtSubmit');
   if (cmtSubmit) cmtSubmit.addEventListener('click', () => submitDfComment(cmtSubmit));
 }
@@ -8783,7 +9268,7 @@ async function submitDfApprove(btn){
     const j = await res.json().catch(() => ({}));
     if (res.status === 401){ dfSetAdminHash(''); closeDfModal(); renderDefects(); throw new Error('관리자 PIN이 맞지 않아요'); }
     if (!res.ok || !j.ok) throw new Error(j.message || '승인 실패');
-    DF.detail = { defect: j.defect, comments: j.comments || (DF.detail ? DF.detail.comments : []) };
+    DF.detail = { defect: j.defect, comments: j.comments || (DF.detail ? DF.detail.comments : []), cause_photos: j.cause_photos || (DF.detail ? (DF.detail.cause_photos || []) : []) };
     DF.approval = null; DF.approveMsg = ''; DF.approveErr = false;
     drawDfDetailModal();
     toast('공식 원인·대안으로 승인했어요');
@@ -8824,18 +9309,20 @@ async function submitDfComment(btn){
   const cause_text = ($('#dfCmtCause') ? $('#dfCmtCause').value : '').trim();
   const action_text = ($('#dfCmtAction') ? $('#dfCmtAction').value : '').trim();
   const body = ($('#dfCmtBody') ? $('#dfCmtBody').value : '').trim();
+  const photos = Array.isArray(DF.cmtPhotos) ? DF.cmtPhotos.slice() : [];
   if (!author){ setMsg('작성자를 입력해 주세요.', true); return; }
-  if (!cause_text && !action_text && !body){ setMsg('원인·대안 또는 메모 중 하나는 입력해 주세요.', true); return; }
+  if (DF.cmtPhotoBusy){ setMsg('사진 변환 중이에요. 잠시 후 다시 등록해 주세요.', true); return; }
+  if (!cause_text && !action_text && !body && !photos.length){ setMsg('원인·대안·메모 중 하나를 입력하거나 사진을 첨부해 주세요.', true); return; }
   btn.disabled = true; btn.textContent = '등록 중…';
   try {
-    const res = await fetch('/api/defects/' + DF.detailId + '/comments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ author, cause_text, action_text, body }) });
+    const res = await fetch('/api/defects/' + DF.detailId + '/comments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ author, cause_text, action_text, body, photos: photos.map(p => p.dataUrl) }) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) throw new Error(j.message || '댓글 등록 실패');
     dfSaveAuthor(author);
     const r2 = await fetch('/api/defects/' + DF.detailId);
     const j2 = await r2.json().catch(() => ({}));
-    if (r2.ok && j2.ok) DF.detail = { defect: j2.defect, comments: j2.comments || [] };
-    DF.cmtMsg = ''; DF.cmtErr = false;
+    if (r2.ok && j2.ok) DF.detail = { defect: j2.defect, comments: j2.comments || [], cause_photos: j2.cause_photos || (DF.detail ? (DF.detail.cause_photos || []) : []) };
+    DF.cmtMsg = ''; DF.cmtErr = false; DF.cmtPhotos = []; DF.cmtPhotoBusy = false;
     drawDfDetailModal();
     toast('댓글을 등록했어요');
     refreshDefectsAfterChange();
@@ -12987,6 +13474,33 @@ function attSummaryTableHTML(totals, tableId, emptyMsg){
   return `<div class="att-table-wrap"><table class="att-table att-sum-table" id="${tableId}">`
     + `<thead><tr><th>이름</th><th>총 근무</th><th>잔업</th><th>기준</th><th>잔여</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
+// 2026-12-30.19: 이전 기록도 '인원별 주간 근무시간' 표와 똑같은 항목열(이름 · 총 근무 · 잔업 · 기준 · 잔여)로 — 주차별 최신순 그룹
+function attPrevSummaryHTML(rows, emptyMsg){
+  const thead = `<thead><tr><th>이름</th><th>총 근무</th><th>잔업</th><th>기준</th><th>잔여</th></tr></thead>`;
+  if (!rows || !rows.length) return `<div class="att-table-wrap"><table class="att-table att-sum-table" id="attPrevTable">${thead}<tbody><tr class="att-empty-row"><td colspan="5">${esc(emptyMsg || '이전 기록이 없어요.')}</td></tr></tbody></table></div>`;
+  const groups = new Map();
+  for (const r of rows){
+    const w = attWeekStart(r.work_date) || r.work_date;
+    if (!groups.has(w)) groups.set(w, []);
+    groups.get(w).push(r);
+  }
+  const weeks = Array.from(groups.keys()).sort((a, b) => String(b).localeCompare(String(a)));
+  let body = '';
+  for (const ws of weeks){
+    const tList = attWeekTotals(groups.get(ws), ws);
+    const we = attAddDays(ws, 6);
+    const range = ws.slice(5).replace('-', '/') + '~' + we.slice(5).replace('-', '/');
+    const lim = tList.length ? tList[0].limit_hours : Math.round(attWeekLimitMinutes(ws) / 60 * 10) / 10;
+    body += `<tr class="att-prev-week"><td colspan="5">${esc(range)} · 기준 ${esc(String(lim))}h${tList.length && tList[0].special ? ' · 특별연장' : ''}</td></tr>`;
+    body += tList.map(t => `<tr data-att-name="${esc(t.name)}" data-att-week="${esc(ws)}" data-limit-hours="${esc(String(t.limit_hours))}" data-work-min="${t.work_minutes}" data-remaining-min="${t.remaining_minutes}" data-negative="${t.remaining_negative ? '1' : '0'}">`
+      + `<td>${esc(t.name)}</td>`
+      + `<td>${esc(t.work_h)}</td>`
+      + `<td class="att-ot${t.overtime_minutes > 0 ? ' has' : ''}">${esc(t.overtime_h)}</td>`
+      + `<td>${esc(String(t.limit_hours))}h</td>`
+      + `<td class="att-sum-rem${t.remaining_negative ? ' neg' : ''}">${esc(t.remaining_h)}</td></tr>`).join('');
+  }
+  return `<div class="att-table-wrap"><table class="att-table att-sum-table" id="attPrevTable">${thead}<tbody>${body}</tbody></table></div>`;
+}
 function attWeekNavHTML(ws, we, today){
   const isThisWeek = ws === attWeekStart(today);
   const range = ws.slice(5).replace('-', '/') + '~' + we.slice(5).replace('-', '/');
@@ -13069,7 +13583,6 @@ function renderAttendance(){
       </div>
       <div class="att-field att-leave-field"><label>근태 구분</label>
         <div class="att-leave-row" role="group" aria-label="근태 구분 (하나만 선택)">${leaveChecks}</div>
-        <div class="att-hint">오전반차 13:00 · 오후반차 12:00 자동 입력(수정 가능) · 연차 0h · 조퇴는 출근~퇴근으로 계산</div>
       </div>
       <div class="att-field"><label for="attInManual">출근 시간</label>
         <div class="att-time-row">
@@ -13087,7 +13600,6 @@ function renderAttendance(){
           <select id="attOutM" aria-label="퇴근 분"${outDis ? ' disabled' : ''}>${attOptList(ATT_OUT_MINS, outM, '분')}</select>
           <label class="att-nomeal${mealDis ? ' disabled' : ''}"><input type="checkbox" id="attNoMeal"${(ATT.noMeal && !mealDis) ? ' checked' : ''}${mealDis ? ' disabled' : ''}><span>식사X</span></label>
         </div>
-        <div class="att-hint">식사X: 17:00은 그대로, 그 외 +30분</div>
       </div>
       <div class="att-preview"><span>기록 퇴근 시간</span><b id="attOutPreview">${esc(outPv)}</b></div>
       <div class="att-preview att-work-preview"><span>예상 근무 · 잔업</span><b id="attWorkPreview">${esc(workPv)}</b></div>
@@ -13155,7 +13667,7 @@ function renderAttendance(){
       <span class="att-cnt">${prevRows.length}건</span>
       <span class="att-caret" aria-hidden="true">${ATT.prevOpen ? '▾' : '▸'}</span>
     </button>
-    <div id="attPrevBody"${ATT.prevOpen ? '' : ' hidden'}>${ATT.prevOpen ? attTableHTML(prevRows, '이전 기록이 없어요.', 'attPrevTable') : ''}</div>
+    <div id="attPrevBody"${ATT.prevOpen ? '' : ' hidden'}>${ATT.prevOpen ? attPrevSummaryHTML(prevRows, '이전 기록이 없어요.') : ''}</div>
   </div>`;
 
   html += `</div>`;
@@ -13590,7 +14102,8 @@ function presenceTabOf(el){
   if (el.closest('#pane-silver')) return 'silver';
   if (el.closest('#pane-loading')) return 'loading';
   if (el.closest('#pane-chem')) return 'chem';
-  if (el.closest('#pane-attendance')) return 'attendance';
+  // 2026-12-30.19: 근퇴는 사람별 행(team_attendance · 이름별 UPSERT)이라 여러 명이 동시에 입력해도 된다 — 입력 잠금 제외
+  if (el.closest('#pane-attendance')) return '';
   if (el.closest('#pane-defects')) return 'defects';
   if (el.closest('#app')) return 'electroless';
   return '';
@@ -13600,6 +14113,7 @@ function presenceViewTab(){
   try { if (CAL.open) return 'calendar'; } catch(e){}
   if (AGC.open) return 'silver';
   const t = String(state.tab || '');
+  if (t === 'attendance') return '';   // 2026-12-30.19: 근퇴 탭은 다인 동시 입력 — 잠금 배너/차단 없음
   return PRESENCE_LABELS[t] ? t : '';
 }
 // 내가 지금 '입력 중'인 페이지 — 입력칸 포커스 · dm² 계산기 · 달력 편집시트
@@ -13969,7 +14483,8 @@ try {
 syncHeaderButtons();
 syncAdminExcelBtn();
 syncAlertsTab();
-try { bindChatDelegation(); } catch(e){}   // 2026-12-30.17: 팀 채팅방 위임(길게 누르기·답장·전송)
+try { initImageLightbox(); } catch(e){}   // 2026-12-30.19: 공용 사진 확대 라이트박스(핀치 줌·드래그·더블탭)
+try { bindChatDelegation(); } catch(e){}   // 2026-12-30.17: 팀 채팅방 위임(길게 누르기·답장·전송·사진 첨부)
 bindCalEditHost();
 try { loadUserNameRoster(); } catch(e){}
 try { loadDfAuthors(); } catch(e){}
