@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.15";
-const TEAM4_UPDATE_NOTE = "모바일 키패드 회피 자동 스크롤 적용(입력칸 가림 방지·닫히면 원복) · 근퇴 출근(05~11시)·퇴근(13~22시) 드롭다운 확충 및 기본 08:00/17:00 · 약품 그룹핑 배경 카드 직선 외곽선 정리(그룹명 제목 줄·그룹 간격·규격 이탈 카드 불투명)";
+const TEAM4_VERSION = "2026-12-30.16";
+const TEAM4_UPDATE_NOTE = "표면적 실시간 동기화 개선(낡은 자동 저장 초안 자동 정리·입력 완료 즉시 반영) · 불량 알림 터치 시 해당 상세·댓글 입력칸으로 바로 이동 보강";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -4000,10 +4000,11 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     runPushInBackground(env, ctx, ["member", "admin"], {
       title: "🚨 불량 등록 · " + line,
       body: inserted.title + (author ? " (" + author + ")" : "") + "\n" + pushDetail,
-      url: "/?tab=defects&defect=" + inserted.id,
+      // 2026-12-30.16: 불량 알림 딥링크 통일 — 3종(등록·댓글·승인) 모두 defectId + focus=comment 로 상세→댓글 입력칸까지 연다
+      url: "/?tab=defects&defectId=" + encodeURIComponent(String(inserted.id)) + "&focus=comment",
       tag: "team4-defect-" + inserted.id,
       icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
-      type: "defect_created", defectId: inserted.id,
+      type: "defect_created", defectId: inserted.id, focus: "comment",
     });
     return jsonResp({ ok: true, defect: inserted, id: inserted.id }, 201);
   }
@@ -4133,10 +4134,10 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     runPushInBackground(env, ctx, ["member", "admin"], {
       title: "✅ 불량 승인 · " + truncateText(cur.title, 40),
       body: "[원인] " + truncateText(final_cause, 80) + (final_action ? "\n[대안] " + truncateText(final_action, 80) : ""),
-      url: "/?tab=defects&defect=" + id,
+      url: "/?tab=defects&defectId=" + encodeURIComponent(String(id)) + "&focus=comment",
       tag: "team4-defect-a-" + id,
       icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
-      type: "defect_approved", defectId: id,
+      type: "defect_approved", defectId: id, commentId: commentId || "", focus: "comment",
     });
     return jsonResp({ ok: true, defect: updated, comments });
   }
@@ -4180,13 +4181,15 @@ export default {
     }
 
     if (p === "/api/data") {
-      const [electroless, silver, settingsRaw] = await Promise.all([
+      const [electroless, silver, settingsRaw, revInfo] = await Promise.all([
         getEl(env),
         getAg(env),
-        env.CMTS_DATA ? env.CMTS_DATA.get("settings") : null
+        env.CMTS_DATA ? env.CMTS_DATA.get("settings") : null,
+        getSyncRev(env)
       ]);
       const settings = settingsRaw ? JSON.parse(settingsRaw) : { silver_default_m: 12, silver_dm2_divisor: 1.2, silver_default_rows: 10 };
-      return jsonResp({ ok: true, electroless, silver, settings });
+      // 2026-12-30.16: 데이터와 함께 서버 rev 를 보낸다 — 클라이언트가 첫 렌더 전에 SYNC.rev 를 알아 초안 savedRev 를 정확히 비교한다
+      return jsonResp({ ok: true, electroless, silver, settings, rev: (revInfo && revInfo.rev) ? revInfo.rev : 0 });
     }
 
     // 2026-12-29.3: 실시간 동기화용 경량 리비전 — 15초 폴링은 이 작은 응답만 읽고, 값이 바뀌었을 때만 /api/data 를 다시 받는다.
@@ -4557,8 +4560,8 @@ export default {
       if (request.method === "PUT" && validItems.length === 0) {
         ag.days = days.filter(d => d.date !== dateStr);
         if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
-        await bumpSyncRev(env);
-        return jsonResp({ ok: true, silver: ag, added: 0 });
+        const drev = await bumpSyncRev(env);
+        return jsonResp({ ok: true, silver: ag, added: 0, rev: (drev && drev.rev) ? drev.rev : undefined });
       }
       if (!dayObj) {
         const yr = Number(dateStr.slice(0, 4));
@@ -4614,9 +4617,10 @@ export default {
 
       ag.days = days;
       if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
-      await bumpSyncRev(env);
+      const srev = await bumpSyncRev(env);
       // 2026-12-30.2: 은도금 Ah 저장은 자동 저장이든 수동 저장 버튼이든 푸시 알림 0건 — 저장 알림은 로딩바 페이지 저장 버튼으로만
-      return jsonResp({ ok: true, silver: ag, added: validItems.length });
+      // 2026-12-30.16: 저장 후 서버 rev 를 같이 돌려준다 — 클라이언트가 바로 반영해 초안·동기화 판정이 정확해진다
+      return jsonResp({ ok: true, silver: ag, added: validItems.length, rev: (srev && srev.rev) ? srev.rev : undefined });
     }
 
     /* ---------- Web Push API (관리자 PIN 해시 필요 · KV 고정 키만 사용) ---------- */

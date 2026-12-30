@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.15">
+<meta name="team4-version" content="2026-12-30.16">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -815,6 +815,8 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 @keyframes dfCmtFlash{0%{box-shadow:0 0 0 3px rgba(15,157,80,.55);background:var(--tint-12);}70%{box-shadow:0 0 0 3px rgba(15,157,80,.25);background:var(--tint-soft);}100%{box-shadow:0 0 0 0 rgba(15,157,80,0);background:transparent;}}
 .df-comments-flash{border-radius:11px;animation:dfCmtFlash 1.8s ease-out 1;}
 .df-comment.df-comment-target{border-left-color:var(--accent);box-shadow:0 0 0 2px var(--tint-line-40);animation:dfCmtFlash 1.8s ease-out 1;}
+/* 2026-12-30.16: 불량 알림 터치 → 댓글 입력칸 직행 강조 */
+.df-comment-form.df-comment-focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--tint-line-40);animation:dfCmtFlash 1.8s ease-out 1;}
 .df-admin-tools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px;}
 .df-admin-tools .btn-sm{height:36px;flex:1;min-width:84px;font-weight:800;}
 .df-edit-panel{border:1.5px solid var(--warn-line);border-radius:12px;padding:11px;margin:10px 0;background:var(--warn-bg);}
@@ -2028,7 +2030,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.15';   // 2026-12-30.15: 전 탭·모달 공통 모바일 키패드 회피 자동 스크롤(visualViewport)
+const TEAM4_VERSION = '2026-12-30.16';   // 2026-12-30.16: 표면적 실시간 동기화 개선(낡은 자동 저장 초안 정리·입력 완료 즉시 반영) · 불량 알림 딥링크 보강
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2102,6 +2104,8 @@ async function loadData(){
       state.agRowsCount = state.settings.silver_default_rows || 10;
       state.apiMode = true;
       setSyncState('ok');
+      // 2026-12-30.16: 첫 데이터의 서버 rev 를 바로 반영 — 첫 렌더 전에 은도금 초안의 savedRev 와 비교할 수 있다
+      if (typeof j.rev === 'number' && Number.isFinite(j.rev) && j.rev > 0 && (SYNC.rev === null || j.rev > SYNC.rev)) SYNC.rev = j.rev;
       SYNC.dataSig = syncDataSig(j);
       SYNC.lastDataAt = Date.now();
       render();
@@ -3480,7 +3484,11 @@ window.addEventListener('beforeunload', flushAllAutosaves);
    · 서버 저장(저장 → 200 OK)이 끝나면 그 날짜 초안을 지운다
    ============================================================ */
 const AG_DRAFT_KEY = 'team4_silver_draft_v1';
-const AG_DRAFT = { timer: 0, dirtyDate: '' };
+const AG_DRAFT = { timer: 0, dirtyDate: '', dropped: 0, droppedAt: 0 };
+// 2026-12-30.16: 초안이 '지금 편집 중' 인지 판정하는 기준
+//   · 이 시간 안에 만들어진 초안만 보호 후보로 본다(오래 남은 초안은 낡은 잔여물로 버린다)
+const AG_DRAFT_FRESH_MS = 5 * 60 * 1000;      // updatedAt 기준 5분
+const AG_DRAFT_LEGACY_FRESH_MS = 30 * 1000;   // savedRev 가 없는 구버전 초안은 30초 안일 때만 보호
 function agDraftMap(){
   try { const m = JSON.parse(localStorage.getItem(AG_DRAFT_KEY) || '{}'); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; } catch(e){ return {}; }
 }
@@ -3498,6 +3506,62 @@ function agDraftHas(date){
   const rec = agDraftGet(date);
   return !!(rec && agDraftRowsHaveContent(rec.rows));
 }
+// 2026-12-30.16: 이 초안이 '아직 서버에 못 올린 지금의 편집' 인지 판정한다.
+//   · 저장 대기(dirtyDate · 자동 저장 타이머 · 저장 중) → 살아있는 초안
+//   · 초안을 쓴 시점의 서버 rev(savedRev) 와 지금 SYNC.rev 가 같고 최근(5분) → 살아있는 초안
+//   · 그 외(이전 세션 잔여물 · 그 뒤 다른 사람이 서버에 더 새 값을 저장한 초안) → 낡은 초안 → 버린다
+function agDraftIsLive(date){
+  const d = String(date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const rec = agDraftGet(d);
+  if (!rec || !agDraftRowsHaveContent(rec.rows)) return false;
+  if (AG_DRAFT.dirtyDate === d) return true;
+  try { if (AUTOSAVE.timers.ag || AUTOSAVE.inflight > 0) return true; } catch(e){}
+  const updatedAt = Number(rec.updatedAt || rec.savedAt || 0) || 0;
+  const age = Date.now() - updatedAt;
+  if (!(age >= 0 && age < AG_DRAFT_FRESH_MS)) return false;
+  const hasRev = rec.savedRev !== undefined && rec.savedRev !== null;
+  if (!hasRev) return age < AG_DRAFT_LEGACY_FRESH_MS;
+  if (SYNC.rev === null || SYNC.rev === undefined) return true;   // 서버 rev 를 아직 모르면 최근 초안은 보호
+  return Number(rec.savedRev) === Number(SYNC.rev);
+}
+// 2026-12-30.16: 낡은 초안 정리 — 초안을 지우고, 화면에 복원된 값이 남아 있으면 서버 값으로 다시 그린다
+function agDraftDropStale(date){
+  const d = String(date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  agDraftClear(d);
+  if (AG_DRAFT.dirtyDate === d){ clearTimeout(AG_DRAFT.timer); AG_DRAFT.timer = 0; AG_DRAFT.dirtyDate = ''; }
+  AG_DRAFT.dropped = (AG_DRAFT.dropped || 0) + 1;
+  AG_DRAFT.droppedAt = Date.now();
+  try { agDraftHintHide(); } catch(e){}
+  const vAt = RENDER_VER;
+  setTimeout(() => {
+    try {
+      if (RENDER_VER !== vAt) return;                                      // 이 사이 동기화로 이미 다시 그려졌으면 끝
+      if (state.tab !== 'silver' || state.silverSub !== 'input') return;
+      if (AGC.open || syncEditableFocused() || autosaveAnyPending()) return;
+      if (agDraftHas(state.agDate)) return;
+      state.agRowsCount = null;
+      RENDER_VER++;
+      renderContent();
+    } catch(e){}
+  }, 0);
+  return true;
+}
+// 2026-12-30.16: 저장 성공 뒤에도 새 입력 저장이 남아 있을 때 초안의 기준 rev 만 갱신
+function agDraftTouchRev(date, rev){
+  const d = String(date || '').trim();
+  const r = Number(rev);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !Number.isFinite(r) || r <= 0) return;
+  const map = agDraftMap();
+  if (!map[d] || typeof map[d] !== 'object') return;
+  map[d].savedRev = r;
+  map[d].updatedAt = Date.now();
+  map[d].savedAt = map[d].updatedAt;
+  agDraftWriteMap(map);
+}
+// 2026-12-30.16: 단위·UI 검증용 훅 — 초안 생존 판정·낡은 초안 정리
+window.__team4AgDraft = { isLive: agDraftIsLive, dropStale: agDraftDropStale, has: agDraftHas, get: agDraftGet, clear: agDraftClear, touchRev: agDraftTouchRev, state: AG_DRAFT, FRESH_MS: AG_DRAFT_FRESH_MS, LEGACY_FRESH_MS: AG_DRAFT_LEGACY_FRESH_MS };
 function agDraftCollect(){
   const wrap = $('#agRowsWrap'); if (!wrap) return null;
   const dateEl = $('#agDate');
@@ -3527,7 +3591,7 @@ function agDraftFlush(){
   const cur = agDraftCollect(); if (!cur || cur.date !== AG_DRAFT.dirtyDate) return;
   const map = agDraftMap();
   const hasContent = agDraftRowsHaveContent(cur.rows);
-  if (hasContent) map[cur.date] = { date: cur.date, rows: cur.rows, rowsCount: cur.rows.length, savedAt: Date.now() };
+  if (hasContent){ const nowMs = Date.now(); map[cur.date] = { date: cur.date, rows: cur.rows, rowsCount: cur.rows.length, savedAt: nowMs, updatedAt: nowMs, savedRev: (SYNC.rev === null || SYNC.rev === undefined) ? null : SYNC.rev }; }
   else delete map[cur.date];
   const cutoff = Date.now() - 14 * 24 * 3600 * 1000;
   for (const k of Object.keys(map)){ const v = map[k]; if (!v || !v.savedAt || v.savedAt < cutoff) delete map[k]; }
@@ -4007,8 +4071,11 @@ function renderSilver(){
     const minRows = Math.max(defRows, existingItems.length + 5);
     if (!state.agRowsCount || state.agRowsCount < minRows) state.agRowsCount = minRows;
     // 2026-12-29.9: 이 날짜에 자동 저장 초안이 있으면 줄 수를 먼저 맞춰 두고 아래에서 입력칸에 그대로 복원한다
+    // 2026-12-30.16: 지금 편집 중인 살아있는 초안만 복원한다 — 낡은 초안은 지우고 서버 값(기존 기록)을 보여준다
     const draftRec = agDraftGet(state.agDate);
-    const draftRows = (draftRec && Array.isArray(draftRec.rows) && agDraftRowsHaveContent(draftRec.rows)) ? draftRec.rows : null;
+    const draftKeep = !!(draftRec && Array.isArray(draftRec.rows) && agDraftRowsHaveContent(draftRec.rows) && agDraftIsLive(state.agDate));
+    if (draftRec && !draftKeep){ try { agDraftDropStale(state.agDate); } catch(e){} }
+    const draftRows = draftKeep ? draftRec.rows : null;
     if (draftRows && draftRows.length > state.agRowsCount) state.agRowsCount = draftRows.length;
     const recent = [...days].reverse().slice(0, 8);
     const makeRowHTML = (idx, it, slot) => {
@@ -4306,9 +4373,15 @@ function renderSilver(){
           if (!res.ok || !j.ok) throw new Error((j && j.message) || '저장 실패');
           state.silver = j.silver;
           state.apiMode = true;
+          // 2026-12-30.16: 이 저장으로 올라간 서버 rev 를 바로 반영(내 저장 때문에 다음 폴링이 불필요하게 다시 받지 않고, 초안 savedRev 비교도 맞는다)
+          if (j && typeof j.rev === 'number' && Number.isFinite(j.rev) && j.rev > 0 && (SYNC.rev === null || j.rev > SYNC.rev)) SYNC.rev = j.rev;
           SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings });
         SYNC.pendingData = null; SYNC.pendingRev = null;   // 2026-12-30.1: 내 저장으로 최신 데이터가 됐으니 이전에 보류해 둔 원격 스냅샷은 버린다
-          if (agSeq === seqAt){ agDraftClear(date); AG_DRAFT.dirtyDate = ''; agDraftHintHide(); }
+          // 2026-12-30.16: 저장 성공 — 새 입력 자동 저장 타이머가 걸려 있을 때만 초안을 계속 들고, 그 외에는 agSeq 와 무관하게 이 날짜 초안을 항상 지운다
+          //   (예전에는 agSeq !== seqAt 이면 초안이 영원히 남아 그 기기의 실시간 동기화를 막았다)
+          const keepDraft = (agSeq !== seqAt) && !!AUTOSAVE.timers.ag;
+          if (!keepDraft){ agDraftClear(date); if (AG_DRAFT.dirtyDate === date) AG_DRAFT.dirtyDate = ''; agDraftHintHide(); }
+          else { try { agDraftTouchRev(date, j && j.rev); } catch(e){} }
           agAutoStateEl('✓ 자동 저장됨 ' + hhmmss(), 'ok');
           return j;
         } catch(e){
@@ -4391,7 +4464,7 @@ function renderSilver(){
     });
     // 2026-12-29.9: 이 날짜의 자동 저장 초안을 입력칸에 그대로 복원 → updAg() 로 Ah·A·요약 5칸 즉시 재계산
     const draftRecB = agDraftGet(state.agDate);
-    const draftRowsB = (draftRecB && Array.isArray(draftRecB.rows) && agDraftRowsHaveContent(draftRecB.rows)) ? draftRecB.rows : null;
+    const draftRowsB = (draftRecB && Array.isArray(draftRecB.rows) && agDraftRowsHaveContent(draftRecB.rows) && agDraftIsLive(state.agDate)) ? draftRecB.rows : null;
     if (draftRowsB && draftRowsB.length){
       const rows = $$('#agRowsWrap .ag-row');
       draftRowsB.forEach((r, i) => {
@@ -7191,7 +7264,8 @@ const DF = {
   cmtMsg: '', cmtErr: false,
   busy: false, exporting: false, pendingOpenId: null, searchTimer: null,
   deepFocus: '',   // 2026-12-29.5: 불량 댓글 알림 딥링크 — 상세가 열리면 댓글 영역으로 스크롤+강조할지('comment')
-  deepCommentId: '' // 2026-12-29.6: 댓글 알림에 comment_id 가 있으면 그 댓글을 우선 강조
+  deepCommentId: '', // 2026-12-29.6: 댓글 알림에 comment_id 가 있으면 그 댓글을 우선 강조
+  deepWaitStartedAt: 0 // 2026-12-30.16: 딥링크 대기 시작 시각(중복 재시도 방지·최대 10초 대기)
 };
 
 function dfAdminHash(){
@@ -7717,38 +7791,64 @@ async function submitDfDefect(btn){
 }
 
 /* ---------- 불량 상세 모달 ---------- */
-/* 2026-12-29.5: 불량 댓글 알림 클릭 → 해당 불량 상세의 댓글 영역으로 스크롤 + 잠깜 강조 */
+/* 2026-12-30.16: 불량 알림 클릭 → 해당 불량 상세의 댓글 위치로 스크롤 + 잠깜 강조 + 입력칸 포커스
+   · commentId 가 있고 그 댓글이 보이면 그 댓글로
+   · 아니면(새 불량·승인 알림 · 댓글이 없음) 댓글 입력칸(#dfCommentForm)으로 스크롤하고 원인 입력칸에 포커스 */
 function focusDfComments(commentId){
   const id = DF.detailId;
-  const targetSel = (commentId !== undefined && commentId !== null && String(commentId) !== '')
-    ? '.df-comment[data-df-comment="' + String(commentId).replace(/[^0-9]/g, '') + '"]'
-    : '.df-comment:last-of-type';
+  const cid = (commentId !== undefined && commentId !== null && String(commentId).trim() !== '') ? String(commentId).replace(/[^0-9]/g, '') : '';
+  const commentEl = () => (cid ? document.querySelector('.df-comment[data-df-comment="' + cid + '"]') : null);
+  const scrollTo = (el) => {
+    if (!el) return false;
+    try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e){ try { el.scrollIntoView(); } catch(e2){} }
+    return true;
+  };
   const doScroll = () => {
     if (DF.modal !== 'detail' || DF.detailId !== id) return false;
-    const area = $('#dfCmtArea') || $('#dfComments');
-    if (!area) return false;
-    try { area.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e){ try{ area.scrollIntoView(); }catch(e2){} }
-    return true;
+    const c = commentEl();
+    if (c) return scrollTo(c);
+    const form = $('#dfCommentForm');
+    if (form) return scrollTo(form);
+    return scrollTo($('#dfCmtArea') || $('#dfComments'));
   };
   const flash = () => {
     if (DF.modal !== 'detail' || DF.detailId !== id) return;
+    const c = commentEl();
+    if (c && c.classList){
+      c.classList.remove('df-comment-target');
+      void c.offsetWidth;
+      c.classList.add('df-comment-target');
+      setTimeout(() => { try { c.classList.remove('df-comment-target'); } catch(e){} }, 1900);
+      return;
+    }
+    const form = $('#dfCommentForm');
+    if (form && form.classList){
+      form.classList.remove('df-comment-focus');
+      void form.offsetWidth;
+      form.classList.add('df-comment-focus');
+      setTimeout(() => { try { form.classList.remove('df-comment-focus'); } catch(e){} }, 2200);
+      const box = $('#dfCmtCause') || $('#dfCmtBody') || $('#dfCmtAction');
+      if (box && box.focus){
+        // 모바일 브라우저가 사용자 터치 없이 키보드를 막어도 입력칸은 보이게 스크롤·포커스를 시도한다
+        try { box.focus({ preventScroll: true }); } catch(e){ try { box.focus(); } catch(e2){} }
+      }
+      return;
+    }
     const area = $('#dfCmtArea') || $('#dfComments');
-    if (!area) return;
-    area.classList.remove('df-comments-flash');
-    void area.offsetWidth;
-    area.classList.add('df-comments-flash');
-    setTimeout(() => { try{ area.classList.remove('df-comments-flash'); }catch(e){} }, 1900);
-    const target = area.querySelector(targetSel) || area.querySelector('.df-comment:last-of-type');
-    if (target && target.classList){
-      try { target.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch(e){}
-      target.classList.remove('df-comment-target');
-      void target.offsetWidth;
-      target.classList.add('df-comment-target');
-      setTimeout(() => { try{ target.classList.remove('df-comment-target'); }catch(e){} }, 1900);
+    if (area){
+      area.classList.remove('df-comments-flash');
+      void area.offsetWidth;
+      area.classList.add('df-comments-flash');
+      setTimeout(() => { try { area.classList.remove('df-comments-flash'); } catch(e){} }, 1900);
     }
   };
   setTimeout(() => { if (doScroll()) flash(); }, 90);
-  setTimeout(doScroll, 420);
+  setTimeout(() => { doScroll(); flash(); }, 480);
+  // 상세 사진이 늦게 로드되며 높이가 밀릴 때 한 번 더 댓글 위치로
+  try {
+    const img = document.querySelector('#dfDetailHost .df-detail-img');
+    if (img && !img.complete) img.addEventListener('load', () => { try { doScroll(); } catch(e){} }, { once: true });
+  } catch(e){}
 }
 function stripDefectQueryParams(){
   try {
@@ -7761,13 +7861,43 @@ function stripDefectQueryParams(){
     history.replaceState(null, '', u.pathname + (qs ? '?' + qs : '') + u.hash);
   } catch(e){}
 }
-// 불량 탭으로 전환하고 해당 불량 상세를 바로 연다 (이미 목록이 있으면 대기 없이, 없으면 로딩 후 열기)
+// 2026-12-30.16: 주소창의 불량 딥링크 파라미터(새 형식 defectId · 구형 defect/defect_id  호환)
+function defectDeepLinkFromUrl(){
+  try {
+    const sp = new URLSearchParams(location.search);
+    const did = sp.get('defectId') || sp.get('defect') || sp.get('defect_id');
+    const dfocus = sp.get('focus') || '';
+    const dcid = sp.get('comment_id') || sp.get('commentId') || '';
+    if (did && /^\d+$/.test(did)){
+      return { id: Number(did), focus: (dfocus === 'comment' || dcid) ? 'comment' : '', commentId: dcid ? String(dcid).trim() : '' };
+    }
+  } catch(e){}
+  return null;
+}
+// 잠든 PWA 가 다시 보이거나 pageshow 될 때(깨어 일어나 뒤) 주소에 남은 딥링크를 다시 확인해 연다
+function recheckDefectDeepLinkFromUrl(){
+  const dl = defectDeepLinkFromUrl();
+  if (!dl) return false;
+  if (DF.modal === 'detail' && Number(DF.detailId) === dl.id) return false;
+  if (DF.pendingOpenId === dl.id && DF.deepWaitStartedAt && (Date.now() - DF.deepWaitStartedAt < 1500)) return false;
+  openDefectDeepLink(dl.id, dl.focus || 'comment', dl.commentId);
+  return true;
+}
+// 불량 탭으로 전환하고 해당 불량 상세를 바로 연다 (이미 목록이 있으면 대기 없이, 없으면 로딩 후 열기 — 2026-12-30.16: 최대 10초까지 기다린다)
 function openDefectDeepLink(id, focus, commentId){
   const nid = Number(id);
   if (!nid || !Number.isFinite(nid)) return;
+  const wantFocus = (focus === 'comment' || focus === true) ? 'comment' : '';
+  const wantCid = (commentId !== undefined && commentId !== null && String(commentId).trim() !== '') ? String(commentId).trim() : '';
+  if (DF.modal === 'detail' && Number(DF.detailId) === nid && !DF.detailLoading){
+    // 이미 그 상세가 열려 있으면 다시 그리지 않고 댓글 위치로 이동만
+    if (wantFocus){ try { focusDfComments(wantCid); } catch(e){} }
+    return;
+  }
   DF.pendingOpenId = nid;
-  DF.deepFocus = (focus === 'comment' || focus === true) ? 'comment' : '';
-  DF.deepCommentId = (commentId !== undefined && commentId !== null && String(commentId).trim() !== '') ? String(commentId).trim() : '';
+  DF.deepFocus = wantFocus;
+  DF.deepCommentId = wantCid;
+  DF.deepWaitStartedAt = Date.now();
   const openIfReady = () => {
     if (DF.loaded && DF.ready !== false && DF.pendingOpenId === nid){
       DF.pendingOpenId = null;
@@ -7778,18 +7908,24 @@ function openDefectDeepLink(id, focus, commentId){
   };
   if (state.tab !== 'defects'){
     goTab('defects');
-    let tries = 0;
-    const tick = () => {
-      tries++;
-      if (openIfReady()) return;
-      if (tries < 40) setTimeout(tick, 60);
-    };
-    setTimeout(tick, 80);
-  } else {
-    if (!DF.loaded && !DF.loading){ loadDefectsPage(); }
-    else if (DF.loaded && DF.ready !== false){ renderDefects(); openIfReady(); }
-    else { renderDefects(); }
+  } else if (DF.loaded && DF.ready !== false){
+    renderDefects();
+    openIfReady();
+    return;
+  } else if (!DF.loading && !DF.loaded){
+    loadDefectsPage();
   }
+  // 2026-12-30.16: 느린 LTE·저사양 안드로이드에서 목록·상세를 기다리는 시간을 2.4초(40×60ms) → 10초(100×100ms)로 늘린다
+  let tries = 0, loadTries = 0;
+  const tick = () => {
+    tries++;
+    if (DF.pendingOpenId !== nid) return;                 // 이미 열렸거나 다른 요청으로 대체됨
+    if (openIfReady()) return;
+    if (DF.ready === false && DF.notReadyMsg) return;     // 저장소 미연결 — 더 기다려도 안 열림
+    if (!DF.loading && (!DF.loaded || DF.error) && loadTries < 3){ loadTries++; try { loadDefectsPage(); } catch(e){} }
+    if (tries < 100) setTimeout(tick, 100);
+  };
+  setTimeout(tick, 60);
 }
 function openDfDetail(id){
   DF.modal = 'detail'; DF.detailId = id; DF.detail = null; DF.detailLoading = true; DF.detailErr = '';
@@ -12616,15 +12752,33 @@ function syncEditableFocused(){
   if (!(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable)) return false;
   return !!(ae.closest && ae.closest('#tabPanes'));
 }
+// 2026-12-30.16: appDirty 는 자동 저장 대상 입력칸(무전해·은도금·로딩바의 숫자/텍스트/드롭다운)에서만 세운다
+function syncEditableTargetInPanes(el){
+  if (!el || !el.closest) return false;
+  if (!el.closest('#pane-electroless, #pane-silver, #pane-loading')) return false;
+  const tag = (el.tagName || '').toUpperCase();
+  if (tag === 'TEXTAREA') return !(el.readOnly || el.disabled);
+  if (tag === 'SELECT') return !el.disabled;
+  if (tag !== 'INPUT') return false;
+  const ty = String(el.type || 'text').toLowerCase();
+  if (ty === 'checkbox' || ty === 'radio' || ty === 'button' || ty === 'submit' || ty === 'reset' || ty === 'file' || ty === 'hidden' || ty === 'date') return false;
+  return !(el.readOnly || el.disabled);
+}
 function syncHasDirty(){
   const d = state.lbDirty;
   if (d && ((d.silver && Object.keys(d.silver).length) || (d.electroless && Object.keys(d.electroless).length))) return true;
   if (state.lbDocDirty) return true;
+  // 2026-12-30.16: appDirty 래치 해제 — 저장 대기·입력칸 포커스가 없으면 동기화를 막을 이유가 없다(일부 기기만 동기화가 막히던 원인)
+  if (state.appDirty && !autosaveAnyPending() && !syncEditableFocused()) state.appDirty = false;
   if (state.appDirty) return true;
   // 2026-12-30.1: 자동 저장 대기(디바운스) · 저장 중에도 폴링이 화면을 덮어쓰지 않는다
   if (autosaveAnyPending()) return true;
-  // 2026-12-29.9: 은도금 입력 화면에 저장하지 않은 자동 저장 초안이 있으면 실시간 동기화가 화면을 덮어쓰지 않는다
-  if (state.tab === 'silver' && state.silverSub === 'input' && (AG_DRAFT.dirtyDate || agDraftHas(state.agDate))) return true;
+  // 2026-12-30.16: 은도금 자동 저장 초안 — 지금 편집 중인 '살아있는' 초안일 때만 동기화를 막는다.
+  //   낡은 초안(이전 세션 잔여물 · 그 뒤 다른 사람이 서버에 더 새 값을 저장한 초안)은 여기서 지우고 서버 값으로 덮어쓰게 둔다.
+  if (state.tab === 'silver' && state.silverSub === 'input' && (AG_DRAFT.dirtyDate === state.agDate || agDraftHas(state.agDate))){
+    if (AG_DRAFT.dirtyDate === state.agDate || agDraftIsLive(state.agDate)) return true;
+    try { agDraftDropStale(state.agDate); } catch(e){}
+  }
   return false;
 }
 function syncCanOverwrite(){ return !syncEditableFocused() && !syncHasDirty(); }
@@ -12732,7 +12886,8 @@ function initRealtimeSync(){
   document.addEventListener('focusout', () => { setTimeout(() => { syncFlushPending(); }, 60); });
   document.addEventListener('input', (e) => {
     const t = e.target;
-    if (t && t.closest && t.closest('#tabPanes')) state.appDirty = true;
+    // 2026-12-30.16: 실제로 편집·자동 저장 대상이 되는 입력칸일 때만 appDirty 를 세운다 — 체크박스·버튼·읽기전용/비활성 칸·다른 탭 입력 변화로 래치되지 않는다
+    if (syncEditableTargetInPanes(t)) state.appDirty = true;
   }, true);
   // Service Worker 가 푸시를 받으면 열린 창으로 team4-push-sync 를 보낸다 → 즉시 조용히 새로고침
   // 2026-12-29.5: 불량 댓글 알림 클릭 → team4-open-defect(defectId, focus) → 해당 불량 상세의 댓글로 바로 이동
@@ -12744,11 +12899,18 @@ function initRealtimeSync(){
         setTimeout(() => { silentCheck({ force: true }); }, 350);
       } else if (d.type === 'team4-open-defect' && (d.defectId || d.defect_id)){
         openDefectDeepLink(d.defectId || d.defect_id, d.focus || 'comment', d.commentId || d.comment_id || '');
+        // 2026-12-30.16: 서비스 워커에 '열었음' 확인을 보낸다 — 확인이 오면 sw 는 새로고침(navigate) 없이 끝낸다
+        try { if (ev.ports && ev.ports[0]) ev.ports[0].postMessage({ type: 'team4-open-defect-ack', defectId: String(d.defectId || d.defect_id || ''), at: Date.now() }); } catch(e){}
       }
     });
   }
+  // 2026-12-30.16: 잠든 PWA 가 다시 보일 때(visibilitychange · pageshow) URL 에 남은 불량 딥링크를 다시 확인해 연다
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ try { recheckDefectDeepLinkFromUrl(); } catch(e){} } });
+  window.addEventListener('pageshow', () => { try { recheckDefectDeepLinkFromUrl(); } catch(e){} });
   // 2026-12-29.5: 콘솔·다른 스크립트에서도 같은 딥링크 핸들러를 부를 수 있게 노출(단일 진입점)
   window.__team4OpenDefect = openDefectDeepLink;
+  // 2026-12-30.16: 실시간 동기화 검증용 훅
+  window.__team4Sync = { hasDirty: syncHasDirty, canOverwrite: syncCanOverwrite, check: silentCheck, apply: syncApplyData, targetInPanes: syncEditableTargetInPanes, state: SYNC, appDirty: () => state.appDirty, setAppDirty: (v) => { state.appDirty = !!v; } };
 }
 
 /* ============================================================
@@ -12770,7 +12932,17 @@ const PRESENCE_POLL_MS = 2000;         // 화면이 보일 때 2초마다 현재
 const PRESENCE_HEARTBEAT_MS = 3500;    // 내가 입력 중일 때 3.5초마다 갱신
 const PRESENCE_DONE_MS = 4000;         // "OO 입력 완료" 초록 배너 유지 시간
 const PRESENCE = { id: '', tab: '', beat: 0, beatTimer: 0, pollTimer: 0, busy: false, sig: '', all: [], offTimer: 0,
-  holder: null, viewTab: '', done: null, doneTimer: 0, locked: false, lastPollAt: 0, lastToastAt: 0, postSeq: 0 };
+  holder: null, viewTab: '', done: null, doneTimer: 0, locked: false, lastPollAt: 0, lastToastAt: 0, postSeq: 0,
+  kickTimer: 0, kicks: 0 };
+// 2026-12-30.16: 다른 기기의 'OO 입력 완료'(잠금 해제)를 보는 즉시 새 값을 받아온다 — 15초 폴링을 기다리지 않는다
+function presenceKickSync(){
+  if (PRESENCE.kickTimer) return;
+  PRESENCE.kicks = (PRESENCE.kicks || 0) + 1;
+  PRESENCE.kickTimer = setTimeout(() => {
+    PRESENCE.kickTimer = 0;
+    try { silentCheck({ force: true }); } catch(e){}
+  }, 120);
+}
 function presenceDeviceId(){
   if (PRESENCE.id) return PRESENCE.id;
   let id = '';
@@ -12938,6 +13110,7 @@ function presenceRender(){
       const curList = presenceActiveList(PRESENCE.all);
       if (!curTab || !presenceHolderOf(curList, curTab)) presenceBarHide();
     }, PRESENCE_DONE_MS);
+    presenceKickSync();   // 2026-12-30.16: 잠금이 풀리자마자 다른 기기가 방금 저장한 표면적·값을 받아온다
     return;
   }
   if (PRESENCE.done && PRESENCE.done.tab === tab) return;   // 완료 배너 유지 중
@@ -13149,13 +13322,11 @@ try {
   const allowed = ['electroless','silver','chem','sarc','loading','defects','edu','options','alerts','attendance'];
   if (qtab === 'bath'){ state.tab = 'electroless'; state.elView = 'stats'; }
   else if (qtab && allowed.includes(qtab)) state.tab = qtab;
-  const did = sp.get('defectId') || sp.get('defect') || sp.get('defect_id');
-  const dfocus = sp.get('focus') || '';
-  const dcid = sp.get('comment_id') || sp.get('commentId') || '';
-  if (did && /^\d+$/.test(did)){
-    DF.pendingOpenId = Number(did);
-    DF.deepFocus = (dfocus === 'comment' || dcid) ? 'comment' : '';
-    DF.deepCommentId = dcid ? String(dcid).trim() : '';
+  const dl0 = defectDeepLinkFromUrl();
+  if (dl0){
+    DF.pendingOpenId = dl0.id;
+    DF.deepFocus = dl0.focus;
+    DF.deepCommentId = dl0.commentId;
     if (!qtab) state.tab = 'defects';
   }
 } catch(e){}

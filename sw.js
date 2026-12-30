@@ -1,4 +1,6 @@
-// TEAM 4 서비스 워커 (v2026-12-30.15) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 불량 댓글 딥링크(team4-open-defect) + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// TEAM 4 서비스 워커 (v2026-12-30.16) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 불량 딥링크(team4-open-defect, ack 시 새로고침 없음 · ack 없으면 navigate 폴백) + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+const SW_VERSION = 'v2026-12-30.16';
+const DEFECT_ACK_MS = 700;   // 2026-12-30.16: 열린 창이 team4-open-defect-ack 를 보내기를 기다리는 시간(한 번 → 두 번까지 보냄)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
 
@@ -20,7 +22,7 @@ self.addEventListener('push', (event) => {
       type: data.type || '',
       defectId: (data.defectId !== undefined && data.defectId !== null) ? String(data.defectId) : '',
       commentId: (data.commentId !== undefined && data.commentId !== null) ? String(data.commentId) : '',
-      focus: data.focus || (data.type === 'defect_comment' ? 'comment' : ''),
+      focus: data.focus || ((data.type === 'defect_comment' || data.type === 'defect_created' || data.type === 'defect_approved') ? 'comment' : ''),
       tag: data.tag || ''
     },
     tag: data.tag || 'team4-briefing',
@@ -65,8 +67,40 @@ self.addEventListener('pushsubscriptionchange', (event) => {
   })());
 });
 
-// 2026-12-29.5: 알림 클릭 — data.url 로 이동하고, 불량 댓글 알림이면 열려 있는 앱 창에
-// team4-open-defect(defectId, focus) 를 바로 보내 새로고침 없이 해당 불량 상세 → 댓글로 이동시킨다.
+// 2026-12-30.16: 알림 클릭 — 불량 알림이면 열려 있는 앱 창에 team4-open-defect(defectId, commentId, focus, url) 를 보내
+// 새로고침 없이 해당 불량 상세 → 댓글(입력칸)로 이동시킨다.
+// iOS PWA(백그라운드에서 깨어나는 창)·일부 Android Chrome 은 잠든 창이 postMessage 를 놓칠 수 있으므로,
+// 페이지가 team4-open-defect-ack 를 보내지 않으면 한 번 더 보내고, 그래도 없으면 해당 주소로 직접 이동(navigate)한다.
+// 창이 없으면(콜드 스타트) openWindow(url) 로 연다 — 앱이 주소의 defectId 로 파라미터를 읽어 상세를 연다.
+function swPostOpenDefect(client, msg, timeoutMs) {
+  return new Promise((resolve) => {
+    let done = false;
+    let ch = null;
+    let timer = 0;
+    const finish = (v) => {
+      if (done) return;
+      done = true;
+      try { clearTimeout(timer); } catch (e) {}
+      try { if (ch && ch.port1 && ch.port1.close) ch.port1.close(); } catch (e) {}
+      resolve(v);
+    };
+    try {
+      if (typeof MessageChannel === 'function') {
+        ch = new MessageChannel();
+        ch.port1.onmessage = (ev) => {
+          try { if (ev && ev.data && ev.data.type === 'team4-open-defect-ack') finish(true); } catch (e) {}
+        };
+        client.postMessage(msg, [ch.port2]);
+      } else {
+        client.postMessage(msg);
+      }
+    } catch (e) {
+      try { client.postMessage(msg); } catch (e2) {}
+    }
+    timer = setTimeout(() => finish(false), timeoutMs || DEFECT_ACK_MS);
+  });
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const nd = event.notification.data || {};
@@ -76,20 +110,33 @@ self.addEventListener('notificationclick', (event) => {
   const focus = nd.focus || (defectId ? 'comment' : '');
   event.waitUntil((async () => {
     const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    // 같은 출처 창 우선 · 포커스된 창이 있으면 그 창
+    let client = null;
     for (const c of clientList) {
-      if ('focus' in c) {
-        try {
-          await c.focus();
-          if (defectId) {
-            try { c.postMessage({ type: 'team4-open-defect', defectId: defectId, commentId: commentId, focus: focus || 'comment', url: target }); } catch (e) {}
-            return;
-          }
-          if ('navigate' in c) { try { await c.navigate(target); } catch (e) {} }
-        } catch (e) {}
+      let sameOrigin = true;
+      try { sameOrigin = new URL(c.url).origin === self.location.origin; } catch (e) {}
+      if (!sameOrigin) continue;
+      if (!client) client = c;
+      if (c.focused) { client = c; break; }
+    }
+    if (client) {
+      try { if ('focus' in client) await client.focus(); } catch (e) {}
+      if (defectId) {
+        const msg = { type: 'team4-open-defect', defectId: defectId, commentId: commentId, focus: focus || 'comment', url: target };
+        let acked = await swPostOpenDefect(client, msg, DEFECT_ACK_MS);
+        if (!acked) acked = await swPostOpenDefect(client, msg, DEFECT_ACK_MS);   // 깨어나는 중인 창에 한 번 더
+        if (!acked) {
+          // 페이지가 확인하지 못했다(잠든 iOS PWA · 구버전 페이지 등) → 주소로 직접 이동해 딥링크를 확실히 연다
+          let moved = false;
+          if ('navigate' in client) { try { await client.navigate(target); moved = true; } catch (e) {} }
+          if (!moved && self.clients.openWindow) { try { await self.clients.openWindow(target); } catch (e) {} }
+        }
         return;
       }
+      if ('navigate' in client) { try { await client.navigate(target); } catch (e) {} }
+      return;
     }
-    if (self.clients.openWindow) await self.clients.openWindow(target);
+    if (self.clients.openWindow) { try { await self.clients.openWindow(target); } catch (e) {} }
   })());
 });
 
