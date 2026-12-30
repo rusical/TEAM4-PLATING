@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.2";
-const TEAM4_UPDATE_NOTE = "불량 사진 최대 5장·썸네일·사진창 좌우 스와이프 · 하단 메뉴 스와이프 탭 이동 · 알림 배지에서 업데이트 제외 · 당겨서 새로고침 · 엑셀 기간 설정(기본 올해) · 로딩바 확정 알림 총계 제거";
+const TEAM4_VERSION = "2026-12-31.3";
+const TEAM4_UPDATE_NOTE = "하단 메뉴 한 줄 가로 스와이프 통합(보이는 메뉴 수만큼 표시·나머지는 밀면 등장) · 달력 반차 오전반차·오후반차 분할 · 달력 내용 체크박스 칩(입력 체크 시 입력칸) · 휴가 기간 첫 터치 시작일·다음 터치 종료일 · 나에게 보내기 체크 시 현재 시각 자동·지난 시각은 등록 즉시 발송 · 근퇴 특별연장 64시간 버튼 관리자·라인장 표시";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -928,7 +928,7 @@ async function sendChatPush(env, msg, opts) {
 // 기존 색상 키(green·blue·orange·red·gray)도 팔레트에 포함되어 이전 일정과 호환된다.
 const CAL_PALETTE = ["green", "blue", "orange", "red", "purple", "teal", "pink", "indigo", "amber", "brown", "cyan", "gray"];
 const CAL_COLOR_KEYS = CAL_PALETTE;
-const CAL_CONTENT_OPTS = ["반차", "연차", "조퇴", "휴가", "출장", "기타"];   // 그 외 내용은 '입력'으로 직접 입력
+const CAL_CONTENT_OPTS = ["오전반차", "오후반차", "연차", "조퇴", "휴가", "출장", "기타"];   // 2026-12-31.3: 반차 → 오전반차·오후반차 분할 (그 외 내용은 '입력'으로 직접 입력 · 기존 '반차' 일정은 그대로 표시)
 const LEAD_PIN_KEY = "auth:lead_pin_hash";        // KV 미러(고정 키 — .list() 금지)
 const APP_SETTING_LEAD_PIN = "lead_pin_hash";
 const APP_SETTING_LAST_CAL = "last_calendar_notify_date";
@@ -3830,7 +3830,7 @@ async function handleChemApi(request, env, ctx, url, p) {
    · GET    /api/attendance?name= — admin/lead 는 전체 + weeklyTotals, 일반 팀원은 name 기준 본인 기록만 · specialWeeks 포함
    · PUT/POST /api/attendance — (work_date, name) UPSERT · 서버에서 out_time 보정(식사X) · bumpSyncRev
    · DELETE /api/attendance/:id — 본인 또는 admin/lead 만 삭제
-   · PUT/POST /api/attendance/special-week — 관리자 PIN 전용 · 관리자 특별연장근무제도 지정 주차 64시간 (attendance_special_weeks)
+   · PUT/POST /api/attendance/special-week — 관리자·라인장 PIN 허용 · 관리자 특별연장근무제도 지정 주차 64시간 (attendance_special_weeks) · 2026-12-31.3
    · 식사X 보정: 미체크 out_time = raw_out_time / 체크 시 17:00은 그대로, 그 외 +30분 (최대 23:59 clamp)
    · 2026-12-30.10: 근무 = (퇴근−출근) − 점심 1시간(12:00~13:00 겹친 만큼) · 08:00 이전 출근은 그 차이만큼 근무 포함
    · 잔업 = max(0, 근무 − 480분) · 주간: 주 근무 / 잔업 합계 / 기준 한도(52h 또는 특별연장 64h) / 잔여(한도−주 근무, 음수 가능)
@@ -4109,7 +4109,8 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
   }
 
   if (p === "/api/attendance/special-week" && (method === "PUT" || method === "POST")) {
-    if (!adminOk) return jsonResp({ ok: false, message: "관리자 PIN이 필요해요" }, 401);
+    // 2026-12-31.3: 특별연장 64시간 ON/OFF — 관리자 + 라인장 허용 (일반 팀원·미인증은 401)
+    if (!privOk) return jsonResp({ ok: false, message: "관리자 또는 라인장 PIN이 필요해요" }, 401);
     let body;
     try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
     body = body || {};
@@ -5438,18 +5439,39 @@ export default {
       if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
       const s = v.value;
       const nowMs = Date.now();
-      const first = schedNextOccurrence(s, nowMs, true);
-      if (!first) {
-        const base = kstMsFromLocal(s.start_date, s.start_time);
-        const message = (s.repeat_type === "once" && base < nowMs) ? "이미 지난 시각이에요. 시작 날짜·시간을 앞으로 지정해 주세요" : "종료 날짜가 지났거나 다음 발송 시각이 없어요";
-        return jsonResp({ ok: false, message }, 400);
+      const base = kstMsFromLocal(s.start_date, s.start_time);
+      // 2026-12-31.3: 시작 시각이 지금/지난 시간(base <= now)이면 등록과 동시에 즉시 발송
+      //   · 1회(once): 즉시 발송 후 enabled=0 · next_run_at=0 → 크론이 같은 예약을 다시 보내지 않는다
+      //   · 반복(daily/weekly/...): 즉시 1회 발송 후 next_run_at 을 다음 미래 회차로 옮겨 크론 중복 발송 없음
+      const immediate = Number.isFinite(base) && base <= nowMs;
+      let nextRunAt = 0, enabled = 1;
+      if (immediate) {
+        if (s.repeat_type === "once") {
+          nextRunAt = 0; enabled = 0;
+        } else {
+          nextRunAt = schedNextOccurrence(s, nowMs, false) || 0;
+          enabled = nextRunAt ? 1 : 0;
+          if (!nextRunAt && s.end_date && kstDateStr(nowMs) > s.end_date) return jsonResp({ ok: false, message: "종료 날짜가 지났거나 다음 발송 시각이 없어요" }, 400);
+        }
+      } else {
+        nextRunAt = schedNextOccurrence(s, nowMs, true) || 0;
+        if (!nextRunAt) return jsonResp({ ok: false, message: "종료 날짜가 지났거나 다음 발송 시각이 없어요" }, 400);
+        enabled = 1;
       }
       const nowStr = new Date().toISOString();
       const ins = await env.DB.prepare("INSERT INTO scheduled_pushes (title, body, repeat_type, interval_days, start_date, start_time, end_date, enabled, next_run_at, last_sent_at, last_sent_key, only_admin, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(s.title, s.body, s.repeat_type, s.interval_days, s.start_date, s.start_time, s.end_date, 1, first, "", "", Number(s.only_admin) === 1 ? 1 : 0, nowStr, nowStr).run();
+        .bind(s.title, s.body, s.repeat_type, s.interval_days, s.start_date, s.start_time, s.end_date, enabled, nextRunAt, immediate ? nowStr : "", "", Number(s.only_admin) === 1 ? 1 : 0, nowStr, nowStr).run();
       const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
+      let sentCount = 0, failedCount = 0;
+      if (immediate && id) {
+        // only_admin=1 이면 관리자(role === 'admin') 구독으로만 즉시 발송 · 0 이면 팀원·라인장 전체
+        const out = await sendMemberOnly(env, s.title, s.body, { tag: "team4-sched-" + id }, { onlyAdmin: Number(s.only_admin) === 1 });
+        sentCount = out.sent; failedCount = out.failed;
+        await addPushHistory(env, { kind: "scheduled", schedule_id: id, title: s.title, body: s.body, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
+        await env.DB.prepare("UPDATE scheduled_pushes SET last_sent_key = ?, last_sent_at = ?, updated_at = ? WHERE id = ?").bind(id + ":" + base, nowStr, nowStr, id).run();
+      }
       const row = id ? await env.DB.prepare("SELECT * FROM scheduled_pushes WHERE id = ?").bind(id).first() : null;
-      return jsonResp({ ok: true, id, schedule: schedRowToJson(row) });
+      return jsonResp({ ok: true, id, schedule: schedRowToJson(row), sent_immediately: immediate, sent_count: sentCount, failed_count: failedCount });
     }
 
     if (p === "/api/push/history" && request.method === "GET") {

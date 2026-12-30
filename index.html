@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.2">
+<meta name="team4-version" content="2026-12-31.3">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -335,16 +335,18 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   -webkit-backdrop-filter:none;backdrop-filter:none;
   padding:0 10px var(--tabbar-safe-b);
 }
-/* 2026-12-29.14: 하단 메뉴 — 아이콘 테두리 박스 삭제 · 글자 복구(아이콘 위 · 글자 아래) · 가로 스와이프 취소
-   · 1열 = repeat(7, minmax(0,1fr)) 메뉴 7개(더보기 슬롯 없음) · 7개 초과(관리자 8탭 등)일 때만 바 우측 상단 손잡이(▲/▼)를 누르면 위쪽으로 2열이 펼쳐져 숨은 메뉴를 보여준다 */
+/* 2026-12-31.3: 하단 메뉴 — 모든 탭을 한 줄 가로 스와이프 바로 통합 (▲ 확장 손잡이·2열 펼침 삭제)
+   · 한 화면에 --nav-visible-count 개(기본 7 · 옵션 1~7)가 꼭 맞게 보이고, 나머지 메뉴는 바로 오른쪽에 이어져 왼쪽으로 밀면 나타난다
+   · 스와이프는 메뉴를 보여 줄 뿐 탭을 바꾸지 않는다(탭은 눌러서 전환) */
 .tabbar-track{
   position:relative;isolation:isolate;
-  display:grid;grid-template-columns:repeat(var(--nav-cols,7),minmax(0,1fr));align-items:center;align-content:center;gap:0;
-  width:100%;max-width:none;min-height:var(--tabbar-h);height:auto;padding:3px 2px 2px;
+  display:flex;flex-wrap:nowrap;align-items:center;gap:0;
+  width:100%;max-width:none;min-height:var(--tabbar-h);height:auto;padding:4px 2px 3px;
   pointer-events:auto;border-radius:13px;background:var(--panel);border:1px solid rgba(14,26,36,0.14);
   box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16), 0 1px 3px rgba(14,26,36,0.10);
-  overflow:visible;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain;
 }
+.tabbar-track::-webkit-scrollbar{display:none;width:0;height:0;}
 :root[data-theme="dark"] .tabbar-track{border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);}
 .tab-indicator{
   position:absolute;top:0;bottom:0;left:0;width:0;border-radius:10px;background:transparent;
@@ -365,7 +367,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 /* 2026-12-29.14: 버튼 = 투명 아이콘 버튼(테두리·배경·둥근 박스 없음) — 1열 7등분 그리드 중 1칸(7개 메뉴가 그대로 1열) */
 .tabbtn{
   position:relative;z-index:1;
-  width:100%;min-width:0;height:43px;border:0;border-radius:0;background:transparent;color:var(--muted);padding:0 1px;margin:0;
+  flex:0 0 calc(100% / var(--nav-visible-count, 7));width:calc(100% / var(--nav-visible-count, 7));min-width:0;height:43px;border:0;border-radius:0;background:transparent;color:var(--muted);padding:0 1px;margin:0;scroll-snap-align:start;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   font-size:10px;font-weight:700;letter-spacing:-.03em;white-space:nowrap;line-height:1;
   cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .225s ease,border-color .225s ease,color .45s cubic-bezier(.22,1,.36,1);
@@ -373,34 +375,16 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .tabbtn span{display:block;white-space:nowrap;line-height:1;pointer-events:none;}
 .tabbtn:active{transform:scale(.94);}
 @media (max-width:380px){ .tabbtn{height:43px;font-size:9.5px;} }
-.tabbtn.nav-extra-hide{display:none!important;}
-/* 2026-12-29.15: 확장 손잡이 — 바 우측 끝단에 일체형으로 붙는다(right:-1px = .tabbar-track 우측 외곽선과 정확히 일치)
-   · 손잡이가 보일 때(has-expand) 트랙 우상단 모서리는 각지게(border-top-right-radius:0) → 손잡이와 바가 한 덩어리 L자 실루엣
-   · 손잡이 우상단 곡률은 트랙의 기존 13px 곡률을 그대로 이어받고 좌상단만 10px · 하단 테두리·그림자 없음 · 하단이 트랙 상단 테두리 1px을 덮어 이음새 없음
-   · 접힘 ▲(기본) / 펼침 ▼(rotate 180) · bottom:calc(100% - 1px)라 2열 펼침 시에도 커진 바 우측 끝단에 그대로 붙는다
-   · 7개 초과(관리자 8탭 등)일 때만 표시 · 2열에 미확인(has-today) 메뉴가 있으면 삼각형이 깜빡인다(알림 제외) */
-.tabbar-track.has-expand{border-top-right-radius:0;}
-.tabexp{
-  position:absolute;bottom:calc(100% - 1px);right:-1px;z-index:3;
-  width:46px;height:20px;margin:0;padding:0;
-  border:1px solid rgba(14,26,36,0.14);border-bottom:none;border-radius:10px 13px 0 0;
-  background:var(--panel);color:#111827;
-  display:flex;align-items:center;justify-content:center;
-  cursor:pointer;-webkit-tap-highlight-color:transparent;
-  box-shadow:none;
+/* 2026-12-31.3: 오른쪽에 더 볼 메뉴가 있을 때만 보이는 가장자리 페이드 + › 힌트 (끝까지 밀면 사라짐 · 스크롤을 막지 않도록 pointer-events:none) */
+.tabbar-more-hint{
+  position:absolute;right:10px;bottom:var(--tabbar-safe-b);z-index:4;width:36px;height:var(--tabbar-h);
+  display:flex;align-items:center;justify-content:flex-end;padding-right:9px;
+  font-size:19px;font-weight:900;line-height:1;color:var(--accent);
+  background:linear-gradient(to right, rgba(255,255,255,0), var(--panel) 58%);
+  border-radius:0 13px 13px 0;pointer-events:none;opacity:0;transition:opacity .18s ease;
 }
-.tabexp::after{content:'';position:absolute;left:-6px;right:-6px;top:-8px;bottom:-2px;}
-.tabexp .tabexp-arrow{display:block;width:12px;height:8px;pointer-events:none;color:#111827;transform-origin:50% 50%;transition:transform .22s ease;}
-.tabexp .tabexp-arrow path{fill:#111827;}
-.tabexp.nav-expanded .tabexp-arrow{transform:rotate(180deg);}
-.tabexp:active{transform:scale(.94);}
-.tabexp.has-more .tabexp-arrow{animation:tabExpandBlink 1.1s ease-in-out infinite;}
-@keyframes tabExpandBlink{0%,100%{opacity:1;}50%{opacity:.2;}}
-@media (prefers-reduced-motion: reduce){ .tabexp .tabexp-arrow{transition:none;} .tabexp.has-more .tabexp-arrow{animation:none;} }
-/* 다크 모드: 삼각형은 지정한 검은색(#111827)을 유지하고 손잡이 배경만 밝게 해 가독성을 확보(그림자 없음 · 우측 끝단 정렬은 동일) */
-:root[data-theme="dark"] .tabexp{background:#e5e7eb;border-color:rgba(255,255,255,0.22);box-shadow:none;}
-/* 2열 펼침 시 본문 아래 여백 — 하단 바가 위로 한 줄 더 차지한다 */
-body.nav-expanded{--tabbar-total:calc(var(--tabbar-h) + 43px + 8px + var(--tabbar-safe-b));}
+.tabbar-more-hint.show{opacity:1;}
+:root[data-theme="dark"] .tabbar-more-hint{color:#7dd3a8;}
 /* 2026-12-29.10: keep-alive 탭 패널 — 고스트 복제 삭제 · 패널 숨김/표시만 */
 #tabPanes{width:100%;}
 .tab-pane{will-change:auto;}
@@ -996,6 +980,9 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .al-only-admin.on{border-color:rgba(99,102,241,.55);background:rgba(99,102,241,.08);color:#4338ca;}
 :root[data-theme="dark"] .al-only-admin.on{background:rgba(129,140,248,.16);color:#c7d2fe;}
 .al-only-admin.on em{color:inherit;opacity:.8;}
+/* 2026-12-31.3: '나에게 보내기' 체크 시 시작 날짜·시간=지금(KST) 자동 · 시작 시각이 지금/지난 시간이면 등록과 동시에 즉시 발송 안내 */
+.al-past-hint{display:none;margin:-2px 0 8px;padding:7px 10px;border-radius:9px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn);font-size:11.5px;font-weight:800;line-height:1.3;}
+.al-past-hint.show{display:block;}
 .al-next{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;line-height:1.35;}
 .al-next b{color:var(--accent);font-weight:800;}
 .al-item-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;}
@@ -1278,6 +1265,12 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .cal-req{color:var(--danger);}
 .cal-custom-input{margin-top:6px;}
 .cal-custom-input.hidden{display:none;}
+/* 2026-12-31.3: 달력 내용 체크박스 칩 — 근퇴 근태 구분 칩과 같은 모양 · 하나만 선택 · '입력' 체크 시에만 직접 입력칸 표시 */
+.cal-content-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+.cal-content-chk{display:flex;align-items:center;justify-content:center;gap:4px;height:36px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--muted);font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box;padding:0 3px;letter-spacing:-.03em;margin:0;}
+.cal-content-chk input{width:14px;height:14px;margin:0;accent-color:var(--accent);flex:0 0 auto;}
+.cal-content-chk.on{border-color:var(--accent);background:var(--tint-mid);color:var(--accent);}
+@media (max-width:359px){ .cal-content-chips{gap:4px;} .cal-content-chk{font-size:10.5px;padding:0 2px;gap:3px;} }
 .cal-author-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 auto;}
 /* 미니 달력 (일정 추가·수정 모달 안 — 기간 선택: 시작일 탭 → 다른 날 탭이면 기간) */
 .cal-mini{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:7px 7px 5px;}
@@ -2067,10 +2060,8 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 3.4h15.2a2.8 2.8 0 0 1 2.8 2.8v8.6a2.8 2.8 0 0 1-2.8 2.8H10.6l-4.8 3.5c-.8.5-1.8-.1-1.8-1v-2.5h-.2a2.8 2.8 0 0 1-2.2-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.8 7.8h10.4M6.8 10.8h10.4M6.8 13.8h6.4" stroke="#fff1f2" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.4" cy="13.8" r="1.25" fill="#fde047"/></svg>
     <span>알림</span>
   </button>
-  <button class="tabexp" type="button" id="tabExpandBtn" aria-label="하단 메뉴 더보기" aria-expanded="false" title="하단 메뉴 더보기">
-    <svg class="tabexp-arrow" viewBox="0 0 12 8" aria-hidden="true"><path d="M6 1.2 11 6.8H1z"/></svg>
-  </button>
  </div>
+ <span class="tabbar-more-hint" id="tabbarMoreHint" aria-hidden="true">›</span>
 </nav>
 
 <div class="toast" id="toast"></div>
@@ -2268,7 +2259,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.2';   // 2026-12-31.2: 불량 사진 최대 5장·썸네일·사진창 좌우 스와이프 · 하단 메뉴 스와이프 · 알림 배지 업데이트 제외 · 당겨서 새로고침 · 엑셀 기간 설정 · 로딩바 확정 알림 총계 제거
+const TEAM4_VERSION = '2026-12-31.3';   // 2026-12-31.3: 하단 메뉴 한 줄 가로 스와이프 통합 · 달력 오전반차·오후반차 분할·내용 체크박스 칩 · 휴가 기간 첫 터치 시작일 · 나에게 보내기 현재 시각 자동·지난 시각 즉시 발송 · 근퇴 특별연장 버튼 관리자·라인장
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2419,11 +2410,11 @@ function positionTabIndicator(animate){
   const tr = track.getBoundingClientRect();
   const ar = active.getBoundingClientRect();
   if (!(tr.width > 1) || !(ar.width > 1) || !(ar.height > 1)){ resetTabIndicator(track); return; }
-  const x = Math.round((ar.left - tr.left - track.clientLeft) * 100) / 100;
+  const x = Math.round((ar.left - tr.left - track.clientLeft + (track.scrollLeft || 0)) * 100) / 100;   // 2026-12-31.3: 가로 스크롤 내용 좌표 보정
   const y = Math.round((ar.top - tr.top - track.clientTop) * 100) / 100;
   const w = Math.round(ar.width * 100) / 100;
   const h = Math.round(ar.height * 100) / 100;
-  if (x < -1 || x + w > track.clientWidth + 2){ resetTabIndicator(track); return; }
+  if (x < -1 || x + w > track.scrollWidth + 2){ resetTabIndicator(track); return; }   // 2026-12-31.3: 스크롤 내용 전체 폭 기준
   if (!animate) track.classList.add('ind-noanim');
   ind.style.width = w + 'px';
   ind.style.height = h + 'px';
@@ -2445,15 +2436,14 @@ function positionTabIndicator(animate){
   }
   _indReady = true;
 }
-/* 2026-12-29.14: 하단 메뉴 — 더보기 별도 슬롯 삭제 · 1열 7개(NAV_ROW1_MAX=7) · 7개 초과(관리자 8탭 등)일 때만 바 우측 상단 손잡이(▲/▼) 표시
-   · 기기별 순서(localStorage team4_nav_order_v1) · 1열 = repeat(7, minmax(0,1fr)) · 손잡이를 누르면 위로 2열이 펼쳐져 숨은 메뉴(8번째…)를 보여준다
-   · 7개 초과일 때만 손잡이 표시 · 2열에 미확인(has-today) 메뉴가 있으면 손잡이 삼각형이 깜빡인다(알림 제외) */
+/* 2026-12-31.3: 하단 메뉴 — 모든 탭을 한 줄 가로 스와이프 바로 통합 (기기별 순서 localStorage team4_nav_order_v1)
+   · 옵션의 보이는 메뉴 수(기본 7 · 1~7 · localStorage team4_nav_row1_v1)만큼 한 화면에 꼭 맞게 보이고 나머지는 오른쪽에 이어져 밀면 나타난다
+   · ▲ 확장 손잡이·2열 펼침은 삭제 · 오른쪽에 더 볼 메뉴가 있으면 가장자리 페이드+› 힌트 */
 const TAB_ORDER_KEY = 'team4_nav_order_v1';
-const NAV_ROW1_MAX = 7;   // 1열 최대 칸(옵션 1~7 밖의 상한)
-const TAB_ROW1_KEY = 'team4_nav_row1_v1';   // 2026-12-30.2: 1열 표시 개수(1~7 · 기본 7 · 모든 사용자 localStorage)
+const NAV_ROW1_MAX = 7;   // 한 화면 최대 칸(옵션 1~7 밖의 상한)
+const TAB_ROW1_KEY = 'team4_nav_row1_v1';   // 2026-12-30.2: 보이는 메뉴 수(1~7 · 기본 7 · 모든 사용자 localStorage)
 const TAB_DEFAULT_ORDER = ['electroless','silver','loading','sarc','chem','defects','attendance','edu','alerts'];
 const TAB_LABELS = { electroless:'무전해', silver:'은도금', loading:'로딩바', sarc:'Calc', chem:'약품', defects:'불량', attendance:'근퇴', edu:'EDU', alerts:'알림' };
-const TABNAV = { expanded: false, collapseTab: '' };
 function navRow1Count(){
   try{
     const raw = localStorage.getItem(TAB_ROW1_KEY);
@@ -2478,60 +2468,54 @@ function tabOrderResolve(){
 }
 function tabOrderSave(ids){ try{ localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(ids)); }catch(e){} }
 function tabNavVisibleTabs(){ return $$('.tabbtn').filter(b => !b.classList.contains('hidden')); }
-function tabIsExtra(tab){ const vis = tabNavVisibleTabs(); return vis.findIndex(b => b.dataset.tab === tab) >= navRow1Count(); }
-function updateTabExpandBlink(){
-  const exp = $('#tabExpandBtn'); if (!exp) return;
-  const more = $$('.tabbtn.nav-more').filter(b => !b.classList.contains('hidden') && b.classList.contains('has-today'));
-  exp.classList.toggle('has-more', more.length > 0);
+/* 2026-12-31.3: 하단 메뉴 한 줄 가로 스와이프 — 보이는 메뉴 수만큼 화면에 꼭 맞게, 나머지는 오른쪽에 이어짐
+   · 옵션의 보이는 메뉴 수(기본 7 · 1~7 · localStorage team4_nav_row1_v1)만큼 한 화면에 꼭 맞게 보이고 나머지는 오른쪽에 이어져 하단 바를 왼쪽으로 밀면 나타난다
+   · 탭 항목 = flex:0 0 calc(100% / var(--nav-visible-count)) · 가로 스크롤 스냅(proximity)
+   · 오른쪽에 더 볼 메뉴가 있으면 가장자리 페이드+› 힌트 표시, 끝까지 밀면 숨김 */
+const TABBAR_HINT_GAP = 2;   // 남은 가로 스크롤이 이보다 크면 오른쪽 힌트 표시
+function tabbarVisibleCount(track){
+  const vis = $$('.tabbtn', track).filter(b => !b.classList.contains('hidden'));
+  return Math.max(1, Math.min(vis.length, navRow1Count()));
+}
+function updateTabbarHint(){
+  const track = document.querySelector('.tabbar-track'); if (!track) return false;
+  const more = (track.scrollLeft + track.clientWidth) < (track.scrollWidth - TABBAR_HINT_GAP);
+  const hint = $('#tabbarMoreHint'); if (hint) hint.classList.toggle('show', more);
+  track.classList.toggle('has-more-right', more);
+  return more;
 }
 function applyTabNavLayout(){
   const track = document.querySelector('.tabbar-track');
   if (!track) return;
-  const exp = $('#tabExpandBtn');
-  // 1) 저장된 순서대로 DOM 배치 (탭 버튼 DOM 순서 = 본문 스와이프 순서)
+  // 1) 저장된 순서대로 DOM 배치 (탭 버튼 DOM 순서 = 가로 스와이프 순서)
   for (const t of tabOrderResolve()){
     const b = track.querySelector('.tabbtn[data-tab="' + t + '"]');
-    if (b) track.insertBefore(b, exp || null);
+    if (b) track.appendChild(b);
   }
-  const tabs = $$('.tabbtn', track);
-  const vis = tabs.filter(b => !b.classList.contains('hidden'));
-  const n = vis.length;
-  const row1Max = navRow1Count();   // 2026-12-30.2: 옵션에서 정한 1열 표시 개수(기본 7)
-  // 1열 개수보다 탭이 많으면(예: 1열 4개 + 사용자 7탭) 2열 확장 손잡이를 보여준다
-  const canExpand = n > row1Max;
-  if (!canExpand) TABNAV.expanded = false;
-  // 2026-12-29.15: 손잡이가 보일 때만 트랙 우상단 모서리를 각지게 해 손잡이와 한 덩어리 L자 실루엣으로 이어지게 한다
-  track.classList.toggle('has-expand', canExpand);
-  // 딥링크·본문 스와이프로 2열(숨김 영역) 탭에 들어오면 펼쳐서 활성 탭이 보이게 한다
-  // (하단 메뉴에서 직접 고른 탭은 collapseTab 가드로 다시 펼치지 않는다)
-  if (TABNAV.collapseTab && TABNAV.collapseTab !== state.tab) TABNAV.collapseTab = '';
-  const activeEl = vis.find(b => b.classList.contains('active'));
-  const activeIdx = activeEl ? vis.indexOf(activeEl) : -1;
-  if (canExpand && activeIdx >= row1Max && !TABNAV.expanded && TABNAV.collapseTab !== state.tab) TABNAV.expanded = true;
-  vis.forEach((b, i) => {
-    const more = i >= row1Max;
-    b.classList.toggle('nav-more', more);
-    b.style.gridColumn = String(more ? (((i - row1Max) % row1Max) + 1) : (i + 1));
-    b.style.gridRow = String(more ? (Math.floor((i - row1Max) / row1Max) + 2) : 1);
-    b.classList.toggle('nav-extra-hide', more && !TABNAV.expanded);
-  });
-  tabs.forEach(b => { if (!vis.includes(b)){ b.classList.remove('nav-more', 'nav-extra-hide'); b.style.gridColumn = ''; b.style.gridRow = ''; } });
-  if (exp){
-    exp.classList.toggle('hidden', !canExpand);
-    exp.hidden = !canExpand;
-    // 2026-12-29.14: 손잡이는 바 우측 상단에 absolute(bottom:100%) — 글자 없음 · 삼각형은 CSS rotate 로 ▲/▼ 전환
-    exp.classList.toggle('nav-expanded', !!TABNAV.expanded);
-    exp.setAttribute('aria-expanded', TABNAV.expanded ? 'true' : 'false');
-    exp.setAttribute('aria-label', TABNAV.expanded ? '하단 메뉴 접기' : '하단 메뉴 더보기');
-    exp.setAttribute('title', TABNAV.expanded ? '하단 메뉴 접기' : '하단 메뉴 더보기');
-  }
-  track.style.setProperty('--nav-cols', String(canExpand ? row1Max : Math.max(1, Math.min(n, row1Max))));
-  track.classList.toggle('nav-expanded', !!TABNAV.expanded);
-  document.body.classList.toggle('nav-expanded', !!TABNAV.expanded);
-  updateTabExpandBlink();
+  const count = tabbarVisibleCount(track);
+  track.style.setProperty('--nav-visible-count', String(count));
+  $$('.tabbtn', track).forEach(b => { b.classList.remove('nav-more'); b.style.gridColumn = ''; b.style.gridRow = ''; });
+  updateTabbarHint();
+  return count;
 }
-function updateTabbarScroll(revealAnim){ applyTabNavLayout(); }
-function revealActiveTab(){ /* 2026-12-29.13: 가로 스크롤 없음 — 2열 확장으로 대체 */ }
+function tabbarActiveInView(track, el){
+  const left = el.offsetLeft, right = left + el.offsetWidth;
+  return left >= track.scrollLeft - 1 && right <= track.scrollLeft + track.clientWidth + 1;
+}
+function revealActiveTab(){
+  // 2026-12-31.3: 딥링크·프로그램 탭 전환 시 활성 탭이 하단 바 밖(오른쪽 숨김)이면 부드럽게 끌어와 항상 보이게 한다
+  const track = document.querySelector('.tabbar-track'); if (!track) return false;
+  const active = track.querySelector('.tabbtn.active'); if (!active) return false;
+  if (tabbarActiveInView(track, active)) return false;
+  try { active.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }); }
+  catch(e){ try { active.scrollIntoView(false); } catch(err){} }
+  return true;
+}
+function updateTabbarScroll(revealAnim){
+  applyTabNavLayout();
+  if (revealAnim !== false){ try { revealActiveTab(); } catch(e){} }
+  updateTabbarHint();
+}
 /* 2026-12-30.13: 옵션 '하단 메뉴 순서' — 아이콘 자체를 바로 드래그(Pointer Events · 롱프레스 대기 없음 · 6px 이동 즉시 시작) — 모든 사용자(PIN 불필요)
    · 끌고 있는 아이콘은 복제본(scale 1.06 · 그림자 · z-index 상승)으로 손가락/마우스를 따라오고, 원래 자리는 점선 빈 자리(nav-ord-active)
    · 다른 아이콘 위로 지나가면 순서를 즉시 바꾸고 주변 아이콘은 FLIP(transform 180ms cubic-bezier(.2,.8,.2,1))으로 부드럽게 밀려난다
@@ -2834,7 +2818,6 @@ function updateTabTodayMarks(){
   for (const k of Object.keys(sigs)) on[k] = !!sigs[k] && seen[k] !== sigs[k];
   // 2026-12-29.8: 알림(alerts) 탭은 깜빡이지 않는다
   $$('.tabbtn').forEach(b => { b.classList.toggle('has-today', b.dataset.tab !== 'alerts' && !!on[b.dataset.tab]); });
-  try { updateTabExpandBlink(); } catch(e){}
   TAB_TODAY.on = on;
   TAB_TODAY.sigs = sigs;
   return on;
@@ -2948,8 +2931,7 @@ function applyTabRender(prevTab, dir){
 }
 function goTab(tab, opts){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 탭을 바꾸면 키패드 회피 임시 여백 즉시 원복
-  const fromTab = !!(opts && opts.fromTab);
-  if (fromTab){ TABNAV.expanded = false; TABNAV.collapseTab = tab; }   // 2026-12-29.13: 메뉴 항목을 선택하면 2열은 자동으로 접힌다
+  const fromTab = !!(opts && opts.fromTab);   // 2026-12-31.3: 하단 메뉴가 한 줄 가로 스와이프로 통합되어 2열 접힘 상태 없음
   const prevTab = state.tab;
   // 2026-12-30.1: 무전해·은도금·로딩바 입력은 자동 저장 — 탭을 떠나거나 페이지를 닫기 전에 대기 중인 저장을 즉시 flush
   try { agDraftFlush(); } catch(e){}
@@ -3244,6 +3226,12 @@ window.addEventListener('resize', () => { positionTabIndicator(_indReady); updat
 window.addEventListener('orientationchange', () => setTimeout(() => { positionTabIndicator(false); updateTabbarScroll(false); }, 120));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { positionTabIndicator(_indReady); updateTabbarScroll(false); }).catch(() => {});
 if (window.ResizeObserver){ try { const _tt = document.querySelector('.tabbar-track'); if (_tt) new ResizeObserver(() => { positionTabIndicator(_indReady); updateTabbarScroll(false); }).observe(_tt); } catch(e){} }
+// 2026-12-31.3: 하단 메뉴 가로 스크롤 → 오른쪽 › 힌트 갱신 (스와이프로 탭을 바꾸지 않는다)
+(function initTabbarHintScroll(){
+  const track = document.querySelector('.tabbar-track');
+  if (!track) return;
+  track.addEventListener('scroll', () => { try { updateTabbarHint(); } catch(e){} }, { passive: true });
+})();
 
 // 2026-12-30.17: '알림' 탭은 전 팀원(member·lead·admin)에게 열린다 — 안에 팀 채팅방이 있다.
 // 관리자 전용 예약 메시지·발송 기록은 알림 탭 안에서 관리자 인증(team4_admin_hash) 시에만 보인다.
@@ -5687,14 +5675,14 @@ function renderOptions(){
     <div class="card opt-card" id="navOrderCard">
       <div class="card-title"><span>하단 메뉴 순서</span><button type="button" class="btn-sm" id="navOrderResetBtn">기본 순서</button></div>
       <div class="nav-ord-count">
-        <span class="nav-ord-count-l">1열 표시 개수</span>
-        <div class="nav-ord-count-btns" role="group" aria-label="1열 표시 개수">${[1,2,3,4,5,6,7].map(n => `<button type="button" class="nav-ord-cnt-btn${n === navRow1 ? ' active' : ''}" data-nav-row1="${n}" aria-pressed="${n === navRow1 ? 'true' : 'false'}">${n}</button>`).join('')}</div>
+        <span class="nav-ord-count-l">화면에 보이는 메뉴 수</span>
+        <div class="nav-ord-count-btns" role="group" aria-label="화면에 보이는 메뉴 수">${[1,2,3,4,5,6,7].map(n => `<button type="button" class="nav-ord-cnt-btn${n === navRow1 ? ' active' : ''}" data-nav-row1="${n}" aria-pressed="${n === navRow1 ? 'true' : 'false'}">${n}</button>`).join('')}</div>
       </div>
-      <div class="nav-ord-sec"><span id="navOrdR1Title">1열 표시 (${navRow1}개)</span><span class="nav-ord-sub">화면 아래에 항상 보이는 메뉴</span></div>
+      <div class="nav-ord-sec"><span id="navOrdR1Title">보이는 메뉴 (${navRow1}개)</span><span class="nav-ord-sub">하단 바에 먼저 보이는 메뉴</span></div>
       <div class="nav-ord-grid" id="navOrderRow1">${navOrdR1.map(navOrdItemHTML).join('')}</div>
-      <div class="nav-ord-sec"><span>더보기 / 2열</span><span class="nav-ord-sub">메뉴 우측 상단 ▲를 누르면 펼쳐지는 메뉴</span></div>
-      <div class="nav-ord-grid" id="navOrderRow2">${navOrdR2.length ? navOrdR2.map(navOrdItemHTML).join('') : '<div class="nav-ord-empty">2열에 내려간 메뉴가 없어요. 1열 개수를 줄이면 여기로 내려가요.</div>'}</div>
-      <div class="nav-ord-note">아이콘을 그대로 끌어 옮기면 주변 메뉴가 밀리며 순서가 바뀌고 바로 저장돼요. 1열 개수를 줄이면 나머지 메뉴는 우측 상단 ▲의 2열로 내려가요.</div>
+      <div class="nav-ord-sec"><span>스와이프하면 나오는 메뉴</span><span class="nav-ord-sub">하단 바를 왼쪽으로 밀면 이어서 나오는 메뉴</span></div>
+      <div class="nav-ord-grid" id="navOrderRow2">${navOrdR2.length ? navOrdR2.map(navOrdItemHTML).join('') : '<div class="nav-ord-empty">뒤에 이어지는 메뉴가 없어요. 보이는 메뉴 수를 줄이면 여기로 옮겨집니다.</div>'}</div>
+      <div class="nav-ord-note">아이콘을 그대로 끌어 옮기면 주변 메뉴가 밀리며 순서가 바뀌고 바로 저장돼요. 보이는 메뉴 수를 줄이면 나머지 메뉴는 하단 바를 왼쪽으로 밀면 이어서 나와요.</div>
     </div>
 
     <div class="card opt-card opt-alert-card" id="pushCard" data-unified="1"></div>
@@ -5969,7 +5957,7 @@ function renderOptions(){
     const n = navRow1Save(btn.dataset.navRow1);
     applyTabNavLayout();
     render();
-    toast('하단 메뉴 1열 표시를 ' + n + '개로 바꿨어요');
+    toast('하단 메뉴 화면 표시를 ' + n + '개로 바꿨어요');
   }));
 
   $('#optSaveBtn').addEventListener('click', async () => {
@@ -6830,6 +6818,24 @@ const AL_REPEAT_OPTS = [
 function alNewForm(){
   return { title: '', body: '', repeat_type: 'once', interval_days: 3, start_date: todayStr(), start_time: '09:00', end_date: '', only_admin: false };
 }
+// 2026-12-31.3: '나에게 보내기' 체크 시 시작 날짜·시간을 지금(KST)으로 자동 세팅 — 시작 시각이 지금/과거면 등록 즉시 발송 안내
+function alKstNow(){
+  const d = new Date(Date.now() + 9 * 3600 * 1000);
+  return { date: d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()), time: pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) };
+}
+function alStartPast(){
+  const dEl = $('#alStartDate'), tEl = $('#alStartTime'); if (!dEl || !tEl) return false;
+  const sd = dEl.value, st = tEl.value; if (!sd || !st) return false;
+  const t = Date.parse(sd + 'T' + st + ':00+09:00');
+  return Number.isFinite(t) && t <= Date.now();
+}
+function alUpdatePastHint(){
+  const h = $('#alPastHint'); if (!h) return false;
+  const editing = alertsState.editingId !== null && alertsState.editingId !== undefined;
+  const past = !editing && alStartPast();   // 새 예약 등록(POST)만 즉시 발송 — 수정(PUT)은 예약 시각 재계산
+  h.classList.toggle('show', past);
+  return past;
+}
 const alertsState = {
   loaded: false, loading: false, error: '',
   schedules: [], history: [], memberCount: 0, leadCount: 0, adminCount: 0,
@@ -6964,7 +6970,12 @@ async function alSaveSchedule(){
     alertsState.saving = false;
     alertsState.editingId = null;
     alertsState.form = alNewForm();
-    alertsState.formMsg = isEdit ? '예약을 수정했어요.' : '예약을 등록했어요.';
+    // 2026-12-31.3: 서버가 지금/지난 시각 예약을 등록 즉시 발송하면 sent_immediately=true · sent_count 반환
+    if (!isEdit && j && j.sent_immediately){
+      alertsState.formMsg = '즉시 발송 완료!' + ((Number(j.sent_count) || 0) > 0 ? (' (' + (Number(j.sent_count) || 0) + '대 발송)') : ' (수신 기기 없음)');
+    } else {
+      alertsState.formMsg = isEdit ? '예약을 수정했어요.' : '예약 등록 완료!';
+    }
     alertsState.formErr = false;
     toast(alertsState.formMsg);
     await alLoad(true);
@@ -8024,6 +8035,7 @@ function renderAlerts(){
           <div class="al-field"><label for="alStartDate">시작 날짜</label><input type="date" id="alStartDate" value="${esc(f.start_date)}"></div>
           <div class="al-field"><label for="alStartTime">시작 시간</label><input type="time" id="alStartTime" value="${esc(f.start_time)}"></div>
         </div>
+        <div class="al-past-hint" id="alPastHint" role="status">지금/지난 시간 · 등록 즉시 발송</div>
         <div class="al-field${isOnce ? ' hidden' : ''}" id="alEndRow"><label for="alEndDate">반복 종료 날짜 <span class="al-opt">(선택 · 비우면 계속)</span></label><input type="date" id="alEndDate" value="${esc(f.end_date || '')}"></div>
         <label class="al-only-admin${f.only_admin ? ' on' : ''}" for="alOnlyAdmin"><input type="checkbox" id="alOnlyAdmin"${f.only_admin ? ' checked' : ''}><span>나에게 보내기 <em>관리자만 수신</em></span></label>
         <div class="al-actions${isEdit ? ' al-split' : ''}">
@@ -8079,7 +8091,22 @@ function renderAlerts(){
   const onlyAdminChk = $('#alOnlyAdmin');
   if (onlyAdminChk) onlyAdminChk.addEventListener('change', () => {
     const lab = onlyAdminChk.closest('.al-only-admin'); if (lab) lab.classList.toggle('on', !!onlyAdminChk.checked);
+    // 2026-12-31.3: '나에게 보내기' 체크 → 시작 날짜·시간을 지금(KST)으로 자동 세팅
+    if (onlyAdminChk.checked){
+      const n = alKstNow();
+      const dEl = $('#alStartDate'), tEl = $('#alStartTime');
+      if (dEl) dEl.value = n.date;
+      if (tEl) tEl.value = n.time;
+      alReadForm();
+    }
+    alUpdatePastHint();
   });
+  ['#alStartDate', '#alStartTime'].forEach((sel) => {
+    const el = $(sel); if (!el) return;
+    el.addEventListener('input', alUpdatePastHint);
+    el.addEventListener('change', alUpdatePastHint);
+  });
+  alUpdatePastHint();
   const saveBtn = $('#alSave');
   if (saveBtn) saveBtn.addEventListener('click', alSaveSchedule);
   const cancelBtn = $('#alCancelEdit');
@@ -9985,64 +10012,9 @@ function dayCardHTML(d){
 $$('.tabbtn').forEach(b => b.addEventListener('click', () => {
   goTab(b.dataset.tab, { fromTab: true });
 }));
-// 2026-12-29.14: [▲]/[▼] 손잡이 클릭 → 하단 메뉴 2열 펼침/접힘
-(function initTabExpandBtn(){
-  const btn = $('#tabExpandBtn');
-  if (!btn) return;
-  btn.addEventListener('click', () => {
-    TABNAV.expanded = !TABNAV.expanded;
-    applyTabNavLayout();
-  });
-})();
-/* ---------- 2026-12-31.2: 하단 메뉴 바 좌우 스와이프 — 다음/이전 탭 이동 ---------- */
-const TABBAR_SWIPE = { start: null, suppressClickUntil: 0 };
-const TABBAR_SWIPE_MIN_DX = 45;
-function tabSwipeTarget(curTab, dir){
-  const order = (typeof visibleTabOrder === 'function') ? visibleTabOrder() : [];
-  const idx = order.indexOf(curTab);
-  if (idx < 0) return '';                      // 옵션 화면 등 하단 탭이 아니면 제외
-  const next = idx + (Number(dir) < 0 ? -1 : 1);
-  if (next < 0 || next >= order.length) return '';   // 첫/끝 탭에서 멈춤(순환 없음)
-  return order[next] || '';
-}
-function tabSwipeShouldFire(dx, dy, dt){
-  const adx = Math.abs(dx), ady = Math.abs(dy);
-  if (adx < TABBAR_SWIPE_MIN_DX) return false;
-  if (adx <= ady * 1.4) return false;
-  if (Number.isFinite(dt) && dt > 900) return false;
-  return true;
-}
-(function initTabbarSwipe(){
-  const bar = document.querySelector('.tabbar');
-  if (!bar) return;
-  bar.addEventListener('touchstart', (e) => {
-    TABBAR_SWIPE.start = null;
-    if (!e.touches || e.touches.length !== 1) return;
-    if (typeof NAVORD_DRAG === 'object' && NAVORD_DRAG && (NAVORD_DRAG.active || NAVORD_DRAG.pending)) return;
-    if (typeof CHEM_DRAG === 'object' && CHEM_DRAG && (CHEM_DRAG.active || CHEM_DRAG.pending)) return;
-    const t = e.touches[0];
-    TABBAR_SWIPE.start = { x: t.clientX, y: t.clientY, at: Date.now() };
-  }, { passive: true });
-  bar.addEventListener('touchend', (e) => {
-    const s = TABBAR_SWIPE.start; TABBAR_SWIPE.start = null;
-    if (!s) return;
-    if (typeof NAVORD_DRAG === 'object' && NAVORD_DRAG && NAVORD_DRAG.active) return;   // 순서 드래그 중 무시
-    const t = (e.changedTouches && e.changedTouches[0]) || null;
-    if (!t) return;
-    const dx = t.clientX - s.x, dy = t.clientY - s.y;
-    const dt = Date.now() - s.at;
-    if (!tabSwipeShouldFire(dx, dy, dt)) return;
-    const target = tabSwipeTarget(state.tab, dx < 0 ? 1 : -1);
-    if (!target) return;
-    TABBAR_SWIPE.suppressClickUntil = Date.now() + 380;
-    goTab(target, { fromTab: true });
-  }, { passive: true });
-  bar.addEventListener('touchcancel', () => { TABBAR_SWIPE.start = null; }, { passive: true });
-  bar.addEventListener('click', (e) => {   // 스와이프 직후 뒤따르는 클릭(원래 탭 선택) 무시
-    if (Date.now() < TABBAR_SWIPE.suppressClickUntil){ try { e.preventDefault(); e.stopPropagation(); } catch(err){} }
-  }, true);
-})();
-window.__team4TabSwipe = { state: TABBAR_SWIPE, target: tabSwipeTarget, shouldFire: tabSwipeShouldFire, minDx: TABBAR_SWIPE_MIN_DX };
+/* 2026-12-31.3: 하단 메뉴 바의 좌우 스와이프는 가로 스크롤(숨은 메뉴 보기) 전용 —
+   .2 의 좌우 스와이프 탭 이동 핸들러와 ▲ 확장 손잡이 핸들러는 삭제했다. */
+window.__team4TabNav = { visibleCount: tabbarVisibleCount, updateHint: updateTabbarHint, revealActiveTab, activeInView: tabbarActiveInView };
 
 const optHeaderBtn = $('#optionsBtn');
 if (optHeaderBtn) optHeaderBtn.addEventListener('click', () => {
@@ -10766,7 +10738,8 @@ const CAL_COLOR_OPTS = [
   { key: 'purple', label: '보라' }, { key: 'teal', label: '청록' }, { key: 'pink', label: '분홍' }, { key: 'indigo', label: '남색' },
   { key: 'amber', label: '노랑' }, { key: 'brown', label: '갈색' }, { key: 'cyan', label: '하늘' }, { key: 'gray', label: '회색' }
 ];
-const CAL_CONTENT_OPTS = ['반차', '연차', '조퇴', '휴가', '출장', '기타'];
+const CAL_CONTENT_OPTS = ['오전반차', '오후반차', '연차', '조퇴', '휴가', '출장', '기타'];   // 2026-12-31.3: 반차를 오전반차·오후반차로 분할
+const CAL_LEGACY_CONTENT_OPTS = ['반차'];   // 2026-12-31.3: 분할 전 '반차' 일정 — 예전 값 그대로 표시·수정 보존(새 일정 선택지에는 없음)
 const CAL_CUSTOM_OPT = '__custom__';
 const CAL_DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const CAL = {
@@ -11087,10 +11060,20 @@ function bindCalEditHost(){
   });
   host.addEventListener('change', (e) => {
     const ed = CAL.editing; const t = e.target; if (!ed || !t) return;
-    if (t.id === 'calFContent'){
-      ed.contentSel = t.value;
+    if (t.dataset && t.dataset.calContent !== undefined && t.closest && t.closest('#calFContentChips')){
+      // 2026-12-31.3: 내용 체크박스 칩 — 하나만 선택(다른 칩 자동 해제) · '입력' 체크 시에만 직접 입력칸 표시 + 포커스
+      const box = $('#calFContentChips');
+      if (t.checked){
+        ed.contentSel = t.dataset.calContent;
+        if (box) $$('#calFContentChips input[data-cal-content]').forEach(inp => { if (inp !== t) inp.checked = false; });
+      } else if (ed.contentSel === t.dataset.calContent){
+        ed.contentSel = '';
+      }
+      if (box) $$('#calFContentChips .cal-content-chk').forEach(lb => { const inp = lb.querySelector('input'); lb.classList.toggle('on', !!(inp && inp.checked)); });
       const custom = $('#calFContentCustom');
-      if (custom){ custom.classList.toggle('hidden', t.value !== CAL_CUSTOM_OPT); if (t.value === CAL_CUSTOM_OPT) try{ custom.focus(); }catch(err){} }
+      if (custom){ const isC = ed.contentSel === CAL_CUSTOM_OPT; custom.classList.toggle('hidden', !isC); if (isC) try{ custom.focus(); }catch(err){} }
+      CAL.editMsg = ''; CAL.editErr = false;
+      const msgEl = $('#calEditMsg'); if (msgEl){ msgEl.textContent = ''; msgEl.classList.remove('err'); }
     } else if (t.id === 'calFAuthorSel'){
       ed.authorSel = t.value;
       const custom = $('#calFAuthorCustom');
@@ -11104,8 +11087,11 @@ function bindCalEditHost(){
   });
 }
 function calContentOptionsHTML(cur){
-  return CAL_CONTENT_OPTS.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')
-    + `<option value="${CAL_CUSTOM_OPT}"${cur === CAL_CUSTOM_OPT ? ' selected' : ''}>입력</option>`;
+  // 2026-12-31.3: 내용 드롭다운 → 체크박스 칩(하나만 선택 · 상호 배타) · 예전 '반차' 일정은 '반차 (예전)' 칩으로 값 보존 · '입력' 칩을 체크하면 직접 입력칸 표시
+  const chip = (v, label) => `<label class="cal-content-chk${cur === v ? ' on' : ''}"><input type="checkbox" data-cal-content="${esc(v)}"${cur === v ? ' checked' : ''}><span>${esc(label || v)}</span></label>`;
+  return CAL_CONTENT_OPTS.map(v => chip(v)).join('')
+    + (CAL_LEGACY_CONTENT_OPTS.includes(cur) ? CAL_LEGACY_CONTENT_OPTS.map(v => chip(v, v + ' (예전)')).join('') : '')
+    + chip(CAL_CUSTOM_OPT, '입력');
 }
 function calAuthorOptionsHTML(cur){
   const opts = [`<option value=""${!cur ? ' selected' : ''}>선택</option>`];
@@ -11280,8 +11266,8 @@ function drawCalEditSheet(){
         <div id="calMiniWrap">${calMiniHTML(ed)}</div>
       </div>
       <div class="field">
-        <label for="calFContent">내용 <span class="cal-req">*</span></label>
-        <select id="calFContent">${calContentOptionsHTML(ed.contentSel)}</select>
+        <label>내용 <span class="cal-req">*</span></label>
+        <div id="calFContentChips" class="cal-content-chips" role="group" aria-label="내용 (하나만 선택)">${calContentOptionsHTML(ed.contentSel)}</div>
         <input type="text" id="calFContentCustom" class="cal-custom-input${ed.contentSel === CAL_CUSTOM_OPT ? '' : ' hidden'}" maxlength="80" placeholder="내용 직접 입력" value="${esc(ed.contentCustom || '')}" autocomplete="off">
       </div>
       <div class="field">
@@ -11301,7 +11287,7 @@ function drawCalEditSheet(){
 }
 function openCalEdit(ev){
   const title = ev ? String(ev.title || '') : '';
-  const isOpt = CAL_CONTENT_OPTS.includes(title);
+  const isOpt = CAL_CONTENT_OPTS.includes(title) || CAL_LEGACY_CONTENT_OPTS.includes(title);   // 2026-12-31.3: 예전 '반차' 도 선택지로 유지
   const author = ev ? String(ev.author || '') : '';
   const start = ev ? String(ev.event_date || '') : (CAL.selected || calKstToday());
   const end = ev ? calEventEnd(ev) : start;
@@ -11332,7 +11318,7 @@ function openCalEdit(ev){
   drawCalEditSheet();
   if (!CAL.rosterLoaded) calLoadRoster();
   if (start) calMiniLoadMonth(p[0], p[1]);
-  if (!ev){ setTimeout(() => { const ti = $('#calFContent'); if (ti) try{ ti.focus(); }catch(e){} }, 80); }
+  if (!ev && CAL.editing && CAL.editing.contentSel === CAL_CUSTOM_OPT){ setTimeout(() => { const ti = $('#calFContentCustom'); if (ti) try{ ti.focus(); }catch(e){} }, 80); }   // 2026-12-31.3: '입력' 칩 선택 시 직접 입력칸 포커스
 }
 function closeCalEdit(){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 모달 닫기 → 키패드 회피 임시 여백 원복
@@ -11348,7 +11334,8 @@ async function saveCalEdit(){
   const ed = CAL.editing; if (!ed || CAL.editBusy) return;
   const event_date = ed.event_date;
   const end_date = ed.end_date || ed.event_date;
-  const contentSel = $('#calFContent') ? $('#calFContent').value : CAL_CONTENT_OPTS[0];
+  const _picked = $('#calFContentChips input[data-cal-content]:checked');
+  const contentSel = _picked ? _picked.dataset.calContent : '';   // 2026-12-31.3: 내용 체크박스 칩에서 선택된 값
   const customContent = $('#calFContentCustom') ? $('#calFContentCustom').value.trim() : '';
   const title = contentSel === CAL_CUSTOM_OPT ? customContent : contentSel;
   const authorSel = $('#calFAuthorSel') ? $('#calFAuthorSel').value : '';
@@ -14390,6 +14377,8 @@ function attSyncFromRecord(){
       // 2026-12-30.22: 저장된 휴가 기간을 찾아 폼에 채운다 (해당 날짜가 속한 연속 휴가 구간)
       const span = attVacationSpanOf(ATT.records, myName, ATT.date);
       ATT.vacStart = span.start; ATT.vacEnd = span.end;
+    } else {
+      ATT.vacStart = ''; ATT.vacEnd = '';   // 2026-12-31.3: 휴가가 아니면 기간 입력 비움
     }
   } else {
     ATT.inTime = '08:00'; ATT.outTime = '17:00'; ATT.noMeal = false; ATT.leaveType = ''; ATT.editingId = 0;
@@ -14414,14 +14403,46 @@ function attVacationSpanOf(records, name, date){
   while (set.has(attAddDays(e, 1)) && g++ < 400) e = attAddDays(e, 1);
   return { start: s, end: e };
 }
+// 2026-12-31.3: 휴가 기간 — 처음엔 시작일·종료일 모두 빈 값
+//   · 1차 달력 터치 = 시작일(종료일은 빈 값 유지) · 2차 터치 = 종료일(시작일보다 빠르면 자동 교환) · 3차 터치 = 새 기간의 시작일
+function attVacIsDate(v){ return /^\d{4}-\d{2}-\d{2}$/.test(v || ''); }
 function attVacRangeInfo(){
-  const s = ATT.vacStart || ATT.date, e = ATT.vacEnd || ATT.date;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !/^\d{4}-\d{2}-\d{2}$/.test(e)) return { ok: false, days: 0, msg: '기간을 선택해 주세요' };
+  const s = ATT.vacStart || '', e = ATT.vacEnd || '';
+  if (!attVacIsDate(s) && !attVacIsDate(e)) return { ok: false, days: 0, msg: '시작일과 종료일을 달력에서 선택해 주세요.' };
+  if (attVacIsDate(s) && !attVacIsDate(e)) return { ok: false, days: 0, msg: '종료일을 선택해 주세요' };
+  if (!attVacIsDate(s) && attVacIsDate(e)) return { ok: false, days: 0, msg: '시작일을 선택해 주세요' };
   if (e < s) return { ok: false, days: 0, msg: '종료일은 시작일보다 빠를 수 없어요' };
   const days = attVacDates(s, e);
-  if (!days.length) return { ok: false, days: 0, msg: '기간을 선택해 주세요' };
+  if (!days.length) return { ok: false, days: 0, msg: '시작일과 종료일을 달력에서 선택해 주세요.' };
   if (days.length > ATT_VACATION_MAX_DAYS) return { ok: false, days: days.length, msg: '휴가는 최대 ' + ATT_VACATION_MAX_DAYS + '일까지 저장할 수 있어요' };
   return { ok: true, days: days.length, start: s, end: e, list: days, msg: s.slice(5).replace('-', '/') + ' ~ ' + e.slice(5).replace('-', '/') + ' · ' + days.length + '일' };
+}
+function attVacTipState(){
+  const s = ATT.vacStart || '', e = ATT.vacEnd || '';
+  const md = (v) => v.slice(5).replace('-', '/');
+  if (!attVacIsDate(s) && !attVacIsDate(e)) return { step: 'start', tip: '달력에서 기간을 지정해 주세요', hint: '시작일 → 종료일 순으로 선택' };
+  if (attVacIsDate(s) && !attVacIsDate(e)) return { step: 'end', tip: '종료일을 선택해 주세요', hint: '시작일 ' + md(s) + ' · 종료일 선택 대기' };
+  return { step: 'done', tip: '날짜를 다시 누르면 새 기간을 선택해요', hint: attVacRangeInfo().msg };
+}
+function attVacPick(dateStr){
+  const d = attVacIsDate(dateStr) ? dateStr : '';
+  if (!d) return false;
+  const s = ATT.vacStart || '', e = ATT.vacEnd || '';
+  if (!attVacIsDate(s) || attVacIsDate(e)){ ATT.vacStart = d; ATT.vacEnd = ''; }      // 1차(또는 새 기간) → 시작일
+  else if (d < s){ ATT.vacStart = d; ATT.vacEnd = s; }                                 // 2차가 시작일보다 빠르면 자동 교환(start <= end)
+  else { ATT.vacEnd = d; }                                                             // 2차 → 종료일
+  attVacSyncUI();
+  return true;
+}
+function attVacSyncUI(){
+  const st = attVacTipState();
+  const sIn = $('#attVacStart'), eIn = $('#attVacEnd');
+  if (sIn && sIn.value !== (ATT.vacStart || '')) sIn.value = ATT.vacStart || '';
+  if (eIn && eIn.value !== (ATT.vacEnd || '')) eIn.value = ATT.vacEnd || '';
+  const tip = $('#attVacTip .att-vac-tip-txt'); if (tip) tip.textContent = st.tip;
+  const days = $('#attVacDays');
+  if (days){ days.textContent = st.hint; days.classList.toggle('err', st.step === 'done' && !attVacRangeInfo().ok); }
+  ATT.msg = '';
 }
 // 2026-12-30.11: 근퇴 날짜 ◀ ▶ 이동 — 무전해·은도금 공통 date-nav 와 동일 · 날짜 변경 → 당일 기록 조회·저장·주간 카드 연동 유지
 function attShiftDate(delta){
@@ -14429,7 +14450,7 @@ function attShiftDate(delta){
   ATT.date = attAddDays(base, delta) || attKstToday();
   ATT.weekRef = attWeekStart(ATT.date) || attKstToday();
   ATT.msg = '';
-  if (attNormLeave(ATT.leaveType) === 'vacation'){ ATT.vacStart = ATT.date; ATT.vacEnd = ATT.date; }
+  // 2026-12-31.3: 날짜 이동 시 휴가 기간을 날짜로 채우지 않는다 (attSyncFromRecord 가 저장된 휴가 구간만 불러옴)
   attSyncFromRecord();
   renderAttendance();
 }
@@ -14616,10 +14637,11 @@ function renderAttendance(){
     // 2026-12-31.1: 식사X 체크박스·미리보기 두 줄 삭제 (no_meal 은 항상 0 으로 저장 · 저장 계산에는 inVal 그대로 사용)
     const leaveChecks = ATT_LEAVE_OPTIONS.map(o => `<label class="att-leave-chk${lt === o.key ? ' on' : ''}"><input type="checkbox" data-att-leave="${o.key}"${lt === o.key ? ' checked' : ''}><span>${o.name}</span></label>`).join('');
     // 2026-12-30.22: 휴가 — 말풍선 안내 + 시작일~종료일 기간 지정 (저장 시 기간 전체 날짜에 휴가 기록)
-    const vStart = ATT.vacStart || ATT.date, vEnd = ATT.vacEnd || ATT.date;
+    const vStart = ATT.vacStart || '', vEnd = ATT.vacEnd || '';   // 2026-12-31.3: 기본 선택 없음(빈 값) — 첫 달력 터치가 시작일
     const vInfo = attVacRangeInfo();
+    const vTip = attVacTipState();
     const vacBlock = lt === 'vacation' ? `<div class="att-vac-box" id="attVacBox">
-        <div class="att-vac-tip" id="attVacTip" role="status"><span class="att-vac-tip-txt">달력에서 기간을 지정해 주세요</span><span class="att-vac-tip-arrow" aria-hidden="true"></span></div>
+        <div class="att-vac-tip" id="attVacTip" role="status"><span class="att-vac-tip-txt">${esc(vTip.tip)}</span><span class="att-vac-tip-arrow" aria-hidden="true"></span></div>
         <div class="att-vac-range">
           <label class="att-vac-lab" for="attVacStart">시작일</label>
           <input type="date" id="attVacStart" value="${esc(vStart)}" aria-label="휴가 시작일">
@@ -14627,7 +14649,7 @@ function renderAttendance(){
           <label class="att-vac-lab" for="attVacEnd">종료일</label>
           <input type="date" id="attVacEnd" value="${esc(vEnd)}" aria-label="휴가 종료일">
         </div>
-        <div class="att-vac-days${vInfo.ok ? '' : ' err'}" id="attVacDays">${esc(vInfo.msg)}</div>
+        <div class="att-vac-days${vTip.step === 'done' && !vInfo.ok ? ' err' : ''}" id="attVacDays">${esc(vTip.hint)}</div>
       </div>` : '';
     html += `<div class="card att-form-card" id="attFormCard" data-leave="${esc(lt)}">
       <div class="att-form-hd"><b>근퇴 기록</b><span class="att-me">내 이름 · <em>${esc(myName)}</em>${attMyLine(myName) ? ' · ' + esc(attMyLine(myName)) : ''}</span></div>
@@ -14703,8 +14725,9 @@ function renderAttendance(){
       ${attMyWeekTableHTML(myWeekRows, 'attTodayTable')}
       ${attWeekSumHTML('내 합계 · ' + (myName || ''), myWork, myOt, limitH, myRem)}
     </div>`;
-    html += `<div class="card att-table-card" id="attTeamCard" data-role="lead-team">
-      <div class="card-title"><span>팀원 주간 근무시간 (${esc(weekRange)})</span><span class="att-cnt">${teamTotals.length}명</span></div>
+    html += `<div class="card att-table-card" id="attTeamCard" data-role="lead-team" data-limit-hours="${limitH}" data-special="${spOn ? '1' : '0'}">
+      <div class="card-title"><span>팀원 주간 근무시간 (${esc(weekRange)})</span>${spOn ? `<span class="att-special-badge" id="attSpecialBadge">특별연장 ${esc(String(limitH))}h</span>` : ''}<span class="att-cnt">${teamTotals.length}명</span></div>
+      <div class="att-special-row"><span class="att-special-note">라인장 · 이 주 기준 ${esc(String(limitH))}h${spOn ? ' (특별연장근무)' : ' (주 52시간)'}</span><button type="button" class="att-special-btn${spOn ? ' on' : ''}" id="attSpecialBtn" aria-pressed="${spOn ? 'true' : 'false'}">특별연장 64시간 ${spOn ? 'ON' : 'OFF'}</button></div>
       ${attSummaryTableHTML(teamTotals, 'attTeamTable', '이 주에 팀원 기록이 없어요.', ws)}
     </div>`;
   } else {
@@ -14791,7 +14814,7 @@ async function attSave(){
   // 2026-12-30.22: 휴가 — 기간(시작일~종료일) 검증 후 기간 전체 날짜에 휴가 저장
   if (lt === 'vacation'){
     const v = attVacRangeInfo();
-    if (!v.ok){ ATT.msg = v.msg; renderAttendance(); return; }
+    if (!v.ok){ ATT.msg = v.msg; ATT.formHold = true; renderAttendance(); return; }   // 2026-12-31.3: 기간 미선택 안내 후 휴가 입력 카드 유지(formHold)
     if (ATT.busy) return;
     ATT.busy = true; ATT.msg = '';
     const btn = $('#attSaveBtn'); if (btn){ btn.disabled = true; btn.textContent = '저장 중…'; }
@@ -14904,13 +14927,9 @@ function bindAttendanceShell(){
       else if (ATT.leaveType === 'early'){ ATT.noMeal = false; }
       else if (ATT.leaveType === 'annual'){ ATT.noMeal = false; }
       else if (ATT.leaveType === 'vacation'){
-        // 2026-12-30.22: 휴가 체크 → 말풍선 표시 + 시작일·종료일 기본값(선택 날짜)
+        // 2026-12-31.3: 휴가 체크 → 시작일·종료일 빈 값으로 시작 (처음 달력 터치가 시작일)
         ATT.noMeal = false;
-        if (!ATT.vacStart || !ATT.vacEnd || prev !== 'vacation'){
-          const who = getUserName();
-          const span = who ? attVacationSpanOf(ATT.records, who, ATT.date) : { start: ATT.date, end: ATT.date };
-          ATT.vacStart = span.start; ATT.vacEnd = span.end;
-        }
+        ATT.vacStart = ''; ATT.vacEnd = '';
       }
       else if (!ATT.leaveType){
         // 체크 해제 → 기본 근무 시간(08:00~17:00)으로 복귀
@@ -14921,16 +14940,11 @@ function bindAttendanceShell(){
       return;
     }
     if (t.id === 'attVacStart' || t.id === 'attVacEnd'){
-      // 2026-12-30.22: 휴가 기간 입력 — 값 반영 후 일수 안내만 갱신 (전체 다시 그리지 않아 포커스 유지)
-      if (t.id === 'attVacStart') ATT.vacStart = t.value || ATT.date;
-      else ATT.vacEnd = t.value || ATT.date;
-      const v = attVacRangeInfo();
-      const el = $('#attVacDays');
-      if (el){ el.textContent = v.msg; el.classList.toggle('err', !v.ok); }
-      ATT.msg = '';
+      // 2026-12-31.3: 달력 터치 순서로 기간 선택 — 1차=시작일 · 2차=종료일(빠르면 교환) · 3차=새 시작일 (전체 다시 그리지 않아 포커스 유지)
+      attVacPick(t.value);
       return;
     }
-    if (t.id === 'attDate'){ ATT.date = t.value || attKstToday(); ATT.weekRef = attWeekStart(ATT.date) || attKstToday(); ATT.msg = ''; if (attNormLeave(ATT.leaveType) === 'vacation'){ ATT.vacStart = ATT.date; ATT.vacEnd = ATT.date; } attSyncFromRecord(); renderAttendance(); return; }
+    if (t.id === 'attDate'){ ATT.date = t.value || attKstToday(); ATT.weekRef = attWeekStart(ATT.date) || attKstToday(); ATT.msg = ''; attSyncFromRecord(); renderAttendance(); return; }   // 2026-12-31.3: 날짜 변경은 저장된 기록만 동기화(휴가 기간 자동 채움 없음)
     if (t.id === 'attInH' || t.id === 'attInM'){
       const hh = $('#attInH').value, mm = $('#attInM').value;
       if (attSetTime('in', hh + ':' + mm)) attSyncInputs('in');
