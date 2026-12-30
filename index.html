@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.17">
+<meta name="team4-version" content="2026-12-30.18">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -483,6 +483,14 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .lb-save-btn:disabled{opacity:.4;}
 /* 카드 하단 원위치 저장 버튼: 높이 32px(.lb-save-btn) 유지 · 가로만 카드 너비 100% */
 .lb-save-full{display:block;width:100%;}
+/* 2026-12-30.18: 로딩바 저장 바 — [은도금 확정(다홍)][저장(초록)][무전해 확정(다홍)] 한 줄 (390/375px 넘침 없음 · 라이트/다크 동일 · 흰 글씨) */
+.lb-actionbar{display:flex;align-items:stretch;gap:5px;margin-top:8px;}
+.lb-actionbar .lb-save-btn{flex:0 0 auto;padding:0 10px;min-width:46px;background:#16a34a;color:#ffffff;border:1px solid #15803d;}
+.lb-actionbar .lb-save-btn:active{background:#15803d;}
+.lb-confirm-btn{flex:1 1 0;min-width:0;height:32px;padding:0 5px;border-radius:8px;border:1px solid #c9301f;background:#e5392a;color:#ffffff;font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.lb-confirm-btn:active{background:#c9301f;}
+.lb-confirm-btn:disabled{opacity:.5;}
+.lb-confirm-btn.on{border-color:#7f1d1d;box-shadow:inset 0 0 0 2px rgba(255,255,255,.92);background:#e5392a;}
 .lb-save-gap{margin-top:10px;}
 .lb-table-hdr,.lb-subhdr,.lb-grid-row{display:grid;grid-template-columns:40px repeat(3,minmax(0,1fr)) repeat(4,minmax(0,1fr));gap:3px 1.5px;align-items:center;}
 .lb-table-hdr{font-size:11.5px;color:var(--muted);font-weight:600;text-align:center;padding-bottom:2px;border-bottom:1px solid var(--line);}
@@ -961,51 +969,42 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .al-rs-empty{font-size:11.5px;font-weight:600;color:var(--muted);padding:2px 0;}
 .al-hist-time{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;flex:0 0 auto;padding-top:2px;}
 
-/* ===== 2026-12-30.17: 💬 팀 채팅방 (알림 탭 — 카톡식 말풍선 · 답장 인용 · 날짜 구분선 · 스크롤 기록) ===== */
-.chat-room{display:flex;flex-direction:column;height:calc(100vh - var(--topbar-total-h) - var(--tabbar-total) - 26px);height:calc(100dvh - var(--topbar-total-h) - var(--tabbar-total) - 26px);min-height:320px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#b2c7d9;box-shadow:var(--shadow);margin-bottom:10px;}
-:root[data-theme="dark"] .chat-room{background:#0d1721;}
+/* ===== 2026-12-30.18: 💬 팀 채팅방 — TEAM 4 테마(라이트·다크 토큰) 말풍선 · 좌우 정렬 · 날짜 구분선 · 답장 인용 ===== */
+.chat-room{display:flex;flex-direction:column;height:calc(100vh - var(--topbar-total-h) - var(--tabbar-total) - 26px);height:calc(100dvh - var(--topbar-total-h) - var(--tabbar-total) - 26px);min-height:320px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:var(--shadow);margin-bottom:10px;}
 .chat-room-hd{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;height:42px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);}
 .chat-room-title{font-size:13px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;}
 .chat-room-sub{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .chat-room-me{flex:0 0 auto;max-width:44%;font-weight:700;color:var(--accent);}
-.chat-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:10px 10px 14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(14,26,36,.4) rgba(255,255,255,.18);}
+.chat-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:10px 10px 14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;}
 .chat-list::-webkit-scrollbar{width:7px;-webkit-appearance:none;display:block;}
-.chat-list::-webkit-scrollbar-track{background:rgba(255,255,255,.18);border-radius:99px;}
-.chat-list::-webkit-scrollbar-thumb{background:rgba(14,26,36,.4);border-radius:99px;}
-:root[data-theme="dark"] .chat-list{scrollbar-color:rgba(255,255,255,.32) rgba(255,255,255,.06);}
-:root[data-theme="dark"] .chat-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.32);}
+.chat-list::-webkit-scrollbar-track{background:transparent;border-radius:99px;}
+.chat-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;}
 .chat-date{display:flex;justify-content:center;margin:2px 0;flex:0 0 auto;}
-.chat-date span{display:inline-flex;align-items:center;height:24px;padding:0 11px;border-radius:999px;background:rgba(14,26,36,.28);color:#f8fafc;font-size:11px;font-weight:700;letter-spacing:-.01em;}
-:root[data-theme="dark"] .chat-date span{background:rgba(255,255,255,.14);color:#dbe6f0;}
-.chat-empty{flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;color:rgba(14,26,36,.62);font-size:12.5px;font-weight:700;line-height:1.6;padding:20px 10px;}
-:root[data-theme="dark"] .chat-empty{color:rgba(231,238,245,.6);}
-.chat-older{flex:0 0 auto;align-self:center;height:28px;padding:0 12px;border-radius:999px;border:1px solid rgba(14,26,36,.16);background:rgba(255,255,255,.72);color:#1f2d3a;font-size:11.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chat-date span{display:inline-flex;align-items:center;height:24px;padding:0 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:11px;font-weight:700;letter-spacing:-.01em;}
+.chat-empty{flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:12.5px;font-weight:700;line-height:1.6;padding:20px 10px;}
+.chat-older{flex:0 0 auto;align-self:center;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:11.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chat-msg{display:flex;align-items:flex-start;gap:7px;position:relative;flex:0 0 auto;}
 .chat-msg.out{flex-direction:row-reverse;}
 .chat-av{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#ffffff;font-size:13.5px;font-weight:800;margin-top:1px;-webkit-user-select:none;user-select:none;}
 .chat-col{display:flex;flex-direction:column;min-width:0;max-width:calc(100% - 78px);}
 .chat-msg.out .chat-col{align-items:flex-end;}
-.chat-name{font-size:11px;font-weight:700;color:#1f2d3a;margin:0 2px 3px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-:root[data-theme="dark"] .chat-name{color:#c7d5e3;}
+.chat-name{font-size:11px;font-weight:700;color:var(--muted);margin:0 2px 3px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .chat-bubble-row{display:flex;align-items:flex-end;gap:5px;max-width:100%;}
 .chat-msg.out .chat-bubble-row{flex-direction:row-reverse;}
-.chat-bubble{min-width:0;padding:8px 11px;border-radius:14px;background:#ffffff;color:#111827;font-size:13.5px;font-weight:500;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;box-shadow:0 1px 1px rgba(14,26,36,.14);transition:transform .12s ease,box-shadow .15s ease;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+.chat-bubble{min-width:0;padding:8px 11px;border-radius:14px;background:var(--panel);color:var(--text);border:1px solid var(--line-soft);font-size:13.5px;font-weight:500;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;box-shadow:var(--shadow);transition:transform .12s ease,box-shadow .15s ease;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
 .chat-msg.in .chat-bubble{border-top-left-radius:4px;}
-.chat-msg.out .chat-bubble{background:#fee500;color:#1a1a1a;border-top-right-radius:4px;}
-:root[data-theme="dark"] .chat-msg.in .chat-bubble{background:#1d2a36;color:#e7eef5;}
-:root[data-theme="dark"] .chat-msg.out .chat-bubble{background:#f2d94e;color:#1a1a1a;}
+.chat-msg.out .chat-bubble{background:var(--accent-grad);color:var(--on-accent);border-color:transparent;border-top-right-radius:4px;font-weight:600;}
 .chat-msg.pressing .chat-bubble{transform:scale(.97);filter:brightness(.95);}
-.chat-msg.replying .chat-bubble{box-shadow:0 0 0 2px rgba(59,130,246,.85);}
+.chat-msg.replying .chat-bubble{box-shadow:0 0 0 2px var(--sat);}
 .chat-msg.hl .chat-bubble{animation:chatHl 1.4s ease-out;}
-@keyframes chatHl{0%{box-shadow:0 0 0 3px rgba(59,130,246,.95);}55%{box-shadow:0 0 0 3px rgba(59,130,246,.85);}100%{box-shadow:0 1px 1px rgba(14,26,36,.14);}}
-.chat-time{flex:0 0 auto;font-size:10px;font-weight:600;color:rgba(14,26,36,.62);white-space:nowrap;line-height:1.2;}
-:root[data-theme="dark"] .chat-time{color:rgba(231,238,245,.62);}
-.chat-quote{display:block;width:100%;text-align:left;border:none;border-left:3px solid rgba(14,26,36,.35);cursor:pointer;margin:0 0 5px;padding:5px 8px;border-radius:9px;background:rgba(14,26,36,.08);color:#334155;font-size:11.5px;line-height:1.35;-webkit-tap-highlight-color:transparent;}
-.chat-msg.out .chat-quote{background:rgba(0,0,0,.09);border-left-color:rgba(0,0,0,.32);color:#3f3a1a;}
+@keyframes chatHl{0%{box-shadow:0 0 0 3px var(--sat);}55%{box-shadow:0 0 0 3px var(--sat);}100%{box-shadow:var(--shadow);}}
+.chat-time{flex:0 0 auto;font-size:10px;font-weight:600;color:var(--muted);white-space:nowrap;line-height:1.2;}
+.chat-quote{display:block;width:100%;text-align:left;border:none;border-left:3px solid var(--line);cursor:pointer;margin:0 0 5px;padding:5px 8px;border-radius:9px;background:var(--panel2);color:var(--text);font-size:11.5px;line-height:1.35;-webkit-tap-highlight-color:transparent;}
+.chat-msg.out .chat-quote{background:rgba(255,255,255,.18);border-left-color:rgba(255,255,255,.62);color:inherit;}
+:root[data-theme="dark"] .chat-msg.out .chat-quote{background:rgba(4,26,12,.14);border-left-color:rgba(4,26,12,.5);color:inherit;}
 .chat-quote-hd{font-weight:800;font-size:11px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .chat-quote-txt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8;margin-top:1px;}
-:root[data-theme="dark"] .chat-msg.in .chat-quote{background:rgba(255,255,255,.09);color:#c7d5e3;border-left-color:rgba(255,255,255,.35);}
-.chat-reply-btn{position:absolute;top:0;right:0;z-index:2;height:26px;padding:0 8px;border-radius:999px;border:1px solid rgba(14,26,36,.18);background:rgba(255,255,255,.86);color:#1f2d3a;font-size:11px;font-weight:800;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s ease;-webkit-tap-highlight-color:transparent;}
+.chat-reply-btn{position:absolute;top:0;right:0;z-index:2;height:26px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:11px;font-weight:800;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s ease;-webkit-tap-highlight-color:transparent;}
 .chat-msg.out .chat-reply-btn{right:auto;left:0;}
 .chat-msg:hover .chat-reply-btn{opacity:1;pointer-events:auto;}
 @media (hover:none){.chat-reply-btn{display:none;}}
@@ -1026,9 +1025,8 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chat-inrow{display:flex;align-items:center;gap:6px;}
 .chat-input{flex:1 1 auto;min-width:0;height:40px;border-radius:18px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 13px;font-size:14px;font-weight:500;outline:none;line-height:1.3;}
 .chat-input:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
-.chat-send{flex:0 0 auto;height:40px;padding:0 14px;border-radius:18px;border:none;background:#fee500;color:#1a1a1a;font-size:13px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chat-send{flex:0 0 auto;height:40px;padding:0 14px;border-radius:18px;border:none;background:var(--accent-grad);color:var(--on-accent);font-size:13px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chat-send:disabled{opacity:.5;}
-:root[data-theme="dark"] .chat-send{background:#f2d94e;color:#1a1a1a;}
 
 /* ===== 2026-12-29: 옵션 강조 색상 — 한 줄 직각 스트립 (구분선·여백·둥근 모서리 없음) ===== */
 .accent-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;}
@@ -2032,6 +2030,8 @@ const state = {
   lbExpanded: false,
   lbDirty: { silver: {}, electroless: {} },
   lbDirtyInit: false,
+  // 2026-12-30.18: 오늘 라인 확정 상태 { 'YYYY-MM-DD': { silver:{at,by,total,parts}, electroless:{...} } } — 서버 D1 loading_bar_confirms
+  lbConfirms: {},
   // 저장 전 입력 중(입력칸에 글자를 넣은 상태) — 실시간 동기화가 화면을 덮어쓰지 않게 하는 표시
   appDirty: false,
   // 로딩바 공표/작표 (은도금/무전해) — 2026-12-30.1: 날짜별 수정 지원(lbDocEdits[date])
@@ -2099,7 +2099,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.17';   // 2026-12-30.17: 알림 탭 팀 채팅방 개방(전 팀원 카톡식 대화·길게 눌러 답장·날짜 구분선·스크롤 기록) · 예약 메시지는 관리자만
+const TEAM4_VERSION = '2026-12-30.18';   // 2026-12-30.18: 채팅방 TEAM 4 테마 · 로딩바 확정 버튼(관리자 즉시 알림 · 18:30 폐기) · 로딩바·약품·무전해 편집 잠금 확장
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2169,6 +2169,7 @@ async function loadData(){
       const j = await r1.json();
       state.electroless = j.electroless;
       state.silver = j.silver;
+      if (j.lbConfirms) state.lbConfirms = j.lbConfirms;
       if (j.settings) state.settings = Object.assign({}, state.settings, j.settings);
       state.agRowsCount = state.settings.silver_default_rows || 10;
       state.apiMode = true;
@@ -3365,7 +3366,7 @@ function renderElectroless(){
         if (!res.ok || !j.ok) throw new Error((j && j.message) || '저장 실패');
         state.electroless = j.electroless;
         state.apiMode = true;
-        SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings });
+        SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings, lbConfirms: state.lbConfirms });
         SYNC.pendingData = null; SYNC.pendingRev = null;   // 2026-12-30.1: 내 저장으로 최신 데이터가 됐으니 이전에 보류해 둔 원격 스냅샷은 버린다
         if (c.reset){ resetDone = true; const cb = $('#elBathReset'); if (cb) cb.checked = false; }
         elAutoState('✓ 자동 저장됨 ' + hhmmss(), 'ok');
@@ -3402,6 +3403,7 @@ function renderElectroless(){
   if ($('#elCancelEditBtn')) $('#elCancelEditBtn').addEventListener('click', async () => {
     await flushElPending();
     state.elEditIdx = null; state.appDirty = false; render();
+    try { presenceRecheck(); } catch(e){}
   });
   if (!editRec) {
     $('#elDate').addEventListener('change', async (e) => {
@@ -3426,6 +3428,7 @@ function renderElectroless(){
     state.appDirty = false;
     render();
     scrollMainTop();
+    try { presenceRecheck(); } catch(e){}   // 2026-12-30.18: 무전해 기록 수정을 여는 즉시 '무전해 입력 중' 잠금
   }));
 
   const updatePreview = () => {
@@ -4447,7 +4450,7 @@ function renderSilver(){
           state.apiMode = true;
           // 2026-12-30.16: 이 저장으로 올라간 서버 rev 를 바로 반영(내 저장 때문에 다음 폴링이 불필요하게 다시 받지 않고, 초안 savedRev 비교도 맞는다)
           if (j && typeof j.rev === 'number' && Number.isFinite(j.rev) && j.rev > 0 && (SYNC.rev === null || j.rev > SYNC.rev)) SYNC.rev = j.rev;
-          SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings });
+          SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings, lbConfirms: state.lbConfirms });
         SYNC.pendingData = null; SYNC.pendingRev = null;   // 2026-12-30.1: 내 저장으로 최신 데이터가 됐으니 이전에 보류해 둔 원격 스냅샷은 버린다
           // 2026-12-30.16: 저장 성공 — 새 입력 자동 저장 타이머가 걸려 있을 때만 초안을 계속 들고, 그 외에는 agSeq 와 무관하게 이 날짜 초안을 항상 지운다
           //   (예전에는 agSeq !== seqAt 이면 초안이 영원히 남아 그 기기의 실시간 동기화를 막았다)
@@ -4886,6 +4889,10 @@ function renderLoadingBars(){
   const dirtyS = state.lbDirty.silver, dirtyE = state.lbDirty.electroless;
   const docEditCount = Object.keys(state.lbDocEdits || {}).length;
   const dirtyCount = Object.keys(dirtyS).length + Object.keys(dirtyE).length + docEditCount;
+  // 2026-12-30.18: 오늘 라인 확정 상태(서버 D1 loading_bar_confirms) — 확정 버튼 배지/색
+  const lbConfToday = (state.lbConfirms && state.lbConfirms[today]) || {};
+  const lbConfSilver = !!(lbConfToday.silver && lbConfToday.silver.at);
+  const lbConfElec = !!(lbConfToday.electroless && lbConfToday.electroless.at);
 
   // 행별 표시값: 신규(오전/오후/잔업) → 레거시 단일값은 오전 칸 → 자동(A 줄 수, slot별)은 각 칸에 회색 글씨
   const silverAutoVals = (p) => {
@@ -5085,7 +5092,9 @@ function renderLoadingBars(){
         ${isCurMonth ? `<div class="lb-today-zone">${todayRowHTML}${docRowHTML}</div>` : ''}
         ${isFutureMonth
           ? `<div class="lb-future-msg">미래 날짜는 표시하지 않습니다</div>`
-          : `<div class="lb-auto-row"><span class="auto-state" id="lbAutoState" role="status" aria-live="polite"></span></div><button type="button" class="lb-save-btn lb-save-full${isCurMonth ? ' lb-save-gap' : ''}" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>
+          : `<div class="lb-auto-row"><span class="auto-state" id="lbAutoState" role="status" aria-live="polite"></span></div>${isCurMonth
+            ? `<div class="lb-actionbar" id="lbActionBar"><button type="button" class="lb-confirm-btn lb-confirm-s${lbConfSilver ? ' on' : ''}" id="lbConfirmSilver" aria-pressed="${lbConfSilver ? 'true' : 'false'}" title="오늘 은도금 로딩바 수를 저장하고 확정 — 관리자에게 알림">은도금 확정${lbConfSilver ? ' ✓' : ''}</button><button type="button" class="lb-save-btn" id="lbSaveAll" title="서버에 저장 (알림 없음)">저장${dirtyCount ? ' ' + dirtyCount : ''}</button><button type="button" class="lb-confirm-btn lb-confirm-e${lbConfElec ? ' on' : ''}" id="lbConfirmElectroless" aria-pressed="${lbConfElec ? 'true' : 'false'}" title="오늘 무전해 로딩바 수를 저장하고 확정 — 관리자에게 알림">무전해 확정${lbConfElec ? ' ✓' : ''}</button></div>`
+            : `<button type="button" class="lb-save-btn lb-save-full lb-save-gap" id="lbSaveAll">저장${dirtyCount ? ' ' + dirtyCount : ''}</button>`}
         <div class="lb-today-gap"></div>
         ${rows ? `<div class="lb-month-list">${rows}</div>` : `<div class="lb-future-msg">표시할 이전 날짜가 없습니다</div>`}`}
       </div>
@@ -5328,9 +5337,10 @@ function renderLoadingBars(){
       if (!res.ok || !j.ok) throw new Error((j && j.message) || '저장 실패');
       if (j.silver) state.silver = j.silver;
       if (j.electroless) state.electroless = j.electroless;
+      if (j.lbConfirms) state.lbConfirms = j.lbConfirms;
       state.apiMode = true;
-      SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings });
-        SYNC.pendingData = null; SYNC.pendingRev = null;   // 2026-12-30.1: 내 저장으로 최신 데이터가 됐으니 이전에 보류해 둔 원격 스냅샷은 버린다
+      SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings, lbConfirms: state.lbConfirms });
+      SYNC.pendingData = null; SYNC.pendingRev = null;   // 2026-12-30.1: 내 저장으로 최신 데이터가 됐으니 이전에 보류해 둔 원격 스냅샷은 버린다
       if (lbSeq === seqAt){
         state.lbDirty = { silver: {}, electroless: {} };
         state.lbDocDirty = false;
@@ -5367,6 +5377,65 @@ function renderLoadingBars(){
 
   const lbSaveBtnEl = $('#lbSaveAll');
   if (lbSaveBtnEl) lbSaveBtnEl.addEventListener('click', () => { lbSeq++; lbSaveNow({ force: true }); });
+
+  // 2026-12-30.18: 라인 확정 — 현재 값 저장 + 오늘(date KST) 그 라인 확정 표시 + 관리자(admin)에게 즉시 알림
+  //  · 저장 버튼은 서버 저장만(푸시 0) · 확정 버튼만 푸시(1라인 확정 → 확정/미확정 함께, 양라인 확정 → 둘 다 확정으로 재알림)
+  const lbRefreshConfirmBadges = () => {
+    const c = (state.lbConfirms && state.lbConfirms[today]) || {};
+    const cs = !!(c.silver && c.silver.at), ce = !!(c.electroless && c.electroless.at);
+    const bs = $('#lbConfirmSilver'), be = $('#lbConfirmElectroless');
+    if (bs){ bs.classList.toggle('on', cs); bs.setAttribute('aria-pressed', cs ? 'true' : 'false'); bs.textContent = '은도금 확정' + (cs ? ' ✓' : ''); }
+    if (be){ be.classList.toggle('on', ce); be.setAttribute('aria-pressed', ce ? 'true' : 'false'); be.textContent = '무전해 확정' + (ce ? ' ✓' : ''); }
+  };
+  async function lbConfirmNow(line){
+    if (line !== 'silver' && line !== 'electroless') return;
+    if (lbSaving){ toast('저장 중입니다. 잠시 후 다시 눌러 주세요.'); return; }
+    lbSeq++;
+    clearTimeout(AUTOSAVE.timers.lb); AUTOSAVE.timers.lb = 0;
+    const payload = lbBuildSavePayload();
+    payload.auto = false;
+    payload.confirm = line;
+    payload.confirmBy = getUserName();
+    lbSaving = true; AUTOSAVE.inflight++;
+    lbAutoStateEl('확정 저장 중…', '');
+    const btn = $(line === 'silver' ? '#lbConfirmSilver' : '#lbConfirmElectroless');
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch('/api/loading-bars', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.ok) throw new Error((j && j.message) || '확정 실패');
+      if (j.silver) state.silver = j.silver;
+      if (j.electroless) state.electroless = j.electroless;
+      if (j.lbConfirms) state.lbConfirms = j.lbConfirms;
+      state.apiMode = true;
+      SYNC.dataSig = syncDataSig({ electroless: state.electroless, silver: state.silver, settings: state.settings, lbConfirms: state.lbConfirms });
+      SYNC.pendingData = null; SYNC.pendingRev = null;
+      state.lbDirty = { silver: {}, electroless: {} };
+      state.lbDocDirty = false; state.lbDocEdits = {};
+      $$('#lbTable .dirty').forEach(el => el.classList.remove('dirty'));
+      refreshLbSaveCount();
+      lbRefreshConfirmBadges();
+      const cf = j.confirm || {};
+      const both = !!(cf.silver && cf.electroless);
+      const lineName = line === 'silver' ? '은도금' : '무전해';
+      const psh = j.push || {};
+      if (psh.sent) toast(both ? '양라인 로딩바 확정 · 관리자에게 알림 발송' : lineName + ' 로딩바 확정 · 관리자에게 알림 발송');
+      else if (psh.reason === 'no_target_sub') toast(lineName + ' 로딩바 확정 저장 · 관리자 알림 기기 없음');
+      else toast(lineName + ' 로딩바 확정 저장 완료');
+      lbAutoStateEl('✓ 확정 저장됨 ' + hhmmss(), 'ok');
+    } catch(err){
+      lbAutoStateEl('확정 오류 — 다시 눌러 주세요', 'err');
+      toast('확정 오류: ' + ((err && err.message) || err));
+    } finally {
+      if (btn) btn.disabled = false;
+      lbSaving = false; AUTOSAVE.inflight = Math.max(0, AUTOSAVE.inflight - 1);
+      try { if (!autosaveAnyPending()) state.appDirty = false; } catch(e){}
+    }
+  }
+  const lbConfirmSilverBtn = $('#lbConfirmSilver');
+  if (lbConfirmSilverBtn) lbConfirmSilverBtn.addEventListener('click', () => { lbConfirmNow('silver'); });
+  const lbConfirmElecBtn = $('#lbConfirmElectroless');
+  if (lbConfirmElecBtn) lbConfirmElecBtn.addEventListener('click', () => { lbConfirmNow('electroless'); });
 }
 
 function lbDirtyCount(){
@@ -5907,7 +5976,7 @@ function pushCardInnerHTML(){
       <span class="opt-lbl">🔔 관리자 알림 <small id="pushAdminCount">관리자 ${Number(c.adminCount) || 0} · 라인장 ${Number(c.leadCount) || 0} · 일반 ${Number(c.memberCount) || 0}</small></span>
       <button type="button" class="opt-sw ${adminOn ? 'on' : ''}" role="switch" aria-checked="${adminOn}" aria-label="관리자 알림" ${adminOn ? 'id="pushOffBtnAdmin"' : 'id="pushAdminOnBtn"'}></button>
     </div>
-    <div class="opt-track">로딩바 1·양라인 즉시 · 매일 18:30 통합 · 시험일 08:00 · 시험 마감</div>
+    <div class="opt-track">로딩바 확정 즉시(관리자) · 시험일 08:00 · 시험 마감</div>
     <div class="opt-result ${pushState.msgErr ? 'err' : ''}" id="pushMsg">${esc(pushState.msg || '')}</div>
     <div class="opt-diag" id="pushDiag">${esc(pushState.diag || '')}</div>`;
   return html;
@@ -11914,10 +11983,12 @@ function bindChemShell(){
         CHEM.editMode = true; CHEM.view = 'tanks'; CHEM.tankNo = '';
         CHEM.editDraft = chemBuildEditDraft();
         renderChem();
+        try { presenceRecheck(); } catch(e){}   // 2026-12-30.18: 약품 편집 모드 시작 → '약품 입력 중' 잠금
       } else if (!navBack()){
         CHEM.editMode = false; CHEM.editDraft = null;
         renderChem();
         chemLoad(true);
+        try { presenceRecheck(); } catch(e){}
       }
       return;
     }
@@ -11926,6 +11997,7 @@ function bindChemShell(){
         CHEM.editMode = false; CHEM.editDraft = null;
         renderChem();
         chemLoad(true);
+        try { presenceRecheck(); } catch(e){}
       }
       return;
     }
@@ -12103,11 +12175,13 @@ function openChemModal(ev, prefill){
   };
   CHEM.modalErr = ''; CHEM.modalBusy = false;
   drawChemModal();
+  try { presenceRecheck(); } catch(e){}   // 2026-12-30.18: 약품 편집 모달을 여는 즉시 '약품 입력 중' 잠금
 }
 function closeChemModal(){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 모달 닫기 → 키패드 회피 임시 여백 원복
   CHEM.modal = null; CHEM.modalBusy = false; CHEM.modalErr = '';
   const host = $('#chemModalHost'); if (host) host.innerHTML = '';
+  try { presenceRecheck(); } catch(e){}   // 2026-12-30.18: 편집 모달을 닫으면 잠금 해제
 }
 function chemModalGrab(){
   const m = CHEM.modal; if (!m) return;
@@ -12252,11 +12326,13 @@ function openChemControlModal(itemKey){
   };
   CHEM.controlModalErr = ''; CHEM.controlModalBusy = false;
   drawChemControlModal();
+  try { presenceRecheck(); } catch(e){}
 }
 function closeChemControlModal(){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 모달 닫기 → 키패드 회피 임시 여백 원복
   CHEM.controlModal = null; CHEM.controlModalErr = ''; CHEM.controlModalBusy = false;
   const host = $('#chemModalHost'); if (host) host.innerHTML = '';
+  try { presenceRecheck(); } catch(e){}
 }
 function chemControlModalError(msg){
   CHEM.controlModalErr = msg;
@@ -12336,11 +12412,13 @@ function openChemTankModal(tank, linePreset){
   };
   CHEM.tankModalErr = ''; CHEM.tankModalBusy = false;
   drawChemTankModal();
+  try { presenceRecheck(); } catch(e){}
 }
 function closeChemTankModal(){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 모달 닫기 → 키패드 회피 임시 여백 원복
   CHEM.tankModal = null; CHEM.tankModalErr = ''; CHEM.tankModalBusy = false;
   const host = $('#chemModalHost'); if (host) host.innerHTML = '';
+  try { presenceRecheck(); } catch(e){}
 }
 function chemTankModalGrab(){
   const m = CHEM.tankModal; if (!m) return;
@@ -12518,11 +12596,13 @@ function openSilverPlateModal(){
   CHEM.silverErr = ''; CHEM.silverBusy = false;
   drawSilverPlateModal();
   silverLoad(true);
+  try { presenceRecheck(); } catch(e){}
 }
 function closeSilverPlateModal(){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 모달 닫기 → 키패드 회피 임시 여백 원복
   CHEM.silverModal = null; CHEM.silverErr = ''; CHEM.silverBusy = false;
   const host = $('#chemModalHost'); if (host) host.innerHTML = '';
+  try { presenceRecheck(); } catch(e){}
 }
 function spGrab(){
   const m = CHEM.silverModal; if (!m) return;
@@ -13268,7 +13348,7 @@ const SYNC = {
   pollTimer: 0, flushTimer: 0
 };
 function syncDataSig(j){
-  const s = JSON.stringify([j && j.electroless, j && j.silver, j && j.settings]);
+  const s = JSON.stringify([j && j.electroless, j && j.silver, j && j.settings, j && j.lbConfirms]);
   let h = 5381;
   for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
   return s.length + ':' + h;
@@ -13317,6 +13397,7 @@ function syncApplyData(j){
   SYNC.dataSig = sig;
   if (j.electroless) state.electroless = j.electroless;
   if (j.silver) state.silver = j.silver;
+  if (j.lbConfirms) state.lbConfirms = j.lbConfirms;
   if (j.settings) state.settings = Object.assign({}, state.settings, j.settings);
   state.agRowsCount = state.settings.silver_default_rows || 10;
   state.apiMode = true;
@@ -13527,6 +13608,9 @@ function presenceEditingTab(){
   if (presenceEditable(ae)){ const t = presenceTabOf(ae); if (t) return t; }
   if (AGC.open) return 'silver';
   try { if (CAL.editing) return 'calendar'; } catch(e){}
+  // 2026-12-30.18: 버튼만 눌러도 바로 편집 세션이 시작되는 화면 — 약품 편집 모달(분석/이벤트/탱크/은판)·레이아웃 편집, 무전해 기록 수정
+  try { if (state.tab === 'chem' && (CHEM.modal || CHEM.controlModal || CHEM.tankModal || CHEM.silverModal || CHEM.editMode)) return 'chem'; } catch(e){}
+  try { if (state.tab === 'electroless' && state.elEditIdx !== null && state.elEditIdx !== undefined) return 'electroless'; } catch(e){}
   return '';
 }
 // 서버 기준 나이(ageMs) + 받은 뒤 흐른 로컬 경과시간 — 휴대폰 시계가 서버와 달라도 영향 없음
@@ -13593,13 +13677,26 @@ function presenceToastLocked(name, force){
   PRESENCE.lastToastAt = now;
   try { toast((name || '누군가') + ' 입력 중이에요. 끝나면 바로 입력할 수 있어요.'); } catch(e){}
 }
+// 2026-12-30.18: 다른 기기가 잠금을 잡은 순간 이 기기에 열려 있던 편집 UI(약품 편집 모달·레이아웃 편집·간이계산기)를 닫는다
+function presenceDropEditing(tab){
+  try {
+    if (tab === 'chem'){
+      if (CHEM.modal) closeChemModal();
+      if (CHEM.controlModal) closeChemControlModal();
+      if (CHEM.tankModal) closeChemTankModal();
+      if (CHEM.silverModal) closeSilverPlateModal();
+      if (CHEM.editMode){ CHEM.editMode = false; CHEM.editDraft = null; if (state.tab === 'chem') renderChem(); }
+    }
+    if (tab === 'silver' && AGC.open) agcClose();
+  } catch(e){}
+}
 function presenceSetLocked(locked){
   const next = !!locked;
   const changed = PRESENCE.locked !== next;
   PRESENCE.locked = next;
   try { document.body.classList.toggle('pl-locked', next); } catch(e){}
   if (next && changed){
-    // 잠금 적용 순간 이미 포커스가 있으면 해제(커서 튐 방지) · 은도금 간이계산기 열려 있으면 닫기
+    // 잠금 적용 순간 이미 포커스가 있으면 해제(커서 튐 방지) · 은도금 간이계산기·약품 편집 모달이 열려 있으면 닫기
     try {
       const ae = document.activeElement;
       if (ae && ae !== document.body && (presenceEditable(ae) || (ae.closest && ae.closest('#agCalcHost')))){
@@ -13608,6 +13705,7 @@ function presenceSetLocked(locked){
       }
     } catch(e){}
     try { if (AGC.open && presenceViewTab() === 'silver') agcClose(); } catch(e){}
+    try { presenceDropEditing(presenceViewTab()); } catch(e){}
   }
 }
 function presenceRender(){
@@ -13695,6 +13793,7 @@ function presenceHandleLocked(holder){
     }
   } catch(e){}
   try { if (AGC.open && presenceViewTab() === holder.tab) agcClose(); } catch(e){}
+  try { presenceDropEditing(holder.tab); } catch(e){}
   presenceRender();
   presenceToastLocked(holder.name, true);
 }
@@ -13737,7 +13836,9 @@ function presenceLockable(el){
   if (el.isContentEditable) return true;
   if (el.closest('.ag-dm')) return true;
   if (el.closest('#agCalcHost')) return true;
-  if (el.closest('.lb-save-btn, .cal-save-btn, #calEditSave, #dfApproveSave, #dfEditSave, #chemEditSave, #chemCtrlSave, #chemTankSave, #agAddRowTopBtn, #agcClose, .agc-add, .agc-rm, .agc-apply, .agc-del')) return true;
+  if (el.closest('.lb-save-btn, .lb-confirm-btn, .cal-save-btn, #calEditSave, #dfApproveSave, #dfEditSave, #chemEditSave, #chemCtrlSave, #chemTankSave, #agAddRowTopBtn, #agcClose, .agc-add, .agc-rm, .agc-apply, .agc-del')) return true;
+  // 2026-12-30.18: 편집을 여는 버튼/삭제 버튼도 잠금 중에는 막는다 (로딩바 되돌리기 · 약품 편집 모달 열기/수정/삭제 · 약품 레이아웃 편집 · 무전해 기록 수정)
+  if (el.closest('.lb-rev, #chemSilverBtn, #chemTankAddChemBtn, [data-chem-add-line], [data-chem-item-opt], [data-chem-edit], [data-chem-del], #chemEmptyAddBtn, #chemTankCfgBtn, #chemEditBtn, [data-chem-move], [data-chem-hide], #chemModalDelete, #spDeleteBtn, .el-edit-btn')) return true;
   if (tag === 'BUTTON' && el.closest('#attFormCard')) return true;
   return false;
 }
@@ -13839,7 +13940,7 @@ function initPresence(){
   ['pointerdown', 'mousedown', 'click', 'focusin'].forEach((ev) => document.addEventListener(ev, presenceGuard, true));
   // 저장 버튼 클릭 완료 → 입력 종료로 보고 즉시 잠금 해제 (active:false)
   document.addEventListener('click', (e) => {
-    const t = e.target && e.target.closest ? e.target.closest('.lb-save-btn, .cal-save-btn, #calEditSave, #dfApproveSave, #dfEditSave, #chemEditSave, #chemCtrlSave, #chemTankSave') : null;
+    const t = e.target && e.target.closest ? e.target.closest('.lb-save-btn, .lb-confirm-btn, .cal-save-btn, #calEditSave, #dfApproveSave, #dfEditSave, #chemEditSave, #chemCtrlSave, #chemTankSave') : null;
     if (!t) return;
     setTimeout(() => { try { if (PRESENCE.tab && !presenceEditingTab()) presenceStop(); } catch(err){} }, 0);
   }, false);

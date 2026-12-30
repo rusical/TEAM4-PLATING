@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.17";
-const TEAM4_UPDATE_NOTE = "알림 탭 팀 채팅방 개방(전 팀원 카톡식 대화·길게 눌러 답장·날짜 구분선·스크롤 기록) · 새 메시지는 전 팀원 알림으로 · 예약 메시지는 관리자만";
+const TEAM4_VERSION = "2026-12-30.18";
+const TEAM4_UPDATE_NOTE = "채팅방을 TEAM 4 테마 색으로 변경 · 로딩바 은도금/무전해 확정 버튼(확정 시 관리자에게 즉시 알림 · 18:30 자동 브리핑 폐기) · 로딩바·약품·무전해도 다른 사람 입력 중이면 입력 잠금·알림";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1880,6 +1880,104 @@ async function notifyLoadingBarState(env, dateStr) {
   }
 }
 
+/* ---------- 2026-12-30.18: 로딩바 라인 확정 (D1 loading_bar_confirms) ----------
+   · 로딩바 페이지 [은도금 확정]/[무전해 확정] 버튼을 누를 때만 오늘(KST) 그 라인을 '확정'으로 기록하고
+     관리자·라인장(role === 'admin' | 'lead' — 사용자 확인: "관리자 알림은 라인장·관리자 2명", 현재 2대)에게 즉시 Web Push 를 보낸다. 일반 저장·자동 저장은 푸시 0건.
+   · 1개 라인만 확정: 확정 라인은 [확정] 로딩바 수, 나머지 라인은 저장된 값을 [미확정]으로 함께 보낸다.
+   · 두 라인 모두 확정: 다시 보내며 두 라인 모두 [확정]으로 표시한다. 다시 확정하면 최신 값으로 재발송한다.
+   · 18:30 지정 시간 통합 브리핑은 폐기(2026-12-30.18). */
+const LB_CONFIRM_LINES = ["silver", "electroless"];
+const LB_CONFIRM_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS loading_bar_confirms (date TEXT NOT NULL, line TEXT NOT NULL, confirmed_at TEXT NOT NULL DEFAULT '', confirmed_by TEXT NOT NULL DEFAULT '', snapshot TEXT NOT NULL DEFAULT '', PRIMARY KEY(date, line))",
+];
+let lbConfirmSchemaReady = false;
+let lbConfirmSchemaPromise = null;
+async function ensureLbConfirmSchema(env) {
+  if (!dbReady(env)) return false;
+  if (lbConfirmSchemaReady) return true;
+  if (!lbConfirmSchemaPromise) {
+    lbConfirmSchemaPromise = (async () => {
+      for (const sql of LB_CONFIRM_D1_SCHEMA) await env.DB.prepare(sql).run();
+      lbConfirmSchemaReady = true;
+      return true;
+    })().catch(() => { lbConfirmSchemaPromise = null; return false; });
+  }
+  return lbConfirmSchemaPromise;
+}
+async function getLbConfirmMap(env, fromDate) {
+  if (!dbReady(env)) return {};
+  try {
+    if (!(await ensureLbConfirmSchema(env))) return {};
+    const r = await env.DB.prepare("SELECT date, line, confirmed_at, confirmed_by, snapshot FROM loading_bar_confirms WHERE date >= ? ORDER BY date DESC LIMIT 200").bind(String(fromDate || "2000-01-01")).all();
+    const map = {};
+    for (const row of ((r && r.results) || [])) {
+      const d = String(row.date || ""), ln = String(row.line || "");
+      if (!d || !LB_CONFIRM_LINES.includes(ln)) continue;
+      let snap = null; try { snap = row.snapshot ? JSON.parse(row.snapshot) : null; } catch (e) {}
+      if (!map[d]) map[d] = {};
+      map[d][ln] = { at: String(row.confirmed_at || ""), by: String(row.confirmed_by || ""), total: snap ? (Number(snap.total) || 0) : 0, parts: (snap && snap.parts) ? snap.parts : null };
+    }
+    return map;
+  } catch (e) { return {}; }
+}
+async function setLbConfirm(env, dateStr, line, by, snapshot) {
+  if (!dbReady(env) || !dateStr || !LB_CONFIRM_LINES.includes(line)) return false;
+  try {
+    if (!(await ensureLbConfirmSchema(env))) return false;
+    const at = new Date().toISOString();
+    await env.DB.prepare("INSERT INTO loading_bar_confirms (date, line, confirmed_at, confirmed_by, snapshot) VALUES (?,?,?,?,?) ON CONFLICT(date, line) DO UPDATE SET confirmed_at = excluded.confirmed_at, confirmed_by = excluded.confirmed_by, snapshot = excluded.snapshot")
+      .bind(dateStr, line, at, String(by || ""), JSON.stringify(snapshot || {})).run();
+    return true;
+  } catch (e) { return false; }
+}
+function lbConfirmLineText(st, line, confirmed) {
+  const label = line === "silver" ? "은도금" : "무전해";
+  const s = (st && st[line]) || { total: 0, parts: null, has: false };
+  const mark = confirmed ? "[확정]" : "[미확정]";
+  const total = Math.max(0, Math.round(Number(s.total) || 0));
+  if (!s.has && total <= 0) return label + " " + mark + " 미입력";
+  return label + " " + mark + " " + total + "개" + lbPartsText(s.parts, line === "electroless");
+}
+function buildLoadingBarConfirmPayload(st, confirmMap, dateStr, triggerLine, byName) {
+  const conf = confirmMap || {};
+  const sOk = !!conf.silver, eOk = !!conf.electroless;
+  const mmdd = dateStr.slice(5, 7) + "/" + dateStr.slice(8, 10);
+  const total = Math.max(0, Math.round(Number(st && st.silver && st.silver.total) || 0)) + Math.max(0, Math.round(Number(st && st.electroless && st.electroless.total) || 0));
+  let title, body;
+  if (sOk && eOk) {
+    title = "✅ 로딩바 확정 · 양라인 (" + mmdd + ")";
+    body = lbConfirmLineText(st, "silver", true) + "\n" + lbConfirmLineText(st, "electroless", true) + "\n총계 " + total + "개";
+  } else {
+    const cl = triggerLine === "electroless" ? "electroless" : "silver";
+    const ol = cl === "silver" ? "electroless" : "silver";
+    title = "✅ 로딩바 확정 · " + (cl === "silver" ? "은도금" : "무전해") + " (" + mmdd + ")";
+    body = lbConfirmLineText(st, cl, true) + "\n" + lbConfirmLineText(st, ol, false);
+  }
+  if (byName) body += "\n확정자: " + byName;
+  return {
+    title, body, url: "/?tab=loading", tag: "team4-lb-confirm-" + dateStr, type: "loading_bar_confirm",
+    icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+  };
+}
+// 로딩바 라인 확정 알림 — 관리자·라인장(role === 'admin' | 'lead' · 현재 2대) 전용 · 일반 팀원(member) 제외
+async function notifyLoadingBarConfirm(env, dateStr, confirmMap, st, triggerLine, byName) {
+  try {
+    if (!env || !dateStr) return { sent: false, reason: "no_date" };
+    const cfg = await getPushConfig(env);
+    if (cfg.enabled === false) return { sent: false, reason: "disabled" };
+    const targets = await getPushSubsByRoles(env, ["admin", "lead"]);
+    if (!targets.length) return { sent: false, reason: "no_target_sub" };
+    const payload = buildLoadingBarConfirmPayload(st, confirmMap, dateStr, triggerLine, byName);
+    const results = await sendPushToSubs(env, targets, payload);
+    const sent = results.filter((r) => r.ok).length;
+    if (!sent) return { sent: false, reason: "push_failed", sentCount: 0 };
+    await addPushHistory(env, { kind: "lb", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: 0 });
+    return { sent: true, sentCount: sent, title: payload.title, body: payload.body };
+  } catch (e) {
+    return { sent: false, reason: "error", error: String((e && e.message) || e) };
+  }
+}
+
 // ---------- 18:30 KST 통합 브리핑 (관리자 전용 · 하루 1회) ----------
 // 오늘 데이터: 은도금 Ah / 무전해 턴수 / 로딩바 수 / 공표·작표(은도금·무전해). 없으면 "미입력" 그대로 표기.
 function buildIntegratedBriefingPayload(ag, el, dateStr, opts) {
@@ -1914,29 +2012,8 @@ function buildIntegratedBriefingPayload(ag, el, dateStr, opts) {
   };
 }
 async function runDaily1830Briefing(env, at, today) {
-  try {
-    if (!env.CMTS_DATA) return { sent: false, reason: "no_kv" };
-    const cfg = await getPushConfig(env);
-    if (cfg.enabled === false) return { sent: false, reason: "disabled" };
-    const stateKey = "briefing_1830:" + today;
-    if (await getNotifyState(env, stateKey)) return { sent: false, reason: "already_sent" };
-    // 2026-12-30.2: 당일 은도금·무전해 2개 라인 모두 저장되어 양라인 알림이 이미 발송됐으면 18:30 통합 브리핑은 필요 없다(스킵)
-    const lbState = await getNotifyState(env, "lb_notify_state:" + today);
-    if (lbState && lbState.bothNotified === true) return { sent: false, reason: "both_already_notified" };
-    // 2026-12-29.3: 18:30 통합 브리핑(로딩바 수·공표/작표·은도금 Ah·무전해 턴수)은 관리자(admin) + 라인장(lead) 모두 받는다.
-    const targets = await getPushSubsByRoles(env, ["admin", "lead"]);
-    if (!targets.length) return { sent: false, reason: "no_target_sub" };
-    const [ag, el] = await Promise.all([getAg(env), getEl(env)]);
-    const payload = buildIntegratedBriefingPayload(ag, el, today);
-    const results = await sendPushToSubs(env, targets, payload);
-    const sent = results.filter((r) => r.ok).length;
-    if (!sent) return { sent: false, reason: "push_failed" };
-    await setNotifyState(env, stateKey, { sent: true, at: new Date(at).toISOString(), title: payload.title });
-    await addPushHistory(env, { kind: "briefing1830", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: 0 });
-    return { sent: true, sentCount: sent, title: payload.title, body: payload.body };
-  } catch (e) {
-    return { sent: false, reason: "error", error: String((e && e.message) || e) };
-  }
+  // 2026-12-30.18: 18:30 지정 시간 로딩바 통합 브리핑 폐기 — 로딩바 알림은 [은도금 확정]/[무전해 확정] 버튼을 누를 때만 관리자에게 즉시 발송한다.
+  return { sent: false, reason: "retired_1830" };
 }
 
 // ---------- TEAM 4 EDU 연동 (교육일·시험일 08:00 팀원 알림 · 시험 결과 관리자 브리핑) ----------
@@ -2298,7 +2375,7 @@ async function runAppUpdateAlert(env) {
   }
 }
 
-// 크론(*/5) 1회 호출: 07:00 달력 일정(관리자·라인장) · 08:00 교육·시험일 팀원 알림 · 18:30 통합 브리핑 · 시험 브리핑 · 앱 업데이트 알림
+// 크론(*/5) 1회 호출: 07:00 달력 일정(관리자·라인장) · 08:00 교육·시험일 팀원 알림 · 시험 브리핑 · 앱 업데이트 알림 (18:30 통합 브리핑은 2026-12-30.18 폐기)
 async function runAutomatedNotifications(env, at) {
   const hh = kstHour(at), mi = kstMinute(at), today = kstDateStr(at);
   const out = {};
@@ -2306,7 +2383,7 @@ async function runAutomatedNotifications(env, at) {
   // 07:00~07:29 첫 틱에 1회만 — notify_state(calendar_0700:날짜)로 중복 방지
   if (hh === 7 && mi < 30) out.calendar0700 = await runCalendarDayAlert(env, at, today);
   if (hh === 8 && mi < 5) out.edu0800 = await runEduDayAlert(env, at, today);
-  if (hh === 18 && mi >= 30 && mi < 35) out.briefing1830 = await runDaily1830Briefing(env, at, today);
+  // 2026-12-30.18: 18:30 통합 브리핑 크론 폐기(로딩바 확정 버튼 즉시 알림으로 대체)
   out.examBriefing = await runExamBriefingCheck(env, at, today);
   return out;
 }
@@ -4272,7 +4349,9 @@ export default {
       ]);
       const settings = settingsRaw ? JSON.parse(settingsRaw) : { silver_default_m: 12, silver_dm2_divisor: 1.2, silver_default_rows: 10 };
       // 2026-12-30.16: 데이터와 함께 서버 rev 를 보낸다 — 클라이언트가 첫 렌더 전에 SYNC.rev 를 알아 초안 savedRev 를 정확히 비교한다
-      return jsonResp({ ok: true, electroless, silver, settings, rev: (revInfo && revInfo.rev) ? revInfo.rev : 0 });
+      // 2026-12-30.18: 최근 45일 로딩바 라인 확정 상태(lbConfirms)도 함께 보낸다
+      const lbConfirms = await getLbConfirmMap(env, kstDateStr(Date.now() - 45 * 86400000));
+      return jsonResp({ ok: true, electroless, silver, settings, rev: (revInfo && revInfo.rev) ? revInfo.rev : 0, lbConfirms });
     }
 
     // 2026-12-29.3: 실시간 동기화용 경량 리비전 — 15초 폴링은 이 작은 응답만 읽고, 값이 바뀌었을 때만 /api/data 를 다시 받는다.
@@ -4532,21 +4611,26 @@ export default {
           el.loadingBars[date] = hasVal(item.value) ? clampLb(item.value) : null;
         }
       }
-      // 2026-12-30.1: 임시저장/최종저장 팝업 폐기 — 저장 모드 구분(loadingLineStatus) 없음. 데이터는 항상 즉시 저장되고 sync_rev 로 실시간 공유된다.
-      //  · body.auto === true (입력 즉시 자동 저장) → 푸시 알림 0건 · body.notify === false → 푸시 0건(구버전 호환)
-      //  · 저장 버튼(수동) 저장 · 구버전 클라이언트 saveMode 전달 → 기존 자동 판정(admin+lead · 하루 1회 중복 차단) 그대로
-      const autoSave = body.auto === true;
+      // 2026-12-30.18: 일반 저장(자동·수동 저장 버튼·예비 저장)은 서버 저장만 — 푸시 0건.
+      //  · body.confirm === 'silver' | 'electroless' (로딩바 [은도금 확정]/[무전해 확정] 버튼) 일 때만 오늘(KST) 그 라인을 확정으로 기록하고
+      //    관리자·라인장(role === 'admin' | 'lead' · 현재 2대)에게 즉시 Web Push 를 보낸다 (1라인 확정 → 확정/미확정 함께 · 양라인 확정 → 둘 다 확정으로 재알림 · 재확정 시 최신 값으로 재발송).
       if (env.CMTS_DATA && (silverList.length || docTouched)) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
       if (env.CMTS_DATA && (elList.length || docTouched)) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
       await bumpSyncRev(env);
-      if (ctx && ctx.waitUntil && !autoSave && body.notify !== false) {
-        const todayK = kstDateStr();
-        const touched = new Set();
-        for (const it of [...silverList, ...elList]) { const d = String((it && it.date) || "").trim(); if (d === todayK) touched.add(d); }
-        if (!touched.size && docDates.includes(todayK)) touched.add(todayK);
-        for (const d of touched) ctx.waitUntil(notifyLoadingBarState(env, d));
+      const todayK = kstDateStr();
+      const confirmLine = (body.confirm === "silver" || body.confirm === "electroless") ? body.confirm : "";
+      let confirmState = null, confirmPush = null;
+      if (confirmLine) {
+        const confirmedBy = cleanStr(body.confirmBy, 20);
+        const st = loadingBarDayStatus(ag, el, todayK);
+        const snapped = st[confirmLine] || { total: 0, parts: null, has: false };
+        const savedConfirm = await setLbConfirm(env, todayK, confirmLine, confirmedBy, { total: snapped.total, parts: snapped.parts || null });
+        const cmap = await getLbConfirmMap(env, todayK);
+        confirmState = (cmap && cmap[todayK]) || {};
+        if (savedConfirm) confirmPush = await notifyLoadingBarConfirm(env, todayK, confirmState, st, confirmLine, confirmedBy);
       }
-      return jsonResp({ ok: true, silver: ag, electroless: el, saveMode: "auto", saved: { silver: silverList.length, electroless: elList.length, docDate: docDates[0] || null } });
+      const lbConfirms = await getLbConfirmMap(env, kstDateStr(Date.now() - 45 * 86400000));
+      return jsonResp({ ok: true, silver: ag, electroless: el, saveMode: "auto", lbConfirms, confirm: confirmState, push: confirmPush, saved: { silver: silverList.length, electroless: elList.length, docDate: docDates[0] || null } });
     }
 
     if (p === "/api/electroless" && (request.method === "POST" || request.method === "PUT")) {
