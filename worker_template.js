@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.22";
-const TEAM4_UPDATE_NOTE = "근퇴 휴가 기간 지정·표시(근태 구분 연차·오전반차·오후반차·조퇴·휴가) · 엑셀 내보내기 전 항목 통합(전 시트 틀고정·한 화면 폭)";
+const TEAM4_VERSION = "2026-12-31.1";
+const TEAM4_UPDATE_NOTE = "약품 그래프 X축·날짜 간격 축소 · 근퇴 휴가 배지를 출근·퇴근 칸(한 줄)으로 이동 · 예약 메시지 관리자 전용 '나에게 보내기' 추가 · 불량 관리자 줄 삭제 · 약품 상단 버튼 정리 · 근퇴 식사X·미리보기 삭제";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -763,7 +763,8 @@ async function getPushConfig(env) {
 // 발송 대상은 role === "member" 또는 role === "lead"(라인장) — 관리자(admin) 구독은 즉시 발송·예약 발송 모두에서 제외된다. (2026-12-29.12 라인장 포함)
 // 스키마는 첫 접근 때 CREATE TABLE IF NOT EXISTS 로 자동 생성한다(수동 SQL 불필요).
 const PUSH_SCHED_D1_SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS scheduled_pushes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, repeat_type TEXT NOT NULL DEFAULT 'once', interval_days INTEGER NOT NULL DEFAULT 3, start_date TEXT NOT NULL, start_time TEXT NOT NULL, end_date TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, next_run_at INTEGER NOT NULL DEFAULT 0, last_sent_at TEXT NOT NULL DEFAULT '', last_sent_key TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  // 2026-12-31.1: only_admin(관리자 전용 '나에게 보내기') — 1 이면 관리자(role=admin) 기기로만 발송 · 기존 예약 행은 0(전체)
+  "CREATE TABLE IF NOT EXISTS scheduled_pushes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, repeat_type TEXT NOT NULL DEFAULT 'once', interval_days INTEGER NOT NULL DEFAULT 3, start_date TEXT NOT NULL, start_time TEXT NOT NULL, end_date TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, next_run_at INTEGER NOT NULL DEFAULT 0, last_sent_at TEXT NOT NULL DEFAULT '', last_sent_key TEXT NOT NULL DEFAULT '', only_admin INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_sched_push_due ON scheduled_pushes(enabled, next_run_at)",
   "CREATE TABLE IF NOT EXISTS push_history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'immediate', schedule_id INTEGER, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, excluded_admin INTEGER NOT NULL DEFAULT 0, member_count INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_push_history_created ON push_history(created_at DESC, id DESC)",
@@ -779,6 +780,8 @@ async function ensureSchedSchema(env) {
   if (!schedSchemaPromise) {
     schedSchemaPromise = (async () => {
       for (const sql of PUSH_SCHED_D1_SCHEMA) await env.DB.prepare(sql).run();
+      // 2026-12-31.1: 기존 scheduled_pushes 테이블에도 only_admin 컬럼 안전 추가 (이미 있으면 오류 무시 · 기존 행은 기본값 0 = 전체 발송)
+      try { await env.DB.prepare("ALTER TABLE scheduled_pushes ADD COLUMN only_admin INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
       schedSchemaReady = true;
       return true;
     })().catch(() => { schedSchemaPromise = null; return false; });
@@ -1299,7 +1302,9 @@ function validateScheduleBody(body) {
     if (!validDateStr(end_date)) return { error: "종료 날짜 형식이 올바르지 않아요" };
     if (end_date < start_date) return { error: "종료 날짜는 시작 날짜보다 앞설 수 없어요" };
   }
-  return { value: { title, body: text, repeat_type: repeat, interval_days: interval, start_date, start_time, end_date } };
+  // 2026-12-31.1: '나에게 보내기' — true/1/'1'/'true' → 1(관리자만 수신), 그 외 0(팀원·라인장 전체)
+  const only_admin = (srcBody.only_admin === true || srcBody.only_admin === 1 || srcBody.only_admin === "1" || srcBody.only_admin === "true") ? 1 : 0;
+  return { value: { title, body: text, repeat_type: repeat, interval_days: interval, start_date, start_time, end_date, only_admin } };
 }
 function schedRowToJson(r) {
   if (!r) return null;
@@ -1317,15 +1322,18 @@ function schedRowToJson(r) {
     next_run_at: Number(r.next_run_at) || 0,
     last_sent_at: String(r.last_sent_at || ""),
     last_sent_key: String(r.last_sent_key || ""),
+    only_admin: Number(r.only_admin) ? 1 : 0,   // 2026-12-31.1: 1 = 관리자만 수신('나에게 보내기')
     created_at: String(r.created_at || ""),
     updated_at: String(r.updated_at || ""),
   };
 }
 // 팀원·라인장(role === "member" || "lead") 발송 — 관리자 구독은 절대 포함하지 않는다. 관리자 수는 제외 인원으로 함께 돌려준다.
 // 2026-12-29.12: 라인장도 같이 받게 — memberCount 는 호환성을 위해 member + lead 총 대상 수, leadCount 를 따로 함께 돌려준다.
-async function sendMemberOnly(env, title, body, extra) {
+// 2026-12-31.1: opts.onlyAdmin === true 이면 관리자(role === 'admin') 구독만 대상 — 예약 메시지 '나에게 보내기'
+async function sendMemberOnly(env, title, body, extra, opts) {
   const all = await readPushSubs(env);
-  const members = all.filter((s) => s.role === "member" || s.role === "lead");
+  const onlyAdmin = !!(opts && opts.onlyAdmin);
+  const members = onlyAdmin ? all.filter((s) => s.role === "admin") : all.filter((s) => s.role === "member" || s.role === "lead");
   const leadCount = all.filter((s) => s.role === "lead").length;
   const adminCount = all.filter((s) => s.role === "admin").length;
   const payload = Object.assign({
@@ -1341,7 +1349,7 @@ async function sendMemberOnly(env, title, body, extra) {
   let results = [];
   if (members.length) results = await sendPushToSubs(env, members, payload);
   const sent = results.filter((r) => r.ok).length;
-  return { memberCount: members.length, leadCount, adminCount, sent, failed: results.length - sent, results };
+  return { memberCount: members.length, leadCount, adminCount, sent, failed: results.length - sent, results, onlyAdmin };
 }
 async function addPushHistory(env, entry) {
   if (!dbReady(env)) return;
@@ -1483,7 +1491,8 @@ async function runScheduledMessagePush(env, nowMs) {
         await env.DB.prepare("UPDATE scheduled_pushes SET next_run_at = ?, enabled = ?, updated_at = ? WHERE id = ?").bind(nextAt, nextAt ? 1 : 0, nowIsoStr, s.id).run();
         continue;
       }
-      const out = await sendMemberOnly(env, s.title, s.body, { tag: "team4-sched-" + s.id });
+      // 2026-12-31.1: only_admin === 1 이면 관리자(role === 'admin') 기기로만 발송 · 0 이면 기존 전체(팀원·라인장) 발송 그대로
+      const out = await sendMemberOnly(env, s.title, s.body, { tag: "team4-sched-" + s.id }, { onlyAdmin: Number(s.only_admin) === 1 });
       await addPushHistory(env, { kind: "scheduled", schedule_id: s.id, title: s.title, body: s.body, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
       const nextAt = s.repeat_type === "once" ? 0 : (schedNextOccurrence(s, Math.max(at, prevRun), false) || 0);
       await env.DB.prepare("UPDATE scheduled_pushes SET next_run_at = ?, enabled = ?, last_sent_at = ?, last_sent_key = ?, updated_at = ? WHERE id = ?")
@@ -5379,8 +5388,8 @@ export default {
         return jsonResp({ ok: false, message }, 400);
       }
       const nowStr = new Date().toISOString();
-      const ins = await env.DB.prepare("INSERT INTO scheduled_pushes (title, body, repeat_type, interval_days, start_date, start_time, end_date, enabled, next_run_at, last_sent_at, last_sent_key, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(s.title, s.body, s.repeat_type, s.interval_days, s.start_date, s.start_time, s.end_date, 1, first, "", "", nowStr, nowStr).run();
+      const ins = await env.DB.prepare("INSERT INTO scheduled_pushes (title, body, repeat_type, interval_days, start_date, start_time, end_date, enabled, next_run_at, last_sent_at, last_sent_key, only_admin, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(s.title, s.body, s.repeat_type, s.interval_days, s.start_date, s.start_time, s.end_date, 1, first, "", "", Number(s.only_admin) === 1 ? 1 : 0, nowStr, nowStr).run();
       const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
       const row = id ? await env.DB.prepare("SELECT * FROM scheduled_pushes WHERE id = ?").bind(id).first() : null;
       return jsonResp({ ok: true, id, schedule: schedRowToJson(row) });
@@ -5402,9 +5411,11 @@ export default {
       if (!curRaw) return jsonResp({ ok: false, message: "예약을 찾을 수 없어요" }, 404);
       const cur = schedRowToJson(curRaw);
       const hasContentEdit = ["title", "body", "repeat_type", "interval_days", "start_date", "start_time", "end_date"].some((k) => Object.prototype.hasOwnProperty.call(body, k));
+      // 2026-12-31.1: only_admin 은 다음 발송 시각(next_run_at)을 다시 계산하지 않는다 — 바뀐 발송 대상만 저장
+      const hasOnlyAdminEdit = Object.prototype.hasOwnProperty.call(body, "only_admin");
       const wantEnabled = Object.prototype.hasOwnProperty.call(body, "enabled") ? (body.enabled === true || body.enabled === 1 || body.enabled === "true") : cur.enabled;
       const merged = Object.assign({}, cur, body);
-      const v = hasContentEdit ? validateScheduleBody(merged) : { value: cur };
+      const v = (hasContentEdit || hasOnlyAdminEdit) ? validateScheduleBody(merged) : { value: cur };
       if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
       const next = v.value;
       const enabled = wantEnabled;
@@ -5418,8 +5429,8 @@ export default {
         }
       }
       const upd = new Date().toISOString();
-      await env.DB.prepare("UPDATE scheduled_pushes SET title=?, body=?, repeat_type=?, interval_days=?, start_date=?, start_time=?, end_date=?, enabled=?, next_run_at=?, updated_at=? WHERE id=?")
-        .bind(next.title, next.body, next.repeat_type, next.interval_days, next.start_date, next.start_time, next.end_date, enabled ? 1 : 0, nextRunAt, upd, id).run();
+      await env.DB.prepare("UPDATE scheduled_pushes SET title=?, body=?, repeat_type=?, interval_days=?, start_date=?, start_time=?, end_date=?, only_admin=?, enabled=?, next_run_at=?, updated_at=? WHERE id=?")
+        .bind(next.title, next.body, next.repeat_type, next.interval_days, next.start_date, next.start_time, next.end_date, Number(next.only_admin) === 1 ? 1 : 0, enabled ? 1 : 0, nextRunAt, upd, id).run();
       const row = await env.DB.prepare("SELECT * FROM scheduled_pushes WHERE id = ?").bind(id).first();
       return jsonResp({ ok: true, schedule: schedRowToJson(row) });
     }

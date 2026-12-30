@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.22">
+<meta name="team4-version" content="2026-12-31.1">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -736,11 +736,7 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .ex-lock-row{display:flex;gap:6px;align-items:center;}
 .ex-lock-row input{width:96px;height:34px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);text-align:center;font-size:13.5px;font-weight:800;letter-spacing:3px;padding:0;}
 .ex-lock-row .btn-sm{height:34px;font-weight:800;}
-.df-admin-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:11px;color:var(--muted);flex-wrap:wrap;}
-.df-admin-on{color:var(--accent);font-weight:800;}
-.df-admin-off{font-weight:600;}
-.df-admin-unlock{display:flex;gap:5px;align-items:center;}
-.df-admin-unlock input{width:74px;height:30px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);text-align:center;font-size:13.5px;font-weight:800;letter-spacing:4px;padding:0;}
+/* 2026-12-31.1: 불량 공유 헤더 중복 '관리자 모드' 줄 삭제 — 관련 CSS 도 제거 */
 .df-notready{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:12px;padding:11px 12px;margin-bottom:10px;font-size:12px;color:var(--warn);line-height:1.5;}
 .df-notready b{display:block;font-size:13px;font-weight:700;margin-bottom:2px;}
 .df-note{font-size:11px;color:var(--muted);margin-top:3px;}
@@ -962,6 +958,16 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .al-chip{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;font-size:10.5px;font-weight:800;background:var(--tint-10);color:var(--accent);border:1px solid var(--tint-line);white-space:nowrap;}
 .al-chip.off{background:var(--panel);color:var(--muted);border-color:var(--line);}
 .al-chip.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);}
+/* 2026-12-31.1: 예약 메시지 관리자 전용 '나에게 보내기' — 체크박스 행 + '나에게만' 배지 */
+.al-chip.only-admin{background:#ede9fe;color:#4338ca;border-color:rgba(99,102,241,.45);}
+:root[data-theme="dark"] .al-chip.only-admin{background:rgba(129,140,248,.22);color:#c7d2fe;border-color:rgba(129,140,248,.5);}
+.al-only-admin{display:flex;align-items:center;gap:7px;height:38px;padding:0 10px;margin:0 0 8px;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.al-only-admin input{width:17px;height:17px;margin:0;accent-color:var(--accent);flex:0 0 auto;}
+.al-only-admin span{display:inline-flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;}
+.al-only-admin em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);}
+.al-only-admin.on{border-color:rgba(99,102,241,.55);background:rgba(99,102,241,.08);color:#4338ca;}
+:root[data-theme="dark"] .al-only-admin.on{background:rgba(129,140,248,.16);color:#c7d2fe;}
+.al-only-admin.on em{color:inherit;opacity:.8;}
 .al-next{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;line-height:1.35;}
 .al-next b{color:var(--accent);font-weight:800;}
 .al-item-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;}
@@ -1560,10 +1566,10 @@ body.chem-item-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-
 .chem-row + .chem-row{margin-top:6px;}
 /* 2026-12-29.11: 상단 컨트롤 배열 = [탱크별|전체 기록] → [전체|은도금|무전해] → [⚙] (＋ 기록 위) · 좁으면 순서 그대로 줄바꿈 */
 .chem-row-controls{flex-wrap:wrap;row-gap:5px;column-gap:6px;}
-.chem-line-seg{flex:0 1 auto;min-width:0;}
+.chem-line-seg{flex:0 0 auto;min-width:0;}
 .chem-view-seg .chem-seg-btn{padding:0 9px;}
 .chem-line-seg .chem-seg-btn{padding:0 9px;}
-.chem-edit-gear{width:34px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chem-edit-gear{width:36px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:12px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chem-edit-gear svg{width:20px;height:20px;display:block;}
 .chem-edit-gear:active{transform:scale(.94);}
 .chem-edit-gear.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
@@ -1762,13 +1768,9 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-time-row input[type="text"]{flex:1 1 72px;min-width:0;height:38px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 8px;font-size:14px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;}
 .att-time-row select{flex:0 0 auto;height:38px;min-height:38px;padding:0 4px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:800;}
 .att-colon{font-weight:900;color:var(--muted);}
-.att-nomeal{display:inline-flex!important;align-items:center;gap:4px;margin:0 0 0 4px!important;padding:0 7px;height:34px;border-radius:8px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:11.5px;font-weight:800;white-space:nowrap;}
-.att-nomeal input{width:16px;height:16px;margin:0;accent-color:#d97706;}
-.att-nomeal span{display:inline!important;margin:0!important;color:inherit!important;font-size:11.5px!important;}
 .att-hint{font-size:10.5px;font-weight:700;color:var(--muted);margin-top:4px;}
 .att-prev-week td{font-size:11px;font-weight:800;color:var(--muted);background:var(--panel2);padding:5px 6px;text-align:left;white-space:nowrap;}
-.att-preview{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:9px;background:var(--tint-soft);border:1px solid var(--tint-line);font-size:12px;font-weight:700;color:var(--text);margin-top:3px;}
-.att-preview b{font-size:14px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;}
+/* 2026-12-31.1: '기록 퇴근 시간' · '예상 근무 · 잔업' 미리보기 두 줄 · 식사X 체크박스 삭제 */
 /* 2026-12-30.11: 근퇴 저장/삭제 버튼 밸런스 — 높이·폰트·굵기·라운드·패딩 통일 · 삭제는 빨간 버튼(글자 안 밀림) · 저장은 남은 폭 전체 */
 /* 2026-12-30.11: 근퇴 주간 누적 기록 표 하단 합계 푸터 — 총 근무·잔업·기준·잔여(음수 빨강) */
 .att-week-sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:7px;padding:8px 9px;border-radius:9px;background:var(--tint-soft);border:1px solid var(--tint-line);font-size:11px;font-weight:700;color:var(--text);}
@@ -1811,6 +1813,9 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-merged-table td.att-day-cell{white-space:nowrap;color:var(--text);font-weight:700;}
 .att-merged-table .att-day-date{display:block;font-weight:800;color:var(--muted);}
 .att-merged-table td.att-day-cell .att-leave-badge{display:inline-flex;margin:1px 0 0;height:15px;padding:0 4px;font-size:9px;border-radius:5px;}
+/* 2026-12-31.1: 휴가·연차 배지 칸(출근·퇴근 colspan=2) — 한 줄 높이 유지 · 배지 높이를 일반 행 글자 높이에 맞춤 */
+.att-merged-table td.att-leave-span{padding:4px 1.5px;text-align:center;vertical-align:middle;white-space:nowrap;line-height:0;font-size:0;}
+.att-merged-table td.att-leave-span .att-leave-badge{display:inline-flex;margin:0;height:14px;padding:0 5px;font-size:9px;border-radius:5px;vertical-align:middle;}
 .att-merged-table td.att-in-cell,.att-merged-table td.att-out-cell{font-variant-numeric:tabular-nums;white-space:nowrap;}
 .att-merged-table td.att-in-cell b{color:var(--accent);font-weight:800;}
 .att-merged-table td.att-work-cell,.att-merged-table td.att-ot,.att-merged-table td.att-limit-cell,.att-merged-table td.att-sum-rem{white-space:nowrap;font-variant-numeric:tabular-nums;}
@@ -1826,14 +1831,13 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
   .att-table.att-merged-table th{font-size:9.5px;padding:4px 1px;}
   .att-table.att-merged-table td{padding:4px 1px;font-size:10px;}
   .att-merged-table td.att-name-cell{padding-left:2px;}
+  .att-merged-table td.att-leave-span .att-leave-badge{height:13px;padding:0 4px;}
 }
 .att-special-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:7px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:10px;font-weight:800;white-space:nowrap;flex:0 0 auto;}
 .att-special-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;}
 .att-special-note{font-size:10.5px;font-weight:700;color:var(--muted);min-width:0;}
 .att-special-btn{flex:0 0 auto;height:28px;padding:0 9px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .att-special-btn.on{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn);}
-.att-work-preview{margin-top:4px;}
-.att-work-preview b{color:var(--text);}
 /* 2026-12-30.22: 근퇴 근태 구분 체크박스 5개 — 연차 | 오전반차 | 오후반차 | 조퇴 | 휴가 (한 줄) */
 .att-leave-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;}
 .att-leave-chk{display:flex!important;align-items:center!important;justify-content:center;gap:3px;margin:0!important;height:34px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--muted);font-size:10.5px!important;font-weight:800!important;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box;padding:0 2px;letter-spacing:-.03em;}
@@ -1850,18 +1854,18 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-vac-tilde{font-size:12px;font-weight:800;color:var(--muted);flex:0 0 auto;}
 .att-vac-days{margin-top:5px;font-size:11px;font-weight:800;color:var(--accent);text-align:right;}
 .att-vac-days.err{color:var(--danger);}
-.att-time-row input:disabled,.att-time-row select:disabled,.att-nomeal.disabled{opacity:.5;}
+.att-time-row input:disabled,.att-time-row select:disabled{opacity:.5;}
 .att-time-row input:disabled,.att-time-row select:disabled{background:var(--panel2);color:var(--muted);}
-.att-nomeal.disabled{pointer-events:none;opacity:.45;}
 .att-leave-badge{display:inline-flex;align-items:center;height:17px;padding:0 5px;margin-left:4px;border-radius:6px;border:1px solid var(--tint-line);background:var(--tint-mid);color:var(--accent);font-size:9.5px;font-weight:800;line-height:1;vertical-align:middle;white-space:nowrap;}
 /* 2026-12-30.22: 휴가 배지 — 다른 근태와 구분되는 부드러운 보라색 틴트 (라이트·다크 모두 읽기 좋게) */
 .att-leave-badge.att-leave-vacation{border-color:rgba(99,102,241,.38);background:rgba(99,102,241,.14);color:#4338ca;}
 :root[data-theme="dark"] .att-leave-badge.att-leave-vacation{border-color:rgba(129,140,248,.5);background:rgba(129,140,248,.22);color:#c7d2fe;}
 
 /* ===== 2026-12-30.6: 약품·은판 CSS ===== */
-.chem-silver-btn{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:12px;font-weight:800;white-space:nowrap;flex:0 0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chem-silver-btn{display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:12px;font-weight:800;line-height:1;white-space:nowrap;flex:0 0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chem-silver-btn:active{transform:scale(.94);}
-@media (max-width:400px){ .chem-silver-btn{height:32px;padding:0 7px;font-size:11px;} .chem-row-controls{flex-wrap:nowrap;column-gap:4px;} .chem-row-controls .chem-view-seg .chem-seg-btn{padding:0 5px;} .chem-row-controls .chem-line-seg .chem-seg-btn{padding:0 5px;} .chem-row-controls .chem-edit-gear{width:30px;} }
+/* 2026-12-31.1: 좁은 화면에서도 겹침 0 — 라인 토글은 줄어들지 않고(no shrink) 자리가 모자라면 다음 줄로 줄바꿈 · ⚙·은판 은 같은 38px 높이·같은 라운드 */
+@media (max-width:400px){ .chem-silver-btn{height:38px;padding:0 9px;font-size:11.5px;} .chem-row-controls{flex-wrap:wrap;column-gap:4px;} .chem-row-controls .chem-seg-btn{padding:0 6px;font-size:11.5px;} .chem-row-controls .chem-line-seg .chem-seg-btn{padding:0 6px;font-size:11.5px;} .chem-row-controls .chem-edit-gear{width:34px;height:38px;} }
 @media (max-width:359px){ .chem-row-controls{flex-wrap:wrap;} }
 .chem-tank-add-row.is-line-add{margin-top:6px;}
 .chem-tank-hd-row2 .chem-tank-hd-actions{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;}
@@ -2220,7 +2224,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.22';   // 2026-12-30.22: 근퇴 휴가 기간 지정·표시 + 엑셀 내보내기 전 항목 통합
+const TEAM4_VERSION = '2026-12-31.1';   // 2026-12-31.1: 약품 그래프 간격 축소 · 근퇴 휴가/연차 배지 한 줄 · 예약 '나에게 보내기' · 불량 관리자 줄 삭제 · 약품 도구줄 정리 · 근퇴 식사X/미리보기 삭제
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -6780,7 +6784,7 @@ const AL_REPEAT_OPTS = [
   ['interval_days', '지정 기간 반복 (N일 간격)']
 ];
 function alNewForm(){
-  return { title: '', body: '', repeat_type: 'once', interval_days: 3, start_date: todayStr(), start_time: '09:00', end_date: '' };
+  return { title: '', body: '', repeat_type: 'once', interval_days: 3, start_date: todayStr(), start_time: '09:00', end_date: '', only_admin: false };
 }
 const alertsState = {
   loaded: false, loading: false, error: '',
@@ -6821,7 +6825,9 @@ function alReadForm(){
   alertsState.form = {
     title: prevTitle, body: v('alBody'), repeat_type: v('alRepeat') || 'once',
     interval_days: Math.max(1, Math.round(Number(v('alInterval')) || 3)),
-    start_date: v('alStartDate'), start_time: v('alStartTime'), end_date: v('alEndDate')
+    start_date: v('alStartDate'), start_time: v('alStartTime'), end_date: v('alEndDate'),
+    // 2026-12-31.1: '나에게 보내기' — 체크하면 관리자 기기로만 발송(only_admin=1)
+    only_admin: !!(($('#alOnlyAdmin') || {}).checked)
   };
   return alertsState.form;
 }
@@ -6897,7 +6903,8 @@ async function alSaveSchedule(){
     title, body: text, repeat_type: f.repeat_type,
     interval_days: Math.max(1, Math.round(Number(f.interval_days) || 3)),
     start_date: f.start_date, start_time: f.start_time,
-    end_date: f.repeat_type === 'once' ? '' : String(f.end_date || '').trim()
+    end_date: f.repeat_type === 'once' ? '' : String(f.end_date || '').trim(),
+    only_admin: !!f.only_admin
   };
   if (payload.end_date && payload.end_date < payload.start_date){
     alertsState.formMsg = '종료 날짜는 시작 날짜보다 앞설 수 없어요.'; alertsState.formErr = true; renderAlerts(); return;
@@ -6949,7 +6956,7 @@ function alStartEdit(id){
   alertsState.form = {
     title: s.title || '', body: s.body || '', repeat_type: s.repeat_type || 'once',
     interval_days: Number(s.interval_days) || 3, start_date: s.start_date || todayStr(),
-    start_time: s.start_time || '09:00', end_date: s.end_date || ''
+    start_time: s.start_time || '09:00', end_date: s.end_date || '', only_admin: Number(s.only_admin) === 1
   };
   alertsState.formMsg = ''; alertsState.formErr = false;
   renderAlerts();
@@ -7807,6 +7814,7 @@ function renderAlerts(){
         ${customTitle ? `<div class="al-item-subtle">${esc(customTitle)}</div>` : ''}
         <div class="al-meta">
           <span class="al-chip">${esc(alRepeatLabel(s))}</span>
+          ${Number(s.only_admin) === 1 ? '<span class="al-chip only-admin" data-only-admin="1">나에게만</span>' : '<span class="al-chip off" data-only-admin="0">전체</span>'}
           ${statusChip}
           <span class="al-chip off">${s.end_date ? '종료 ' + esc(s.end_date) : '종료 없음'}</span>
         </div>
@@ -7877,6 +7885,7 @@ function renderAlerts(){
           <div class="al-field"><label for="alStartTime">시작 시간</label><input type="time" id="alStartTime" value="${esc(f.start_time)}"></div>
         </div>
         <div class="al-field${isOnce ? ' hidden' : ''}" id="alEndRow"><label for="alEndDate">반복 종료 날짜 <span class="al-opt">(선택 · 비우면 계속)</span></label><input type="date" id="alEndDate" value="${esc(f.end_date || '')}"></div>
+        <label class="al-only-admin${f.only_admin ? ' on' : ''}" for="alOnlyAdmin"><input type="checkbox" id="alOnlyAdmin"${f.only_admin ? ' checked' : ''}><span>나에게 보내기 <em>관리자만 수신</em></span></label>
         <div class="al-actions${isEdit ? ' al-split' : ''}">
           ${isEdit ? '<button type="button" class="al-btn" id="alCancelEdit">취소</button>' : ''}
           <button type="button" class="al-btn primary" id="alSave" ${alertsState.saving ? 'disabled' : ''}>${alertsState.saving ? '저장 중…' : (isEdit ? '수정 저장' : '예약 등록')}</button>
@@ -7926,6 +7935,10 @@ function renderAlerts(){
     const t = alertsState.form.repeat_type;
     const ir = $('#alIntervalRow'); if (ir) ir.classList.toggle('hidden', t !== 'interval_days');
     const er = $('#alEndRow'); if (er) er.classList.toggle('hidden', t === 'once');
+  });
+  const onlyAdminChk = $('#alOnlyAdmin');
+  if (onlyAdminChk) onlyAdminChk.addEventListener('change', () => {
+    const lab = onlyAdminChk.closest('.al-only-admin'); if (lab) lab.classList.toggle('on', !!onlyAdminChk.checked);
   });
   const saveBtn = $('#alSave');
   if (saveBtn) saveBtn.addEventListener('click', alSaveSchedule);
@@ -8521,7 +8534,6 @@ function renderDefects(){
   const wrap = paneElFor('defects');
   wrap.style.padding = '12px 14px';
   wrap.style.maxWidth = '900px';
-  const admin = !!dfAdminHash();
   const notReady = DF.ready === false;
   const canWrite = !notReady;
   const f = DF.filters;
@@ -8532,14 +8544,6 @@ function renderDefects(){
         <div class="df-head-btns">
           <button type="button" class="btn btn-primary df-new-btn" id="dfNewBtn" ${canWrite ? '' : 'disabled'}>＋ 불량 등록</button>
         </div>
-      </div>
-      <div class="df-admin-row">
-        ${admin
-          ? `<span class="df-admin-on">🔓 관리자 모드 · 승인·수정·삭제·엑셀 가능</span><button type="button" class="btn-sm" id="dfAdminLockBtn">잠금</button>`
-          : `<span class="df-admin-off">🔒 관리자 전용: 승인·수정·삭제·엑셀 출력</span>
-             <div class="df-admin-unlock">
-               ${DF.adminOpen ? `<input type="password" inputmode="numeric" maxlength="4" id="dfAdminPin" placeholder="PIN" autocomplete="off" aria-label="관리자 PIN 4자리"><button type="button" class="btn-sm" id="dfAdminCheckBtn">확인</button>` : `<button type="button" class="btn-sm" id="dfAdminUnlockBtn">PIN 입력</button>`}
-             </div>`}
       </div>
       ${DF.adminMsg ? `<div class="df-form-msg ${DF.adminErr ? 'err' : ''}" style="margin:6px 0 0;">${esc(DF.adminMsg)}</div>` : ''}
     </div>
@@ -8563,13 +8567,6 @@ function renderDefects(){
 
 function bindDefectsShell(){
   const newBtn = $('#dfNewBtn'); if (newBtn) newBtn.addEventListener('click', openDfRegister);
-  const unlock = $('#dfAdminUnlockBtn');
-  if (unlock) unlock.addEventListener('click', () => { DF.adminOpen = true; DF.adminMsg = ''; renderDefects(); setTimeout(() => { const i = $('#dfAdminPin'); if (i) i.focus(); }, 30); });
-  const check = $('#dfAdminCheckBtn'); if (check) check.addEventListener('click', dfAdminUnlockSubmit);
-  const pinInp = $('#dfAdminPin');
-  if (pinInp) pinInp.addEventListener('keydown', (e) => { if (e.key === 'Enter'){ e.preventDefault(); dfAdminUnlockSubmit(); } });
-  const lock = $('#dfAdminLockBtn');
-  if (lock) lock.addEventListener('click', () => { dfSetAdminHash(''); DF.adminMsg = ''; toast('관리자 잠금을 걸었어요'); renderDefects(); });
   const search = $('#dfSearch');
   if (search) search.addEventListener('input', () => {
     DF.filters.q = search.value.trim();
@@ -11553,8 +11550,12 @@ function chemGraphSvg(item, tank, pts, evs, dom){
      · 이벤트 점 보이는 원 r=CHEM_DOT_R(3.7) · 검은 테두리·깜빡임 유지 + 투명 클릭/터치 영역 r=10
      · 이벤트 점(적상 포함)이 규격/관리기준 라벨과 겹치면 그 라벨만 왼쪽 끝으로 미러링(겹침 0)
      · 분석값 점(초록/파랑)마다 투명 터치 영역 r=9 + data-chem-item/date/val → 클릭 말풍선 */
-  const W = 340, H = 200, L = 36, R = 10, T = 26, B = 48;
-  const pw = W - L - R, ph = H - T - B;
+  /* 2026-12-31.1: X축 아래 세로 여백 축소 — 플롯 높이(PH=126)는 그대로, 아래 여백(B)은 이벤트·라벨 줄 수에 맞춰 동적으로
+     · 이벤트 없음 → B=18 (날짜 눈금 10/01·11/15·12/30 이 X축 선 바로 아래)
+     · 이벤트 있음 → 점은 X축 선 위 · MM/DD 라벨은 축 아래 11.5px · 날짜 눈금은 그 아래 24px~ (라벨 줄이 쌓이면 그만큼만 +9.5px)
+     · viewBox 높이 H 는 라벨 배치(최대 행) 뒤에 확정한다 */
+  const W = 340, L = 36, R = 10, T = 26, PH = 126;
+  const pw = W - L - R, ph = PH;
   const plotBottom = T + ph;   // 152
   const ms = d => Date.parse(String(d) + 'T00:00:00Z');
   const x0 = ms(dom.from), x1 = ms(dom.to);
@@ -11612,7 +11613,53 @@ function chemGraphSvg(item, tank, pts, evs, dom){
     }
     return false;
   };
-  let out = `<svg class="chem-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(item.item_name)} 추이 그래프" data-chem-graph="${esc(item.item_key)}" data-chem-from="${esc(dom.from)}" data-chem-to="${esc(dom.to)}" data-chem-plot-bottom="${plotBottom.toFixed(1)}">`;
+  /* 2026-12-31.1: 이벤트 날짜 라벨(MM/DD) 자리를 먼저 잡는다 — X축 아래 전용 밴드(행 0 → 1 → 2 · 좌우 오프셋)
+     · 날짜별 1개 라벨 · 충돌 없는 첫 자리 · 이 배치 결과(maxEvRow)로 SVG 높이 H 와 X축 날짜 눈금 y(tickY)를 정한다 */
+  const EV_LABEL_FS = 7.5, EV_LABEL_H = 8.4, EV_LABEL_YOFF = 6.4, EV_ROW_PITCH = 9.5, EV_LABEL_BASE = 11.5;
+  const evLabelW = (txt) => Math.round((txt.length * EV_LABEL_FS * 0.5 + 1) * 100) / 100;
+  const rectOverlap = (a, b, pad) => !(a.x1 + pad <= b.x0 || b.x1 + pad <= a.x0 || a.y1 + pad <= b.y0 || b.y1 + pad <= a.y0);
+  const groups = [];
+  const gmap = new Map();
+  for (const d of dots){
+    let g = gmap.get(d.date);
+    if (!g){ g = { date: d.date, x: d.x, ids: [] }; gmap.set(d.date, g); groups.push(g); }
+    g.ids.push(d.id);
+    g.x = (g.x * (g.ids.length - 1) + d.x) / g.ids.length;
+  }
+  groups.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const placedLabels = [];
+  const labelPlaces = [];
+  let maxEvRow = -1;
+  for (const g of groups){
+    const txt = String(g.date || '').slice(5).replace('-', '/');   // lab(g.date) — lab 정의는 아래(출력부)보다 앞이라 여기서 직접
+    const w = evLabelW(txt);
+    const cands = [];
+    for (let row = 0; row < 3; row++) cands.push({ row, shift: 0 });
+    for (let row = 0; row < 3; row++){ cands.push({ row, shift: -1 }); cands.push({ row, shift: 1 }); }
+    let best = null, bestScore = Infinity;
+    for (const c of cands){
+      const yBase = plotBottom + EV_LABEL_BASE + c.row * EV_ROW_PITCH;
+      const y0 = yBase - EV_LABEL_YOFF, y1 = y0 + EV_LABEL_H;
+      let xc = g.x + c.shift * (w + 1);
+      xc = Math.max(L + w / 2, Math.min(W - R - w / 2, xc));
+      const x0r = xc - w / 2;
+      const rc = { x0: x0r, y0: y0, x1: x0r + w, y1: y1 };
+      let score = c.row + (c.shift !== 0 ? 20 : 0);
+      for (const o of placedLabels){ if (rectOverlap(rc, o, 0.5)) score += 100; }
+      if (score < bestScore){ bestScore = score; best = { row: c.row, tx: xc, rc: rc, shift: c.shift }; }
+      if (score === 0) break;
+    }
+    placedLabels.push(best.rc);
+    if (best.row > maxEvRow) maxEvRow = best.row;
+    labelPlaces.push({ g, txt, best });
+  }
+  /* 2026-12-31.1: 동적 아래 여백 B — 이벤트 없음 18px · 이벤트 있음(행 0) 28px · 라벨이 여러 줄로 쌓일 때만 줄마다 +9.5px */
+  const noEvTickY = plotBottom + 14;
+  const evBottomY = maxEvRow >= 0 ? (plotBottom + EV_LABEL_BASE + maxEvRow * EV_ROW_PITCH + (EV_LABEL_H - EV_LABEL_YOFF)) : plotBottom;
+  const tickY = (maxEvRow >= 0) ? Math.max(noEvTickY, evBottomY + 10.5) : noEvTickY;
+  const B = Math.round(tickY - plotBottom + 4);
+  const H = plotBottom + B;
+  let out = `<svg class="chem-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(item.item_name)} 추이 그래프" data-chem-graph="${esc(item.item_key)}" data-chem-from="${esc(dom.from)}" data-chem-to="${esc(dom.to)}" data-chem-plot-bottom="${plotBottom.toFixed(1)}" data-chem-pad-b="${B}" data-chem-ev-rows="${maxEvRow + 1}">`;
   // X·Y 축 (CMTS 스타일)
   out += `<line class="chem-axis chem-axis-y" x1="${L}" y1="${T}" x2="${L}" y2="${plotBottom}" stroke="var(--muted)" stroke-width="1.1"/>`;
   out += `<line class="chem-axis chem-axis-x" x1="${L}" y1="${plotBottom}" x2="${W - R}" y2="${plotBottom}" stroke="var(--muted)" stroke-width="1.1"/>`;
@@ -11625,9 +11672,9 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   const lab = d => String(d || '').slice(5).replace('-', '/');
   const midD = new Date((x0 + x1) / 2).toISOString().slice(0, 10);
   // X축 기본 눈금 (10/01 | 11/15 | 12/30) — X축 맨 아래
-  out += `<text class="chem-axis-tick" x="${L}" y="${H - 5}" text-anchor="start" font-size="7.5" fill="var(--muted)">${esc(lab(dom.from))}</text>`;
-  out += `<text class="chem-axis-tick" x="${(L + pw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="7.5" fill="var(--muted)">${esc(lab(midD))}</text>`;
-  out += `<text class="chem-axis-tick" x="${W - R}" y="${H - 5}" text-anchor="end" font-size="7.5" fill="var(--muted)">${esc(lab(dom.to))}</text>`;
+  out += `<text class="chem-axis-tick" x="${L}" y="${tickY.toFixed(1)}" text-anchor="start" font-size="7.5" fill="var(--muted)">${esc(lab(dom.from))}</text>`;
+  out += `<text class="chem-axis-tick" x="${(L + pw / 2).toFixed(1)}" y="${tickY.toFixed(1)}" text-anchor="middle" font-size="7.5" fill="var(--muted)">${esc(lab(midD))}</text>`;
+  out += `<text class="chem-axis-tick" x="${W - R}" y="${tickY.toFixed(1)}" text-anchor="end" font-size="7.5" fill="var(--muted)">${esc(lab(dom.to))}</text>`;
   // 2026-12-29.12: 기준선 색 — 규격 상(빨강) · 규격 하(파랑) · 관리기준(검정) · 라이트/다크는 CSS(.chem-line-specmax/-min, .chem-line-control-line)에서 결정
   const bounds = [];
   if (item.spec_min !== null && item.spec_min !== undefined) bounds.push([Number(item.spec_min), '3 2', '규격 하', 'chem-line-specmin', 'chem-spec-lb-min']);
@@ -11679,43 +11726,10 @@ function chemGraphSvg(item, tank, pts, evs, dom){
       + `<circle class="chem-ev-circle" cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="${CHEM_DOT_R}" fill="${col}" stroke="#111827" stroke-width="1.2"/>`
       + `</g>`;
   }
-  /* 2026-12-30.13: 이벤트 날짜 라벨(MM/DD) — X축 선 아래쪽(기본 눈금 10/01 | 11/15 | 12/30 과 겹치지 않는 전용 밴드)
-     · 날짜별 1개 라벨 · 행 0 → 1 → 2 → 좌우 오프셋 순으로 충돌 없는 자리 선택 · X축에서 라벨로 짧은 지시선 */
-  const EV_LABEL_FS = 7.5, EV_LABEL_H = 8.4, EV_LABEL_YOFF = 6.4, EV_ROW_PITCH = 10;
-  const evLabelW = (txt) => Math.round((txt.length * EV_LABEL_FS * 0.5 + 1) * 100) / 100;
-  const rectOverlap = (a, b, pad) => !(a.x1 + pad <= b.x0 || b.x1 + pad <= a.x0 || a.y1 + pad <= b.y0 || b.y1 + pad <= a.y0);
-  const groups = [];
-  const gmap = new Map();
-  for (const d of dots){
-    let g = gmap.get(d.date);
-    if (!g){ g = { date: d.date, x: d.x, ids: [] }; gmap.set(d.date, g); groups.push(g); }
-    g.ids.push(d.id);
-    g.x = (g.x * (g.ids.length - 1) + d.x) / g.ids.length;
-  }
-  groups.sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const placedLabels = [];
-  for (const g of groups){
-    const txt = lab(g.date);
-    const w = evLabelW(txt);
-    const cands = [];
-    for (let row = 0; row < 3; row++) cands.push({ row, shift: 0 });
-    for (let row = 0; row < 3; row++){ cands.push({ row, shift: -1 }); cands.push({ row, shift: 1 }); }
-    let best = null, bestScore = Infinity;
-    for (const c of cands){
-      const yBase = plotBottom + 9 + c.row * EV_ROW_PITCH;
-      const y0 = yBase - EV_LABEL_YOFF, y1 = y0 + EV_LABEL_H;
-      let xc = g.x + c.shift * (w + 1);
-      xc = Math.max(L + w / 2, Math.min(W - R - w / 2, xc));
-      const x0r = xc - w / 2;
-      const rc = { x0: x0r, y0: y0, x1: x0r + w, y1: y1 };
-      let score = c.row + (c.shift !== 0 ? 20 : 0);
-      for (const o of placedLabels){ if (rectOverlap(rc, o, 0.5)) score += 100; }
-      if (score < bestScore){ bestScore = score; best = { row: c.row, tx: xc, rc: rc, shift: c.shift }; }
-      if (score === 0) break;
-    }
-    placedLabels.push(best.rc);
-    const yBase = plotBottom + 9 + best.row * EV_ROW_PITCH;
-    // X축 선 → 라벨상단까지 짧은 지시선 (라벨이 점 바로 아래 중앙이면 생략)
+  /* 2026-12-31.1: 이벤트 날짜 라벨(MM/DD) 출력 — 위에서 잡은 자리(labelPlaces) 그대로 · 라벨이 점 바로 아래 중앙이 아니면 X축에서 짧은 지시선 */
+  for (const lp of labelPlaces){
+    const g = lp.g, txt = lp.txt, best = lp.best;
+    const yBase = plotBottom + EV_LABEL_BASE + best.row * EV_ROW_PITCH;
     if (best.row > 0 || Math.abs(best.tx - g.x) > 2){
       const lx = Math.max(best.rc.x0 + 1, Math.min(best.rc.x1 - 1, g.x));
       out += `<line class="chem-ev-lead" data-chem-ev-lead="${esc(g.ids[0])}" x1="${g.x.toFixed(1)}" y1="${(plotBottom + 2.4).toFixed(1)}" x2="${lx.toFixed(1)}" y2="${(best.rc.y0 - 0.6).toFixed(1)}"/>`;
@@ -13967,7 +13981,7 @@ function attSyncFromRecord(){
     ATT.leaveType = attNormLeave(rec.leave_type);
     ATT.inTime = rec.in_time || (ATT.leaveType === 'am_half' ? '13:00' : '08:00');
     ATT.outTime = rec.raw_out_time || (ATT.leaveType === 'pm_half' ? '12:00' : '17:00');
-    ATT.noMeal = !!rec.no_meal;
+    ATT.noMeal = false;   // 2026-12-31.1: 식사X 삭제 — 저장된 no_meal 로 폼 퇴근 시간을 자동 보정하지 않는다
     ATT.editingId = Number(rec.id) || 0;
     if (ATT.leaveType === 'vacation'){
       // 2026-12-30.22: 저장된 휴가 기간을 찾아 폼에 채운다 (해당 날짜가 속한 연속 휴가 구간)
@@ -14032,10 +14046,15 @@ function attDayCellsHTML(d){
   const md = String((d && d.work_date) || '').slice(5).replace('-', '/');
   const wd = attWeekdayKor(d && d.work_date);
   const dateTxt = md ? (esc(md) + (wd ? '(' + esc(wd) + ')' : '')) : '-';
+  /* 2026-12-31.1: 시간 없는 근태(휴가·연차)는 날짜 칸을 한 줄(날짜만 · 배지 없음)로 두고,
+     출근·퇴근 두 칸을 합친 칸(colspan=2) 가운데에 배지를 넣는다 → 일반 근무 행과 같은 한 줄 높이 (위아래로 길어지지 않음) */
+  if (attNoTimeLeave(lt)){
+    return `<td class="att-day-cell" data-att-day="${esc(d && d.work_date)}" data-leave="${esc(lt)}"><span class="att-day-date">${dateTxt}</span></td>`
+      + `<td colspan="2" class="att-leave-span" data-leave="${esc(lt)}">${attLeaveBadgeHTML(lt)}</td>`;
+  }
   const badge = attLeaveBadgeHTML(lt);
-  const blank = attNoTimeLeave(lt);
-  const inT = blank ? '-' : ((d && d.in_time) || '-');
-  const outT = blank ? '-' : ((d && d.out_time) || '-');
+  const inT = (d && d.in_time) || '-';
+  const outT = (d && d.out_time) || '-';
   return `<td class="att-day-cell" data-att-day="${esc(d && d.work_date)}" data-leave="${esc(lt)}"><span class="att-day-date">${dateTxt}</span>${badge}</td>`
     + `<td class="att-in-cell"><b>${esc(inT)}</b></td>`
     + `<td class="att-out-cell">${esc(outT)}</td>`;
@@ -14174,7 +14193,7 @@ function renderAttendance(){
   const records = ATT.records || [];
   let html = `<div id="attRoot">`;
 
-  // 1) 입력 카드 — 내 이름 자동 · 날짜 · 출근/퇴근(수동+시/분) · 식사X · 보정 미리보기 · 저장
+  // 1) 입력 카드 — 내 이름 자동 · 날짜 · 출근/퇴근(수동+시/분) · 저장 (2026-12-31.1: 식사X·미리보기 두 줄 삭제)
   if (!myName){
     html += `<div class="card att-form-card" id="attFormCard">
       <div class="att-form-hd"><b>근퇴 기록</b></div>
@@ -14186,17 +14205,13 @@ function renderAttendance(){
     // 2026-12-30.12: 반차는 자동 입력된 시각을 사용자가 직접 수정할 수 있으므로 disabled 는 연차만
     const inDis = (lt === 'annual' || lt === 'vacation');
     const outDis = (lt === 'annual' || lt === 'vacation');
-    const mealDis = (lt === 'pm_half' || lt === 'annual' || lt === 'early' || lt === 'vacation');
     const noTime = attNoTimeLeave(lt);
     const inVal = noTime ? '' : (ATT.inTime || '08:00');
     const outVal = noTime ? '' : (ATT.outTime || '17:00');
     const inH = (inVal || '08:00').slice(0, 2), inM = (inVal || '08:00').slice(3, 5);
     const outH = (outVal || '17:00').slice(0, 2), outM = (outVal || '17:00').slice(3, 5);
-    const cooked = attEffectiveOut(outVal, ATT.noMeal, lt);
-    const wMin = attWorkMinutes(inVal, cooked, lt), wOt = attOvertimeMinutes(inVal, cooked, lt);
+    // 2026-12-31.1: 식사X 체크박스·미리보기 두 줄 삭제 (no_meal 은 항상 0 으로 저장 · 저장 계산에는 inVal 그대로 사용)
     const leaveChecks = ATT_LEAVE_OPTIONS.map(o => `<label class="att-leave-chk${lt === o.key ? ' on' : ''}"><input type="checkbox" data-att-leave="${o.key}"${lt === o.key ? ' checked' : ''}><span>${o.name}</span></label>`).join('');
-    const outPv = lt === 'annual' ? '연차' : (lt === 'vacation' ? '휴가' : (cooked || ''));
-    const workPv = lt === 'annual' ? '연차 (근무 0h)' : (lt === 'vacation' ? '휴가 (근무 0h)' : (attFmtH(wMin) + ' · 잔업 ' + attFmtH(wOt)));
     // 2026-12-30.22: 휴가 — 말풍선 안내 + 시작일~종료일 기간 지정 (저장 시 기간 전체 날짜에 휴가 기록)
     const vStart = ATT.vacStart || ATT.date, vEnd = ATT.vacEnd || ATT.date;
     const vInfo = attVacRangeInfo();
@@ -14240,11 +14255,8 @@ function renderAttendance(){
           <select id="attOutH" aria-label="퇴근 시"${outDis ? ' disabled' : ''}>${attOptList((lt === 'pm_half' || lt === 'early') ? ATT_OUT_HOURS_LEAVE : ATT_OUT_HOURS, outH, '시')}</select>
           <span class="att-colon">:</span>
           <select id="attOutM" aria-label="퇴근 분"${outDis ? ' disabled' : ''}>${attOptList(ATT_OUT_MINS, outM, '분')}</select>
-          <label class="att-nomeal${mealDis ? ' disabled' : ''}"><input type="checkbox" id="attNoMeal"${(ATT.noMeal && !mealDis) ? ' checked' : ''}${mealDis ? ' disabled' : ''}><span>식사X</span></label>
         </div>
       </div>
-      <div class="att-preview"><span>기록 퇴근 시간</span><b id="attOutPreview">${esc(outPv)}</b></div>
-      <div class="att-preview att-work-preview"><span>예상 근무 · 잔업</span><b id="attWorkPreview">${esc(workPv)}</b></div>
       <div class="df-form-msg${ATT.msg ? ' err' : ''}" id="attMsg">${esc(ATT.msg || '')}</div>
       <div class="att-actions">
         ${ATT.editingId ? '<button type="button" class="btn att-del-btn" id="attDeleteBtn">삭제</button>' : ''}
@@ -14319,6 +14331,8 @@ function renderAttendance(){
   try { navSync(); } catch(e){}
 }
 function attUpdatePreview(){
+  /* 2026-12-31.1: '기록 퇴근 시간' · '예상 근무 · 잔업' 미리보기 두 줄 삭제 — 남은 미리보기 요소가 없으면 아무것도 하지 않는다 */
+  if (!$('#attOutPreview') && !$('#attWorkPreview')) return;
   const lt = attNormLeave(ATT.leaveType);
   const noTime = attNoTimeLeave(lt);
   const inVal = noTime ? '' : ATT.inTime;
@@ -14402,7 +14416,7 @@ async function attSave(){
   if (ATT.busy) return;
   ATT.busy = true; ATT.msg = '';
   const btn = $('#attSaveBtn'); if (btn){ btn.disabled = true; btn.textContent = '저장 중…'; }
-  const noMealSend = (lt === 'pm_half' || noTime || lt === 'early') ? false : !!ATT.noMeal;
+  const noMealSend = 0;   // 2026-12-31.1: 식사X 체크박스 삭제 — no_meal 은 항상 0 으로 저장 (기존 DB 행·서버 스키마 그대로)
   try {
     const res = await fetch('/api/attendance', {
       method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, attAuthHeaders()),
@@ -14524,7 +14538,6 @@ function bindAttendanceShell(){
       if (attSetTime('out', hh + ':' + mm)) attSyncInputs('out');
       return;
     }
-    if (t.id === 'attNoMeal'){ ATT.noMeal = !!t.checked; attUpdatePreview(); return; }
     if (t.id === 'attInManual' || t.id === 'attOutManual'){
       const which = t.id === 'attInManual' ? 'in' : 'out';
       const raw = t.value.trim();
