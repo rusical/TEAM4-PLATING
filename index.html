@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.3">
+<meta name="team4-version" content="2026-12-30.4">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1776,7 +1776,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.3';   // 2026-12-30.3: 은도금 dm² 간이 계산기 긴급 수정 — 도형 입력칸 확대·좌우 균형(2줄 카드) · 수동입력·자동입력 :N번 문구 · 합계·자동입력은 입력 버튼 우측 · dm² 터치 시 대상 행을 화면 최상단으로 스크롤 후 팝업은 그 행 바로 아래(키보드에 안 가림)
+const TEAM4_VERSION = '2026-12-30.4';   // 2026-12-30.4: 은도금 dm² 계산기 스크롤 긴급 수정 — dm² 터치 시 이전 행 1줄(N-1번)이 헤더 아래로 온전히 보이도록 스크롤(1번 행은 기존처럼 맨 위) · 팝업은 선택한 N번 행 바로 아래 유지
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3089,13 +3089,17 @@ function agcClearSpacer(){
   if (ms && AGC.padActive){ ms.style.paddingBottom = ''; }
   AGC.padActive = false;
 }
+// 2026-12-30.4: 선택한 행(N번)을 맨 위로 올리면 직전 행(N-1번)이 화면에서 사라진다 →
+// 한 줄 위 문맥을 볼 수 있게 N>1 이면 이전 행(N-1번)의 top 을 헤더 바로 아래(10px)에 맞춘다. 1번 행은 기존처럼 1번 행을 화면 맨 위에 맞춘다.
 function agcScrollRowToTop(row){
   const ms = $('#mainScroll'); if (!ms || !row) return;
   agcClearSpacer();
   const msRect = ms.getBoundingClientRect();
-  const rowTop = row.getBoundingClientRect().top - msRect.top + ms.scrollTop;
   const TOP_GAP = 10;
-  const target = Math.max(0, rowTop - TOP_GAP);
+  const prevRow = row.previousElementSibling;
+  const anchor = (prevRow && prevRow.classList && prevRow.classList.contains('ag-row')) ? prevRow : row;
+  const anchorTop = anchor.getBoundingClientRect().top - msRect.top + ms.scrollTop;
+  const target = Math.max(0, anchorTop - TOP_GAP);
   const maxNow = ms.scrollHeight - ms.clientHeight;
   const deficit = Math.ceil(target - maxNow);
   if (deficit > 0){
