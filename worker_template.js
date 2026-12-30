@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.5";
-const TEAM4_UPDATE_NOTE = "입력 중 알림 — 같은 탭에서 다른 팀원이 입력 중이면 \"OO 입력 중\" 인스턴트 배너(무전해·은도금·로딩바·약품·불량·달력) · 은도금 dm² 계산기 합계·자동입력 문구 삭제 후 입력 버튼 우측 빨간 삭제 버튼";
+const TEAM4_VERSION = "2026-12-30.6";
+const TEAM4_UPDATE_NOTE = "하단 근퇴 탭(출근·퇴근·식사X·주간 근무시간·이전 기록) · 약품 은판 무게 기록·약품명·수세조 건욕(보라)·3D LED 점/날짜/말풍선·탱크 그룹 연결선·라인별 탱크 추가·관리기준 규격 확장·최신값 규격이탈·Y축 0 고정·지시서 6장 규격 교정 · 로딩바 평균 카드 월/년 토글";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -950,7 +950,7 @@ async function getSyncRev(env) {
 // 같은 탭(무전해·은도금·로딩바·약품·불량·달력)에서 다른 사용자가 입력 중이면 "OO 입력 중" 인스턴트 알림을 띄운다.
 // 입력하는 동안 6초마다 updated_at 만 갱신(heartbeat)하고, blur·저장·탭 이동·페이지 종료 시 active:false 로 그 행을 지운다.
 // 20초가 지난 행은 만료로 보고 조회에서 빼며(앱이 비정상 종료된 잔여 행), 실제 삭제는 드물게(2%) 한 번씩만 청소한다 — D1 쓰기 한도 보호.
-const PRESENCE_TABS = ["electroless", "silver", "loading", "chem", "defects", "calendar"];
+const PRESENCE_TABS = ["electroless", "silver", "loading", "chem", "defects", "calendar", "attendance"];
 const PRESENCE_TTL_MS = 20000;
 const PRESENCE_SWEEP_MS = 10 * 60 * 1000;
 const PRESENCE_D1_SCHEMA = [
@@ -2240,7 +2240,7 @@ async function runScheduledPush(env, nowMs) { return { sent: false, reason: "rep
    시드: 은도금 15탱크(b03..b62) · 39항목 — 검증된 solutionCards 키에서 추출(개인정보·비밀 없음)
    ============================================================ */
 const CHEM_LINES = ["silver", "electroless"];
-const CHEM_EVENT_TYPES = ["bath", "half_bath", "replenish", "dose", "issue"];
+const CHEM_EVENT_TYPES = ["bath", "half_bath", "replenish", "dose", "issue", "rinse_bath"];
 // 이벤트(투입량) 단위는 말/L/kg/g/mL/EA(+%)만, 분석항목 단위는 g/L·ppm·%·mils/... 등도 허용
 const CHEM_UNIT_CANON = { "말": "말", l: "L", kg: "kg", g: "g", ml: "mL", ea: "EA", "%": "%" };
 const CHEM_SEED_AT = "2026-12-29T00:00:00.000Z";
@@ -2298,6 +2298,52 @@ const CHEM_D1_SCHEMA = [
   "CREATE INDEX IF NOT EXISTS idx_chem_events_tankkey ON chem_events(tank_key, event_date)",
   "CREATE TABLE IF NOT EXISTS chem_links (id INTEGER PRIMARY KEY AUTOINCREMENT, line_id TEXT NOT NULL DEFAULT 'silver', from_tank TEXT NOT NULL DEFAULT '', to_tank TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT '', UNIQUE(line_id, from_tank, to_tank))",
   "CREATE INDEX IF NOT EXISTS idx_chem_links_line ON chem_links(line_id, sort_order)",
+  // 2026-12-30.6: 은판 무게 기록(날짜별 1건 UNIQUE) — 사용량은 직전(과거) 날짜 total_kg(없으면 weight_kg) − 현재 weight_kg 로 계산
+  "CREATE TABLE IF NOT EXISTS silver_plate_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, log_date TEXT NOT NULL UNIQUE, weight_kg REAL NOT NULL, added_kg REAL, total_kg REAL, note TEXT NOT NULL DEFAULT '', author TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_silver_plate_logs_date ON silver_plate_logs(log_date)",
+];
+/* 2026-12-30.6: 은판 무게 기록 초기 시드 25건(사진 2026-12-30 이관) — INSERT OR IGNORE 라 기존 행을 덮지 않는다 */
+const SILVER_PLATE_SEED_AT = "2026-12-30T00:00:00.000Z";
+const CHEM_SILVER_PLATE_SEED = [
+  ["2026-12-10", 17.72, null, null, ""],
+  ["2026-11-30", 23.88, null, null, ""],
+  ["2026-11-20", 15.91, null, 26.28, "은판 추가 9.25kg / 자투리 1.12kg, 총 26.28kg"],
+  ["2026-11-10", 10.36, 20.06, 30.42, "도금조 추가 20.06kg, 총 30.42kg"],
+  ["2026-10-30", 14.11, null, null, ""],
+  ["2026-10-20", 18.87, null, null, ""],
+  ["2026-10-10", 20.84, null, null, ""],
+  ["2026-10-01", 22.81, null, 38.48, "도금조 9ea, 총 은판무게 38.48"],
+  ["2026-09-20", 39.94, null, null, ""],
+  ["2026-09-10", 42.66, null, null, ""],
+  ["2026-08-28", 48.03, null, null, ""],
+  ["2026-08-21", 49.71, null, null, ""],
+  ["2026-08-10", 54.74, null, null, "은판추가 8장"],
+  ["2026-07-27", 33.95, null, null, ""],
+  ["2026-07-20", 38.33, null, null, ""],
+  ["2026-07-06", 45.362, null, null, ""],
+  ["2026-06-24", 49.832, null, null, "은판추가 7장"],
+  ["2026-06-15", 31.158, null, null, ""],
+  ["2026-06-08", 34.184, null, null, ""],
+  ["2026-06-01", 37.014, null, null, ""],
+  ["2026-05-25", 39.55, null, null, ""],
+  ["2026-05-15", 41.992, null, null, ""],
+  ["2026-05-08", 46.302, null, null, ""],
+  ["2026-04-29", 49.912, null, null, "은판추가 10장"],
+  ["2026-04-01", 36.23, null, null, ""]
+];
+/* 2026-12-30.6: 용액관리지시서 6장(2026-12-21~24) 기준 규격 전수 대조 교정 — 멱등 UPDATE(현재값과 다를 때만)
+   · AG-B16 동 도금: Free NaCN 0~1 → 3~8 (지시서 3~8, 괄호 3~6) · CuCN 50 g/L(단일 목표·관리기준, 범위 없음) · NaCN 15~90 신규
+   · AG-B20 은 도금: AgCN 50~70 → 30~70 · KCN(Free KCN) 50~70 → 50~150
+   · NN1-B05 염산 산세: HCl 15~20 → 5~10 · 나머지(b06·b03·b19·b59·nn1-b08)는 지시서와 일치 확인 */
+const CHEM_SPEC_CORRECTIONS = [
+  { tank_no: "nn1-b05", item_name: "HCl", unit: "%", spec_min: 5, spec_max: 10 },
+  { tank_no: "b16", item_name: "Free NaCN", unit: "g/L", spec_min: 3, spec_max: 8 },
+  { tank_no: "b20", item_name: "AgCN", unit: "g/L", spec_min: 30, spec_max: 70 },
+  { tank_no: "b20", item_name: "KCN", unit: "g/L", spec_min: 50, spec_max: 150 }
+];
+const CHEM_SPEC_ADD_ITEMS = [
+  { tank_no: "b16", line_id: "silver", item_name: "NaCN", unit: "g/L", spec_min: 15, spec_max: 90, control_line: null, target_value: null },
+  { tank_no: "b16", line_id: "silver", item_name: "CuCN", unit: "g/L", spec_min: null, spec_max: null, control_line: 50, target_value: 50 }
 ];
 let chemSchemaReady = false;
 let chemSchemaPromise = null;
@@ -2383,6 +2429,9 @@ async function ensureChemSchema(env) {
       try { await env.DB.prepare("ALTER TABLE chem_items ADD COLUMN control_line REAL").run(); } catch (e) {}
       // 2026-12-29.17: 분석항목 표시 순서(탱크별 · 길게 눌러 드래그 · 전원 공유) 컬럼 — 없으면 추가(멱등)
       try { await env.DB.prepare("ALTER TABLE chem_items ADD COLUMN sort_order INTEGER").run(); } catch (e) {}
+      // 2026-12-30.6: 약품명(chem_name) · 탱크 그룹(group_name) 컬럼 — 기존 데이터 무손실 안전 마이그레이션(멱등)
+      try { await env.DB.prepare("ALTER TABLE chem_events ADD COLUMN chem_name TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
+      try { await env.DB.prepare("ALTER TABLE chem_tanks ADD COLUMN group_name TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
       // 시드(멱등): 은도금 15탱크 + 39항목 — INSERT OR IGNORE 로 기존 값(메모·부피 등)을 덮지 않는다.
       const tankVals = CHEM_SEED_TANKS_SILVER.map((no) => {
         const key = chemTankKey(no);
@@ -2395,6 +2444,24 @@ async function ensureChemSchema(env) {
         return "('" + ik.replace(/'/g, "''") + "','" + tk + "','silver','" + name.replace(/'/g, "''") + "','" + unit.replace(/'/g, "''") + "','" + CHEM_SEED_AT + "')";
       }).join(",");
       await env.DB.prepare("INSERT OR IGNORE INTO chem_items (item_key, tank_key, line_id, item_name, unit, updated_at) VALUES " + itemVals).run();
+      // 2026-12-30.6: 은판 무게 기록 25건 초기 시드 — INSERT OR IGNORE(기존 행 덮지 않음, 멱등)
+      for (const [d, w, add, tot, note] of CHEM_SILVER_PLATE_SEED) {
+        await env.DB.prepare("INSERT OR IGNORE INTO silver_plate_logs (log_date, weight_kg, added_kg, total_kg, note, author, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(d, w, add, tot, note, "", SILVER_PLATE_SEED_AT, SILVER_PLATE_SEED_AT).run();
+      }
+      // 2026-12-30.6: 용액관리지시서 6장 기준 규격 교정(멱등 · 현재값과 다를 때만 UPDATE) + 누락 항목 2개(CuCN·NaCN) 추가
+      const corrAt = nowIso();
+      for (const c of CHEM_SPEC_CORRECTIONS) {
+        const ik = chemItemKey(c.tank_no, c.item_name, c.unit);
+        await env.DB.prepare("UPDATE chem_items SET spec_min = ?, spec_max = ?, updated_at = ? WHERE item_key = ? AND (spec_min IS NOT ? OR spec_max IS NOT ?)")
+          .bind(c.spec_min, c.spec_max, corrAt, ik, c.spec_min, c.spec_max).run();
+      }
+      for (const a of CHEM_SPEC_ADD_ITEMS) {
+        const ik = chemItemKey(a.tank_no, a.item_name, a.unit);
+        const tk = chemTankKey(a.tank_no);
+        await env.DB.prepare("INSERT OR IGNORE INTO chem_items (item_key, tank_key, line_id, item_name, unit, spec_min, spec_max, control_line, target_value, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+          .bind(ik, tk, a.line_id, a.item_name, a.unit, a.spec_min, a.spec_max, a.control_line, a.target_value, corrAt).run();
+      }
       chemSchemaReady = true;
       return true;
     })().catch((e) => { chemSchemaPromise = null; throw e; });
@@ -2418,6 +2485,8 @@ function normalizeChemTank(r) {
     display_name: String(r.display_name || ""),
     sort_order: r.sort_order === null || r.sort_order === undefined ? null : Number(r.sort_order),
     is_hidden: !!Number(r.is_hidden),
+    // 2026-12-30.6: 탱크 그룹(같은 그룹끼리만 메인 연결선) — 없으면 ''
+    group_name: String(r.group_name || ""),
     updated_at: String(r.updated_at || ""),
   };
 }
@@ -2443,14 +2512,19 @@ function normalizeChemItem(r) {
     sort_order: r.sort_order === null || r.sort_order === undefined || r.sort_order === "" ? null : Number(r.sort_order),
   };
 }
-/* 2026-12-29.18: 용액 분석 경고등/이탈 판정 단일 규칙 (프론트 index.html chemSpecStatus 와 동일)
-   · 규격하 <= 분석값 <= 규격상 → 정상(경고 없음) — 관리기준(control_line)·control_min/control_max 위·아래 무관하게 판정에 쓰지 않는다
-   · 분석값 > 규격상 → ▲ 규격이탈(dir high) / 분석값 < 규격하 → ▼ 규격이탈(dir low)
-   · 경계값(= 규격하, = 규격상)은 정상 · 규격이 아예 없는 항목은 na(—) */
+/* 2026-12-30.6: 용액 분석 경고등/이탈 판정 단일 규칙 (프론트 index.html chemSpecStatus 와 동일)
+   · 유효 상한 = max(spec_max, control_line) — 둘 다 있을 때 control_line 이 규격상보다 바깥이면 그 값까지 정상
+   · 유효 하한 = min(spec_min, control_line) — 둘 다 있을 때 control_line 이 규격하보다 바깥이면 그 값까지 정상
+   · control_line 이 규격 안쪽이면 기존대로 spec_min~spec_max 유지 · 경계값(=상한, =하한)은 정상 · 규격이 아예 없으면 na(—) */
 function chemSpecStatus(item, value) {
   const bnd = (x) => (x === null || x === undefined || x === "" ? NaN : Number(x));
-  const sMin = bnd(item && item.spec_min);
-  const sMax = bnd(item && item.spec_max);
+  let sMin = bnd(item && item.spec_min);
+  let sMax = bnd(item && item.spec_max);
+  const ctrl = bnd(item && item.control_line);
+  if (Number.isFinite(ctrl)) {
+    if (Number.isFinite(sMax)) sMax = Math.max(sMax, ctrl);
+    if (Number.isFinite(sMin)) sMin = Math.min(sMin, ctrl);
+  }
   const val = Number(value);
   if (Number.isFinite(val)) {
     if (Number.isFinite(sMax) && val > sMax) return { cls: "out-spec", dir: "high", label: "▲ 규격이탈", out: true };
@@ -2481,6 +2555,7 @@ function normalizeChemEvent(r) {
     event_type: String(r.event_type || ""),
     event_date: String(r.event_date || ""),
     chemical_name: String(r.chemical_name || ""),
+    chem_name: String(r.chem_name || ""),
     amount: r.amount === null || r.amount === undefined ? null : Number(r.amount),
     unit: String(r.unit || ""),
     memo: String(r.memo || ""),
@@ -2525,13 +2600,82 @@ async function chemFindTank(env, tankKey, tankNo, lineId) {
   return null;
 }
 
+/* ---------- 2026-12-30.6: 은판 무게 기록(silver_plate_logs) 헬퍼 ---------- */
+function normalizeSilverPlate(r) {
+  if (!r) return null;
+  const num = (x) => (x === null || x === undefined || x === "" ? null : Number(x));
+  return {
+    id: Number(r.id) || 0,
+    log_date: String(r.log_date || ""),
+    weight_kg: num(r.weight_kg),
+    added_kg: num(r.added_kg),
+    total_kg: num(r.total_kg),
+    note: String(r.note || ""),
+    author: String(r.author || ""),
+    created_at: String(r.created_at || ""),
+    updated_at: String(r.updated_at || ""),
+  };
+}
+// 사용량 = 직전(과거 쪽) 날짜의 total_kg(없으면 weight_kg) − 현재 날짜 weight_kg · 가장 오래된 날짜는 null(—)
+function silverPlateWithUsage(rows) {
+  const asc = (rows || []).map(normalizeSilverPlate).filter(Boolean).sort((a, b) => a.log_date.localeCompare(b.log_date));
+  const out = [];
+  for (let i = 0; i < asc.length; i++) {
+    const cur = asc[i];
+    let usage = null;
+    if (i > 0) {
+      const prev = asc[i - 1];
+      const base = (prev.total_kg !== null && prev.total_kg !== undefined) ? Number(prev.total_kg) : Number(prev.weight_kg);
+      if (Number.isFinite(base) && Number.isFinite(Number(cur.weight_kg))) usage = Math.round((base - Number(cur.weight_kg)) * 1000) / 1000;
+    }
+    out.push(Object.assign({}, cur, { usage_kg: usage }));
+  }
+  return out.reverse();   // 최신 → 과거
+}
+function validateSilverPlateBody(b) {
+  b = b || {};
+  const log_date = cleanStr(b.log_date !== undefined ? b.log_date : b.date, 10);
+  if (!validDateStr(log_date)) return { error: "날짜 형식이 올바르지 않아요 (YYYY-MM-DD)" };
+  const wRaw = b.weight_kg !== undefined ? b.weight_kg : b.weight;
+  if (wRaw === null || wRaw === undefined || String(wRaw).trim() === "") return { error: "무게(kg)를 입력해 주세요" };
+  const w = Number(wRaw);
+  if (!Number.isFinite(w) || w < 0 || w > 100000) return { error: "무게(kg)는 0 이상의 숫자여야 해요" };
+  const weight_kg = Math.round(w * 1000) / 1000;
+  const aRaw = b.added_kg !== undefined ? b.added_kg : b.added;
+  let added_kg = null;
+  if (aRaw !== null && aRaw !== undefined && String(aRaw).trim() !== "") {
+    const a = Number(aRaw);
+    if (!Number.isFinite(a) || a < 0 || a > 100000) return { error: "추가 무게(kg)는 0 이상의 숫자여야 해요" };
+    added_kg = Math.round(a * 1000) / 1000;
+  }
+  const tRaw = b.total_kg !== undefined ? b.total_kg : b.total;
+  let total_kg = null;
+  if (tRaw !== null && tRaw !== undefined && String(tRaw).trim() !== "") {
+    const t = Number(tRaw);
+    if (!Number.isFinite(t) || t < 0 || t > 100000) return { error: "총 무게(kg)는 0 이상의 숫자여야 해요" };
+    total_kg = Math.round(t * 1000) / 1000;
+  } else if (added_kg !== null) {
+    total_kg = Math.round((weight_kg + added_kg) * 1000) / 1000;
+  }
+  const note = cleanStr(b.note, 300);
+  const author = cleanStr(b.author, 20);
+  return { value: { log_date, weight_kg, added_kg, total_kg, note, author } };
+}
 function validateChemEventBody(b) {
   b = b || {};
   const evType = cleanStr(b.event_type !== undefined ? b.event_type : b.type, 20);
-  if (!CHEM_EVENT_TYPES.includes(evType)) return { error: "구분은 건욕·반건욕·보충·투입·이슈 중 하나여야 해요" };
+  if (!CHEM_EVENT_TYPES.includes(evType)) return { error: "구분은 건욕·반건욕·보충·투입·이슈·수세조 건욕 중 하나여야 해요" };
   const event_date = cleanStr(b.event_date !== undefined ? b.event_date : b.date, 10);
   if (!validDateStr(event_date)) return { error: "날짜 형식이 올바르지 않아요 (YYYY-MM-DD)" };
+  // 2026-12-30.6: 수세조 건욕(rinse_bath)은 약품명·투입량·단위 없이 일자·특이사항·투입자만 기록
+  if (evType === "rinse_bath") {
+    const memo0 = cleanStr(b.memo, 500);
+    const created_by0 = cleanStr(b.created_by !== undefined ? b.created_by : b.createdBy, 20);
+    return { value: { event_type: evType, event_date, chemical_name: "", chem_name: "", amount: null, unit: "", memo: memo0, created_by: created_by0 } };
+  }
   const chemical_name = cleanStr(b.chemical_name !== undefined ? b.chemical_name : b.chemicalName, 60);
+  // 2026-12-30.6: 약품명 입력칸 전용 컬럼(chem_name) — 투입량·단위 앞 약품명
+  const chem_name = cleanStr(b.chem_name !== undefined ? b.chem_name : (b.chemName !== undefined ? b.chemName : ""), 60);
   let amount = null;
   const rawAmt = b.amount;
   if (rawAmt !== null && rawAmt !== undefined && String(rawAmt).trim() !== "") {
@@ -2544,7 +2688,7 @@ function validateChemEventBody(b) {
   if (unit === null) return { error: "단위는 말·L·kg·g·mL·EA 중 하나여야 해요" };
   const memo = cleanStr(b.memo, 500);
   const created_by = cleanStr(b.created_by !== undefined ? b.created_by : b.createdBy, 20);
-  return { value: { event_type: evType, event_date, chemical_name, amount, unit, memo, created_by } };
+  return { value: { event_type: evType, event_date, chemical_name, chem_name, amount, unit, memo, created_by } };
 }
 
 async function isChemSyncAuthorized(request, env, body) {
@@ -2570,6 +2714,61 @@ async function handleChemApi(request, env, ctx, url, p) {
     const today = kstDateStr();
     const row = await env.DB.prepare("SELECT COUNT(*) AS cnt, MAX(updated_at) AS latest FROM chem_events WHERE event_date = ?").bind(today).first();
     return jsonResp({ ok: true, today, count: Number((row && row.cnt) || 0), latest: String((row && row.latest) || ""), serverNow: Date.now() });
+  }
+
+  /* ---------- 2026-12-30.6: GET/POST/PUT/DELETE /api/chem/silver-plate — 은판 무게 기록 ---------- */
+  if (p === "/api/chem/silver-plate" && method === "GET") {
+    const res = await env.DB.prepare("SELECT * FROM silver_plate_logs ORDER BY log_date DESC, id DESC").all();
+    const logs = silverPlateWithUsage((res && res.results) || []);
+    return jsonResp({ ok: true, logs, count: logs.length });
+  }
+  if (p === "/api/chem/silver-plate" && (method === "POST" || method === "PUT")) {
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    const v = validateSilverPlateBody(body);
+    if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
+    const s = v.value;
+    const now = nowIso();
+    const cur = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE log_date = ?").bind(s.log_date).first();
+    if (cur) {
+      await env.DB.prepare("UPDATE silver_plate_logs SET weight_kg = ?, added_kg = ?, total_kg = ?, note = ?, author = ?, updated_at = ? WHERE id = ?")
+        .bind(s.weight_kg, s.added_kg, s.total_kg, s.note, s.author || String(cur.author || ""), now, Number(cur.id)).run();
+      const row = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE id = ?").bind(Number(cur.id)).first();
+      await bumpSyncRev(env);
+      return jsonResp({ ok: true, id: Number(cur.id), updated: true, log: normalizeSilverPlate(row) });
+    }
+    await env.DB.prepare("INSERT INTO silver_plate_logs (log_date, weight_kg, added_kg, total_kg, note, author, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
+      .bind(s.log_date, s.weight_kg, s.added_kg, s.total_kg, s.note, s.author, now, now).run();
+    const row = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE log_date = ?").bind(s.log_date).first();
+    await bumpSyncRev(env);
+    return jsonResp({ ok: true, id: row ? Number(row.id) : 0, updated: false, log: normalizeSilverPlate(row) }, 201);
+  }
+  if (p.startsWith("/api/chem/silver-plate/")) {
+    let sid = Number(decodeURIComponent(p.slice("/api/chem/silver-plate/".length)));
+    if (!Number.isFinite(sid) || sid <= 0) return jsonResp({ ok: false, message: "기록 ID가 올바르지 않아요" }, 400);
+    const cur = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE id = ?").bind(sid).first();
+    if (!cur) return jsonResp({ ok: false, message: "기록을 찾을 수 없습니다" }, 404);
+    if (method === "PUT") {
+      let body;
+      try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+      const v = validateSilverPlateBody(body);
+      if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
+      const s = v.value;
+      const dup = await env.DB.prepare("SELECT id FROM silver_plate_logs WHERE log_date = ? AND id <> ?").bind(s.log_date, sid).first();
+      if (dup) return jsonResp({ ok: false, message: "해당 날짜 기록이 이미 있어요" }, 409);
+      const now = nowIso();
+      await env.DB.prepare("UPDATE silver_plate_logs SET log_date = ?, weight_kg = ?, added_kg = ?, total_kg = ?, note = ?, author = ?, updated_at = ? WHERE id = ?")
+        .bind(s.log_date, s.weight_kg, s.added_kg, s.total_kg, s.note, s.author || String(cur.author || ""), now, sid).run();
+      const row = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE id = ?").bind(sid).first();
+      await bumpSyncRev(env);
+      return jsonResp({ ok: true, id: sid, log: normalizeSilverPlate(row) });
+    }
+    if (method === "DELETE") {
+      await env.DB.prepare("DELETE FROM silver_plate_logs WHERE id = ?").bind(sid).run();
+      await bumpSyncRev(env);
+      return jsonResp({ ok: true, deleted: true, id: sid });
+    }
+    return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
   }
 
   /* ---------- GET /api/chem/overview?line=silver|electroless|all&days=30 ---------- */
@@ -2689,8 +2888,8 @@ async function handleChemApi(request, env, ctx, url, p) {
     const now = nowIso();
     const id = chemEventId();
     const s = v.value;
-    await env.DB.prepare("INSERT INTO chem_events (id, line_id, tank_key, tank_no, event_type, event_date, chemical_name, amount, unit, memo, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .bind(id, tank.line_id, tank.tank_key, tank.tank_no, s.event_type, s.event_date, s.chemical_name, s.amount, s.unit, s.memo, s.created_by, now, now).run();
+    await env.DB.prepare("INSERT INTO chem_events (id, line_id, tank_key, tank_no, event_type, event_date, chemical_name, chem_name, amount, unit, memo, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(id, tank.line_id, tank.tank_key, tank.tank_no, s.event_type, s.event_date, s.chemical_name, s.chem_name || "", s.amount, s.unit, s.memo, s.created_by, now, now).run();
     const row = await env.DB.prepare("SELECT * FROM chem_events WHERE id = ?").bind(id).first();
     await bumpSyncRev(env);
     return jsonResp({ ok: true, event: normalizeChemEvent(row), id }, 201);
@@ -2720,8 +2919,8 @@ async function handleChemApi(request, env, ctx, url, p) {
       const tank_no = tank ? tank.tank_no : String(cur.tank_no || "");
       const created_by = s.created_by || String(cur.created_by || "");
       const now = nowIso();
-      await env.DB.prepare("UPDATE chem_events SET line_id = ?, tank_key = ?, tank_no = ?, event_type = ?, event_date = ?, chemical_name = ?, amount = ?, unit = ?, memo = ?, created_by = ?, updated_at = ? WHERE id = ?")
-        .bind(line_id, tank_key, tank_no, s.event_type, s.event_date, s.chemical_name, s.amount, s.unit, s.memo, created_by, now, eid).run();
+      await env.DB.prepare("UPDATE chem_events SET line_id = ?, tank_key = ?, tank_no = ?, event_type = ?, event_date = ?, chemical_name = ?, chem_name = ?, amount = ?, unit = ?, memo = ?, created_by = ?, updated_at = ? WHERE id = ?")
+        .bind(line_id, tank_key, tank_no, s.event_type, s.event_date, s.chemical_name, s.chem_name || "", s.amount, s.unit, s.memo, created_by, now, eid).run();
       const row = await env.DB.prepare("SELECT * FROM chem_events WHERE id = ?").bind(eid).first();
       await bumpSyncRev(env);
       return jsonResp({ ok: true, event: normalizeChemEvent(row) });
@@ -2754,7 +2953,9 @@ async function handleChemApi(request, env, ctx, url, p) {
       const hasName = Object.prototype.hasOwnProperty.call(raw, "display_name") || Object.prototype.hasOwnProperty.call(raw, "displayName");
       const hasSort = Object.prototype.hasOwnProperty.call(raw, "sort_order") || Object.prototype.hasOwnProperty.call(raw, "sortOrder");
       const hasHidden = Object.prototype.hasOwnProperty.call(raw, "is_hidden") || Object.prototype.hasOwnProperty.call(raw, "isHidden");
+      const hasGroup = Object.prototype.hasOwnProperty.call(raw, "group_name") || Object.prototype.hasOwnProperty.call(raw, "groupName");
       const display_name = hasName ? cleanStr(raw.display_name !== undefined ? raw.display_name : raw.displayName, 60) : String(cur.display_name || "");
+      const group_name = hasGroup ? cleanStr(raw.group_name !== undefined ? raw.group_name : raw.groupName, 20) : String(cur.group_name || "");
       let is_hidden = Number(cur.is_hidden) ? 1 : 0;
       if (hasHidden) {
         const hv = raw.is_hidden !== undefined ? raw.is_hidden : raw.isHidden;
@@ -2770,7 +2971,7 @@ async function handleChemApi(request, env, ctx, url, p) {
           sort_order = Math.round(nn);
         }
       }
-      await env.DB.prepare("UPDATE chem_tanks SET display_name = ?, sort_order = ?, is_hidden = ?, updated_at = ? WHERE tank_key = ?").bind(display_name, sort_order, is_hidden, now, key).run();
+      await env.DB.prepare("UPDATE chem_tanks SET display_name = ?, sort_order = ?, is_hidden = ?, group_name = ?, updated_at = ? WHERE tank_key = ?").bind(display_name, sort_order, is_hidden, group_name, now, key).run();
       n++;
     }
     if (!n) return jsonResp({ ok: false, message: "변경할 탱크가 없습니다" }, 400);
@@ -2984,13 +3185,16 @@ async function handleChemApi(request, env, ctx, url, p) {
     const max_partial_drain_pct = drainRaw;
     const default_chemical = strField("default_chemical", 60, cur ? cur.default_chemical : "");
     const notes = strField("notes", 500, cur ? cur.notes : "");
+    const group_name = has("group_name") || has("groupName")
+      ? cleanStr(has("group_name") ? body.group_name : body.groupName, 20)
+      : (cur ? String(cur.group_name || "") : "");
     const now = nowIso();
     if (cur) {
-      await env.DB.prepare("UPDATE chem_tanks SET line_id = ?, tank_name = ?, tank_volume_l = ?, initial_bath_date = ?, bath_cycle_days = ?, max_partial_drain_pct = ?, default_chemical = ?, notes = ?, updated_at = ? WHERE tank_key = ?")
-        .bind(line_id, tank_name, tank_volume_l, initial_bath_date, bath_cycle_days, max_partial_drain_pct, default_chemical, notes, now, key).run();
+      await env.DB.prepare("UPDATE chem_tanks SET line_id = ?, tank_name = ?, tank_volume_l = ?, initial_bath_date = ?, bath_cycle_days = ?, max_partial_drain_pct = ?, default_chemical = ?, notes = ?, group_name = ?, updated_at = ? WHERE tank_key = ?")
+        .bind(line_id, tank_name, tank_volume_l, initial_bath_date, bath_cycle_days, max_partial_drain_pct, default_chemical, notes, group_name, now, key).run();
     } else {
-      await env.DB.prepare("INSERT INTO chem_tanks (tank_key, line_id, tank_no, tank_name, tank_volume_l, initial_bath_date, bath_cycle_days, max_partial_drain_pct, default_chemical, notes, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(key, line_id, tankNo, tank_name, tank_volume_l, initial_bath_date, bath_cycle_days, max_partial_drain_pct, default_chemical, notes, now).run();
+      await env.DB.prepare("INSERT INTO chem_tanks (tank_key, line_id, tank_no, tank_name, tank_volume_l, initial_bath_date, bath_cycle_days, max_partial_drain_pct, default_chemical, notes, group_name, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(key, line_id, tankNo, tank_name, tank_volume_l, initial_bath_date, bath_cycle_days, max_partial_drain_pct, default_chemical, notes, group_name, now).run();
     }
     const row = await env.DB.prepare("SELECT * FROM chem_tanks WHERE tank_key = ?").bind(key).first();
     await bumpSyncRev(env);
@@ -3197,14 +3401,21 @@ async function handleChemApi(request, env, ctx, url, p) {
         }
       }
     }
-    // 2026-12-29.18: 규격 판정 — 규격하~규격상 안쪽(관리기준 위·아래 무관)은 정상, 규격 바깥만 규격 이탈
+    // 2026-12-30.6: 규격 판정은 항상 '제일 최신 분석값' 기준 — 이번 payload 의 최신값이 아니라 DB 전체에서 그 항목의 최신 측정값을 다시 읽어 판정(과거 이탈 무시)
     const oosList = [];
     for (const e of latestSynced.values()) {
-      const jud = chemSpecStatus(e.itemRow, e.value);
+      let latestRow = null;
+      try {
+        latestRow = await env.DB.prepare("SELECT measured_at, value FROM chem_analyses WHERE line_id = ? AND tank_no = ? AND item_name = ? AND unit = ? ORDER BY measured_at DESC, id DESC LIMIT 1")
+          .bind(e.line_id, e.tank_no, e.item_name, e.unit).first();
+      } catch (err) { latestRow = null; }
+      const latestVal = latestRow ? Number(latestRow.value) : e.value;
+      const latestDate = latestRow ? String(latestRow.measured_at || e.measured_at) : e.measured_at;
+      const jud = chemSpecStatus(e.itemRow, latestVal);
       if (!jud.out) continue;
       oosList.push({
         line_id: e.line_id, tank_no: e.tank_no, item_name: e.item_name, unit: e.unit,
-        measured_at: e.measured_at, value: e.value, dir: jud.dir, label: jud.label,
+        measured_at: latestDate, value: latestVal, dir: jud.dir, label: jud.label,
         spec_min: chemNumOrNull(e.itemRow.spec_min), spec_max: chemNumOrNull(e.itemRow.spec_max),
       });
     }
@@ -3276,6 +3487,184 @@ async function handleChemApi(request, env, ctx, url, p) {
       }
     }
     return jsonResp({ ok: true, source: cleanStr(body.source, 40) || "cmts", synced: out, total: touched, diff, outOfSpec: oosList });
+  }
+
+  return jsonResp({ ok: false, message: "Not Found" }, 404);
+}
+
+/* ============================================================
+   2026-12-30.6: 근퇴 기록 API (D1 team_attendance)
+   · GET    /api/attendance?name= — admin/lead 는 전체 + weeklyTotals, 일반 팀원은 name 기준 본인 기록만
+   · PUT/POST /api/attendance — (work_date, name) UPSERT · 서버에서 out_time 보정(식사X) · bumpSyncRev
+   · DELETE /api/attendance/:id — 본인 또는 admin/lead 만 삭제
+   · 식사X 보정: 미체크 out_time = raw_out_time / 체크 시 17:00 → 18:00, 그 외 +30분 (최대 23:59 clamp)
+   ============================================================ */
+const ATTENDANCE_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS team_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, work_date TEXT NOT NULL, line TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, in_time TEXT NOT NULL, raw_out_time TEXT NOT NULL, out_time TEXT NOT NULL, no_meal INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(work_date, name))",
+  "CREATE INDEX IF NOT EXISTS idx_attendance_date ON team_attendance(work_date)",
+];
+let attendanceSchemaReady = false;
+let attendanceSchemaPromise = null;
+async function ensureAttendanceSchema(env) {
+  if (!dbReady(env)) return false;
+  if (attendanceSchemaReady) return true;
+  if (!attendanceSchemaPromise) {
+    attendanceSchemaPromise = (async () => {
+      for (const sql of ATTENDANCE_D1_SCHEMA) await env.DB.prepare(sql).run();
+      attendanceSchemaReady = true;
+      return true;
+    })().catch(() => { attendanceSchemaPromise = null; return false; });
+  }
+  return attendanceSchemaPromise;
+}
+function attParseTime(v) {
+  const s = String(v === null || v === undefined ? "" : v).trim();
+  if (!s) return "";
+  let h = NaN, mi = NaN;
+  let m = /^(\d{1,2}):(\d{2})$/.exec(s);
+  if (m) { h = Number(m[1]); mi = Number(m[2]); }
+  else {
+    m = /^(\d{3,4})$/.exec(s.replace(/\D/g, ""));
+    if (m) { const d = m[1]; h = Number(d.slice(0, d.length - 2)); mi = Number(d.slice(-2)); }
+  }
+  if (!Number.isFinite(h) || !Number.isFinite(mi) || h < 0 || h > 23 || mi < 0 || mi > 59) return "";
+  return String(h).padStart(2, "0") + ":" + String(mi).padStart(2, "0");
+}
+function attToMin(hhmm) {
+  const m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || ""));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+}
+function attFromMin(mins) {
+  const c = Math.max(0, Math.min(23 * 60 + 59, Math.round(mins)));
+  return String(Math.floor(c / 60)).padStart(2, "0") + ":" + String(c % 60).padStart(2, "0");
+}
+function attOutTime(rawOut, noMeal) {
+  const r = attParseTime(rawOut);
+  if (!r) return "";
+  if (!noMeal) return r;
+  if (r === "17:00") return "18:00";
+  return attFromMin(attToMin(r) + 30);
+}
+function attMinutes(inTime, outTime) {
+  const a = attToMin(attParseTime(inTime)), b = attToMin(attParseTime(outTime));
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  return Math.max(0, b - a);
+}
+function attFmtMinutes(mins) { const m = Math.max(0, Math.round(Number(mins) || 0)); return Math.floor(m / 60) + "시간 " + (m % 60) + "분"; }
+function attWeekBounds(dateStr) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+  if (!m) return { from: "", to: "" };
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const diff = (d.getUTCDay() + 6) % 7;   // 월요일 시작
+  const from = new Date(d.getTime() - diff * 86400000).toISOString().slice(0, 10);
+  const to = new Date(d.getTime() - diff * 86400000 + 6 * 86400000).toISOString().slice(0, 10);
+  return { from, to };
+}
+function normalizeAttendance(r) {
+  if (!r) return null;
+  return {
+    id: Number(r.id) || 0,
+    work_date: String(r.work_date || ""),
+    line: String(r.line || ""),
+    name: String(r.name || ""),
+    in_time: String(r.in_time || ""),
+    raw_out_time: String(r.raw_out_time || ""),
+    out_time: String(r.out_time || ""),
+    no_meal: !!Number(r.no_meal),
+    minutes: attMinutes(r.in_time, r.out_time),
+    created_at: String(r.created_at || ""),
+    updated_at: String(r.updated_at || ""),
+  };
+}
+function attWeeklyTotals(records, from, to) {
+  const agg = new Map();
+  for (const r of (records || [])) {
+    if (from && r.work_date < from) continue;
+    if (to && r.work_date > to) continue;
+    let a = agg.get(r.name);
+    if (!a) { a = { name: r.name, line: r.line || "", minutes: 0, days: 0 }; agg.set(r.name, a); }
+    a.minutes += Number(r.minutes) || 0;
+    a.days += 1;
+    if (!a.line && r.line) a.line = r.line;
+  }
+  const out = Array.from(agg.values()).map((a) => Object.assign({}, a, { hours: Math.round((a.minutes / 60) * 100) / 100, text: attFmtMinutes(a.minutes) }));
+  out.sort((x, y) => (y.minutes - x.minutes) || String(x.name).localeCompare(String(y.name)));
+  return out;
+}
+async function attLookupLine(env, name) {
+  try {
+    const au = await readDefectAuthors(env);
+    for (const a of ((au && au.authors) || [])) {
+      if (a && String(a.name || "").trim() === name) return String(a.line || "");
+    }
+  } catch (e) {}
+  return "";
+}
+async function handleAttendanceApi(request, env, ctx, url, p) {
+  const method = request.method;
+  if (!dbReady(env)) return jsonResp({ ok: false, code: "STORAGE_NOT_READY", missing: ["D1"], message: "근태 저장소(D1)가 아직 연결되지 않았습니다" }, 503);
+  await ensureAttendanceSchema(env);
+  const sp = url.searchParams;
+  const adminOk = await isAdminPin(request, env);
+  const leadOk = adminOk ? false : await isLeadPin(request, env);
+  const privOk = adminOk || leadOk;
+
+  if (p === "/api/attendance" && method === "GET") {
+    const weekRef = validDateStr(sp.get("week")) ? cleanStr(sp.get("week"), 10) : kstDateStr();
+    const wb = attWeekBounds(weekRef);
+    const res = await env.DB.prepare("SELECT * FROM team_attendance ORDER BY work_date DESC, id DESC").all();
+    const all = ((res && res.results) || []).map(normalizeAttendance).filter(Boolean);
+    if (privOk) {
+      return jsonResp({ ok: true, mode: "all", week: wb, records: all, weeklyTotals: attWeeklyTotals(all, wb.from, wb.to), serverNow: Date.now() });
+    }
+    const name = cleanStr(sp.get("name") || request.headers.get("X-User-Name") || "", 20);
+    const mine = name ? all.filter((r) => r.name === name) : [];
+    return jsonResp({ ok: true, mode: "self", name, week: wb, records: mine, weeklyTotals: attWeeklyTotals(mine, wb.from, wb.to), serverNow: Date.now() });
+  }
+
+  if (p === "/api/attendance" && (method === "PUT" || method === "POST")) {
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    body = body || {};
+    const work_date = cleanStr(body.work_date !== undefined ? body.work_date : body.date, 10);
+    if (!validDateStr(work_date)) return jsonResp({ ok: false, message: "날짜 형식이 올바르지 않아요 (YYYY-MM-DD)" }, 400);
+    const name = cleanStr(body.name, 20);
+    if (!name) return jsonResp({ ok: false, message: "이름이 필요해요 (옵션 → 내 이름)" }, 400);
+    const in_time = attParseTime(body.in_time !== undefined ? body.in_time : body.inTime);
+    if (!in_time) return jsonResp({ ok: false, message: "출근 시간 형식이 올바르지 않아요 (예: 08:00 / 0800)" }, 400);
+    const raw_out_time = attParseTime(body.raw_out_time !== undefined ? body.raw_out_time : (body.out_time !== undefined ? body.out_time : body.outTime));
+    if (!raw_out_time) return jsonResp({ ok: false, message: "퇴근 시간 형식이 올바르지 않아요 (예: 19:00 / 1900)" }, 400);
+    const nm = body.no_meal !== undefined ? body.no_meal : body.noMeal;
+    const no_meal = (nm === true || nm === 1 || nm === "1" || nm === "true") ? 1 : 0;
+    const out_time = attOutTime(raw_out_time, no_meal);
+    let line = cleanStr(body.line, 20);
+    if (!line) line = await attLookupLine(env, name);
+    const now = nowIso();
+    const cur = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? AND name = ?").bind(work_date, name).first();
+    if (cur) {
+      await env.DB.prepare("UPDATE team_attendance SET line = ?, in_time = ?, raw_out_time = ?, out_time = ?, no_meal = ?, updated_at = ? WHERE id = ?")
+        .bind(line, in_time, raw_out_time, out_time, no_meal, now, Number(cur.id)).run();
+    } else {
+      await env.DB.prepare("INSERT INTO team_attendance (work_date, line, name, in_time, raw_out_time, out_time, no_meal, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+        .bind(work_date, line, name, in_time, raw_out_time, out_time, no_meal, now, now).run();
+    }
+    const row = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? AND name = ?").bind(work_date, name).first();
+    await bumpSyncRev(env);
+    return jsonResp({ ok: true, updated: !!cur, record: normalizeAttendance(row) }, cur ? 200 : 201);
+  }
+
+  if (p.startsWith("/api/attendance/") && method === "DELETE") {
+    let id = Number(decodeURIComponent(p.slice("/api/attendance/".length)));
+    if (!Number.isFinite(id) || id <= 0) return jsonResp({ ok: false, message: "기록 ID가 올바르지 않아요" }, 400);
+    const cur = await env.DB.prepare("SELECT * FROM team_attendance WHERE id = ?").bind(id).first();
+    if (!cur) return jsonResp({ ok: false, message: "기록을 찾을 수 없습니다" }, 404);
+    if (!privOk) {
+      const who = cleanStr(sp.get("name") || request.headers.get("X-User-Name") || "", 20);
+      if (!who || who !== String(cur.name || "")) return jsonResp({ ok: false, message: "본인 또는 관리자·라인장만 삭제할 수 있어요" }, 403);
+    }
+    await env.DB.prepare("DELETE FROM team_attendance WHERE id = ?").bind(id).run();
+    await bumpSyncRev(env);
+    return jsonResp({ ok: true, deleted: true, id });
   }
 
   return jsonResp({ ok: false, message: "Not Found" }, 404);
@@ -4464,6 +4853,11 @@ export default {
     /* ---------- 약품투입(용액분석·건욕·투약) API (D1 chem_*) ---------- */
     if (p === "/api/chem" || p.startsWith("/api/chem/")) {
       return await handleChemApi(request, env, ctx, url, p);
+    }
+
+    /* ---------- 2026-12-30.6: 근퇴 기록 API (D1 team_attendance) ---------- */
+    if (p === "/api/attendance" || p.startsWith("/api/attendance/")) {
+      return await handleAttendanceApi(request, env, ctx, url, p);
     }
 
     /* ---------- 불량 공유 API (사진 R2 · 메타 D1 · 관리자 PIN 검증) ---------- */

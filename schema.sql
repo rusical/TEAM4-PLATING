@@ -200,3 +200,36 @@ CREATE TABLE IF NOT EXISTS editing_presence (
   PRIMARY KEY(tab, device_id)
 );
 CREATE INDEX IF NOT EXISTS idx_presence_updated ON editing_presence(updated_at);
+
+-- 2026-12-30.6: 은판 무게 기록(날짜별 1건 UNIQUE) — worker_template.js ensureChemSchema()가 첫 요청 시 생성 + 25건 INSERT OR IGNORE 시드.
+-- 사용량 = 직전(과거) 날짜의 total_kg(없으면 weight_kg) − 현재 날짜 weight_kg.
+CREATE TABLE IF NOT EXISTS silver_plate_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  log_date TEXT NOT NULL UNIQUE,
+  weight_kg REAL NOT NULL,
+  added_kg REAL,
+  total_kg REAL,
+  note TEXT NOT NULL DEFAULT '',
+  author TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_silver_plate_logs_date ON silver_plate_logs(log_date);
+-- 2026-12-30.6: chem_events.chem_name(약품명)·chem_tanks.group_name(탱크 그룹) — worker_template.js ensureChemSchema()가 ALTER TABLE 로 추가한다.
+
+-- 2026-12-30.6: 근퇴 기록 — worker_template.js ensureAttendanceSchema()가 첫 요청 시 동일 문장을 실행한다.
+-- 식사X 보정: 17:00 → 18:00, 그 외 +30분(최대 23:59) · GET 은 admin/lead 만 전체+weeklyTotals, 일반은 본인만.
+CREATE TABLE IF NOT EXISTS team_attendance (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  work_date TEXT NOT NULL,
+  line TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL,
+  in_time TEXT NOT NULL,
+  raw_out_time TEXT NOT NULL,
+  out_time TEXT NOT NULL,
+  no_meal INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(work_date, name)
+);
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON team_attendance(work_date);

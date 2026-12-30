@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.5">
+<meta name="team4-version" content="2026-12-30.6">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1509,6 +1509,114 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .ag-draft-hint{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 9px;padding:5px 9px;border-radius:9px;background:var(--warn-bg);border:1px solid var(--warn-line);font-size:11px;font-weight:700;color:var(--warn);}
 .ag-draft-hint.hidden{display:none!important;}
 .ag-draft-hint button{flex:0 0 auto;height:24px;padding:0 8px;border-radius:7px;border:1px solid var(--warn-line);background:var(--panel);color:var(--warn);font-size:10.5px;font-weight:800;line-height:1;cursor:pointer;}
+
+/* ===== 2026-12-30.6: 근퇴 탭 ===== */
+.att-week-card,.att-form-card,.att-table-card,.att-prev-card{padding:10px 11px;margin-bottom:8px;}
+.att-card-toggle{display:flex;align-items:center;gap:6px;width:100%;padding:0;border:none;background:transparent;color:var(--text);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.att-card-title{font-size:13px;font-weight:800;letter-spacing:-.01em;}
+.att-cnt{font-size:11px;font-weight:700;color:var(--muted);margin-left:auto;}
+.att-caret{font-size:12px;font-weight:800;color:var(--muted);}
+.att-week-nav{display:flex;align-items:center;gap:5px;margin-top:7px;}
+.att-week-btn{flex:0 0 auto;height:28px;padding:0 8px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.att-week-btn:disabled{opacity:.42;}
+.att-week-label{flex:1 1 auto;min-width:0;text-align:center;font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
+.att-week-body{margin-top:7px;border-top:1px solid var(--line-soft);padding-top:5px;}
+.att-week-body[hidden],#attPrevBody[hidden]{display:none!important;}
+.att-week-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 2px;border-bottom:1px solid var(--line-soft);font-size:12px;font-weight:700;color:var(--text);}
+.att-week-row:last-child{border-bottom:none;}
+.att-week-line{font-style:normal;margin-left:5px;font-size:10.5px;font-weight:700;color:var(--muted);}
+.att-week-time{font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.att-form-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px;}
+.att-form-hd b{font-size:13px;font-weight:800;}
+.att-me{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.att-me em{font-style:normal;color:var(--accent);font-weight:800;}
+.att-no-name{font-size:12px;font-weight:700;color:var(--muted);line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.att-field{margin-bottom:8px;}
+.att-field label{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:3px;}
+.att-field input[type="date"]{width:100%;box-sizing:border-box;height:40px;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 10px;font-size:13.5px;font-weight:700;font-family:inherit;}
+.att-time-row{display:flex;align-items:center;gap:5px;}
+.att-time-row input[type="text"]{flex:1 1 72px;min-width:0;height:38px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 8px;font-size:14px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;}
+.att-time-row select{flex:0 0 auto;height:38px;min-height:38px;padding:0 4px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:800;}
+.att-colon{font-weight:900;color:var(--muted);}
+.att-nomeal{display:inline-flex!important;align-items:center;gap:4px;margin:0 0 0 4px!important;padding:0 7px;height:34px;border-radius:8px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:11.5px;font-weight:800;white-space:nowrap;}
+.att-nomeal input{width:16px;height:16px;margin:0;accent-color:#d97706;}
+.att-nomeal span{display:inline!important;margin:0!important;color:inherit!important;font-size:11.5px!important;}
+.att-hint{font-size:10.5px;font-weight:700;color:var(--muted);margin-top:4px;}
+.att-preview{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:9px;background:var(--tint-soft);border:1px solid var(--tint-line);font-size:12px;font-weight:700;color:var(--text);margin-top:3px;}
+.att-preview b{font-size:14px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;}
+.att-actions{display:flex;gap:7px;margin-top:8px;}
+.att-actions .cal-save-btn{flex:1 1 auto;}
+.att-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.att-table{width:100%;border-collapse:collapse;font-size:11.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
+.att-table th{font-size:10.5px;font-weight:800;color:var(--muted);text-align:left;padding:5px 4px;border-bottom:1px solid var(--line);white-space:nowrap;}
+.att-table td{padding:6px 4px;border-bottom:1px solid var(--line-soft);white-space:nowrap;}
+.att-table tbody tr:last-child td{border-bottom:none;}
+.att-table .att-empty-row td{text-align:center;color:var(--muted);font-weight:600;padding:10px 4px;}
+.att-table td:nth-child(5){font-weight:800;}
+
+/* ===== 2026-12-30.6: 약품·은판 CSS ===== */
+.chem-silver-btn{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:12px;font-weight:800;white-space:nowrap;flex:0 0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chem-silver-btn:active{transform:scale(.94);}
+@media (max-width:400px){ .chem-silver-btn{height:32px;padding:0 7px;font-size:11px;} .chem-row-controls{flex-wrap:nowrap;column-gap:4px;} .chem-row-controls .chem-view-seg .chem-seg-btn{padding:0 5px;} .chem-row-controls .chem-line-seg .chem-seg-btn{padding:0 5px;} .chem-row-controls .chem-edit-gear{width:30px;} }
+@media (max-width:359px){ .chem-row-controls{flex-wrap:wrap;} }
+.chem-tank-add-row.is-line-add{margin-top:6px;}
+.chem-tank-hd-row2 .chem-tank-hd-actions{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;}
+.chem-tank-addchem-btn{height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chem-tank-addchem-btn:active{transform:scale(.94);}
+/* 3D LED 점멸 이벤트 점 + 범례 점 */
+@keyframes chemLedPulse{0%,100%{opacity:1;}50%{opacity:.58;}}
+.chem-legend i.chem-led{width:10px;height:10px;border:none;box-shadow:none;background:radial-gradient(circle at 34% 30%,#ffffff 0%,rgba(255,255,255,.55) 22%,var(--led-c) 55%,var(--led-d) 100%);box-shadow:0 0 5px 0 var(--led-c),inset 0 -1px 2px rgba(0,0,0,.35);animation:chemLedPulse 1.7s ease-in-out infinite;vertical-align:middle;}
+.chem-led-bath{--led-c:#ef4444;--led-d:#991b1b;}
+.chem-led-half_bath{--led-c:#f97316;--led-d:#9a3412;}
+.chem-led-replenish{--led-c:#2563eb;--led-d:#1e3a8a;}
+.chem-led-rinse_bath{--led-c:#7c3aed;--led-d:#4c1d95;}
+.chem-led-dose{--led-c:#0d9488;--led-d:#134e4a;}
+.chem-led-issue{--led-c:#ea580c;--led-d:#7c2d12;}
+.chem-ev-dot .chem-ev-circle{animation:chemLedPulse 1.5s ease-in-out infinite;transform-origin:center;}
+.chem-ev-dot .chem-ev-glow{animation:chemLedPulse 1.5s ease-in-out infinite;}
+@media (prefers-reduced-motion: reduce){ .chem-ev-dot .chem-ev-circle,.chem-ev-dot .chem-ev-glow,.chem-legend i.chem-led{animation:none;} }
+.chem-ev-date{fill:#1f2937!important;}
+:root[data-theme="dark"] .chem-ev-date{fill:#e5e7eb!important;}
+.chem-ev-lead{stroke:#64748b!important;}
+:root[data-theme="dark"] .chem-ev-lead{stroke:#94a3b8!important;}
+/* 이벤트 점 말풍선(툴팁) */
+.chem-ev-tip{position:fixed;z-index:140;max-width:230px;min-width:140px;padding:8px 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--text);box-shadow:0 8px 22px rgba(14,26,36,.22);font-size:11.5px;font-weight:700;line-height:1.45;}
+.chem-ev-tip .cet-hd{display:flex;align-items:center;gap:5px;margin-bottom:4px;font-size:11.5px;font-weight:800;}
+.chem-ev-tip .cet-row{display:flex;justify-content:space-between;gap:8px;}
+.chem-ev-tip .cet-k{color:var(--muted);font-weight:700;white-space:nowrap;}
+.chem-ev-tip .cet-v{font-weight:800;text-align:right;word-break:break-word;}
+.chem-ev-tip .cet-memo{display:block;margin-top:4px;padding-top:4px;border-top:1px solid var(--line-soft);color:var(--text);font-weight:700;white-space:pre-wrap;word-break:break-word;}
+.chem-ev-badge.t-rinse_bath{background:#7c3aed;}
+.chem-ev-badge.t-dose{background:#0d9488;}
+.chem-edit-group{flex:0 0 58px;min-width:0;height:34px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 6px;font-size:12px;font-weight:700;text-align:center;outline:none;}
+.chem-edit-group:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+/* 은판 무게 기록 모달 */
+.sp-form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;}
+.sp-form-grid .field{margin-bottom:0;}
+.sp-calc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px;}
+.sp-usage-box{display:flex;align-items:center;justify-content:space-between;height:42px;border-radius:10px;border:1px solid var(--tint-line);background:var(--tint-soft);padding:0 10px;font-size:12px;font-weight:700;color:var(--text);}
+.sp-usage-box b{font-size:14px;font-weight:800;color:var(--accent);}
+.sp-table-wrap{max-height:38vh;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line-soft);border-radius:10px;margin-top:4px;}
+.sp-table{width:100%;border-collapse:collapse;font-size:11px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
+.sp-table th{position:sticky;top:0;background:var(--panel2);font-size:10.5px;font-weight:800;color:var(--muted);padding:5px 4px;text-align:right;white-space:nowrap;}
+.sp-table th:first-child,.sp-table td:first-child{text-align:left;}
+.sp-table th:nth-child(6),.sp-table td:nth-child(6){text-align:left;}
+.sp-table td{padding:5px 4px;border-bottom:1px solid var(--line-soft);text-align:right;white-space:nowrap;}
+.sp-table td.sp-note{white-space:normal;word-break:break-word;max-width:110px;}
+.sp-table tr.is-sel{background:var(--tint-soft);}
+.sp-table .sp-rowbtn{height:24px;padding:0 6px;border-radius:6px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:10.5px;font-weight:800;cursor:pointer;}
+.sp-table .sp-rowbtn.del{color:#dc2626;border-color:rgba(220,38,38,.4);}
+
+/* ===== 2026-12-30.6: 로딩바 평균 카드 월/년 토글 ===== */
+.lb-scale-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.lb-scale-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:11px;background:var(--seg-track);border:1px solid var(--seg-line);flex:0 0 auto;}
+.lb-scale-btn{height:28px;min-height:28px;padding:0 10px;border:none;border-radius:9px;background:transparent;color:var(--seg-ink);font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.lb-scale-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:800;box-shadow:var(--seg-shadow);}
+.lb-scale-row .lb-week-btns{flex:1 1 auto;min-width:0;margin-bottom:0;}
+.lb-month-btns{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:3px;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
+.lb-month-btn{min-width:0;height:28px;min-height:28px;padding:0 2px;border-radius:9px;border:none;background:transparent;color:var(--seg-ink);font-size:11.5px;font-weight:700;line-height:1;white-space:nowrap;}
+.lb-month-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:800;box-shadow:var(--seg-shadow);}
+.lb-month-btn.future{opacity:.45;}
 </style>
 </head>
 <body>
@@ -1546,6 +1654,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 <main class="wrap tab-pane hidden" id="pane-silver" data-pane="silver"></main>
 <main class="wrap tab-pane hidden" id="pane-loading" data-pane="loading"></main>
 <main class="wrap tab-pane hidden" id="pane-chem" data-pane="chem"></main>
+<main class="wrap tab-pane hidden" id="pane-attendance" data-pane="attendance"></main>
 <main class="wrap tab-pane hidden" id="pane-defects" data-pane="defects"></main>
 <main class="wrap tab-pane hidden" id="pane-alerts" data-pane="alerts"></main>
 <main class="wrap tab-pane hidden" id="pane-options" data-pane="options"></main>
@@ -1584,6 +1693,11 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
   <button class="tabbtn" data-tab="defects" aria-label="불량공유" title="불량공유">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4 22.3 20.4a1.5 1.5 0 0 1-1.3 2.2H3a1.5 1.5 0 0 1-1.3-2.2z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 8.2v6.4" stroke="#fff7ed" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="18.2" r="1.4" fill="#fff7ed"/></svg>
     <span>불량</span>
+  </button>
+  <!-- 2026-12-30.6: 근퇴 탭 — 출근/퇴근 기록 + 주간 근무시간 -->
+  <button class="tabbtn" data-tab="attendance" aria-label="근퇴 기록" title="근퇴 기록">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="#e0f2fe" stroke="#075985" stroke-width="1.6"/><circle cx="12" cy="12" r="6.4" fill="#f0f9ff" stroke="#0284c7" stroke-width="1"/><path d="M12 7.4V12l3.1 2" fill="none" stroke="#0369a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2.2v1.6M12 20.2v1.6M2.2 12h1.6M20.2 12h1.6" stroke="#075985" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.15" fill="#0284c7"/></svg>
+    <span>근퇴</span>
   </button>
   <button class="tabbtn" data-tab="edu" aria-label="EDU" title="EDU">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22.4 8.4 12 13.6 1.6 8.4z" fill="#4f46e5" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.2 11.2v4.9c0 1.6 2.6 3 5.8 3s5.8-1.4 5.8-3v-4.9" fill="#818cf8" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M21.2 9v5.3" stroke="#f59e0b" stroke-width="1.9" stroke-linecap="round"/><circle cx="21.2" cy="15.3" r="1.5" fill="#fbbf24" stroke="#b45309" stroke-width=".9"/></svg>
@@ -1721,6 +1835,7 @@ const state = {
   lbYear: null,
   lbMonth: null,
   lbWeek: null,
+  lbScale: 'month',   // 2026-12-30.6: 월|년 토글 — month = 1~5주 / year = 1~12월
   lbExpanded: false,
   lbDirty: { silver: {}, electroless: {} },
   lbDirtyInit: false,
@@ -1789,7 +1904,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.5';   // 2026-12-30.5: 페이지별 '이름 입력 중' 인스턴트 알림(D1 editing_presence · 6초 heartbeat · 20초 만료 · 본인/다른 탭 제외) + 은도금 dm² 계산기 합계·자동입력 문구 삭제 → 입력 버튼 우측 빨간 '삭제' 버튼(dm²·A 비우고 자동 저장 후 닫기)
+const TEAM4_VERSION = '2026-12-30.6';   // 2026-12-30.6: 하단 근퇴 탭(출근·퇴근·식사X·주간 근무시간·이전 기록) + 약품·은판 개편(은판 무게 기록 25건 시드·사용량·+약품·약품명·수세조 건욕 보라·3D LED 이벤트 점·전 점 날짜/말풍선·탱크 그룹 연결선·라인별 탱크 추가·관리기준 규격 확장·최신값 규격이탈·Y축 0 고정·지시서 6장 규격 교정) + 로딩바 평균 카드 월/년 토글
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -1969,8 +2084,8 @@ function positionTabIndicator(animate){
 const TAB_ORDER_KEY = 'team4_nav_order_v1';
 const NAV_ROW1_MAX = 7;   // 1열 최대 칸(옵션 1~7 밖의 상한)
 const TAB_ROW1_KEY = 'team4_nav_row1_v1';   // 2026-12-30.2: 1열 표시 개수(1~7 · 기본 7 · 모든 사용자 localStorage)
-const TAB_DEFAULT_ORDER = ['electroless','silver','loading','sarc','chem','defects','edu','alerts'];
-const TAB_LABELS = { electroless:'무전해', silver:'은도금', loading:'로딩바', sarc:'Calc', chem:'약품', defects:'불량', edu:'EDU', alerts:'알림' };
+const TAB_DEFAULT_ORDER = ['electroless','silver','loading','sarc','chem','defects','attendance','edu','alerts'];
+const TAB_LABELS = { electroless:'무전해', silver:'은도금', loading:'로딩바', sarc:'Calc', chem:'약품', defects:'불량', attendance:'근퇴', edu:'EDU', alerts:'알림' };
 const TABNAV = { expanded: false, collapseTab: '' };
 function navRow1Count(){
   try{
@@ -2346,6 +2461,7 @@ function paneElFor(tab){
   if (tab === 'silver') return $('#pane-silver');
   if (tab === 'loading') return $('#pane-loading');
   if (tab === 'chem') return $('#pane-chem');
+  if (tab === 'attendance') return $('#pane-attendance');
   if (tab === 'defects') return $('#pane-defects');
   if (tab === 'alerts') return $('#pane-alerts');
   if (tab === 'options') return $('#pane-options');
@@ -2426,6 +2542,8 @@ function goTab(tab, opts){
   if (tab === 'electroless' || tab === 'silver' || tab === 'loading') scheduleSilentCheck(0);
   // 2026-12-29.6: 약품투입 탭 — 처음 열거나 10초 이상 지났으면 조용히 불러온다
   if (tab === 'chem' && (!CHEM.loaded || Date.now() - CHEM.lastLoadAt > 10000)) chemLoad();
+  // 2026-12-30.6: 근퇴 탭 — 처음 열거나 10초 이상 지난 뒤 다시 불러온다
+  if (tab === 'attendance' && (!ATT.loaded || Date.now() - ATT.lastLoadAt > 10000)) attLoad();
   if (tab === 'alerts' && typeof alertsState === 'object' && alertsState && alertsState.error){ alertsState.error = ''; alertsState.loading = false; }
   // 하단바 상태(활성 아이콘·깜빡임) 먼저 반영
   renderTabChrome();
@@ -2525,6 +2643,7 @@ function renderPane(tab){
   else if (tab === 'loading') renderLoadingBars();
   else if (tab === 'defects') renderDefects();
   else if (tab === 'chem') renderChem();
+  else if (tab === 'attendance') renderAttendance();
   else if (tab === 'alerts') renderAlerts();
   else renderOptions();
   markPaneFresh(tab);
@@ -3968,7 +4087,8 @@ function lbDocSums(kind, year, month){
   const root = kind === 'silver' ? state.silver : state.electroless;
   const map = (root && root.loadingBarsDoc && typeof root.loadingBarsDoc === 'object' && !Array.isArray(root.loadingBarsDoc)) ? root.loadingBarsDoc : {};
   const ym = year + '-' + pad2(month);
-  let mG = 0, mJ = 0, tG = 0, tJ = 0;
+  const yr = String(year);
+  let mG = 0, mJ = 0, tG = 0, tJ = 0, yG = 0, yJ = 0;
   for (const ds of Object.keys(map)){
     if (!/^\d{4}-\d{2}-\d{2}$/.test(ds)) continue;
     const d = (map[ds] && typeof map[ds] === 'object') ? map[ds] : {};
@@ -3976,8 +4096,9 @@ function lbDocSums(kind, year, month){
     const j = Math.max(0, Math.round(Number(d.jakpyo) || 0));
     tG += g; tJ += j;
     if (ds.slice(0, 7) === ym){ mG += g; mJ += j; }
+    if (ds.slice(0, 4) === yr){ yG += g; yJ += j; }
   }
-  return { month: { gongpyo: mG, jakpyo: mJ, any: (mG + mJ) > 0 }, total: { gongpyo: tG, jakpyo: tJ, any: (tG + tJ) > 0 } };
+  return { month: { gongpyo: mG, jakpyo: mJ, any: (mG + mJ) > 0 }, year: { gongpyo: yG, jakpyo: yJ, any: (yG + yJ) > 0 }, total: { gongpyo: tG, jakpyo: tJ, any: (tG + tJ) > 0 } };
 }
 
 function renderLoadingBars(){
@@ -3986,6 +4107,8 @@ function renderLoadingBars(){
   const tY = Number(today.slice(0,4)), tM = Number(today.slice(5,7));
   if (!state.lbYear || !state.lbMonth){ state.lbYear = tY; state.lbMonth = tM; }
   const y = state.lbYear, m = state.lbMonth;
+  // 2026-12-30.6: 좌상단 [월|년] 토글 — month = 1~5주 선택 카드 / year = 1~12월 선택 카드
+  const scale = state.lbScale === 'year' ? 'year' : 'month';
   const dim = daysInMonth(y, m);
   const yStart = dayStr(y,1,1), yEnd = dayStr(y,12,31), monthStart = dayStr(y,m,1), monthEnd = dayStr(y,m,dim);
 
@@ -4105,19 +4228,34 @@ function renderLoadingBars(){
 
 
   // 확장 시 오전/오후/잔업(/수작업) 구분별 평균 표
+  // 2026-12-30.6: '년' 모드에서는 선택 월 평균 · 연간 평균 2열로 표시
   const partTable = (kind, title, parts) => {
     const rowsHTML = (parts || LB_PARTS).map(pt => {
-      const wv = avgRangePart(kind, pt, w.start, w.end), mv = avgRangePart(kind, pt, monthStart, monthEnd), yv = avgRangePart(kind, pt, yStart, yEnd);
+      const mv = avgRangePart(kind, pt, monthStart, monthEnd), yv = avgRangePart(kind, pt, yStart, yEnd);
+      if (scale === 'year') return `<tr><th>${LB_PART_LABELS[pt]}</th>${cell(mv)}${cell(yv)}</tr>`;
+      const wv = avgRangePart(kind, pt, w.start, w.end);
       return `<tr><th>${LB_PART_LABELS[pt]}</th>${cell(wv)}${cell(mv)}${cell(yv)}</tr>`;
     }).join('');
-    return `<div class="lb-part-title">${title}</div>
+    const headHTML = scale === 'year'
+      ? `<tr><th style="width:26%"></th><th>선택 월 평균</th><th>연간 평균</th></tr>`
+      : `<tr><th style="width:26%"></th><th>주간 평균</th><th>월간 평균</th><th>연간 평균</th></tr>`;
+    return `<div class="lb-part-title">${title}${scale === 'year' ? ' · 선택 월 / 연간' : ''}</div>
       <table class="lb-stat-table lb-part-table">
-        <thead><tr><th style="width:26%"></th><th>주간 평균</th><th>월간 평균</th><th>연간 평균</th></tr></thead>
+        <thead>${headHTML}</thead>
         <tbody>${rowsHTML}</tbody>
       </table>`;
   };
   // 확장 시 공표/작표 누적 상세 (월 공표·작표 / 총 공표·작표 · 수작업 제외)
+  // 2026-12-30.6: '년' 모드에서는 선택 월 공표/작표 · 연 누적 공표/작표로 갱신
   const docPartTable = () => {
+    if (scale === 'year'){
+      const rY = (label, s) => `<tr><th>${label}</th><td${s.month.any ? '' : ' class="na"'}>${s.month.any ? s.month.gongpyo : '—'}</td><td${s.month.any ? '' : ' class="na"'}>${s.month.any ? s.month.jakpyo : '—'}</td><td${s.year.any ? '' : ' class="na"'}>${s.year.any ? s.year.gongpyo : '—'}</td><td${s.year.any ? '' : ' class="na"'}>${s.year.any ? s.year.jakpyo : '—'}</td></tr>`;
+      return `<div class="lb-part-title">공표/작표 누적 · 선택 월 ${m}월 공표/작표 · 연 누적 ${y}년 공표/작표</div>
+        <table class="lb-stat-table lb-part-table lb-doc-part-table">
+          <thead><tr><th style="width:26%"></th><th>선택 월 공표</th><th>선택 월 작표</th><th>연 누적 공표</th><th>연 누적 작표</th></tr></thead>
+          <tbody>${rY('은도금', agDocS)}${rY('무전해', elDocS)}</tbody>
+        </table>`;
+    }
     const r = (label, s) => `<tr><th>${label}</th><td${s.month.any ? '' : ' class="na"'}>${s.month.any ? s.month.gongpyo : '—'}</td><td${s.month.any ? '' : ' class="na"'}>${s.month.any ? s.month.jakpyo : '—'}</td><td${s.total.any ? '' : ' class="na"'}>${s.total.any ? s.total.gongpyo : '—'}</td><td${s.total.any ? '' : ' class="na"'}>${s.total.any ? s.total.jakpyo : '—'}</td></tr>`;
     return `<div class="lb-part-title">공표/작표 누적 · 월 누적은 매월 1일 새 달부터 · 총 누적은 전체 기간</div>
       <table class="lb-stat-table lb-part-table lb-doc-part-table">
@@ -4128,16 +4266,31 @@ function renderLoadingBars(){
   const expanded = state.lbExpanded === true;
   const expandedHTML = expanded ? (partTable('silver', '은도금 · 오전 / 오후 / 잔업 평균', LB_PARTS) + partTable('electroless', '무전해 · 오전 / 오후 / 잔업 평균 (수작업 제외)', LB_PARTS) + docPartTable()) : '';
 
-  paneElFor('loading').innerHTML = `
-    <div class="card lb-stats" id="lbStatsCard" role="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="로딩바 평균 카드 ${expanded ? '접기' : '펼치기'}">
-      <div class="lb-stats-hd">
-        <b>로딩바 평균 · 공표/작표 · ${y}년 ${m}월 <span class="lb-tgl">${expanded ? '▴' : '▾'}</span></b>
-        <span>주간 ${w.week}주차(${wkShort(w.start)}~${wkShort(w.end)}) · 월간 ${m}월 · 연간 ${y}년</span>
+  const curYmVal = tY + '-' + pad2(tM);
+  const monthBtnsHTML = Array.from({ length: 12 }, (_, i) => i + 1).map(mm => `<button type="button" class="lb-month-btn${mm === m ? ' active' : ''}${(y + '-' + pad2(mm)) > curYmVal ? ' future' : ''}" data-lb-monthbtn="${mm}" aria-pressed="${mm === m}">${mm}월</button>`).join('');
+  const scaleRowHTML = `<div class="lb-scale-row">
+      <div class="lb-scale-seg" role="group" aria-label="월/년 선택">
+        <button type="button" class="lb-scale-btn${scale === 'month' ? ' active' : ''}" data-lb-scale="month" aria-pressed="${scale === 'month'}">월</button>
+        <button type="button" class="lb-scale-btn${scale === 'year' ? ' active' : ''}" data-lb-scale="year" aria-pressed="${scale === 'year'}">년</button>
       </div>
-      <div class="lb-week-btns">
-        ${weeks.map(wk => `<button type="button" class="lb-week-btn${wk.week === w.week ? ' active' : ''}" data-lb-week="${wk.week}">${wk.week}주</button>`).join('')}
-      </div>
-      <table class="lb-split-table" id="lbSplitTable">
+      ${scale === 'year'
+        ? `<div class="lb-month-btns" id="lbMonthBtns" role="group" aria-label="월 선택">${monthBtnsHTML}</div>`
+        : `<div class="lb-week-btns" id="lbWeekBtns">${weeks.map(wk => `<button type="button" class="lb-week-btn${wk.week === w.week ? ' active' : ''}" data-lb-week="${wk.week}">${wk.week}주</button>`).join('')}</div>`}
+    </div>`;
+  const splitTableHTML = scale === 'year'
+    ? `<table class="lb-split-table" id="lbSplitTable" data-lb-scale="year">
+        <colgroup><col style="width:24%"><col><col><col><col></colgroup>
+        <thead>
+          <tr><th rowspan="2" class="lb-th-corner" aria-label="구분"></th><th colspan="2" class="lb-grp lb-grp-left">로딩바 수</th><th colspan="2" class="lb-grp lb-grp-right">공표/작표 수</th></tr>
+          <tr><th>선택 월 평균</th><th>연간 평균</th><th class="lb-doc-h">선택 월 누적</th><th class="lb-doc-h">연 누적</th></tr>
+        </thead>
+        <tbody>
+          <tr><th>은도금</th>${cell(sMonth)}${cell(sYear)}${docCell(agDocS.month)}${docCell(agDocS.year)}</tr>
+          <tr><th>무전해</th>${cell(eMonth)}${cell(eYear)}${docCell(elDocS.month)}${docCell(elDocS.year)}</tr>
+          <tr class="lb-man-row"><th>무전해 수작업</th>${cell(mMonth)}${cell(mYear)}<td class="lb-doc-v na">—</td><td class="lb-doc-v na">—</td></tr>
+        </tbody>
+      </table>`
+    : `<table class="lb-split-table" id="lbSplitTable" data-lb-scale="month">
         <colgroup><col style="width:24%"><col><col><col><col><col></colgroup>
         <thead>
           <tr><th rowspan="2" class="lb-th-corner" aria-label="구분"></th><th colspan="3" class="lb-grp lb-grp-left">로딩바 수</th><th colspan="2" class="lb-grp lb-grp-right">공표/작표 수</th></tr>
@@ -4148,7 +4301,15 @@ function renderLoadingBars(){
           <tr><th>무전해</th>${cell(eWeek)}${cell(eMonth)}${cell(eYear)}${docCell(elDocS.month)}${docCell(elDocS.total)}</tr>
           <tr class="lb-man-row"><th>무전해 수작업</th>${cell(mWeek)}${cell(mMonth)}${cell(mYear)}<td class="lb-doc-v na">—</td><td class="lb-doc-v na">—</td></tr>
         </tbody>
-      </table>
+      </table>`;
+  paneElFor('loading').innerHTML = `
+    <div class="card lb-stats" id="lbStatsCard" role="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="로딩바 평균 카드 ${expanded ? '접기' : '펼치기'}" data-lb-scale="${scale}">
+      <div class="lb-stats-hd">
+        <b>로딩바 평균 · 공표/작표 · ${y}년${scale === 'year' ? '' : ' ' + m + '월'} <span class="lb-tgl">${expanded ? '▴' : '▾'}</span></b>
+        <span>${scale === 'year' ? `선택 ${m}월 · 연간 ${y}년` : `주간 ${w.week}주차(${wkShort(w.start)}~${wkShort(w.end)}) · 월간 ${m}월 · 연간 ${y}년`}</span>
+      </div>
+      ${scaleRowHTML}
+      ${splitTableHTML}
       ${expandedHTML}
     </div>
 
@@ -4178,11 +4339,29 @@ function renderLoadingBars(){
     </div>
   `;
 
-  // 카드 클릭으로 확장/축소 (주차 버튼은 stopPropagation)
+  // 카드 클릭으로 확장/축소 (주차·월/년·월 선택 버튼은 stopPropagation)
   $('#lbStatsCard').addEventListener('click', (e) => {
-    if (e.target.closest('.lb-week-btn')) return;
+    if (e.target.closest('.lb-week-btn,.lb-scale-btn,.lb-month-btn')) return;
     state.lbExpanded = !(state.lbExpanded === true);
     renderLoadingBars();
+  });
+  paneElFor('loading').querySelectorAll('.lb-scale-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const sc = btn.dataset.lbScale === 'year' ? 'year' : 'month';
+      if (sc === state.lbScale) return;
+      state.lbScale = sc;
+      renderLoadingBars();
+    });
+  });
+  paneElFor('loading').querySelectorAll('.lb-month-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const mm = Number(btn.dataset.lbMonthbtn) || 1;
+      if (mm < 1 || mm > 12) return;
+      state.lbMonth = mm; state.lbWeek = null;
+      renderLoadingBars();
+    });
   });
 
   const goMonth = (delta) => {
@@ -8753,10 +8932,11 @@ function edgeSwipeEnd(e){
    · 그래프: X·Y축 + 규격/관리 기준선 + 측정 꺾은선 + 건욕·반건욕·보충 아이콘 마커 (클릭 → 입력 모달)
    · 입력 모달: 구분(건욕/반건욕/보충) · 투입날짜 · 투입량+단위 · 특이사항 · 투입자(내 이름 자동·수정 가능)
    ============================================================ */
-const CHEM_TYPE_LABEL = { bath: '건욕', half_bath: '반건욕', replenish: '보충', dose: '투입', issue: '이슈' };
-const CHEM_TYPE_ORDER = ['bath', 'half_bath', 'replenish', 'dose', 'issue'];
-const CHEM_INPUT_TYPES = ['bath', 'half_bath', 'replenish'];
+const CHEM_TYPE_LABEL = { bath: '건욕', half_bath: '반건욕', replenish: '보충', dose: '투입', issue: '이슈', rinse_bath: '수세조 건욕' };
+const CHEM_TYPE_ORDER = ['bath', 'half_bath', 'replenish', 'rinse_bath', 'dose', 'issue'];
+const CHEM_INPUT_TYPES = ['bath', 'half_bath', 'replenish', 'rinse_bath'];
 const CHEM_UNIT_OPTS = ['말', 'L', 'kg', 'g', 'mL', 'EA'];
+const CHEM_RINSE_TYPE = 'rinse_bath';   // 2026-12-30.6: 수세조 건욕 — 약품명·투입량·단위 입력칸 자동 숨김(일자·특이사항·투입자만)
 const CHEM_PERIODS = [
   { key: '3m', label: '3개월', days: 90 },
   { key: '6m', label: '6개월', days: 180 },
@@ -8780,7 +8960,9 @@ const CHEM = {
   histOpen: false, histMore: false,   // 2026-12-29.17: 전체 기록(최근 기록) 카드 펼침·이전 기록 내부 스크롤 상태(기본 접힘)
   modal: null, modalBusy: false, modalErr: '',
   tankModal: null, tankModalBusy: false, tankModalErr: '',
-  controlModal: null, controlModalBusy: false, controlModalErr: ''
+  controlModal: null, controlModalBusy: false, controlModalErr: '',
+  silverLogs: [], silverLoaded: false, silverLoading: false, silverModal: null, silverBusy: false, silverErr: '',
+  evTip: ''   // 2026-12-30.6: 이벤트 점 말풍선(툴팁)으로 열린 이벤트 id
 };
 window.__team4Chem = { state: CHEM, periodKey: chemPeriodKey, normalizePeriod: chemNormalizePeriod, render: () => { try { renderChem(); } catch(e){} } };   // 디버그/검증용 훅 (기간 폴백 확인)
 function chemToday(){ return calKstToday(); }
@@ -8938,8 +9120,9 @@ async function chemLoad(force){
 
 /* ---------- 그래프(SVG · CMTS 스타일) ---------- */
 /* 2026-12-29.10: 이벤트 점 색상 — 건욕 빨강 · 반건욕 주황 · 보충 파랑 (좌측 상단 범례 점과 동일) */
-const CHEM_EV_COLOR = { bath: '#ef4444', half_bath: '#f97316', replenish: '#2563eb', dose: '#7c3aed', issue: '#ea580c' };
-const CHEM_DOT_R = 3.4;   // stroke 1.2 포함 지름 8px = 범례 점(8px)과 동일
+// 2026-12-30.6: 이벤트 점 색상 — 건욕 빨강 · 반건욕 주황 · 보충 파랑 · 수세조 건욕 보라(#7c3aed) · 투입 teal · 이슈 주황
+const CHEM_EV_COLOR = { bath: '#ef4444', half_bath: '#f97316', replenish: '#2563eb', rinse_bath: '#7c3aed', dose: '#0d9488', issue: '#ea580c' };
+const CHEM_DOT_R = 3.7;   // stroke 포함 지름 8~9px = 범례 LED 점과 동일
 // 측정 곡선의 해당 날짜 Y 값(선형 보간 · 범위 밖은 가장 가까운 끝값)
 function chemInterpValue(pts, d){
   if (!pts || !pts.length) return null;
@@ -8976,9 +9159,13 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   if (!Number.isFinite(lo) || !Number.isFinite(hi)){ lo = 0; hi = 100; }
   if (lo === hi){ lo -= 1; hi += 1; }
   const pad = (hi - lo) * 0.14;
+  // 2026-12-30.6: 데이터·규격선·관리기준선이 모두 0 이상이면 Y축 하단을 0 이상으로 고정 (음수 눈금 금지)
+  const nonNeg = nums.length ? nums.every(v => Number.isFinite(v) && v >= 0) : true;
   lo -= pad; hi += pad;
+  if (nonNeg) lo = Math.max(0, lo);
   const yAt = v => T + (1 - (v - lo) / (hi - lo)) * ph;
   let out = `<svg class="chem-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(item.item_name)} 추이 그래프" data-chem-graph="${esc(item.item_key)}" data-chem-from="${esc(dom.from)}" data-chem-to="${esc(dom.to)}">`;
+  out += chemLedDefsSVG();
   // X·Y 축 (CMTS 스타일)
   out += `<line class="chem-axis chem-axis-y" x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}" stroke="var(--muted)" stroke-width="1.1"/>`;
   out += `<line class="chem-axis chem-axis-x" x1="${L}" y1="${T + ph}" x2="${W - R}" y2="${T + ph}" stroke="var(--muted)" stroke-width="1.1"/>`;
@@ -9046,9 +9233,11 @@ function chemGraphSvg(item, tank, pts, evs, dom){
     placed.push({ x: cx, y: cy });
     dots.push({ id: e.id, type: e.event_type, date: e.event_date, x: cx, y: cy });
     const col = CHEM_EV_COLOR[e.event_type] || '#64748b';
+    const gradId = 'chemLedGrad-' + e.event_type;
     out += `<g class="chem-ev-mk chem-ev-dot ev-${esc(e.event_type)}" data-chem-ev="${esc(e.id)}" data-chem-etype="${esc(e.event_type)}" data-chem-date="${esc(e.event_date)}">`
-      + `<circle class="chem-ev-hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="10" fill="transparent"/>`
-      + `<circle class="chem-ev-circle" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${CHEM_DOT_R}" fill="${col}" stroke="#ffffff" stroke-width="1.2"/>`
+      + `<circle class="chem-ev-hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="11" fill="transparent"/>`
+      + `<circle class="chem-ev-glow" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(CHEM_DOT_R + 2.6).toFixed(1)}" fill="${col}" opacity=".42" filter="url(#chemLedGlow)"/>`
+      + `<circle class="chem-ev-circle" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${CHEM_DOT_R}" fill="url(#${gradId})" stroke="rgba(15,23,42,.35)" stroke-width=".6"/>`
       + `</g>`;
   }
   /* 2026-12-29.12: 건욕(bath) 점 상단에 날짜(MM/DD) 라벨 — x축 라벨과 같은 글자 크기(EV_LABEL_FS 7.5)
@@ -9079,7 +9268,8 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   };
   const dataPts = pts.map(p => ({ x: xAt(p.measured_at), y: yAt(Number(p.value)) }));
   const placedLabels = [];
-  const bathDots = dots.filter(d => d.type === 'bath');
+  // 2026-12-30.6: 건욕뿐 아니라 모든 이벤트 점(반건욕·보충·수세건욕·투입·이슈) 위에 MM/DD 날짜 라벨 + 겹치면 대각선 지시선
+  const bathDots = dots;
   for (const d of bathDots){
     const txt = lab(d.date);
     const w = evLabelW(txt);
@@ -9144,23 +9334,41 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   out += `</svg>`;
   return out;
 }
-/* 2026-12-29.18: 용액 분석 경고등 판정 단일 규칙 (서버 worker_template.js chemSpecStatus 와 동일)
-   · 규격하 <= 분석값 <= 규격상 → 정상(경고등 없음) — 관리기준(control_line) 위·아래 무관하게 판정에 쓰지 않는다
-   · 분석값 > 규격상 → ▲ 규격이탈(빨강 깜빡임) / 분석값 < 규격하 → ▼ 규격이탈(파랑 깜빡임)
-   · 경계값(= 규격하, = 규격상)은 정상 · 관리기준은 그래프 검은 점선 표시에만 쓴다 */
+/* 2026-12-30.6: 3D LED 점멸 이벤트 점 — 신호등 불빛 느낌의 방사형 그라데이션 + 광택 하이라이트 + 부드러운 발광 + 은은한 점멸 */
+function chemLedDefsSVG(){
+  const g = (id, hi, mid, lo) => `<radialGradient id="${id}" cx="34%" cy="30%" r="78%"><stop offset="0%" stop-color="#ffffff"/><stop offset="26%" stop-color="${hi}"/><stop offset="62%" stop-color="${mid}"/><stop offset="100%" stop-color="${lo}"/></radialGradient>`;
+  return `<defs>`
+    + g('chemLedGrad-bath', '#fecaca', '#ef4444', '#7f1d1d')
+    + g('chemLedGrad-half_bath', '#fed7aa', '#f97316', '#7c2d12')
+    + g('chemLedGrad-replenish', '#bfdbfe', '#2563eb', '#1e3a8a')
+    + g('chemLedGrad-rinse_bath', '#ddd6fe', '#7c3aed', '#3b0764')
+    + g('chemLedGrad-dose', '#99f6e4', '#0d9488', '#134e4a')
+    + g('chemLedGrad-issue', '#fed7aa', '#ea580c', '#7c2d12')
+    + `<filter id="chemLedGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
+    + `</defs>`;
+}
+/* 2026-12-30.6: 용액 분석 경고등/이탈 판정 단일 규칙 (서버 worker_template.js chemSpecStatus 와 동일)
+   · 유효 상한 = max(spec_max, control_line) — 둘 다 있을 때 control_line 이 규격상보다 바깥이면 그 값까지 정상
+   · 유효 하한 = min(spec_min, control_line) — 둘 다 있을 때 control_line 이 규격하보다 바깥이면 그 값까지 정상
+   · control_line 이 규격 안쪽이면 기존대로 spec_min~spec_max 유지 · 경계값(=상한, =하한)은 정상 · 규격이 아예 없으면 na(—) */
 function chemSpecStatus(it, v){
   const bnd = x => (x === null || x === undefined || x === '') ? NaN : Number(x);
-  const sMin = bnd(it.spec_min), sMax = bnd(it.spec_max);
+  let sMin = bnd(it.spec_min), sMax = bnd(it.spec_max);
+  const ctrl = bnd(it.control_line);
+  if (Number.isFinite(ctrl)){
+    if (Number.isFinite(sMax)) sMax = Math.max(sMax, ctrl);
+    if (Number.isFinite(sMin)) sMin = Math.min(sMin, ctrl);
+  }
   const val = Number(v);
   if (Number.isFinite(val)){
     if (Number.isFinite(sMax) && val > sMax) return { cls: 'out-spec', dir: 'high', label: '▲ 규격이탈', out: true };
     if (Number.isFinite(sMin) && val < sMin) return { cls: 'out-spec', dir: 'low', label: '▼ 규격이탈', out: true };
   }
   const any = Number.isFinite(sMin) || Number.isFinite(sMax);
-  return any ? { cls: 'ok', label: '정상', out: false } : { cls: 'na', label: '—', out: false };
+  return any ? { cls: 'ok', dir: null, label: '정상', out: false } : { cls: 'na', dir: null, label: '—', out: false };
 }
 // 2026-12-30.2: 약품 메인 탱크 카드 규격 이탈 판정 — 탱크 항목별 최신 분석값이 규격 바깥이면 경고(규격상 초과 high · 규격하 미달 low 우선)
-function chemLatestAnalysisValue(tankNo, it){
+function chemLatestAnalysis(tankNo, it){
   const nm = chemLow(it.item_name), un = chemLow(it.unit);
   let best = null;
   for (const arr of [CHEM.recentAnalyses, CHEM.analyses]){
@@ -9169,7 +9377,11 @@ function chemLatestAnalysisValue(tankNo, it){
       if (!best || String(a.measured_at) > String(best.measured_at)) best = a;
     }
   }
-  return best ? Number(best.value) : null;
+  return best;
+}
+function chemLatestAnalysisValue(tankNo, it){
+  const b = chemLatestAnalysis(tankNo, it);
+  return b ? Number(b.value) : null;
 }
 function chemTankOutDir(tankNo){
   let low = false;
@@ -9220,7 +9432,8 @@ function chemItemCardHTML(it, tank, allEvents, dom){
     .filter(a => a.tank_no === tank.tank_no && chemLow(a.item_name) === nm && chemLow(a.unit) === un)
     .sort((a, b) => String(a.measured_at).localeCompare(String(b.measured_at)));
   const pts = all.filter(a => a.measured_at >= dom.from && a.measured_at <= dom.to);
-  const latest = all.length ? all[all.length - 1] : null;
+  // 2026-12-30.6: 경고 배지·최신값은 기간과 무관한 '제일 최신 분석값' 기준(과거 이탈 무시)
+  const latest = chemLatestAnalysis(tank.tank_no, it) || (all.length ? all[all.length - 1] : null);
   const bparts = [];
   if (it.spec_min !== null || it.spec_max !== null) bparts.push('규격 ' + chemFmtVal(it.spec_min) + '~' + chemFmtVal(it.spec_max));
   if (it.control_line !== null && it.control_line !== undefined) bparts.push('관리기준 ' + chemFmtVal(it.control_line));
@@ -9234,7 +9447,6 @@ function chemItemCardHTML(it, tank, allEvents, dom){
       <div class="chem-item-hd-right">
         <span class="chem-item-latest">${latestTxt}</span>
         ${badge}
-        <button type="button" class="chem-item-ico chem-item-add" data-chem-item-add="${esc(it.item_key)}" aria-label="${esc(it.item_name)} 약품투입 기록 추가" title="약품투입 기록 추가">＋</button>
         <button type="button" class="chem-item-ico chem-item-opt" data-chem-item-opt="${esc(it.item_key)}" aria-label="${esc(it.item_name)} 관리 기준 설정" title="관리 기준">${CHEM_GEAR_SVG}</button>
       </div>
     </div>
@@ -9247,7 +9459,8 @@ function chemEventRowHTML(e, showTank){
   const t = CHEM_TYPE_LABEL[e.event_type] || e.event_type;
   const amt = chemFmtAmt(e);
   const parts = [];
-  if (e.chemical_name) parts.push(esc(e.chemical_name));
+  const evName = String(e.chem_name || e.chemical_name || '').trim();
+  if (evName) parts.push(esc(evName));
   if (amt) parts.push('<b>' + esc(amt) + '</b>');
   const meta = [];
   if (e.created_by) meta.push('투입자 ' + esc(e.created_by));
@@ -9298,9 +9511,8 @@ function renderChem(){
   let html = `<div id="chemRoot">`;
   // 2026-12-29.9: 보기 토글 + ＋기록을 첫 줄에, 라인 토글(전체·은도금·무전해) + 관리자 옵션(톱니) 아이콘을 바로 아래 한 줄에 배치
   const chemGearBtn = `<button type="button" class="chem-edit-gear${CHEM.editMode ? ' active' : ''}" id="chemEditBtn" aria-label="배치/명칭·공정 연결 편집" title="배치/명칭 편집" aria-pressed="${CHEM.editMode ? 'true' : 'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.65 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.05.24.25.42.5.42h3.84c.25 0 .45-.18.5-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>`;
-  // 2026-12-29.12: [⚙ 옵션] 우측에 + 기호만 있는 아이콘 버튼(기록 추가) — 맨 아래 전체 폭 ＋ 기록 버튼은 삭제
-  const chemAddBtn = `<button type="button" class="chem-edit-gear chem-add-icon" id="chemAddBtn" aria-label="기록 추가" title="기록 추가"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button>`;
-  // 2026-12-29.12: 상단 컨트롤 = [탱크별|전체 기록] · [전체|은도금|무전해] · [⚙] · [+] (한 줄 · 좁으면 순서대로 줄바꿈)
+  // 2026-12-30.6: 상단 컨트롤 = [탱크별|전체 기록] · [전체|은도금|무전해] · [⚙] · [은판] (한 줄 넘침 0 · 기존 + 기록 아이콘 삭제)
+  const chemSilverBtn = `<button type="button" class="chem-silver-btn" id="chemSilverBtn" aria-label="은판 무게 기록" title="은판 무게 기록">은판</button>`;
   html += `<div class="card chem-top-card">
     <div class="chem-row chem-row-top chem-row-controls">
       <div class="chem-seg chem-view-seg" role="group" aria-label="보기 선택">
@@ -9313,7 +9525,7 @@ function renderChem(){
         <button type="button" class="chem-seg-btn${line === 'electroless' ? ' active' : ''}" data-chem-line="electroless" aria-pressed="${line === 'electroless'}">무전해</button>
       </div>
       ${(CHEM.view === 'tanks' && adminHashGet()) ? chemGearBtn : ''}
-      ${chemAddBtn}
+      ${chemSilverBtn}
     </div>
   </div>`;
 
@@ -9336,7 +9548,7 @@ function renderChem(){
         ${histOpen ? (evs.length
           ? `<div class="chem-hist-list${histMore ? ' is-scroll' : ''}" id="chemHistList">${shown.map(e => chemEventRowHTML(e, true)).join('')}</div>`
             + ((evs.length > HIST_PREVIEW && !histMore) ? `<button type="button" class="btn-sm chem-hist-more-btn" id="chemHistMoreBtn">이전 기록 (${histRest}건)</button>` : '')
-          : `<div class="chem-empty">아직 기록이 없어요.<br>＋ 기록으로 건욕·반건욕·보충을 남겨 보세요.</div>`) : ''}
+          : `<div class="chem-empty">아직 기록이 없어요.<br>+약품 버튼으로 건욕·반건욕·수세조 건욕·보충을 남겨 보세요.</div>`) : ''}
       </div>
     </div>`;
     html += `</div>`;
@@ -9397,6 +9609,7 @@ function renderChem(){
             </div>
             <div class="chem-edit-info"><span class="chem-tcard-no">${esc(t.tank_no)}</span><span class="chem-tcard-code">${esc(chemTankCode(t))}</span></div>
             <input type="text" class="chem-edit-name" data-chem-name="${esc(t.tank_key)}" maxlength="60" value="${esc(t.display_name || '')}" placeholder="${esc(t.tank_name || t.tank_no)}" aria-label="${esc(t.tank_no)} 표시 명칭" autocomplete="off">
+            <input type="text" class="chem-edit-group" data-chem-group="${esc(t.tank_key)}" maxlength="20" value="${esc(t.group_name || '')}" placeholder="그룹" aria-label="${esc(t.tank_no)} 그룹" autocomplete="off">
             <button type="button" class="chem-hide-btn${hid ? ' is-hidden' : ''}" data-chem-hide="${esc(t.tank_key)}" aria-pressed="${hid ? 'true' : 'false'}" aria-label="${esc(t.tank_no)} ${hid ? '메인에 표시하기' : '메인에서 숨기기'}" title="${hid ? '메인에 표시하기' : '메인에서 숨기기'}">${hid ? '숨김' : '표시중'}</button>
           </div>`;
         });
@@ -9411,7 +9624,7 @@ function renderChem(){
           const bathShort = bi.last ? ((bi.isInit ? '초기 ' : '건욕 ') + bi.last.slice(5).replace('-', '/')) : '건욕 -';
           const bathCls = bi.cls && bi.cls.indexOf('chem-bath-badge') === 0 ? bi.cls : ('chem-bath-badge' + (bi.last ? '' : ' none'));
           const outDir = chemTankOutDir(t.tank_no);   // 2026-12-30.2: 현재 규격 이탈 항목이 있으면 카드 자체 경고 색·깜빡임
-          html += `<button type="button" class="chem-tcard${outDir ? ' chem-tcard-out out-' + outDir : ''}" data-chem-tank="${esc(t.tank_no)}" data-chem-tline="${esc(t.line_id)}" data-chem-tkey="${esc(t.tank_key)}" data-chem-out="${outDir || 'none'}" aria-label="${esc(lineShort)} ${esc(t.tank_no)} ${esc(chemTankDisplayName(t))}${code ? ' ' + esc(code) : ''}${outDir ? ' · 규격 이탈' : ''} 상세 보기">
+          html += `<button type="button" class="chem-tcard${outDir ? ' chem-tcard-out out-' + outDir : ''}" data-chem-tank="${esc(t.tank_no)}" data-chem-tline="${esc(t.line_id)}" data-chem-tkey="${esc(t.tank_key)}" data-chem-group="${esc(t.group_name || '')}" data-chem-out="${outDir || 'none'}" aria-label="${esc(lineShort)} ${esc(t.tank_no)} ${esc(chemTankDisplayName(t))}${code ? ' ' + esc(code) : ''}${outDir ? ' · 규격 이탈' : ''} 상세 보기">
             <div class="chem-tcard-main">
               <div class="chem-tcard-top"><span class="chem-line-badge line-${esc(t.line_id === 'electroless' ? 'electroless' : 'silver')}">${esc(lineShort)}</span><span class="chem-tcard-no">${esc(t.tank_no)}</span></div>
               <div class="chem-tcard-name${chemTankNameClass(chemTankDisplayName(t))}">${chemTankNameHTML(chemTankDisplayName(t))}</div>
@@ -9424,14 +9637,12 @@ function renderChem(){
       if (!list.length && !CHEM.editMode){
         html += `<div class="chem-empty chem-section-empty">${hiddenCnt > 0 ? '숨긴 탱크만 있어요 — 편집(톱니)에서 표시로 바꿀 수 있어요.' : chemLineLabel(ln) + ' 탱크가 아직 없어요.'}</div>`;
       }
-      // 비편집 모드는 그리드 랩퍼 + 그리드 +
-      html += CHEM.editMode ? `</div></div>` : `</div></div></div>`;
+      // 비편집 모드는 그리드 랩퍼 + 그리드 + 라인별 탱크 추가 버튼
+      html += CHEM.editMode ? `</div></div>` : `</div></div><button type="button" class="btn-sm chem-tank-add-row is-line-add" data-chem-add-line="${esc(ln)}" aria-label="${esc(chemLineLabel(ln))} 탱크 추가">＋ ${esc(chemLineLabel(ln))} 탱크 추가</button></div>`;
     }
     if (!anyTank && !CHEM.editMode && !CHEM.tanks.length){
       html += `<div class="card"><div class="chem-empty"><b>탱크가 아직 없어요</b><div>MES 동기화가 들어오거나 ＋ 탱크로 등록하면 탱크별 분석값·입력 이력을 관리할 수 있어요.</div></div></div>`;
     }
-    // 2026-12-29.9: 수동 공정 연결 선택 UI 제거 — 순서(배치)만으로 기본 연결선이 자동으로 그려진다
-    if (!CHEM.editMode) html += `<button type="button" class="btn-sm chem-tank-add-row" id="chemTankAddBtn">＋ 탱크 추가</button>`;
   } else {
   // 탱크 상세
   const bi = chemBathInfo(tank);
@@ -9456,7 +9667,10 @@ function renderChem(){
       </div>
       <div class="chem-tank-hd-row chem-tank-hd-row2">
         <span class="${bi.cls}" id="chemBathBadge">${esc(bi.main)}${bi.alert ? ' · ' + esc(bi.alert) : ''}</span>
-        <button type="button" class="chem-tank-cfg-icon" id="chemTankCfgBtn" aria-label="탱크 설정" title="탱크 설정">${CHEM_GEAR_SVG}</button>
+        <span class="chem-tank-hd-actions">
+          <button type="button" class="chem-tank-cfg-icon" id="chemTankCfgBtn" aria-label="탱크 설정" title="탱크 설정">${CHEM_GEAR_SVG}</button>
+          <button type="button" class="chem-tank-addchem-btn" id="chemTankAddChemBtn" aria-label="약품투입 기록 추가" title="약품투입 기록 추가">+약품</button>
+        </span>
       </div>
     </div>
     ${meta.length ? `<div class="chem-tank-meta">${meta.join(' · ')}</div>` : ''}
@@ -9469,9 +9683,10 @@ function renderChem(){
     <span class="chem-period-range">${esc(dom.from)} ~ ${esc(dom.to)}</span>
   </div>`;
   html += `<div class="chem-legend" id="chemLegend">
-    <span><i style="background:#ef4444"></i>건욕</span>
-    <span><i style="background:#f97316"></i>반건욕</span>
-    <span><i style="background:#2563eb"></i>보충</span>
+    <span><i class="chem-led chem-led-bath"></i>건욕</span>
+    <span><i class="chem-led chem-led-half_bath"></i>반건욕</span>
+    <span><i class="chem-led chem-led-replenish"></i>보충</span>
+    <span><i class="chem-led chem-led-rinse_bath"></i>수세건욕</span>
     <span class="chem-lg chem-lg-specmax"><i></i>규격상</span>
     <span class="chem-lg chem-lg-specmin"><i></i>규격하</span>
     <span class="chem-lg chem-lg-control"><i></i>관리기준</span>
@@ -9483,7 +9698,7 @@ function renderChem(){
   }
   html += `<div class="card chem-hist-card" id="chemHistCard">
     <div class="card-title"><span>${esc(tank.tank_no)} 입력 기록</span><span class="chem-hist-range">${esc(chemPeriodLabel())}</span></div>
-    ${hist.length ? hist.map(e => chemEventRowHTML(e, false)).join('') : `<div class="chem-empty">아직 기록이 없어요.<br>＋ 기록으로 건욕·반건욕·보충을 남겨 보세요.</div>`}
+    ${hist.length ? hist.map(e => chemEventRowHTML(e, false)).join('') : `<div class="chem-empty">아직 기록이 없어요.<br>+약품 버튼으로 건욕·반건욕·수세조 건욕·보충을 남겨 보세요.</div>`}
   </div>`;
   html += `</div>`;
   }
@@ -9512,6 +9727,8 @@ function drawChemLinks(){
       if (!cardsArr.length){ svg.innerHTML = ''; return; }
       const r1 = (n) => Math.round(n * 10) / 10;
       const rects = cardsArr.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left - wr.left, t: r.top - wr.top, r: r.right - wr.left, b: r.bottom - wr.top, w: r.width, h: r.height }; });
+      const groups = cardsArr.map(el => String(el.dataset.chemGroup || '').trim());
+      const anyGroup = groups.some(g => g !== '');
       const first = rects[0];
       // 가운데 gutter(두 열 사이 통로) 한가운데 x — 1열 오른쪽 끝과 2열 왼쪽 끝의 정중앙
       let gutterX = null;
@@ -9522,12 +9739,11 @@ function drawChemLinks(){
         gutterX = (col1Right + firstCol2.l) / 2;
       }
       const wrapH = wr.height;
-      const PAD = 5;   // 랩퍼 상하 여백(6px) 안쪽 — 선이 랩퍼 밖(섹션 헤더·＋ 탱크 추가 버튼)으로 넘어가지 않는다
-      const parts = [];
-      for (let i = 0; i < cardsArr.length - 1; i++){
-        const a = cardsArr[i], b = cardsArr[i + 1];
-        const ra = rects[i], rb = rects[i + 1];
-        if (!(ra.w > 1) || !(rb.w > 1)) continue;
+      const PAD = 5;   // 랩퍼 상하 여백(6px) 안쪽 — 선이 랩퍼 밖으로 넘어가지 않는다
+      const pathFor = (ia, ib) => {
+        const a = cardsArr[ia], b = cardsArr[ib];
+        const ra = rects[ia], rb = rects[ib];
+        if (!(ra.w > 1) || !(rb.w > 1)) return null;
         const ax = ra.l + ra.w / 2, bx = rb.l + rb.w / 2;
         const isBridge = (rb.t < ra.t - 4) && (rb.l > ra.l + 4);   // 1열 맨 아래 → 2열 맨 위 (열 전환)
         let d = '';
@@ -9547,10 +9763,25 @@ function drawChemLinks(){
           const my = ra.t + ra.h / 2;
           d = 'M' + r1(ra.r) + ' ' + r1(my) + ' H' + r1(rb.l);
         } else {
-          continue;
+          return null;
         }
-        const aid = 'auto-' + (i + 1);
-        parts.push('<path class="chem-link-path chem-link-auto" data-chem-link-path="' + aid + '" data-chem-link-auto="1" data-from="' + esc(a.dataset.chemTank || '') + '" data-to="' + esc(b.dataset.chemTank || '') + '" d="' + d + '"/>');
+        return { d, from: a.dataset.chemTank || '', to: b.dataset.chemTank || '', group: String(groups[ia] || '') };
+      };
+      // 2026-12-30.6: 탱크 그룹(group_name) 연결 — 같은 그룹끼리만 연결(1~5 그룹·6~9 그룹 서로 다른 그룹 사이는 연결선 없음)
+      //  · 어떤 탱크에도 그룹이 없으면 기존처럼 표시 순서대로 전부 연결(호환)
+      const parts = [];
+      let pid = 0;
+      const pushPath = (info) => {
+        if (!info) return;
+        pid++;
+        parts.push('<path class="chem-link-path chem-link-auto" data-chem-link-path="auto-' + pid + '" data-chem-link-auto="1" data-from="' + esc(info.from) + '" data-to="' + esc(info.to) + '" data-chem-link-group="' + esc(info.group) + '" d="' + info.d + '"/>');
+      };
+      if (!anyGroup){
+        for (let i = 0; i < cardsArr.length - 1; i++) pushPath(pathFor(i, i + 1));
+      } else {
+        const byGroup = new Map();
+        cardsArr.forEach((el, i) => { const g = groups[i]; if (!g) return; if (!byGroup.has(g)) byGroup.set(g, []); byGroup.get(g).push(i); });
+        for (const [g, idxs] of byGroup){ for (let k = 0; k < idxs.length - 1; k++) pushPath(pathFor(idxs[k], idxs[k + 1])); }
       }
       svg.innerHTML = parts.join('');
     });
@@ -9560,7 +9791,7 @@ function chemBuildEditDraft(){
   const draft = [];
   for (const ln of ['silver', 'electroless']){
     for (const t of CHEM.tanks.filter(t => t.line_id === ln)){
-      draft.push({ tank_key: t.tank_key, line_id: t.line_id, tank_no: t.tank_no, tank_name: t.tank_name || '', display_name: t.display_name || '', is_hidden: !!t.is_hidden });
+      draft.push({ tank_key: t.tank_key, line_id: t.line_id, tank_no: t.tank_no, tank_name: t.tank_name || '', display_name: t.display_name || '', group_name: t.group_name || '', is_hidden: !!t.is_hidden });
     }
   }
   return draft;
@@ -9907,20 +10138,21 @@ function bindChemShell(){
   const root = $('#chemRoot'); if (!root) return;
   const retry = $('#chemRetryBtn'); if (retry) retry.addEventListener('click', () => { CHEM.error = ''; CHEM.loaded = false; renderChem(); });
   root.addEventListener('click', (e) => {
-    // 2026-12-29.10: 빈 그래프 탭 입력 삭제 — 그래프의 색상 점을 탭하면 그 기록만 수정, ＋ 버튼으로 새 기록
+    // 2026-12-30.6: 이벤트 점 클릭/터치 → 말풍선(일자/약품명/투입량/특이사항) · 바깥 탭 시 닫힘 (기록 수정은 아래 입력 기록의 수정 버튼)
     const evDot = e.target.closest('[data-chem-ev]');
     if (evDot){
       const ev = CHEM.events.find(x => x.id === evDot.dataset.chemEv);
-      if (ev) openChemModal(ev);
+      if (ev) chemShowEvTip(ev, evDot);
       return;
     }
-    const itemAdd = e.target.closest('[data-chem-item-add]');
-    if (itemAdd){
-      const it = CHEM.items.find(x => x.item_key === itemAdd.dataset.chemItemAdd);
+    if (e.target.closest('#chemSilverBtn')){ openSilverPlateModal(); return; }
+    if (e.target.closest('#chemTankAddChemBtn')){
       const tk = chemTankOf(CHEM.tankNo);
-      if (it && tk) openChemModal(null, { line: tk.line_id, tank_no: tk.tank_no, event_date: chemToday() });
+      if (tk) openChemModal(null, { line: tk.line_id, tank_no: tk.tank_no, event_date: chemToday() });
       return;
     }
+    const lineAdd = e.target.closest('[data-chem-add-line]');
+    if (lineAdd){ openChemTankModal(null, lineAdd.dataset.chemAddLine === 'electroless' ? 'electroless' : 'silver'); return; }
     const itemOpt = e.target.closest('[data-chem-item-opt]');
     if (itemOpt){ openChemControlModal(itemOpt.dataset.chemItemOpt); return; }
     const tblToggle = e.target.closest('[data-chem-table-toggle]');
@@ -9998,8 +10230,7 @@ function bindChemShell(){
       if (!navBack()){ CHEM.tankNo = ''; const ms0 = $('#mainScroll'); if (ms0) ms0.scrollTop = 0; renderChem(); }
       return;
     }
-    if (e.target.closest('#chemAddBtn')){ openChemModal(null); return; }
-    if (e.target.closest('#chemTankAddBtn') || e.target.closest('#chemEmptyAddBtn')){ openChemTankModal(null); return; }
+    if (e.target.closest('#chemEmptyAddBtn')){ openChemTankModal(null); return; }
     if (e.target.closest('#chemTankCfgBtn')){ openChemTankModal(chemTankOf(CHEM.tankNo)); return; }
     // 2026-12-29.9: 편집 패널 각 행의 숨김/표시 토글 — 초안에만 반영, 저장을 누르면 PATCH 로 저장
     const hideBtn = e.target.closest('[data-chem-hide]');
@@ -10035,9 +10266,17 @@ function bindChemShell(){
   });
   root.addEventListener('input', (e) => {
     const inp = e.target.closest ? e.target.closest('[data-chem-name]') : null;
-    if (!inp) return;
-    const it = (CHEM.editDraft || []).find(x => x.tank_key === inp.dataset.chemName);
-    if (it) it.display_name = inp.value;
+    if (inp){
+      const it = (CHEM.editDraft || []).find(x => x.tank_key === inp.dataset.chemName);
+      if (it) it.display_name = inp.value;
+      return;
+    }
+    const grp = e.target.closest ? e.target.closest('[data-chem-group]') : null;
+    if (grp){
+      const it = (CHEM.editDraft || []).find(x => x.tank_key === grp.dataset.chemGroup);
+      if (it) it.group_name = grp.value;
+      return;
+    }
   });
 }
 function chemEditMove(key, dir){
@@ -10057,7 +10296,7 @@ async function saveChemLayout(){
   const cnt = {};
   const tanks = d.map(x => {
     cnt[x.line_id] = cnt[x.line_id] === undefined ? 0 : cnt[x.line_id] + 1;
-    return { tank_key: x.tank_key, display_name: String(x.display_name || '').trim(), sort_order: cnt[x.line_id], is_hidden: !!x.is_hidden };
+    return { tank_key: x.tank_key, display_name: String(x.display_name || '').trim(), group_name: String(x.group_name || '').trim(), sort_order: cnt[x.line_id], is_hidden: !!x.is_hidden };
   });
   try {
     const res = await fetch('/api/chem/tanks', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Admin-Pin-Hash': h }, body: JSON.stringify({ tanks }) });
@@ -10083,6 +10322,51 @@ async function deleteChemEvent(id){
     chemLoad(true);
   } catch(err){ toast((err && err.message) || '삭제 실패'); }
 }
+
+/* 2026-12-30.6: 그래프 이벤트 점 말풍선(툴팁) — 일자 / 약품명 / 투입량 / 특이사항 · 바깥 탭 시 닫힘 */
+function chemCloseEvTip(){
+  CHEM.evTip = '';
+  const el = document.getElementById('chemEvTip');
+  if (el && el.parentNode) el.parentNode.removeChild(el);
+}
+function chemShowEvTip(ev, anchorEl){
+  if (!ev) return;
+  if (CHEM.evTip === ev.id){ chemCloseEvTip(); return; }
+  chemCloseEvTip();
+  CHEM.evTip = ev.id;
+  const isRinse = ev.event_type === CHEM_RINSE_TYPE;
+  const typ = CHEM_TYPE_LABEL[ev.event_type] || ev.event_type || '';
+  const nm = String(ev.chem_name || ev.chemical_name || '').trim();
+  const amt = chemFmtAmt(ev);
+  const memo = String(ev.memo || '').trim();
+  const tip = document.createElement('div');
+  tip.className = 'chem-ev-tip'; tip.id = 'chemEvTip'; tip.setAttribute('role', 'tooltip');
+  let h = `<div class="cet-hd"><span class="chem-ev-badge t-${esc(ev.event_type)}">${esc(typ)}</span></div>`;
+  h += `<div class="cet-row"><span class="cet-k">일자</span><span class="cet-v">${esc(ev.event_date || '')}</span></div>`;
+  if (!isRinse){
+    h += `<div class="cet-row"><span class="cet-k">약품명</span><span class="cet-v">${esc(nm || '—')}</span></div>`;
+    h += `<div class="cet-row"><span class="cet-k">투입량</span><span class="cet-v">${esc(amt || '—')}</span></div>`;
+  }
+  h += `<div class="cet-row"><span class="cet-k">특이사항</span><span class="cet-v">${memo ? esc(memo) : '—'}</span></div>`;
+  tip.innerHTML = h;
+  document.body.appendChild(tip);
+  try {
+    const ar = anchorEl.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    const vw = window.innerWidth || 390, vh = window.innerHeight || 700;
+    let left = ar.left + ar.width / 2 - tw / 2;
+    left = Math.max(8, Math.min(vw - tw - 8, left));
+    let top = ar.top - th - 8;
+    if (top < 8) top = Math.min(vh - th - 8, ar.bottom + 8);
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+  } catch(e){}
+}
+document.addEventListener('click', (e) => {
+  if (!CHEM.evTip) return;
+  if (e.target && e.target.closest && (e.target.closest('#chemEvTip') || e.target.closest('[data-chem-ev]'))) return;
+  chemCloseEvTip();
+}, true);
 
 /* ---------- 입력 모달 (v1: 구분 · 투입날짜 · 투입량 · 특이사항 · 투입자) ---------- */
 function chemUnitOptionsHTML(cur){
@@ -10123,6 +10407,7 @@ function openChemModal(ev, prefill){
     event_type: isEdit ? ev.event_type : 'replenish',
     event_date: isEdit ? ev.event_date : (prefill.event_date || chemToday()),
     chemical_name: isEdit ? (ev.chemical_name || '') : '',
+    chem_name: isEdit ? (ev.chem_name || ev.chemical_name || '') : '',
     amount: (isEdit && ev.amount !== null && ev.amount !== undefined) ? String(ev.amount) : '',
     unit: isEdit ? (ev.unit || 'L') : '말',
     memo: isEdit ? (ev.memo || '') : '',
@@ -10142,6 +10427,7 @@ function chemModalGrab(){
   if ($('#chemFType')) m.event_type = $('#chemFType').value;
   if ($('#chemFDate')) m.event_date = $('#chemFDate').value;
   if ($('#chemFAmount')) m.amount = $('#chemFAmount').value.trim();
+  if ($('#chemFChemName')) m.chem_name = $('#chemFChemName').value.trim();
   if ($('#chemFUnit')) m.unit = $('#chemFUnit').value;
   if ($('#chemFBy')) m.created_by = $('#chemFBy').value.trim();
   if ($('#chemFMemo')) m.memo = $('#chemFMemo').value.trim();
@@ -10179,12 +10465,15 @@ function drawChemModal(){
           <input type="date" id="chemFDate" value="${esc(m.event_date)}">
         </div>
       </div>
-      <div class="field" style="margin-top:9px"><label for="chemFAmount">투입량 · 단위</label>
+      ${m.event_type === CHEM_RINSE_TYPE ? `<div class="att-hint" style="margin-top:7px">수세조 건욕은 일자 · 특이사항 · 투입자만 기록해요.</div>` : `<div class="field" style="margin-top:9px"><label for="chemFChemName">약품명</label>
+        <input type="text" id="chemFChemName" maxlength="60" placeholder="예: KCN · DP-100" value="${esc(m.chem_name || '')}" autocomplete="off">
+      </div>
+      <div class="field"><label for="chemFAmount">투입량 · 단위</label>
         <div class="chem-amt-row">
           <input type="number" id="chemFAmount" inputmode="decimal" step="any" min="0" placeholder="예: 2" value="${esc(m.amount)}">
           <select id="chemFUnit" aria-label="단위">${chemUnitOptionsHTML(m.unit)}</select>
         </div>
-      </div>
+      </div>`}
       <div class="field"><label for="chemFMemo">특이사항 (선택)</label>
         <textarea id="chemFMemo" rows="2" maxlength="500" placeholder="특이사항">${esc(m.memo)}</textarea>
       </div>
@@ -10210,6 +10499,10 @@ function drawChemModal(){
     m2.tank_no = list.length ? list[0].tank_no : '';
     drawChemModal();
   });
+  if ($('#chemFType')) $('#chemFType').addEventListener('change', () => {
+    chemModalGrab();
+    drawChemModal();
+  });
 }
 async function saveChemModal(){
   const m = CHEM.modal; if (!m || CHEM.modalBusy) return;
@@ -10218,7 +10511,8 @@ async function saveChemModal(){
   if (!/^\d{4}-\d{2}-\d{2}$/.test(m.event_date || '')){ chemModalError('투입날짜를 선택해 주세요'); return; }
   if (!CHEM_TYPE_LABEL[m.event_type]){ chemModalError('구분을 선택해 주세요'); return; }
   let amount = null;
-  if (String(m.amount || '').trim() !== ''){
+  const isRinse = m.event_type === CHEM_RINSE_TYPE;
+  if (!isRinse && String(m.amount || '').trim() !== ''){
     const n = Number(m.amount);
     if (!Number.isFinite(n) || n < 0){ chemModalError('투입량은 0 이상의 숫자여야 해요'); return; }
     amount = n;
@@ -10228,7 +10522,7 @@ async function saveChemModal(){
   CHEM.modalBusy = true; CHEM.modalErr = '';
   const btn = $('#chemModalSave'); if (btn){ btn.disabled = true; btn.textContent = '저장 중…'; }
   const isEdit = !!m.id;
-  const payload = { line_id: tank.line_id, tank_key: tank.tank_key, tank_no: tank.tank_no, event_type: m.event_type, event_date: m.event_date, chemical_name: m.chemical_name || '', amount, unit: m.unit || '', memo: m.memo, created_by: m.created_by };
+  const payload = { line_id: tank.line_id, tank_key: tank.tank_key, tank_no: tank.tank_no, event_type: m.event_type, event_date: m.event_date, chemical_name: isRinse ? '' : (m.chemical_name || ''), chem_name: isRinse ? '' : (m.chem_name || ''), amount, unit: isRinse ? '' : (m.unit || ''), memo: m.memo, created_by: m.created_by };
   try {
     const res = await fetch(isEdit ? ('/api/chem/events/' + encodeURIComponent(m.id)) : '/api/chem/events', {
       method: isEdit ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
@@ -10333,12 +10627,13 @@ async function saveChemControlModal(clear){
 }
 
 /* ---------- 탱크 설정/추가 모달 ---------- */
-function openChemTankModal(tank){
+function openChemTankModal(tank, linePreset){
   const isNew = !tank;
+  const presetLine = (linePreset === 'electroless' || linePreset === 'silver') ? linePreset : '';
   CHEM.tankModal = {
     isNew,
     key: tank ? tank.tank_key : '',
-    line: tank ? (tank.line_id || CHEM.line) : CHEM.line,
+    line: tank ? (tank.line_id || CHEM.line) : (presetLine || CHEM.line),
     tank_no: tank ? tank.tank_no : '',
     tank_name: tank ? (tank.tank_name || '') : '',
     tank_volume_l: tank && tank.tank_volume_l !== null && tank.tank_volume_l !== undefined ? String(tank.tank_volume_l) : '',
@@ -10346,6 +10641,7 @@ function openChemTankModal(tank){
     bath_cycle_days: tank && tank.bath_cycle_days ? String(tank.bath_cycle_days) : '',
     max_partial_drain_pct: tank && tank.max_partial_drain_pct !== null && tank.max_partial_drain_pct !== undefined ? String(tank.max_partial_drain_pct) : '',
     default_chemical: tank ? (tank.default_chemical || '') : '',
+    group_name: tank ? (tank.group_name || '') : '',
     notes: tank ? (tank.notes || '') : ''
   };
   CHEM.tankModalErr = ''; CHEM.tankModalBusy = false;
@@ -10365,6 +10661,7 @@ function chemTankModalGrab(){
   if ($('#chemTkCycle')) m.bath_cycle_days = $('#chemTkCycle').value.trim();
   if ($('#chemTkDrain')) m.max_partial_drain_pct = $('#chemTkDrain').value.trim();
   if ($('#chemTkChem')) m.default_chemical = $('#chemTkChem').value.trim();
+  if ($('#chemTkGroup')) m.group_name = $('#chemTkGroup').value.trim();
   if ($('#chemTkNotes')) m.notes = $('#chemTkNotes').value.trim();
 }
 function chemTankModalError(msg){
@@ -10410,6 +10707,9 @@ function drawChemTankModal(){
       <div class="field" style="margin-top:9px"><label for="chemTkChem">기본 약품</label>
         <input type="text" id="chemTkChem" maxlength="60" placeholder="예: NaCN" value="${esc(m.default_chemical)}" autocomplete="off">
       </div>
+      <div class="field"><label for="chemTkGroup">그룹 (선택)</label>
+        <input type="text" id="chemTkGroup" maxlength="20" placeholder="예: 1 — 같은 그룹 탱크끼리 연결선" value="${esc(m.group_name || '')}" autocomplete="off">
+      </div>
       <div class="field"><label for="chemTkNotes">메모 (선택)</label>
         <textarea id="chemTkNotes" rows="2" maxlength="500" placeholder="메모">${esc(m.notes)}</textarea>
       </div>
@@ -10446,7 +10746,7 @@ async function saveChemTankModal(){
     initial_bath_date: m.initial_bath_date || '',
     bath_cycle_days: numOrNull(m.bath_cycle_days),
     max_partial_drain_pct: numOrNull(m.max_partial_drain_pct),
-    default_chemical: m.default_chemical, notes: m.notes
+    default_chemical: m.default_chemical, group_name: m.group_name || '', notes: m.notes
   };
   try {
     const res = await fetch('/api/chem/tanks/' + encodeURIComponent(key), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
@@ -10459,6 +10759,517 @@ async function saveChemTankModal(){
     toast(m.isNew ? '탱크를 추가했어요' : '탱크 설정을 저장했어요');
     chemLoad(true);
   } catch(err){ CHEM.tankModalBusy = false; chemTankModalError((err && err.message) || '저장 실패'); }
+}
+
+/* ---------- 2026-12-30.6: 은판 무게 기록 모달 (D1 silver_plate_logs · 25건 초기 시드 · 사용량 자동 계산) ---------- */
+function spFmt(v){ const n = Number(v); if (v === null || v === undefined || v === '' || !Number.isFinite(n)) return '—'; return String(Math.round(n * 1000) / 1000); }
+function spUsageFor(logs, date, weight){
+  // 사용량 = 직전(과거 쪽) 날짜의 total_kg(없으면 weight_kg) − 현재 날짜 weight_kg · 가장 오래된 날짜는 null(—)
+  const w = Number(weight);
+  if (!date || String(weight) === '' || !Number.isFinite(w)) return null;
+  let prev = null;
+  for (const l of (logs || [])){
+    if (!l || !l.log_date || l.log_date >= date) continue;
+    if (!prev || l.log_date > prev.log_date) prev = l;
+  }
+  if (!prev) return null;
+  const base = (prev.total_kg !== null && prev.total_kg !== undefined) ? Number(prev.total_kg) : Number(prev.weight_kg);
+  if (!Number.isFinite(base)) return null;
+  return Math.round((base - w) * 1000) / 1000;
+}
+async function silverLoad(force){
+  if (CHEM.silverLoading) return;
+  CHEM.silverLoading = true;
+  try {
+    const res = await fetch('/api/chem/silver-plate', { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j && j.ok && Array.isArray(j.logs)){ CHEM.silverLogs = j.logs; CHEM.silverLoaded = true; }
+  } catch(e){}
+  CHEM.silverLoading = false;
+  if (CHEM.silverModal) drawSilverPlateModal();
+}
+function openSilverPlateModal(){
+  CHEM.silverModal = { id: 0, log_date: chemToday(), weight_kg: '', added_kg: '', total_kg: '', note: '', totalTouched: false };
+  CHEM.silverErr = ''; CHEM.silverBusy = false;
+  drawSilverPlateModal();
+  silverLoad(true);
+}
+function closeSilverPlateModal(){
+  CHEM.silverModal = null; CHEM.silverErr = ''; CHEM.silverBusy = false;
+  const host = $('#chemModalHost'); if (host) host.innerHTML = '';
+}
+function spGrab(){
+  const m = CHEM.silverModal; if (!m) return;
+  if ($('#spDate')) m.log_date = $('#spDate').value || '';
+  if ($('#spWeight')) m.weight_kg = $('#spWeight').value.trim();
+  if ($('#spAdded')) m.added_kg = $('#spAdded').value.trim();
+  if ($('#spTotal')) m.total_kg = $('#spTotal').value.trim();
+  if ($('#spNote')) m.note = $('#spNote').value.trim();
+}
+function spRefreshPreview(){
+  const m = CHEM.silverModal; if (!m) return;
+  const usage = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
+  const uv = $('#spUsageVal'); if (uv) uv.textContent = (usage === null) ? '—' : (spFmt(usage) + ' kg');
+  const w = Number(m.weight_kg), a = Number(m.added_kg);
+  const tot = $('#spTotal');
+  if (tot && !m.totalTouched){
+    if (String(m.added_kg || '') !== '' && Number.isFinite(w) && Number.isFinite(a)) tot.value = spFmt(Math.round((w + a) * 1000) / 1000);
+  }
+}
+function drawSilverPlateModal(){
+  const host = $('#chemModalHost'); const m = CHEM.silverModal; if (!host || !m) return;
+  const logs = (CHEM.silverLogs || []).slice().sort((a, b) => String(b.log_date).localeCompare(String(a.log_date)));
+  const usage = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
+  const rowsHTML = logs.length ? logs.map(l => `<tr data-sp-id="${Number(l.id) || 0}" class="${Number(m.id) === Number(l.id) ? 'is-sel' : ''}">`
+    + `<td>${esc(l.log_date)}</td>`
+    + `<td>${esc(spFmt(l.weight_kg))}</td>`
+    + `<td>${l.added_kg === null || l.added_kg === undefined ? '—' : esc(spFmt(l.added_kg))}</td>`
+    + `<td>${l.total_kg === null || l.total_kg === undefined ? '—' : esc(spFmt(l.total_kg))}</td>`
+    + `<td class="sp-usage">${l.usage_kg === null || l.usage_kg === undefined ? '—' : esc(spFmt(l.usage_kg))}</td>`
+    + `<td class="sp-note">${esc(l.note || '')}</td>`
+    + `<td><button type="button" class="sp-rowbtn" data-sp-edit="${Number(l.id) || 0}">수정</button> <button type="button" class="sp-rowbtn del" data-sp-del="${Number(l.id) || 0}">삭제</button></td></tr>`).join('')
+    : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px 4px">${CHEM.silverLoading ? '불러오는 중…' : '기록이 없어요'}</td></tr>`;
+  host.innerHTML = `<div class="cal-sheet-backdrop" id="spBackdrop"></div>
+    <div class="cal-sheet" role="dialog" aria-modal="true" aria-label="은판 무게 기록" style="max-height:92vh;overflow-y:auto;">
+      <div class="cal-sheet-hd">
+        <div class="cal-sheet-title">은판 무게 기록</div>
+        <button type="button" class="cal-ibtn" id="spClose" aria-label="닫기" title="닫기">✕</button>
+      </div>
+      <div class="sp-form-grid">
+        <div class="field"><label for="spDate">날짜</label><input type="date" id="spDate" value="${esc(m.log_date || '')}"></div>
+        <div class="field"><label for="spWeight">무게 (kg)</label><input type="number" id="spWeight" inputmode="decimal" step="any" min="0" placeholder="예: 17.72" value="${esc(m.weight_kg)}"></div>
+      </div>
+      <div class="sp-form-grid" style="margin-top:8px">
+        <div class="field"><label for="spAdded">추가 무게 (선택)</label><input type="number" id="spAdded" inputmode="decimal" step="any" min="0" placeholder="예: 9.25" value="${esc(m.added_kg)}"></div>
+        <div class="field"><label for="spTotal">총 무게 (자동/직접)</label><input type="number" id="spTotal" inputmode="decimal" step="any" min="0" placeholder="자동 계산" value="${esc(m.total_kg)}"></div>
+      </div>
+      <div class="sp-calc-row"><div class="sp-usage-box" style="grid-column:1/-1"><span>사용량 = 직전 날짜 총무게(없으면 무게) − 이 날 무게</span><b id="spUsageVal">${usage === null ? '—' : esc(spFmt(usage) + ' kg')}</b></div></div>
+      <div class="field" style="margin-top:8px"><label for="spNote">특이사항</label><input type="text" id="spNote" maxlength="300" placeholder="예: 은판추가 8장" value="${esc(m.note || '')}" autocomplete="off"></div>
+      <div class="df-form-msg${CHEM.silverErr ? ' err' : ''}" id="spMsg">${esc(CHEM.silverErr || '')}</div>
+      <div class="cal-sheet-actions">
+        ${m.id ? '<button type="button" class="btn btn-sm" id="spDeleteBtn">삭제</button>' : ''}
+        <button type="button" class="btn btn-sm" id="spCancel">닫기</button>
+        <button type="button" class="btn btn-primary cal-save-btn" id="spSaveBtn">${m.id ? '수정 저장' : '저장'}</button>
+      </div>
+      <div class="sp-table-wrap"><table class="sp-table" id="spTable">
+        <thead><tr><th>날짜</th><th>무게(kg)</th><th>추가</th><th>총무게</th><th>사용량</th><th>특이사항</th><th></th></tr></thead>
+        <tbody>${rowsHTML}</tbody>
+      </table></div>
+    </div>`;
+  if ($('#spBackdrop')) $('#spBackdrop').addEventListener('click', closeSilverPlateModal);
+  if ($('#spClose')) $('#spClose').addEventListener('click', closeSilverPlateModal);
+  if ($('#spCancel')) $('#spCancel').addEventListener('click', closeSilverPlateModal);
+  if ($('#spSaveBtn')) $('#spSaveBtn').addEventListener('click', saveSilverModal);
+  if ($('#spDeleteBtn')) $('#spDeleteBtn').addEventListener('click', () => deleteSilverModal(m.id));
+  for (const id of ['spWeight', 'spAdded', 'spTotal']){
+    const el = $('#' + id); if (!el) continue;
+    el.addEventListener('input', () => {
+      if (id === 'spTotal') CHEM.silverModal.totalTouched = String(el.value || '').trim() !== '';
+      spGrab(); spRefreshPreview();
+    });
+  }
+  if ($('#spDate')) $('#spDate').addEventListener('change', () => { spGrab(); spRefreshPreview(); });
+  if ($('#spNote')) $('#spNote').addEventListener('input', () => spGrab());
+  host.querySelectorAll('[data-sp-edit]').forEach(btn => btn.addEventListener('click', () => {
+    const id = Number(btn.dataset.spEdit) || 0;
+    const l = (CHEM.silverLogs || []).find(x => Number(x.id) === id);
+    if (!l) return;
+    CHEM.silverModal = { id: Number(l.id) || 0, log_date: l.log_date || '', weight_kg: spFmt(l.weight_kg) === '—' ? '' : String(l.weight_kg), added_kg: (l.added_kg === null || l.added_kg === undefined) ? '' : String(l.added_kg), total_kg: (l.total_kg === null || l.total_kg === undefined) ? '' : String(l.total_kg), note: l.note || '', totalTouched: (l.total_kg !== null && l.total_kg !== undefined) };
+    CHEM.silverErr = '';
+    drawSilverPlateModal();
+  }));
+  host.querySelectorAll('[data-sp-del]').forEach(btn => btn.addEventListener('click', () => deleteSilverModal(Number(btn.dataset.spDel) || 0)));
+}
+async function saveSilverModal(){
+  const m = CHEM.silverModal; if (!m || CHEM.silverBusy) return;
+  spGrab();
+  const errEl = $('#spMsg');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(m.log_date || '')){ CHEM.silverErr = '날짜를 선택해 주세요'; drawSilverPlateModal(); return; }
+  if (String(m.weight_kg || '') === '' || !Number.isFinite(Number(m.weight_kg))){ CHEM.silverErr = '무게(kg)를 입력해 주세요'; drawSilverPlateModal(); return; }
+  CHEM.silverBusy = true; CHEM.silverErr = '';
+  const isEdit = !!m.id;
+  const payload = {
+    log_date: m.log_date, weight_kg: Number(m.weight_kg),
+    added_kg: String(m.added_kg || '').trim() === '' ? null : Number(m.added_kg),
+    total_kg: String(m.total_kg || '').trim() === '' ? null : Number(m.total_kg),
+    note: m.note || '', author: getUserName()
+  };
+  try {
+    const res = await fetch(isEdit ? ('/api/chem/silver-plate/' + m.id) : '/api/chem/silver-plate', {
+      method: isEdit ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    CHEM.silverBusy = false;
+    toast(isEdit ? '은판 기록을 수정했어요' : '은판 기록을 저장했어요');
+    CHEM.silverModal = { id: 0, log_date: m.log_date, weight_kg: '', added_kg: '', total_kg: '', note: '', totalTouched: false };
+    CHEM.silverLogs = [];
+    await silverLoad(true);
+  } catch(err){ CHEM.silverBusy = false; CHEM.silverErr = (err && err.message) || '저장 실패'; drawSilverPlateModal(); }
+}
+async function deleteSilverModal(id){
+  if (!id) return;
+  if (!window.confirm('이 은판 기록을 삭제할까요?')) return;
+  try {
+    const res = await fetch('/api/chem/silver-plate/' + id, { method: 'DELETE' });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    toast('은판 기록을 삭제했어요');
+    if (CHEM.silverModal && Number(CHEM.silverModal.id) === Number(id)) CHEM.silverModal = { id: 0, log_date: chemToday(), weight_kg: '', added_kg: '', total_kg: '', note: '', totalTouched: false };
+    CHEM.silverLogs = [];
+    await silverLoad(true);
+  } catch(err){ CHEM.silverErr = (err && err.message) || '삭제 실패'; drawSilverPlateModal(); }
+}
+
+/* ============================================================
+   6-5. 2026-12-30.6: 근퇴 탭 (하단 attendance) — 출근·퇴근 기록 (D1 team_attendance)
+   · 옵션 → 내 이름 자동 선택(별도 입력칸 없음 · 미등록 시 안내 + 옵션 열기 버튼) · 라인은 명단(authors) 매핑
+   · 출근(기본 08:00): 수동(0800/08:00) + 시(06~08)/분(00~50) 양방향 동기화
+   · 퇴근(기본 17:00): 수동(1900/19:00) + 시(17~22)/분(00~50) 양방향 동기화
+   · 식사X 체크: 17:00 → 18:00, 그 외 +30분 (최대 23:59) · 보정된 퇴근 시간 미리보기
+   · 최상단 인원별 주간 근무시간(관리자·라인장 전용 · 기본 접힘), 표 6열(날짜|라인|이름|출근 시간|퇴근 시간|식사), 하단 이전 기록(기본 접힘 · 날짜 역순)
+   ============================================================ */
+const ATT_IN_HOURS = ['06','07','08'];
+const ATT_IN_MINS = ['00','10','20','30','40','50'];
+const ATT_OUT_HOURS = ['17','18','19','20','21','22'];
+const ATT_OUT_MINS = ['00','10','20','30','40','50'];
+const ATT = {
+  loaded: false, loading: false, busy: false, error: '', reqSeq: 0, lastLoadAt: 0,
+  records: [], weeklyTotals: [], mode: 'self',
+  date: '', inTime: '08:00', outTime: '17:00', noMeal: false, editingId: 0,
+  weekRef: '', weekOpen: false, prevOpen: false, msg: ''
+};
+window.__team4Att = { state: ATT, render: () => { try { renderAttendance(); } catch(e){} }, load: (f) => attLoad(f) };
+function attKstToday(){ return calKstToday(); }
+function attPad2(n){ return String(n).padStart(2, '0'); }
+function attParseTime(v){
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  let h = NaN, mi = NaN, m;
+  if ((m = /^(\d{1,2}):(\d{2})$/.exec(s))){ h = Number(m[1]); mi = Number(m[2]); }
+  else { const d = s.replace(/\D/g, ''); if (d.length === 3 || d.length === 4){ h = Number(d.slice(0, d.length - 2)); mi = Number(d.slice(-2)); } }
+  if (!Number.isFinite(h) || !Number.isFinite(mi) || h < 0 || h > 23 || mi < 0 || mi > 59) return '';
+  return attPad2(h) + ':' + attPad2(mi);
+}
+function attToMin(hhmm){ const m = /^(\d{2}):(\d{2})$/.exec(String(hhmm || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; }
+function attFromMin(mins){ const c = Math.max(0, Math.min(23 * 60 + 59, Math.round(mins))); return attPad2(Math.floor(c / 60)) + ':' + attPad2(c % 60); }
+function attOutTime(rawOut, noMeal){
+  const r = attParseTime(rawOut);
+  if (!r) return '';
+  if (!noMeal) return r;
+  if (r === '17:00') return '18:00';
+  return attFromMin(attToMin(r) + 30);
+}
+function attMinutes(inT, outT){ const a = attToMin(attParseTime(inT)), b = attToMin(attParseTime(outT)); if (!Number.isFinite(a) || !Number.isFinite(b)) return 0; return Math.max(0, b - a); }
+function attFmtMinutes(mins){ const m = Math.max(0, Math.round(Number(mins) || 0)); return Math.floor(m / 60) + '시간 ' + (m % 60) + '분'; }
+function attWeekStart(dateStr){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '')); if (!m) return '';
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  const diff = (d.getUTCDay() + 6) % 7;
+  return new Date(d.getTime() - diff * 86400000).toISOString().slice(0, 10);
+}
+function attAddDays(dateStr, delta){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '')); if (!m) return ''; return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + delta)).toISOString().slice(0, 10); }
+function attMyLine(name){ try { for (const a of (DF.authors || [])) if (a && String(a.name || '').trim() === name) return String(a.line || ''); } catch(e){} return ''; }
+function attIsPriv(){ return !!adminHashGet() || !!(typeof leadHashGet === 'function' && leadHashGet()); }
+function attAuthHeaders(){
+  const h = {};
+  const ah = adminHashGet();
+  if (ah) h['X-Admin-Pin-Hash'] = ah;
+  else { const lh = (typeof leadHashGet === 'function') ? leadHashGet() : ''; if (lh) h['X-Lead-Pin-Hash'] = lh; }
+  return h;
+}
+function attWeekTotals(records, weekStart){
+  if (!weekStart) return [];
+  const end = attAddDays(weekStart, 6);
+  const agg = new Map();
+  for (const r of (records || [])){
+    if (!r || r.work_date < weekStart || r.work_date > end) continue;
+    let a = agg.get(r.name);
+    if (!a){ a = { name: r.name, line: r.line || '', minutes: 0, days: 0 }; agg.set(r.name, a); }
+    a.minutes += attMinutes(r.in_time, r.out_time);
+    a.days += 1;
+    if (!a.line && r.line) a.line = r.line;
+  }
+  const out = Array.from(agg.values()).map(a => Object.assign({}, a, { text: attFmtMinutes(a.minutes) }));
+  out.sort((x, y) => (y.minutes - x.minutes) || String(x.name).localeCompare(String(y.name)));
+  return out;
+}
+function attFindRecord(date, name){ return (ATT.records || []).find(r => r.work_date === date && r.name === name) || null; }
+async function attLoad(force){
+  if (ATT.loading && !force) return;
+  ATT.loading = true; ATT.error = '';
+  const seq = ++ATT.reqSeq;
+  try {
+    const myName = getUserName();
+    const qs = new URLSearchParams();
+    if (myName) qs.set('name', myName);
+    const res = await fetch('/api/attendance' + (qs.toString() ? '?' + qs.toString() : ''), { cache: 'no-store', headers: attAuthHeaders() });
+    const j = await res.json().catch(() => ({}));
+    if (seq !== ATT.reqSeq) return;
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || '근퇴 기록을 불러오지 못했어요');
+    ATT.records = Array.isArray(j.records) ? j.records : [];
+    ATT.weeklyTotals = Array.isArray(j.weeklyTotals) ? j.weeklyTotals : [];
+    ATT.mode = j.mode || 'self';
+    ATT.loaded = true; ATT.lastLoadAt = Date.now();
+  } catch(e){ ATT.error = (e && e.message) || '불러오기 실패'; }
+  ATT.loading = false;
+  RENDER_VER++;
+  if (state.tab === 'attendance') renderAttendance();
+}
+function attInitDefaults(){
+  if (!ATT.date) ATT.date = attKstToday();
+  if (!ATT.weekRef) ATT.weekRef = attKstToday();
+}
+function attSyncFromRecord(){
+  const myName = getUserName();
+  const rec = (myName && ATT.date) ? attFindRecord(ATT.date, myName) : null;
+  if (rec){
+    ATT.inTime = rec.in_time || '08:00';
+    ATT.outTime = rec.raw_out_time || '17:00';
+    ATT.noMeal = !!rec.no_meal;
+    ATT.editingId = Number(rec.id) || 0;
+  } else {
+    ATT.inTime = '08:00'; ATT.outTime = '17:00'; ATT.noMeal = false; ATT.editingId = 0;
+  }
+}
+function attOptList(list, cur, title){
+  const l = list.slice();
+  if (!l.includes(cur)) l.push(cur);
+  l.sort();
+  return l.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+}
+function attRecordRowHTML(r){
+  return `<tr data-att-id="${Number(r.id) || 0}" data-att-row="${esc(r.work_date)}">`
+    + `<td>${esc(String(r.work_date || '').slice(5).replace('-', '/'))}</td>`
+    + `<td>${esc(r.line || '-')}</td>`
+    + `<td>${esc(r.name || '')}</td>`
+    + `<td>${esc(r.in_time || '')}</td>`
+    + `<td>${esc(r.out_time || '')}</td>`
+    + `<td>${r.no_meal ? 'X' : 'O'}</td></tr>`;
+}
+function attTableHTML(rows, emptyMsg, tableId){
+  return `<div class="att-table-wrap"><table class="att-table" id="${tableId || 'attTodayTable'}">`
+    + `<thead><tr><th>날짜</th><th>라인</th><th>이름</th><th>출근 시간</th><th>퇴근 시간</th><th>식사</th></tr></thead>`
+    + `<tbody>${rows.length ? rows.map(attRecordRowHTML).join('') : `<tr class="att-empty-row"><td colspan="6">${esc(emptyMsg || '기록이 없어요')}</td></tr>`}</tbody></table></div>`;
+}
+function renderAttendance(){
+  markPaneFresh('attendance');
+  const wrap = paneElFor('attendance');
+  wrap.style.padding = '12px 14px';
+  wrap.style.maxWidth = '640px';
+  attInitDefaults();
+  if (!ATT.loaded && !ATT.loading && !ATT.error) attLoad();
+  const ms = $('#mainScroll'); const sc = ms ? ms.scrollTop : 0;
+  const myName = getUserName();
+  const priv = attIsPriv();
+  const today = attKstToday();
+  if (!ATT.loaded && ATT.loading){
+    wrap.innerHTML = `<div id="attRoot"><div class="chem-loading">근퇴 기록을 불러오는 중…</div></div>`;
+    return;
+  }
+  if (!ATT.loaded && ATT.error){
+    wrap.innerHTML = `<div id="attRoot"><div class="card"><div class="chem-err">⚠️ ${esc(ATT.error)}</div><div style="margin-top:8px;text-align:right"><button type="button" class="btn-sm" id="attRetryBtn">다시 시도</button></div></div></div>`;
+    const rb = $('#attRetryBtn'); if (rb) rb.addEventListener('click', () => { ATT.error = ''; ATT.loaded = false; renderAttendance(); attLoad(true); });
+    return;
+  }
+  const records = ATT.records || [];
+  let html = `<div id="attRoot">`;
+
+  // 1) 최상단 — 인원별 주간 근무시간 (관리자·라인장 전용 · 기본 접힘)
+  if (priv){
+    const ws = attWeekStart(ATT.weekRef || today) || attWeekStart(today);
+    const we = attAddDays(ws, 6);
+    const totals = attWeekTotals(records, ws);
+    const isThisWeek = ws === attWeekStart(today);
+    html += `<div class="card att-week-card" id="attWeekCard" data-open="${ATT.weekOpen ? '1' : '0'}">
+      <button type="button" class="att-card-toggle" id="attWeekToggle" aria-expanded="${ATT.weekOpen ? 'true' : 'false'}" aria-controls="attWeekBody">
+        <span class="att-card-title">인원별 주간 근무시간</span>
+        <span class="att-cnt">${totals.length}명</span>
+        <span class="att-caret" aria-hidden="true">${ATT.weekOpen ? '▾' : '▸'}</span>
+      </button>
+      <div class="att-week-nav">
+        <button type="button" class="att-week-btn" data-att-week="-1">◀ 이전주</button>
+        <span class="att-week-label" id="attWeekLabel">${isThisWeek ? '이번 주' : ws.slice(5).replace('-', '/') + '~' + we.slice(5).replace('-', '/')} (${ws.slice(5).replace('-', '/')}~${we.slice(5).replace('-', '/')})</span>
+        <button type="button" class="att-week-btn" data-att-week="0"${isThisWeek ? ' disabled' : ''}>이번 주</button>
+        <button type="button" class="att-week-btn" data-att-week="1">다음주 ▶</button>
+      </div>
+      <div class="att-week-body" id="attWeekBody"${ATT.weekOpen ? '' : ' hidden'}>
+        ${totals.length ? totals.map(t => `<div class="att-week-row" data-att-name="${esc(t.name)}"><span class="att-week-name">${esc(t.name)}${t.line ? `<em class="att-week-line">${esc(t.line)}</em>` : ''}</span><span class="att-week-time">${esc(t.text)}</span></div>`).join('') : '<div class="att-empty">이 주에 기록이 없어요.</div>'}
+      </div>
+    </div>`;
+  }
+
+  // 2) 입력 카드 — 내 이름 자동 · 날짜 · 출근/퇴근(수동+시/분) · 식사X · 보정 미리보기 · 저장
+  if (!myName){
+    html += `<div class="card att-form-card" id="attFormCard">
+      <div class="att-form-hd"><b>근퇴 기록</b></div>
+      <div class="att-no-name">옵션에서 내 이름을 먼저 등록해 주세요.<button type="button" class="btn-sm" id="attOpenOptBtn">옵션 열기</button></div>
+    </div>`;
+  } else {
+    const inH = (ATT.inTime || '08:00').slice(0, 2), inM = (ATT.inTime || '08:00').slice(3, 5);
+    const outH = (ATT.outTime || '17:00').slice(0, 2), outM = (ATT.outTime || '17:00').slice(3, 5);
+    const cooked = attOutTime(ATT.outTime, ATT.noMeal);
+    html += `<div class="card att-form-card" id="attFormCard">
+      <div class="att-form-hd"><b>근퇴 기록</b><span class="att-me">내 이름 · <em>${esc(myName)}</em>${attMyLine(myName) ? ' · ' + esc(attMyLine(myName)) : ''}</span></div>
+      <div class="att-field"><label for="attDate">날짜</label><input type="date" id="attDate" value="${esc(ATT.date)}"></div>
+      <div class="att-field"><label for="attInManual">출근 시간</label>
+        <div class="att-time-row">
+          <input type="text" id="attInManual" inputmode="numeric" maxlength="5" placeholder="0800" value="${esc(ATT.inTime)}" aria-label="출근 시간 직접 입력">
+          <select id="attInH" aria-label="출근 시">${attOptList(ATT_IN_HOURS, inH, '시')}</select>
+          <span class="att-colon">:</span>
+          <select id="attInM" aria-label="출근 분">${attOptList(ATT_IN_MINS, inM, '분')}</select>
+        </div>
+      </div>
+      <div class="att-field"><label for="attOutManual">퇴근 시간</label>
+        <div class="att-time-row">
+          <input type="text" id="attOutManual" inputmode="numeric" maxlength="5" placeholder="1700" value="${esc(ATT.outTime)}" aria-label="퇴근 시간 직접 입력">
+          <select id="attOutH" aria-label="퇴근 시">${attOptList(ATT_OUT_HOURS, outH, '시')}</select>
+          <span class="att-colon">:</span>
+          <select id="attOutM" aria-label="퇴근 분">${attOptList(ATT_OUT_MINS, outM, '분')}</select>
+          <label class="att-nomeal"><input type="checkbox" id="attNoMeal"${ATT.noMeal ? ' checked' : ''}><span>식사X</span></label>
+        </div>
+        <div class="att-hint">식사X: 17:00→18:00, 그 외 +30분</div>
+      </div>
+      <div class="att-preview"><span>기록 퇴근 시간</span><b id="attOutPreview">${esc(cooked)}</b></div>
+      <div class="df-form-msg${ATT.msg ? ' err' : ''}" id="attMsg">${esc(ATT.msg || '')}</div>
+      <div class="att-actions">
+        ${ATT.editingId ? '<button type="button" class="btn btn-sm" id="attDeleteBtn">삭제</button>' : ''}
+        <button type="button" class="btn btn-primary cal-save-btn" id="attSaveBtn">저장</button>
+      </div>
+    </div>`;
+  }
+
+  // 3) 선택 날짜 기록 표 (6열)
+  const dayRows = records.filter(r => r.work_date === ATT.date);
+  html += `<div class="card att-table-card" id="attDayCard">
+    <div class="card-title"><span>${esc(String(ATT.date).slice(5).replace('-', '/'))} 기록</span><span class="att-cnt">${dayRows.length}건</span></div>
+    ${attTableHTML(dayRows, '선택한 날짜에 기록이 없어요.', 'attTodayTable')}
+  </div>`;
+
+  // 4) 하단 — 이전 기록 표 카드 (기본 접힘 · 날짜 역순)
+  const prevRows = records.filter(r => r.work_date !== ATT.date).sort((a, b) => String(b.work_date).localeCompare(String(a.work_date)) || (Number(b.id) || 0) - (Number(a.id) || 0));
+  html += `<div class="card att-prev-card" id="attPrevCard" data-open="${ATT.prevOpen ? '1' : '0'}">
+    <button type="button" class="att-card-toggle" id="attPrevToggle" aria-expanded="${ATT.prevOpen ? 'true' : 'false'}" aria-controls="attPrevBody">
+      <span class="att-card-title">이전 기록</span>
+      <span class="att-cnt">${prevRows.length}건</span>
+      <span class="att-caret" aria-hidden="true">${ATT.prevOpen ? '▾' : '▸'}</span>
+    </button>
+    <div id="attPrevBody"${ATT.prevOpen ? '' : ' hidden'}>${ATT.prevOpen ? attTableHTML(prevRows, '이전 기록이 없어요.', 'attPrevTable') : ''}</div>
+  </div>`;
+
+  html += `</div>`;
+  wrap.innerHTML = html;
+  if (ms) ms.scrollTop = sc;
+  bindAttendanceShell();
+  try { navSync(); } catch(e){}
+}
+function attUpdatePreview(){
+  const pv = $('#attOutPreview'); if (pv) pv.textContent = attOutTime(ATT.outTime, ATT.noMeal) || '';
+}
+function attSetTime(which, hhmm){
+  const t = attParseTime(hhmm); if (!t) return false;
+  if (which === 'in') ATT.inTime = t; else ATT.outTime = t;
+  return true;
+}
+function attSyncInputs(which){
+  const isIn = which === 'in';
+  const t = isIn ? ATT.inTime : ATT.outTime;
+  const hEl = $(isIn ? '#attInH' : '#attOutH'), mEl = $(isIn ? '#attInM' : '#attOutM'), man = $(isIn ? '#attInManual' : '#attOutManual');
+  const hh = t.slice(0, 2), mm = t.slice(3, 5);
+  if (hEl){ if (!Array.from(hEl.options).some(o => o.value === hh)) hEl.add(new Option(hh, hh)); hEl.value = hh; }
+  if (mEl){ if (!Array.from(mEl.options).some(o => o.value === mm)) mEl.add(new Option(mm, mm)); mEl.value = mm; }
+  if (man && man.value !== t) man.value = t;
+  attUpdatePreview();
+}
+async function attSave(){
+  const myName = getUserName();
+  if (!myName){ toast('옵션에서 내 이름을 먼저 등록해 주세요'); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ATT.date || '')){ ATT.msg = '날짜를 선택해 주세요'; renderAttendance(); return; }
+  const inT = attParseTime(ATT.inTime), outT = attParseTime(ATT.outTime);
+  if (!inT){ ATT.msg = '출근 시간을 확인해 주세요 (예: 0800 / 08:00)'; renderAttendance(); return; }
+  if (!outT){ ATT.msg = '퇴근 시간을 확인해 주세요 (예: 1900 / 19:00)'; renderAttendance(); return; }
+  if (ATT.busy) return;
+  ATT.busy = true; ATT.msg = '';
+  const btn = $('#attSaveBtn'); if (btn){ btn.disabled = true; btn.textContent = '저장 중…'; }
+  try {
+    const res = await fetch('/api/attendance', {
+      method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, attAuthHeaders()),
+      body: JSON.stringify({ work_date: ATT.date, name: myName, in_time: inT, raw_out_time: outT, no_meal: !!ATT.noMeal, line: attMyLine(myName) })
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    ATT.busy = false;
+    toast('근퇴 기록을 저장했어요');
+    await attLoad(true);
+    attSyncFromRecord();
+    renderAttendance();
+  } catch(err){ ATT.busy = false; ATT.msg = (err && err.message) || '저장 실패'; renderAttendance(); }
+}
+async function attDelete(){
+  const id = Number(ATT.editingId) || 0;
+  if (!id) return;
+  if (!window.confirm('이 근퇴 기록을 삭제할까요?')) return;
+  try {
+    const myName = getUserName();
+    const qs = myName ? ('?name=' + encodeURIComponent(myName)) : '';
+    const res = await fetch('/api/attendance/' + id + qs, { method: 'DELETE', headers: attAuthHeaders() });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    toast('기록을 삭제했어요');
+    await attLoad(true);
+    attSyncFromRecord();
+    renderAttendance();
+  } catch(err){ ATT.msg = (err && err.message) || '삭제 실패'; renderAttendance(); }
+}
+function bindAttendanceShell(){
+  const root = $('#attRoot'); if (!root) return;
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('#attWeekToggle')){ ATT.weekOpen = !ATT.weekOpen; renderAttendance(); return; }
+    if (e.target.closest('#attPrevToggle')){ ATT.prevOpen = !ATT.prevOpen; renderAttendance(); return; }
+    const wk = e.target.closest('[data-att-week]');
+    if (wk){
+      const d = Number(wk.dataset.attWeek);
+      if (d === 0) ATT.weekRef = attKstToday();
+      else ATT.weekRef = attAddDays(attWeekStart(ATT.weekRef || attKstToday()), d * 7);
+      renderAttendance();
+      return;
+    }
+    if (e.target.closest('#attOpenOptBtn')){ goTab('options'); return; }
+    if (e.target.closest('#attSaveBtn')){ attSave(); return; }
+    if (e.target.closest('#attDeleteBtn')){ attDelete(); return; }
+  });
+  root.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.id === 'attInManual' || t.id === 'attOutManual'){
+      const which = t.id === 'attInManual' ? 'in' : 'out';
+      const raw = t.value.trim();
+      if (attParseTime(raw) && (raw.includes(':') || raw.replace(/\D/g, '').length >= 3)){
+        if (attSetTime(which, raw)) attSyncInputs(which);
+      }
+    }
+  });
+  root.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.id === 'attDate'){ ATT.date = t.value || attKstToday(); ATT.msg = ''; attSyncFromRecord(); renderAttendance(); return; }
+    if (t.id === 'attInH' || t.id === 'attInM'){
+      const hh = $('#attInH').value, mm = $('#attInM').value;
+      if (attSetTime('in', hh + ':' + mm)) attSyncInputs('in');
+      return;
+    }
+    if (t.id === 'attOutH' || t.id === 'attOutM'){
+      const hh = $('#attOutH').value, mm = $('#attOutM').value;
+      if (attSetTime('out', hh + ':' + mm)) attSyncInputs('out');
+      return;
+    }
+    if (t.id === 'attNoMeal'){ ATT.noMeal = !!t.checked; attUpdatePreview(); return; }
+    if (t.id === 'attInManual' || t.id === 'attOutManual'){
+      const which = t.id === 'attInManual' ? 'in' : 'out';
+      const raw = t.value.trim();
+      if (attSetTime(which, raw)) attSyncInputs(which);
+      else { ATT.msg = '시간 형식이 올바르지 않아요 (예: 0800 / 08:00)'; renderAttendance(); }
+      return;
+    }
+  });
 }
 
 /* ============================================================
@@ -10565,6 +11376,7 @@ async function silentCheck(opts){
       try { refreshTabTodayDefects(true); } catch(e){}
       try { if (adminHashGet() && alertsState.loaded) alLoad(true).then(() => updateTabTodayMarks()).catch(() => {}); } catch(e){}
       try { if (state.tab === 'chem' && syncCanOverwrite() && !CHEM.modal && !CHEM.tankModal && !CHEM.editMode) chemLoad(true); } catch(e){}
+      try { if (state.tab === 'attendance' && !ATT.busy) attLoad(true); } catch(e){}
     }
     if (syncCanOverwrite()){
       changed = syncApplyData(j2);
@@ -10629,7 +11441,7 @@ function initRealtimeSync(){
      /api/sync-rev 응답의 presence 배열도 함께 반영해 추가 요청 없이 빨리 잡힌다.
    ============================================================ */
 const PRESENCE_KEY = 'team4_device_id';
-const PRESENCE_LABELS = { electroless: '무전해', silver: '은도금', loading: '로딩바', chem: '약품', defects: '불량', calendar: '달력' };
+const PRESENCE_LABELS = { electroless: '무전해', silver: '은도금', loading: '로딩바', chem: '약품', defects: '불량', calendar: '달력', attendance: '근퇴' };
 const PRESENCE = { id: '', tab: '', beat: 0, beatTimer: 0, pollTimer: 0, busy: false, sig: '', all: [], offTimer: 0 };
 function presenceDeviceId(){
   if (PRESENCE.id) return PRESENCE.id;
@@ -10663,6 +11475,7 @@ function presenceTabOf(el){
   if (el.closest('#pane-silver')) return 'silver';
   if (el.closest('#pane-loading')) return 'loading';
   if (el.closest('#pane-chem')) return 'chem';
+  if (el.closest('#pane-attendance')) return 'attendance';
   if (el.closest('#pane-defects')) return 'defects';
   if (el.closest('#app')) return 'electroless';
   return '';
@@ -10820,7 +11633,7 @@ if ('serviceWorker' in navigator){
 try {
   const sp = new URLSearchParams(location.search);
   const qtab = sp.get('tab');
-  const allowed = ['electroless','silver','chem','sarc','loading','defects','edu','options','alerts'];
+  const allowed = ['electroless','silver','chem','sarc','loading','defects','edu','options','alerts','attendance'];
   if (qtab === 'bath'){ state.tab = 'electroless'; state.elView = 'stats'; }
   else if (qtab && allowed.includes(qtab)) state.tab = qtab;
   const did = sp.get('defectId') || sp.get('defect') || sp.get('defect_id');
