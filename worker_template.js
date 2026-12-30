@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.1";
-const TEAM4_UPDATE_NOTE = "약품 그래프 X축·날짜 간격 축소 · 근퇴 휴가 배지를 출근·퇴근 칸(한 줄)으로 이동 · 예약 메시지 관리자 전용 '나에게 보내기' 추가 · 불량 관리자 줄 삭제 · 약품 상단 버튼 정리 · 근퇴 식사X·미리보기 삭제";
+const TEAM4_VERSION = "2026-12-31.2";
+const TEAM4_UPDATE_NOTE = "불량 사진 최대 5장·썸네일·사진창 좌우 스와이프 · 하단 메뉴 스와이프 탭 이동 · 알림 배지에서 업데이트 제외 · 당겨서 새로고침 · 엑셀 기간 설정(기본 올해) · 로딩바 확정 알림 총계 제거";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -122,7 +122,7 @@ const DEFECT_AUTHORS_SOURCE_KEY = "defect_authors_source_url";
 const DEFECT_AUTHORS_TTL_MS = 6 * 60 * 60 * 1000;
 const PUSH_SUBS_KEY = "push:subs";
 const DEFECT_SCHEMA_STATEMENTS = [
-  "CREATE TABLE IF NOT EXISTS defects (id INTEGER PRIMARY KEY AUTOINCREMENT, line TEXT NOT NULL, title TEXT NOT NULL, author TEXT NOT NULL DEFAULT '', keyword TEXT NOT NULL DEFAULT '', est_cause TEXT NOT NULL DEFAULT '', est_action TEXT NOT NULL DEFAULT '', final_cause TEXT NOT NULL DEFAULT '', final_action TEXT NOT NULL DEFAULT '', approved_comment_id INTEGER, status TEXT NOT NULL DEFAULT 'pending', image_key TEXT NOT NULL, thumb_key TEXT NOT NULL DEFAULT '', approved_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS defects (id INTEGER PRIMARY KEY AUTOINCREMENT, line TEXT NOT NULL, title TEXT NOT NULL, author TEXT NOT NULL DEFAULT '', keyword TEXT NOT NULL DEFAULT '', est_cause TEXT NOT NULL DEFAULT '', est_action TEXT NOT NULL DEFAULT '', final_cause TEXT NOT NULL DEFAULT '', final_action TEXT NOT NULL DEFAULT '', approved_comment_id INTEGER, status TEXT NOT NULL DEFAULT 'pending', image_key TEXT NOT NULL, thumb_key TEXT NOT NULL DEFAULT '', extra_photos TEXT NOT NULL DEFAULT '[]', approved_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_defects_created ON defects(created_at DESC, id DESC)",
   "CREATE INDEX IF NOT EXISTS idx_defects_line_status ON defects(line, status)",
   "CREATE INDEX IF NOT EXISTS idx_defects_keyword ON defects(keyword)",
@@ -145,6 +145,8 @@ async function ensureDefectSchema(env) {
       }
       // 2026-12-30.19: 기존 defect_comments 테이블에 photos_json 컬럼 추가 (이미 있으면 오류 무시)
       try { await env.DB.prepare("ALTER TABLE defect_comments ADD COLUMN photos_json TEXT NOT NULL DEFAULT '[]'").run(); } catch (e) {}
+      // 2026-12-31.2: 기존 defects 테이블에 extra_photos 컬럼 추가 (최대 5장 중 2장째~ JSON 배열 · 이미 있으면 오류 무시)
+      try { await env.DB.prepare("ALTER TABLE defects ADD COLUMN extra_photos TEXT NOT NULL DEFAULT '[]'").run(); } catch (e) {}
       const cntRow = await env.DB.prepare("SELECT COUNT(*) AS c FROM defect_keywords").first();
       const kwCount = Number((cntRow && cntRow.c) || 0);
       if (kwCount === 0) {
@@ -243,9 +245,51 @@ function normalizeCommentId(v) {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
+const DEFECT_PHOTO_MAX = 5;
+const DEFECT_PHOTO_MAX_BYTES = Math.round(2.5 * 1024 * 1024);
+function parseDefectExtraPhotos(raw) {
+  try {
+    const a = JSON.parse(String(raw || "[]"));
+    if (!Array.isArray(a)) return [];
+    const out = [];
+    for (const it of a) {
+      if (typeof it === "string" && it) out.push({ key: it, thumb: it });
+      else if (it && typeof it === "object" && typeof it.key === "string" && it.key) out.push({ key: it.key, thumb: (typeof it.thumb === "string" && it.thumb) ? it.thumb : it.key });
+      if (out.length >= 10) break;
+    }
+    return out;
+  } catch (e) { return []; }
+}
+// 2026-12-31.2: 불량 사진 최대 5장 — photos 배열(문자열 dataURL 또는 {image, thumb}) · 구형 image/thumb 도 그대로 허용
+function parseDefectPhotoPayload(body) {
+  let rawList = [];
+  if (body && Array.isArray(body.photos)) rawList = body.photos;
+  else if (body && body.image) rawList = [body.image];
+  if (!rawList.length) return { error: "불량 사진을 선택해 주세요 (JPEG/PNG/WebP)" };
+  if (rawList.length > DEFECT_PHOTO_MAX) return { error: "불량 사진은 최대 5장까지 첨부할 수 있어요." };
+  const thumbsRaw = (body && Array.isArray(body.thumbs)) ? body.thumbs : ((body && body.thumb) ? [body.thumb] : []);
+  const photos = [];
+  for (let i = 0; i < rawList.length; i++) {
+    const raw = rawList[i];
+    const src = (typeof raw === "string") ? raw : (raw && typeof raw === "object" ? raw.image : "");
+    const img = parseImageDataUrl(src);
+    if (!img) return { error: i === 0 ? "불량 사진을 선택해 주세요 (JPEG/PNG/WebP)" : "사진은 JPEG/PNG/WebP 이미지만 첨부할 수 있어요" };
+    if (img.bytes.length > DEFECT_PHOTO_MAX_BYTES) return { error: "사진 용량이 너무 큽니다 (2.5MB 이하)" };
+    let thumb = null;
+    if (raw && typeof raw === "object" && raw.thumb) thumb = parseImageDataUrl(raw.thumb);
+    else if (thumbsRaw[i]) thumb = parseImageDataUrl(thumbsRaw[i]);
+    if (!thumb || thumb.bytes.length > 1024 * 1024) thumb = img;
+    photos.push({ img, thumb });
+  }
+  return { photos };
+}
 function normalizeDefect(r) {
   const imageKey = r.image_key || "";
   const thumbKey = r.thumb_key || imageKey;
+  const extras = parseDefectExtraPhotos(r.extra_photos).filter((x) => x.key !== imageKey);
+  const photos = [];
+  if (imageKey) photos.push({ key: imageKey, url: "/api/defects/image/" + imageKey, thumb_key: thumbKey, thumb_url: thumbKey ? "/api/defects/image/" + thumbKey : "", cover: true });
+  for (const x of extras) photos.push({ key: x.key, url: "/api/defects/image/" + x.key, thumb_key: x.thumb, thumb_url: "/api/defects/image/" + (x.thumb || x.key), cover: false });
   return {
     id: r.id, line: r.line, title: r.title || "", author: r.author || "",
     keyword: r.keyword || "", est_cause: r.est_cause || "", est_action: r.est_action || "",
@@ -255,6 +299,9 @@ function normalizeDefect(r) {
     image_key: imageKey, thumb_key: thumbKey,
     image_url: imageKey ? "/api/defects/image/" + imageKey : "",
     thumb_url: thumbKey ? "/api/defects/image/" + thumbKey : "",
+    extra_photos: extras.map((x) => x.key),
+    photos,
+    photo_count: photos.length,
     approved_at: r.approved_at || null,
     created_at: r.created_at || "", updated_at: r.updated_at || "",
     comment_count: Number(r.comment_count || 0),
@@ -2018,11 +2065,11 @@ function buildLoadingBarConfirmPayload(st, confirmMap, dateStr, triggerLine, byN
   const conf = confirmMap || {};
   const sOk = !!conf.silver, eOk = !!conf.electroless;
   const mmdd = dateStr.slice(5, 7) + "/" + dateStr.slice(8, 10);
-  const total = Math.max(0, Math.round(Number(st && st.silver && st.silver.total) || 0)) + Math.max(0, Math.round(Number(st && st.electroless && st.electroless.total) || 0));
   let title, body;
   if (sOk && eOk) {
     title = "✅ 로딩바 확정 · 양라인 (" + mmdd + ")";
-    body = lbConfirmLineText(st, "silver", true) + "\n" + lbConfirmLineText(st, "electroless", true) + "\n총계 " + total + "개";
+    // 2026-12-31.2: 두 라인 합계(총계) 줄 삭제 — 각 라인의 값·상태만 간결하게
+    body = lbConfirmLineText(st, "silver", true) + "\n" + lbConfirmLineText(st, "electroless", true);
   } else {
     const cl = triggerLine === "electroless" ? "electroless" : "silver";
     const ol = cl === "silver" ? "electroless" : "silver";
@@ -4285,34 +4332,42 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     const keyword = cleanStr(body.keyword, 30);
     const est_cause = cleanStr(body.est_cause, 2000);
     const est_action = cleanStr(body.est_action, 2000);
-    const img = parseImageDataUrl(body.image);
-    if (!img) return jsonResp({ ok: false, message: "불량 사진을 선택해 주세요 (JPEG/PNG/WebP)" }, 400);
-    if (img.bytes.length > 2.5 * 1024 * 1024) return jsonResp({ ok: false, message: "사진 용량이 너무 큽니다 (2.5MB 이하)" }, 400);
-    let thumb = parseImageDataUrl(body.thumb);
-    if (!thumb || thumb.bytes.length > 1024 * 1024) thumb = img;
+    // 2026-12-31.2: 불량 사진 1~5장 — 1장째는 대표(cover: image_key/thumb_key), 2장째~는 R2 에 저장하고 extra_photos(JSON) 로
+    const parsedPhotos = parseDefectPhotoPayload(body);
+    if (parsedPhotos.error) return jsonResp({ ok: false, message: parsedPhotos.error }, 400);
+    const photoList = parsedPhotos.photos || [];
     const ymd = kstDateStr().split("-");
-    const uid = (typeof crypto.randomUUID === "function") ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
-    const imageKey = "defects/" + ymd[0] + "/" + ymd[1] + "/" + uid + "." + img.ext;
-    const thumbKey = "defects/" + ymd[0] + "/" + ymd[1] + "/" + uid + "_t." + thumb.ext;
+    const makeUid = () => (typeof crypto.randomUUID === "function") ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+    const storedKeys = [];
+    let imageKey = "", thumbKey = "", extraList = [];
     try {
-      await env.DEFECTS_R2.put(imageKey, img.bytes, { httpMetadata: { contentType: img.contentType, cacheControl: "public, max-age=31536000, immutable" } });
-      if (thumbKey !== imageKey) {
-        await env.DEFECTS_R2.put(thumbKey, thumb.bytes, { httpMetadata: { contentType: thumb.contentType, cacheControl: "public, max-age=31536000, immutable" } });
+      for (let i = 0; i < photoList.length; i++) {
+        const img = photoList[i].img, thumb = photoList[i].thumb;
+        const uid = makeUid();
+        const ikey = "defects/" + ymd[0] + "/" + ymd[1] + "/" + uid + "." + img.ext;
+        const tkey = "defects/" + ymd[0] + "/" + ymd[1] + "/" + uid + "_t." + thumb.ext;
+        await env.DEFECTS_R2.put(ikey, img.bytes, { httpMetadata: { contentType: img.contentType, cacheControl: "public, max-age=31536000, immutable" } });
+        storedKeys.push(ikey);
+        await env.DEFECTS_R2.put(tkey, thumb.bytes, { httpMetadata: { contentType: thumb.contentType, cacheControl: "public, max-age=31536000, immutable" } });
+        storedKeys.push(tkey);
+        if (i === 0) { imageKey = ikey; thumbKey = tkey; }
+        else extraList.push({ key: ikey, thumb: tkey });
       }
     } catch (e) {
-      try { await env.DEFECTS_R2.delete([imageKey, thumbKey]); } catch (e2) {}
+      try { if (storedKeys.length) await env.DEFECTS_R2.delete(storedKeys); } catch (e2) {}
       return jsonResp({ ok: false, message: "사진 저장(R2) 실패: " + String((e && e.message) || e) }, 502);
     }
+    const extraJson = JSON.stringify(extraList);
     let inserted = null;
     try {
       if (keyword) await env.DB.prepare("INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES (?, ?)").bind(keyword, now).run();
-      const r = await env.DB.prepare("INSERT INTO defects (line,title,author,keyword,est_cause,est_action,final_cause,final_action,approved_comment_id,status,image_key,thumb_key,approved_at,created_at,updated_at) VALUES (?,?,?,?,?,?,'','',NULL,'pending',?,?,NULL,?,?)").bind(line, title, author, keyword, est_cause, est_action, imageKey, thumbKey, now, now).run();
+      const r = await env.DB.prepare("INSERT INTO defects (line,title,author,keyword,est_cause,est_action,final_cause,final_action,approved_comment_id,status,image_key,thumb_key,extra_photos,approved_at,created_at,updated_at) VALUES (?,?,?,?,?,?,'','',NULL,'pending',?,?,?,NULL,?,?)").bind(line, title, author, keyword, est_cause, est_action, imageKey, thumbKey, extraJson, now, now).run();
       const newId = (r && r.meta && (r.meta.last_row_id !== undefined && r.meta.last_row_id !== null)) ? Number(r.meta.last_row_id) : null;
       if (!newId) throw new Error("등록 ID 확인 실패");
       inserted = await getDefectById(env, newId);
       if (!inserted) throw new Error("등록 후 조회 실패");
     } catch (e) {
-      try { await env.DEFECTS_R2.delete([imageKey, thumbKey]); } catch (e2) {}
+      try { if (storedKeys.length) await env.DEFECTS_R2.delete(storedKeys); } catch (e2) {}
       return jsonResp({ ok: false, message: "저장(D1) 실패: " + String((e && e.message) || e) }, 500);
     }
     // 제목·키워드·원인이 비어 있어도 자연스럽게 읽히는 푸시 문구
@@ -4388,7 +4443,9 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       if (r2Ready(env)) {
         const commentPhotoKeys = [];
         for (const c of commentsBefore) for (const p of (c.photos || [])) if (p && p.key) commentPhotoKeys.push(p.key);
-        const keys = [...new Set([cur.image_key, cur.thumb_key, ...commentPhotoKeys].filter(Boolean))];
+        const defectPhotoKeys = [];
+        for (const ph of (cur.photos || [])) { if (ph && ph.key) defectPhotoKeys.push(ph.key); if (ph && ph.thumb_key) defectPhotoKeys.push(ph.thumb_key); }
+        const keys = [...new Set([cur.image_key, cur.thumb_key, ...defectPhotoKeys, ...commentPhotoKeys].filter(Boolean))];
         if (keys.length) { try { await env.DEFECTS_R2.delete(keys); } catch (e) {} }
       }
       return jsonResp({ ok: true, deleted: true });

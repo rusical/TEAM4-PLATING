@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS defects (
   status TEXT NOT NULL DEFAULT 'pending',
   image_key TEXT NOT NULL,
   thumb_key TEXT NOT NULL DEFAULT '',
+  extra_photos TEXT NOT NULL DEFAULT '[]',
   approved_at TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -23,6 +24,8 @@ CREATE TABLE IF NOT EXISTS defects (
 CREATE INDEX IF NOT EXISTS idx_defects_created ON defects(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_defects_line_status ON defects(line, status);
 CREATE INDEX IF NOT EXISTS idx_defects_keyword ON defects(keyword);
+-- 2026-12-31.2: 불량 사진 최대 5장 — 2장째~ R2 키·썸네일 JSON 배열 (기존 테이블에도 멱등 추가)
+-- ALTER TABLE defects ADD COLUMN extra_photos TEXT NOT NULL DEFAULT '[]';
 
 CREATE TABLE IF NOT EXISTS defect_comments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

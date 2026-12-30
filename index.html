@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.1">
+<meta name="team4-version" content="2026-12-31.2">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -724,6 +724,20 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .ex-item-desc{font-size:11px;color:var(--muted);font-weight:600;line-height:1.35;}
 .ex-quick{display:flex;gap:6px;margin:4px 0 2px;}
 .ex-quick .btn-sm{flex:1;height:34px;font-weight:800;}
+/* 2026-12-31.2: 엑셀 내보내기 — 기간(시작일~종료일 · 올해/전체 칩) */
+.ex-range{flex:0 0 auto;border:1px solid var(--line);border-radius:11px;background:var(--panel2);padding:8px 10px;margin-bottom:8px;}
+.ex-range-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;}
+.ex-range-title{font-size:12px;font-weight:800;color:var(--text);display:inline-flex;align-items:center;gap:5px;min-width:0;}
+.ex-range-sum{font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.ex-range-presets{display:flex;gap:4px;flex:0 0 auto;}
+.ex-chip{height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:11px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.ex-chip.active{border-color:var(--accent);background:var(--tint-soft);color:var(--accent);}
+.ex-range-inputs{display:flex;align-items:center;gap:6px;}
+.ex-range-inputs input[type="date"]{flex:1 1 0;min-width:0;height:34px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12.5px;font-weight:700;padding:0 8px;}
+.ex-range-inputs input[type="date"]:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.ex-range-sep{font-size:12px;font-weight:800;color:var(--muted);flex:0 0 auto;}
+.ex-range-msg{font-size:11px;font-weight:700;color:#dc2626;margin-top:4px;}
+.ex-range-msg:empty{display:none;}
 /* 2026-12-30.22: 엑셀 모달 — 헤더·하단 버튼은 고정, 시트 목록만 세로 스크롤 (390px 아이폰·1280px PC) */
 .ex-modal{display:flex;flex-direction:column;overflow:hidden;}
 .ex-modal .df-modal-hd{position:static;flex:0 0 auto;margin-bottom:8px;}
@@ -766,6 +780,7 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .df-card-cause{font-size:12px;color:var(--text);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%;word-break:keep-all;overflow-wrap:anywhere;}
 .df-card-cause.est{color:var(--muted);}
 .df-card-cmt{font-size:11px;color:var(--muted);font-weight:700;}
+.df-thumb-more{position:absolute;right:6px;bottom:6px;display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:20px;padding:0 6px;border-radius:999px;background:rgba(15,23,42,.8);color:#ffffff;font-size:10.5px;font-weight:800;line-height:1;letter-spacing:.01em;}
 .df-empty{grid-column:1 / -1;text-align:center;padding:30px 10px;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:12px;}
 .df-loading{grid-column:1 / -1;text-align:center;padding:24px 10px;color:var(--muted);font-size:12px;}
 .df-modal-host{position:absolute;inset:0;z-index:200;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.58);}
@@ -785,6 +800,14 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .df-photo-btns .btn-sm{flex:1;height:38px;font-size:12.5px;font-weight:800;}
 .df-photo-preview{border:1.5px dashed var(--line);border-radius:11px;min-height:82px;display:flex;align-items:center;justify-content:center;padding:8px;background:var(--panel2);color:var(--muted);font-size:12px;text-align:center;}
 .df-photo-preview img{max-width:100%;max-height:210px;border-radius:8px;display:block;}
+/* 2026-12-31.2: 불량 사진 최대 5장 — 가로 썸네일 스트립(대표 배지 · × 삭제 · 탭하면 사진창) */
+.df-photo-preview.has-photos{justify-content:flex-start;align-items:center;border-style:solid;min-height:84px;padding:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.df-reg-photo-strip{display:flex;gap:7px;align-items:flex-start;min-width:max-content;}
+.df-reg-thumb{position:relative;width:68px;height:68px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);flex:0 0 auto;}
+.df-reg-thumb-btn{display:block;width:100%;height:100%;padding:0;border:none;background:transparent;cursor:zoom-in;-webkit-tap-highlight-color:transparent;}
+.df-reg-thumb-btn img{width:100%;height:100%;max-height:none;object-fit:cover;display:block;border-radius:0;}
+.df-reg-thumb-rm{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:none;background:rgba(14,26,36,.82);color:#ffffff;font-size:13px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+.df-reg-cover{position:absolute;left:0;bottom:0;padding:2px 5px;border-radius:0 6px 0 8px;background:rgba(15,157,80,.92);color:#ffffff;font-size:9px;font-weight:800;line-height:1.2;pointer-events:none;}
 .df-photo-meta{font-size:11px;color:var(--accent);font-weight:700;margin-top:5px;text-align:center;}
 .df-form-msg{font-size:12px;font-weight:700;color:var(--accent);margin:8px 0;white-space:pre-wrap;}
 .df-form-msg.err{color:var(--danger);}
@@ -822,6 +845,11 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .df-approve-btn{height:30px;padding:0 9px;border-radius:8px;border:1px solid var(--tint-line-40);background:var(--accent-grad);color:var(--on-accent);font-size:11px;font-weight:800;}
 /* ===== 2026-12-30.19: 불량 댓글 사진 · 원인 규명 사진 ===== */
 .df-detail-img{cursor:zoom-in;}
+/* 2026-12-31.2: 불량 상세 — 사진 여러 장이면 썸네일 스트립(탭 → 그 위치부터 사진창) */
+.df-detail-photos{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:-2px 0 10px;padding:2px 2px 4px;}
+.df-detail-photo{flex:0 0 auto;width:62px;height:62px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--tint-soft);padding:0;cursor:zoom-in;-webkit-tap-highlight-color:transparent;}
+.df-detail-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+.df-detail-photo:active{border-color:var(--accent);}
 .df-comment-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:7px;}
 .df-comment-photos.single{grid-template-columns:minmax(0,1fr);max-width:220px;}
 .df-cphoto{display:flex;flex-direction:column;gap:4px;min-width:0;}
@@ -1103,7 +1131,7 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .img-lb-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;cursor:zoom-in;}
 .img-lb-stage.zoomed{cursor:grab;}
 .img-lb-img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform-origin:center center;will-change:transform;pointer-events:auto;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;display:block;}
-.img-lb-top{position:absolute;top:calc(10px + env(safe-area-inset-top, 0px));left:0;right:0;display:flex;justify-content:center;pointer-events:none;padding:0 12px;z-index:2;}
+.img-lb-top{position:absolute;top:calc(10px + env(safe-area-inset-top, 0px));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 12px;z-index:2;}
 .img-lb-cap{max-width:100%;padding:6px 12px;border-radius:999px;background:rgba(10,18,26,.72);color:#f1f5f9;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;}
 .img-lb-cap:empty{display:none;}
 .img-lb-bar{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(10,18,26,.82);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 22px rgba(0,0,0,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);}
@@ -1112,6 +1140,15 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .img-lb-pct{min-width:56px;text-align:center;color:#ffffff;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;}
 .img-lb-reset{font-size:13px;font-weight:800;}
 .img-lb-close{background:rgba(229,57,42,.85);border-color:rgba(255,255,255,.25);}
+/* 2026-12-31.2: 사진창 갤러리 — 1 / N 카운터 · ◀ ▶ 이동 버튼 (여러 장일 때만 표시) */
+.img-lb-count{display:none;padding:5px 12px;border-radius:999px;background:rgba(10,18,26,.76);color:#f8fafc;font-size:12.5px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums;}
+.img-lb.gallery .img-lb-count{display:inline-flex;align-items:center;}
+.img-lb-nav{display:none;position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.24);background:rgba(10,18,26,.62);color:#ffffff;font-size:16px;font-weight:800;line-height:1;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;}
+.img-lb.gallery .img-lb-nav{display:inline-flex;}
+.img-lb-prev{left:calc(8px + env(safe-area-inset-left, 0px));}
+.img-lb-next{right:calc(8px + env(safe-area-inset-right, 0px));}
+.img-lb-nav:disabled{opacity:.28;cursor:default;}
+.img-lb-nav:active:not(:disabled){background:rgba(255,255,255,.24);}
 
 /* ===== 2026-12-29: 옵션 강조 색상 — 한 줄 직각 스트립 (구분선·여백·둥근 모서리 없음) ===== */
 .accent-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;}
@@ -1933,6 +1970,13 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .lb-month-btn{min-width:0;height:28px;min-height:28px;padding:0;border-radius:8px;border:none;background:transparent;color:var(--seg-ink);font-size:10px;font-weight:700;line-height:1;white-space:nowrap;letter-spacing:-.04em;font-variant-numeric:tabular-nums;}
 .lb-month-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:800;box-shadow:var(--seg-shadow);}
 .lb-month-btn.future{opacity:.45;}
+
+/* ===== 2026-12-31.2: 당겨서 새로고침 — 옅은 반투명 막 + 가운데 뱅글뱅글 스피너 ===== */
+.ptr-overlay{position:fixed;inset:0;z-index:950;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);}
+:root[data-theme="dark"] .ptr-overlay{background:rgba(15,23,42,.52);}
+.ptr-overlay.show{display:flex;}
+.ptr-spinner{width:46px;height:46px;border-radius:50%;border:4px solid rgba(15,157,80,.22);border-top-color:var(--accent);animation:ptr-spin .8s linear infinite;box-shadow:0 4px 18px rgba(0,0,0,.12);}
+@keyframes ptr-spin{to{transform:rotate(360deg);}}
 </style>
 </head>
 <body>
@@ -2224,7 +2268,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.1';   // 2026-12-31.1: 약품 그래프 간격 축소 · 근퇴 휴가/연차 배지 한 줄 · 예약 '나에게 보내기' · 불량 관리자 줄 삭제 · 약품 도구줄 정리 · 근퇴 식사X/미리보기 삭제
+const TEAM4_VERSION = '2026-12-31.2';   // 2026-12-31.2: 불량 사진 최대 5장·썸네일·사진창 좌우 스와이프 · 하단 메뉴 스와이프 · 알림 배지 업데이트 제외 · 당겨서 새로고침 · 엑셀 기간 설정 · 로딩바 확정 알림 총계 제거
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -7055,14 +7099,65 @@ function alCloseRosterModal(){
    · 더블탭(모바일)/더블클릭(PC) 1× ↔ 2.5×(탭한 지점 중심) · PC 마우스 휠 확대/축소
    · 컨트롤 바: − / 배율 % / + / 1× / ✕ (40px 터치 타겟 · 어두운 반투명 스크림)
    ============================================================ */
-const IMG_LB = { open: false, scale: 1, min: 1, max: 4, tx: 0, ty: 0, baseW: 0, baseH: 0, pointers: new Map(), pinch: null, drag: null, lastTap: 0, lastTapX: 0, lastTapY: 0, cap: '', prevOverflow: '', onClose: null, bound: false };
+const IMG_LB = { open: false, scale: 1, min: 1, max: 4, tx: 0, ty: 0, baseW: 0, baseH: 0, pointers: new Map(), pinch: null, drag: null, lastTap: 0, lastTapX: 0, lastTapY: 0, cap: '', prevOverflow: '', onClose: null, bound: false, photos: [], index: 0, captions: null, capBase: '' };
 const IMG_LB_DBL_SCALE = 2.5;
+/* 2026-12-31.2: 사진창 갤러리 헬퍼 — 여러 장 배열(1..5) + 시작 위치. 단일 문자열 호출도 그대로 지원(뒤 호환) */
+function imgLbClampIndex(i, n){
+  const len = Math.max(0, Math.round(Number(n) || 0));
+  if (!len) return -1;
+  const k = Math.round(Number(i) || 0);
+  return Math.max(0, Math.min(len - 1, k));
+}
+function imgLbNavTarget(cur, n, delta){
+  const len = Math.max(0, Math.round(Number(n) || 0));
+  if (len < 2) return imgLbClampIndex(cur, len);
+  const d = Number(delta) < 0 ? -1 : (Number(delta) > 0 ? 1 : 0);
+  return imgLbClampIndex((Number(cur) || 0) + d, len);
+}
+function imgLbCountText(){
+  if (!IMG_LB.photos || IMG_LB.photos.length < 2) return '';
+  return (IMG_LB.index + 1) + ' / ' + IMG_LB.photos.length;
+}
+function imgLbCaptionAt(i){
+  if (Array.isArray(IMG_LB.captions) && IMG_LB.captions.length) return String(IMG_LB.captions[i] || IMG_LB.capBase || '');
+  return IMG_LB.capBase || '';
+}
+function imgLbShowIndex(i, keepZoom){
+  const { img, cap, root } = imgLbEls();
+  if (!img) return;
+  const idx = imgLbClampIndex(i, (IMG_LB.photos || []).length);
+  if (idx < 0) return;
+  IMG_LB.index = idx;
+  if (!keepZoom){ IMG_LB.scale = 1; IMG_LB.tx = 0; IMG_LB.ty = 0; }
+  IMG_LB.lastTap = 0;
+  const src = IMG_LB.photos[idx] || '';
+  const c = imgLbCaptionAt(idx);
+  img.src = src; img.alt = c || '확대 사진';
+  if (cap) cap.textContent = c;
+  const cnt = $('#imgLbCount'); if (cnt) cnt.textContent = imgLbCountText();
+  const prev = $('#imgLbPrev'), next = $('#imgLbNext');
+  if (prev) prev.disabled = idx <= 0;
+  if (next) next.disabled = idx >= (IMG_LB.photos || []).length - 1;
+  if (root) root.classList.toggle('gallery', (IMG_LB.photos || []).length > 1);
+  IMG_LB.baseW = 0; IMG_LB.baseH = 0;
+  img.style.transform = 'translate(0px,0px) scale(1)';
+  imgLbApply();
+  if (img.complete && img.naturalWidth){ try { imgLbMeasure(); imgLbApply(); } catch(e){} }
+  else img.onload = () => { try { imgLbMeasure(); imgLbApply(); } catch(e){} };
+}
+function imgLbNav(delta){
+  if (!IMG_LB.open || !Array.isArray(IMG_LB.photos) || IMG_LB.photos.length < 2) return IMG_LB.index;
+  const next = imgLbNavTarget(IMG_LB.index, IMG_LB.photos.length, delta);
+  if (next === IMG_LB.index || next < 0) return IMG_LB.index;
+  imgLbShowIndex(next, false);
+  return IMG_LB.index;
+}
 function imgLbEls(){ return { root: $('#imgLb'), stage: $('#imgLbStage'), img: $('#imgLbImg'), pct: $('#imgLbPct'), cap: $('#imgLbCap') }; }
 function imgLbBuild(){
   if ($('#imgLb')) return;
   const el = document.createElement('div');
   el.id = 'imgLb'; el.className = 'img-lb hidden'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '사진 확대 보기');
-  el.innerHTML = `<div class="img-lb-stage" id="imgLbStage"><img class="img-lb-img" id="imgLbImg" src="" alt="확대 사진" draggable="false"></div><div class="img-lb-top"><div class="img-lb-cap" id="imgLbCap"></div></div><div class="img-lb-bar" id="imgLbBar" role="group" aria-label="사진 확대 컨트롤"><button type="button" class="img-lb-btn" id="imgLbOut" aria-label="축소">−</button><span class="img-lb-pct" id="imgLbPct" aria-live="polite">100%</span><button type="button" class="img-lb-btn" id="imgLbIn" aria-label="확대">+</button><button type="button" class="img-lb-btn img-lb-reset" id="imgLbReset" aria-label="원본 크기로 되돌리기">1×</button><button type="button" class="img-lb-btn img-lb-close" id="imgLbClose" aria-label="사진 닫기">✕</button></div>`;
+  el.innerHTML = `<div class="img-lb-stage" id="imgLbStage"><img class="img-lb-img" id="imgLbImg" src="" alt="확대 사진" draggable="false"></div><div class="img-lb-top"><div class="img-lb-count" id="imgLbCount" aria-live="polite"></div><div class="img-lb-cap" id="imgLbCap"></div></div><button type="button" class="img-lb-nav img-lb-prev" id="imgLbPrev" aria-label="이전 사진">◀</button><button type="button" class="img-lb-nav img-lb-next" id="imgLbNext" aria-label="다음 사진">▶</button><div class="img-lb-bar" id="imgLbBar" role="group" aria-label="사진 확대 컨트롤"><button type="button" class="img-lb-btn" id="imgLbOut" aria-label="축소">−</button><span class="img-lb-pct" id="imgLbPct" aria-live="polite">100%</span><button type="button" class="img-lb-btn" id="imgLbIn" aria-label="확대">+</button><button type="button" class="img-lb-btn img-lb-reset" id="imgLbReset" aria-label="원본 크기로 되돌리기">1×</button><button type="button" class="img-lb-btn img-lb-close" id="imgLbClose" aria-label="사진 닫기">✕</button></div>`;
   document.body.appendChild(el);
 }
 function imgLbApply(){
@@ -7105,31 +7200,43 @@ function imgLbMeasure(){
   IMG_LB.baseH = img.offsetHeight || img.naturalHeight || 0;
 }
 function openImageLightbox(src, opts){
-  opts = opts || {};
-  if (!src) return;
+  // 2026-12-31.2: openImageLightbox(photosArray, startIndex) 또는 구형 openImageLightbox(src, { caption })
+  let o = opts;
+  if (typeof o === 'number') o = { index: o };
+  o = o || {};
+  let list = [];
+  if (Array.isArray(src)) list = src.filter(x => typeof x === 'string' && x);
+  else if (typeof src === 'string' && src) list = [src];
+  if (Array.isArray(o.photos) && o.photos.length) list = o.photos.filter(x => typeof x === 'string' && x);
+  if (!list.length) return;
+  const rawIdx = (o.index !== undefined && o.index !== null) ? o.index : (o.startIndex !== undefined && o.startIndex !== null ? o.startIndex : 0);
+  const startIdx = imgLbClampIndex(rawIdx, list.length);
   imgLbBuild();
-  const { root, img, cap } = imgLbEls();
-  if (!root || !img) return;
-  IMG_LB.open = true; IMG_LB.cap = opts.caption || ''; IMG_LB.onClose = (typeof opts.onClose === 'function') ? opts.onClose : null;
+  const { root } = imgLbEls();
+  if (!root) return;
+  IMG_LB.open = true;
+  IMG_LB.photos = list;
+  IMG_LB.index = startIdx < 0 ? 0 : startIdx;
+  IMG_LB.capBase = o.caption || '';
+  IMG_LB.captions = Array.isArray(o.captions) ? o.captions : null;
+  IMG_LB.cap = o.caption || '';
+  IMG_LB.onClose = (typeof o.onClose === 'function') ? o.onClose : null;
   IMG_LB.scale = 1; IMG_LB.tx = 0; IMG_LB.ty = 0; IMG_LB.pointers.clear(); IMG_LB.pinch = null; IMG_LB.drag = null; IMG_LB.lastTap = 0;
   IMG_LB.baseW = 0; IMG_LB.baseH = 0;
-  img.src = src; img.alt = opts.caption || '확대 사진';
-  if (cap) cap.textContent = opts.caption || '';
   root.classList.remove('hidden');
   try { IMG_LB.prevOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; } catch(e){}
-  img.style.transform = 'translate(0px,0px) scale(1)';
+  imgLbShowIndex(IMG_LB.index, true);
   imgLbApply();
-  if (img.complete && img.naturalWidth){ imgLbMeasure(); imgLbApply(); }
-  else img.onload = () => { try { imgLbMeasure(); imgLbApply(); } catch(e){} };
   imgLbBindOnce();
 }
 function closeImageLightbox(){
   const { root, img } = imgLbEls();
   IMG_LB.open = false;
   if (img) img.src = '';
-  if (root) root.classList.add('hidden');
+  if (root){ root.classList.add('hidden'); root.classList.remove('gallery'); }
   try { document.body.style.overflow = IMG_LB.prevOverflow || ''; } catch(e){}
   IMG_LB.pointers.clear(); IMG_LB.pinch = null; IMG_LB.drag = null; IMG_LB.scale = 1; IMG_LB.tx = 0; IMG_LB.ty = 0;
+  IMG_LB.photos = []; IMG_LB.index = 0; IMG_LB.captions = null; IMG_LB.capBase = ''; IMG_LB.cap = '';
   const f = IMG_LB.onClose; IMG_LB.onClose = null;
   if (typeof f === 'function'){ try { f(); } catch(e){} }
 }
@@ -7145,18 +7252,20 @@ function imgLbBindOnce(){
     if (t.closest('#imgLbIn')){ imgLbSetScale(IMG_LB.scale * 1.5); return; }
     if (t.closest('#imgLbOut')){ imgLbSetScale(IMG_LB.scale / 1.5); return; }
     if (t.closest('#imgLbReset')){ imgLbReset(); return; }
+    if (t.closest('#imgLbPrev')){ imgLbNav(-1); return; }
+    if (t.closest('#imgLbNext')){ imgLbNav(1); return; }
   });
   root.addEventListener('dblclick', (e) => {
     e.preventDefault();
     const t = e.target;
-    if (t && t.closest && (t.closest('.img-lb-bar') || t.closest('.img-lb-top'))) return;
+    if (t && t.closest && (t.closest('.img-lb-bar') || t.closest('.img-lb-top') || t.closest('.img-lb-nav'))) return;
     const r = root.getBoundingClientRect();
     const cx = (e.clientX || (r.left + r.width / 2)) - r.left, cy = (e.clientY || (r.top + r.height / 2)) - r.top;
     if (IMG_LB.scale > 1.05) imgLbReset(); else imgLbSetScale(IMG_LB_DBL_SCALE, cx, cy);
   });
   root.addEventListener('wheel', (e) => {
     if (!IMG_LB.open) return;
-    if (e.target && e.target.closest && (e.target.closest('.img-lb-bar') || e.target.closest('.img-lb-top'))) return;
+    if (e.target && e.target.closest && (e.target.closest('.img-lb-bar') || e.target.closest('.img-lb-top') || e.target.closest('.img-lb-nav'))) return;
     e.preventDefault();
     const r = root.getBoundingClientRect();
     const f = e.deltaY < 0 ? 1.18 : (1 / 1.18);
@@ -7218,7 +7327,11 @@ function imgLbBindOnce(){
     const wasSingle = IMG_LB.pointers.size === 1;
     IMG_LB.pointers.delete(e.pointerId);
     if (IMG_LB.drag && IMG_LB.drag.id === e.pointerId){
-      if (wasSingle && IMG_LB.scale <= 1.001 && IMG_LB.drag.moved < 8 && IMG_LB.drag.bg) closeImageLightbox();   // 배경(스크림) 탭만 닫기 — 포인터 캡처로 e.target 이 stage 여도 이미지 위 클릭은 닫지 않는다
+      const dg = IMG_LB.drag;
+      const sdx = (e.clientX || 0) - dg.x, sdy = (e.clientY || 0) - dg.y;
+      if (wasSingle && IMG_LB.scale <= 1.001 && IMG_LB.photos.length > 1 && Math.abs(sdx) >= 48 && Math.abs(sdx) > Math.abs(sdy) * 1.4){
+        imgLbNav(sdx < 0 ? 1 : -1);   // 2026-12-31.2: 1× 일 때만 좌우 스와이프로 이전/다음 사진 (확대 중 드래그 이동은 그대로)
+      } else if (wasSingle && IMG_LB.scale <= 1.001 && dg.moved < 8 && dg.bg) closeImageLightbox();   // 배경(스크림) 탭만 닫기 — 포인터 캡처로 e.target 이 stage 여도 이미지 위 클릭은 닫지 않는다
       IMG_LB.drag = null;
     }
     if (IMG_LB.pointers.size < 2) IMG_LB.pinch = null;
@@ -7232,6 +7345,8 @@ function imgLbBindOnce(){
   document.addEventListener('keydown', (e) => {
     if (!IMG_LB.open) return;
     if (e.key === 'Escape'){ e.preventDefault(); closeImageLightbox(); }
+    else if (e.key === 'ArrowLeft'){ e.preventDefault(); imgLbNav(-1); }
+    else if (e.key === 'ArrowRight'){ e.preventDefault(); imgLbNav(1); }
     else if (e.key === '+' || e.key === '='){ imgLbSetScale(IMG_LB.scale * 1.5); }
     else if (e.key === '-'){ imgLbSetScale(IMG_LB.scale / 1.5); }
     else if (e.key === '0'){ imgLbReset(); }
@@ -7249,14 +7364,39 @@ function initImageLightbox(){
     if (!t || !t.closest) return;
     if (t.closest('#imgLb')) return;
     const el = t.closest('[data-lb-src]');
-    if (!el) return;
-    const src = el.getAttribute('data-lb-src');
-    if (!src) return;
-    e.preventDefault();
-    openImageLightbox(src, { caption: el.getAttribute('data-lb-cap') || '' });
+    if (el){
+      const src = el.getAttribute('data-lb-src');
+      if (!src) return;
+      e.preventDefault();
+      // 2026-12-31.2: data-lb-group 이 있으면 같은 그룹 사진 전체를 배열로 넘겨 사진창에서 좌우 이동(◀ ▶ · 스와이프)
+      const grp = el.getAttribute('data-lb-group') || '';
+      if (grp){
+        const els = $$('[data-lb-group]').filter(x => x.getAttribute('data-lb-group') === grp && x.getAttribute('data-lb-src'));
+        const list = els.map(x => x.getAttribute('data-lb-src'));
+        const caps = els.map(x => x.getAttribute('data-lb-cap') || '');
+        const idx = Math.max(0, els.indexOf(el));
+        openImageLightbox(list, { index: idx, caption: caps[idx] || el.getAttribute('data-lb-cap') || '', captions: caps });
+        return;
+      }
+      openImageLightbox(src, { caption: el.getAttribute('data-lb-cap') || '' });
+      return;
+    }
+    // 커버(큰 사진)처럼 그룹의 특정 위치로 사진창을 여는 버튼
+    const og = t.closest('[data-lb-open-group]');
+    if (og){
+      const grp = og.getAttribute('data-lb-open-group') || '';
+      if (!grp) return;
+      const els = $$('[data-lb-group]').filter(x => x.getAttribute('data-lb-group') === grp && x.getAttribute('data-lb-src'));
+      const list = els.map(x => x.getAttribute('data-lb-src'));
+      if (!list.length) return;
+      e.preventDefault();
+      const caps = els.map(x => x.getAttribute('data-lb-cap') || '');
+      const idx = Math.max(0, Math.min(list.length - 1, Number(og.getAttribute('data-lb-index')) || 0));
+      openImageLightbox(list, { index: idx, caption: caps[idx] || '', captions: caps });
+    }
   });
 }
-window.__team4Lightbox = { state: IMG_LB, open: openImageLightbox, close: closeImageLightbox, setScale: imgLbSetScale, reset: imgLbReset };
+window.__team4Lightbox = { state: IMG_LB, open: openImageLightbox, close: closeImageLightbox, setScale: imgLbSetScale, reset: imgLbReset, nav: imgLbNav, navTarget: imgLbNavTarget, clampIndex: imgLbClampIndex, showIndex: imgLbShowIndex, countText: imgLbCountText };
 
 /* ============================================================
    4-6C. 💬 팀 채팅방 (2026-12-30.17) — 알림 탭 · 전 팀원
@@ -7333,10 +7473,10 @@ function chatMsgPhotosHTML(m){
   if (!photos.length) return '';
   const cap = (m.author || '') + (m.body ? (' · ' + String(m.body).replace(/\s+/g, ' ').slice(0, 40)) : ' · 사진');
   if (photos.length === 1){
-    return `<button type="button" class="chat-photo-single" data-lb-src="${esc(photos[0].url)}" data-lb-cap="${esc(cap)}" aria-label="사진 확대"><img src="${esc(photos[0].url)}" alt="채팅 사진" loading="lazy"></button>`;
+    return `<button type="button" class="chat-photo-single" data-lb-src="${esc(photos[0].url)}" data-lb-group="chat-${Number(m.id)}" data-lb-cap="${esc(cap)}" aria-label="사진 확대"><img src="${esc(photos[0].url)}" alt="채팅 사진" loading="lazy"></button>`;
   }
   const cls = photos.length === 3 ? 'n3' : (photos.length === 4 ? 'n4' : 'n2');
-  return `<div class="chat-photo-grid ${cls}">${photos.map((p, i) => `<button type="button" class="chat-photo-cell" data-lb-src="${esc(p.url)}" data-lb-cap="${esc(cap)}" aria-label="사진 확대 ${i + 1}"><img src="${esc(p.url)}" alt="채팅 사진 ${i + 1}" loading="lazy"></button>`).join('')}</div>`;
+  return `<div class="chat-photo-grid ${cls}">${photos.map((p, i) => `<button type="button" class="chat-photo-cell" data-lb-src="${esc(p.url)}" data-lb-group="chat-${Number(m.id)}" data-lb-cap="${esc(cap)}" aria-label="사진 확대 ${i + 1}"><img src="${esc(p.url)}" alt="채팅 사진 ${i + 1}" loading="lazy"></button>`).join('')}</div>`;
 }
 function chatPhotoStripHTML(){
   const list = Array.isArray(CHAT.photos) ? CHAT.photos : [];
@@ -8006,7 +8146,7 @@ function noticeTabItems(tab){ return (tab === 'updates') ? (NOTICES.updates || [
 function noticeUnreadLoaded(tab){ const seen = noticeSeenTs(tab); return noticeTabItems(tab).filter(it => noticeItemTs(it) > seen); }
 // 서버가 since(확인한 시각) 이후로 계산해 준 안 읽은 수 (없으면 불러온 목록으로 대신)
 function noticeUnread(tab){ return Number(NOTICES.unread && NOTICES.unread[tab]) || 0; }
-function noticeUnreadTotal(){ return noticeUnread('alerts') + noticeUnread('updates'); }
+function noticeUnreadTotal(){ return noticeUnread('alerts'); }   // 2026-12-31.2: 📢 알림 아이콘 배지 숫자에서 '업데이트' 공지 제외 — 팀 알림(알림 탭)만 센다
 function noticeMarkSeen(tab){
   let mx = NOTICES.open && NOTICES.tab === tab && NOTICES.snapshotUnread ? 0 : 0;
   for (const it of noticeTabItems(tab)) mx = Math.max(mx, noticeItemTs(it));
@@ -8280,7 +8420,7 @@ const DF = {
   filters: { q: '', keyword: '', line: '', status: '' },
   adminOpen: false, adminMsg: '', adminErr: false,
   modal: null, detailId: null, detail: null, detailLoading: false, detailErr: '',
-  regPhoto: null, regBusy: false, regMsg: '', regErr: false, regAuthorSel: '', regAuthorCustom: '', regKeywordSel: '',
+  regPhotos: [], regPhotoBusy: false, regBusy: false, regMsg: '', regErr: false, regAuthorSel: '', regAuthorCustom: '', regKeywordSel: '',
   approval: null, approveMsg: '', approveErr: false,
   edit: null, editMsg: '', editErr: false, editKeywordCustom: '',
   cmtMsg: '', cmtErr: false, cmtPhotos: [], cmtPhotoBusy: false, causeBusy: '',   // 2026-12-30.19: 댓글 첨부 사진(최대 4장) · 원인 규명 채택 처리 중
@@ -8497,11 +8637,15 @@ function dfCardHtml(d){
   const approved = d.status === 'approved';
   const thumb = d.thumb_url || d.image_url || '';
   const cause = approved && d.final_cause ? d.final_cause : d.est_cause;
+  // 2026-12-31.2: 사진 2장 이상이면 커버 썸네일 위에 +N 배지 (3장 → +2)
+  const photoN = Math.max(Array.isArray(d.photos) ? d.photos.length : 0, Number(d.photo_count) || 0, thumb ? 1 : 0);
+  const extraN = photoN > 1 ? photoN - 1 : 0;
   return `<button type="button" class="df-card" data-id="${d.id}">
     <div class="df-thumb-wrap">
       ${thumb ? `<img src="${esc(thumb)}" alt="${esc(d.title)}" loading="lazy">` : ''}
       <span class="df-badge df-badge-line ${esc(d.line)}">${esc(d.line)}</span>
       <span class="df-badge df-badge-status ${approved ? 'approved' : 'pending'}">${approved ? '승인완료' : '검토중'}</span>
+      ${extraN > 0 ? `<span class="df-thumb-more" aria-label="사진 ${photoN}장">+${extraN}</span>` : ''}
     </div>
     <div class="df-card-body">
       <div class="df-card-title">${esc(d.title)}</div>
@@ -8514,7 +8658,6 @@ function dfCardHtml(d){
     </div>
   </button>`;
 }
-
 function drawDfList(){
   const gal = $('#dfGallery');
   if (!gal) return;
@@ -8605,7 +8748,7 @@ async function dfAdminUnlockSubmit(){
 function closeDfModal(){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 모달 닫기 → 키패드 회피 임시 여백 원복
   DF.modal = null; DF.detailId = null; DF.detail = null; DF.detailErr = ''; DF.detailLoading = false;
-  DF.approval = null; DF.edit = null; DF.regPhoto = null; DF.regBusy = false;
+  DF.approval = null; DF.edit = null; DF.regPhotos = []; DF.regPhotoBusy = false; DF.regBusy = false;
   DF.approveMsg = ''; DF.approveErr = false; DF.editMsg = ''; DF.editErr = false; DF.cmtMsg = ''; DF.cmtErr = false; DF.cmtPhotos = []; DF.cmtPhotoBusy = false; DF.causeBusy = '';
   try { if (typeof IMG_LB !== 'undefined' && IMG_LB.open) closeImageLightbox(); } catch(e){}
   const host = $('#dfModalHost'); if (host) host.innerHTML = '';
@@ -8615,7 +8758,7 @@ function closeDfModal(){
 /* ---------- 불량 등록 모달 ---------- */
 function openDfRegister(){
   if (DF.ready === false){ toast(DF.notReadyMsg || '저장소 준비 중입니다.'); return; }
-  DF.modal = 'register'; DF.regPhoto = null; DF.regMsg = ''; DF.regErr = false; DF.regBusy = false;
+  DF.modal = 'register'; DF.regPhotos = []; DF.regPhotoBusy = false; DF.regMsg = ''; DF.regErr = false; DF.regBusy = false;
   DF.regAuthorSel = ''; DF.regAuthorCustom = '';
   // 2026-12-29.4: 새 불량 등록은 옵션 '내 이름'을 작성자로 자동 채움 (명단원이면 선택, 아니면 직접 입력)
   // 2026-12-29.7: 옵션 '내 이름'만 따른다 — 비어 있으면 빈 칸(익명) 그대로 두고 다른 사람 이름을 자동으로 넣지 않는다
@@ -8672,23 +8815,52 @@ function resizeImageFile(file){
   });
 }
 
-async function handleDfPhoto(file){
-  if (!file) return;
-  const prev = $('#dfPhotoPreview');
-  if (prev) prev.innerHTML = '<div>사진 변환 중…</div>';
-  try {
-    const photo = await resizeImageFile(file);
-    DF.regPhoto = photo;
-    if (prev) prev.innerHTML = `<div><img src="${photo.thumbUrl}" alt="선택한 불량 사진 미리보기"><div class="df-photo-meta">${photo.width}×${photo.height} · ${Math.round(photo.bytes / 1024)}KB (자동 리사이즈 · 썸네일 ${Math.round(photo.thumbBytes / 1024)}KB)</div></div>`;
-    DF.regMsg = ''; DF.regErr = false; const m = $('#dfRegMsg'); if (m){ m.textContent = ''; m.classList.remove('err'); }
-  } catch(e){
-    DF.regPhoto = null;
-    if (prev) prev.textContent = '사진을 다시 선택해 주세요.';
-    DF.regMsg = e.message || '사진 처리 실패'; DF.regErr = true;
-    const m = $('#dfRegMsg'); if (m){ m.textContent = DF.regMsg; m.classList.add('err'); }
-  }
+/* ---------- 2026-12-31.2: 불량 사진 최대 5장 — 여러 장 변환 · 썸네일 스트립 · × 삭제 ---------- */
+const DF_MAX_PHOTOS = 5;
+function dfRegPhotoStripHTML(){
+  const list = Array.isArray(DF.regPhotos) ? DF.regPhotos : [];
+  const thumbs = list.map((p, i) => `<span class="df-reg-thumb" data-df-reg-thumb="${i}"><button type="button" class="df-reg-thumb-btn" data-lb-group="df-reg" data-lb-src="${esc(p.dataUrl)}" data-lb-cap="${esc('첨부 사진 ' + (i + 1) + ' / ' + list.length)}" aria-label="첨부 사진 ${i + 1} 크게 보기"><img src="${esc(p.thumbUrl || p.dataUrl)}" alt="첨부 사진 ${i + 1}"></button><button type="button" class="df-reg-thumb-rm" data-df-reg-rm="${i}" aria-label="첨부 사진 ${i + 1} 삭제">×</button>${i === 0 ? '<span class="df-reg-cover">대표</span>' : ''}</span>`).join('');
+  return thumbs + (DF.regPhotoBusy ? '<span class="df-cmt-busy">변환 중…</span>' : '');
 }
-
+function dfPatchRegPhotoStrip(){
+  const prev = $('#dfPhotoPreview');
+  const list = Array.isArray(DF.regPhotos) ? DF.regPhotos : [];
+  const busy = !!DF.regPhotoBusy;
+  if (prev){
+    const has = list.length > 0 || busy;
+    prev.classList.toggle('has-photos', has);
+    if (has) prev.innerHTML = `<div class="df-reg-photo-strip" id="dfRegPhotoStrip">${dfRegPhotoStripHTML()}</div>`;
+    else prev.textContent = '사진을 촬영하거나 앨범에서 선택하세요 (최대 5장 · 1280px · JPEG 자동 변환)';
+  }
+  const cnt = $('#dfRegPhotoCount'); if (cnt) cnt.textContent = list.length + ' / ' + DF_MAX_PHOTOS;
+}
+async function handleDfPhotos(files){
+  const incoming = Array.from(files || []).filter(Boolean);
+  if (!incoming.length) return;
+  if (!Array.isArray(DF.regPhotos)) DF.regPhotos = [];
+  const room = DF_MAX_PHOTOS - DF.regPhotos.length;
+  if (room <= 0){ toast('최대 5장까지 첨부할 수 있어요.'); return; }
+  const use = incoming.slice(0, room);
+  if (incoming.length > room) toast('최대 5장까지 첨부할 수 있어요.');
+  DF.regPhotoBusy = true; dfPatchRegPhotoStrip();
+  for (const f of use){
+    try {
+      const photo = await resizeImageFile(f);
+      if (DF.regPhotos.length >= DF_MAX_PHOTOS) break;
+      DF.regPhotos.push({ dataUrl: photo.dataUrl, thumbUrl: photo.thumbUrl, width: photo.width, height: photo.height, bytes: photo.bytes, thumbBytes: photo.thumbBytes });
+      DF.regMsg = ''; DF.regErr = false; const m = $('#dfRegMsg'); if (m){ m.textContent = ''; m.classList.remove('err'); }
+    } catch(e){
+      DF.regMsg = e.message || '사진 처리 실패'; DF.regErr = true;
+      const m = $('#dfRegMsg'); if (m){ m.textContent = DF.regMsg; m.classList.add('err'); }
+    }
+    dfPatchRegPhotoStrip();
+  }
+  DF.regPhotoBusy = false; dfPatchRegPhotoStrip();
+}
+function dfRegRemovePhoto(i){
+  if (Array.isArray(DF.regPhotos) && i >= 0 && i < DF.regPhotos.length){ DF.regPhotos.splice(i, 1); dfPatchRegPhotoStrip(); }
+}
+async function handleDfPhoto(file){ return handleDfPhotos([file]); }
 function drawDfRegisterModal(){
   const host = $('#dfModalHost');
   if (!host) return;
@@ -8704,14 +8876,14 @@ function drawDfRegisterModal(){
         <button type="button" class="df-close" id="dfRegClose" aria-label="닫기">✕</button>
       </div>
       <div class="df-field">
-        <label>불량 사진 (카메라 촬영 또는 앨범) *</label>
+        <label>불량 사진 (카메라 촬영 또는 앨범 · 최대 5장) * <span class="df-opt" id="dfRegPhotoCount">0 / 5</span></label>
         <div class="df-photo-btns">
           <button type="button" class="btn-sm" id="dfCameraBtn">📷 사진 촬영</button>
           <button type="button" class="btn-sm" id="dfAlbumBtn">🖼️ 앨범에서 선택</button>
         </div>
         <input type="file" id="dfCameraInput" accept="image/*" capture="environment" style="display:none;">
-        <input type="file" id="dfAlbumInput" accept="image/*" style="display:none;">
-        <div class="df-photo-preview" id="dfPhotoPreview">사진을 촬영하거나 앨범에서 선택하세요 (최대 1280px · JPEG 자동 변환)</div>
+        <input type="file" id="dfAlbumInput" accept="image/*" multiple style="display:none;">
+        <div class="df-photo-preview" id="dfPhotoPreview">사진을 촬영하거나 앨범에서 선택하세요 (최대 5장 · 1280px · JPEG 자동 변환)</div>
       </div>
       <div class="df-field"><label>제목 (불량명) <span class="df-opt">(선택)</span></label><input type="text" id="dfTitle" maxlength="120" placeholder="비워 두면 자동 제목 (예: 은도금 불량 12/25 15:40)"></div>
       <div class="df-grid2">
@@ -8742,7 +8914,12 @@ function drawDfRegisterModal(){
   if (camBtn && camInp) camBtn.addEventListener('click', () => camInp.click());
   const albBtn = $('#dfAlbumBtn'); const albInp = $('#dfAlbumInput');
   if (albBtn && albInp) albBtn.addEventListener('click', () => albInp.click());
-  [camInp, albInp].forEach(inp => { if (inp) inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; if (f) handleDfPhoto(f); inp.value = ''; }); });
+  [camInp, albInp].forEach(inp => { if (inp) inp.addEventListener('change', () => { const fs = Array.from(inp.files || []); inp.value = ''; if (fs.length) handleDfPhotos(fs); }); });
+  const photoPrev = $('#dfPhotoPreview');
+  if (photoPrev) photoPrev.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-df-reg-rm]') : null;
+    if (b){ e.preventDefault(); e.stopPropagation(); dfRegRemovePhoto(Number(b.dataset.dfRegRm)); }
+  });
   const aSel = $('#dfAuthorSel');
   if (aSel) aSel.addEventListener('change', () => {
     DF.regAuthorSel = aSel.value;
@@ -8765,7 +8942,9 @@ async function submitDfDefect(btn){
   if (DF.regBusy) return;
   const setRegMsg = (t, err) => { DF.regMsg = t || ''; DF.regErr = !!err; const m = $('#dfRegMsg'); if (m){ m.textContent = DF.regMsg; m.classList.toggle('err', !!err); } };
   if (DF.ready === false){ setRegMsg(DF.notReadyMsg || '저장소 준비 중입니다.', true); return; }
-  if (!DF.regPhoto){ setRegMsg('불량 사진을 촬영하거나 선택해 주세요.', true); return; }
+  const regPhotos = Array.isArray(DF.regPhotos) ? DF.regPhotos : [];
+  if (!regPhotos.length){ setRegMsg('불량 사진을 촬영하거나 선택해 주세요.', true); return; }
+  if (DF.regPhotoBusy){ setRegMsg('사진 변환 중이에요. 잠시 후 다시 등록해 주세요.', true); return; }
   // 필수는 사진·라인 2개만 — 나머지(제목·작성자·키워드·예상 원인/대안)는 비워도 등록(서버가 자동 제목·익명 처리, 관리자가 나중에 수정)
   const title = ($('#dfTitle') ? $('#dfTitle').value : '').trim();
   const line = $('#dfLine') ? $('#dfLine').value : '은도금';
@@ -8780,7 +8959,7 @@ async function submitDfDefect(btn){
   if (btn){ btn.disabled = true; btn.textContent = '등록 중…'; }
   setRegMsg('', false);
   try {
-    const res = await fetch('/api/defects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, line, author, keyword, est_cause, est_action, image: DF.regPhoto.dataUrl, thumb: DF.regPhoto.thumbUrl }) });
+    const res = await fetch('/api/defects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, line, author, keyword, est_cause, est_action, image: regPhotos[0].dataUrl, thumb: regPhotos[0].thumbUrl, photos: regPhotos.map(p => p.dataUrl), thumbs: regPhotos.map(p => p.thumbUrl || '') }) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) throw new Error(j.message || ('등록 실패 (HTTP ' + res.status + ')'));
     dfSaveAuthor(author);
@@ -9114,7 +9293,7 @@ function drawDfDetailModal(){
   const causeHTML = `<div class="df-cause-photos" id="dfCausePhotos">
         <div class="df-cause-hd"><span class="df-cause-title">🔎 원인 규명 사진</span><span class="df-cause-count" id="dfCauseCount">${causePhotos.length ? (causePhotos.length + '장 · 댓글에서 채택') : '댓글 사진에서 채택'}</span></div>
         ${causePhotos.length ? `<div class="df-cause-strip">${causePhotos.map(cp => `<div class="df-cause-card" data-cause-key="${esc(cp.photo_key)}">
-          <button type="button" class="df-cause-img-btn" data-lb-src="${esc(cp.url)}" data-lb-cap="${esc('원인 규명 · ' + (cp.author || '익명') + (cp.note ? (' · ' + cp.note) : ''))}" aria-label="원인 규명 사진 확대"><img src="${esc(cp.url)}" alt="원인 규명 사진" loading="lazy"></button>
+          <button type="button" class="df-cause-img-btn" data-lb-src="${esc(cp.url)}" data-lb-group="df-cause" data-lb-cap="${esc('원인 규명 · ' + (cp.author || '익명') + (cp.note ? (' · ' + cp.note) : ''))}" aria-label="원인 규명 사진 확대"><img src="${esc(cp.url)}" alt="원인 규명 사진" loading="lazy"></button>
           <div class="df-cause-meta">댓글 · ${esc(cp.author || '익명')} · ${esc(dfFmtDateTime(cp.comment_at))}</div>
           ${cp.note ? `<div class="df-cause-note">${esc(cp.note)}</div>` : ''}
           <div class="df-cause-btns"><button type="button" class="df-cause-goto" data-df-goto-comment="${Number(cp.comment_id)}">댓글로</button><button type="button" class="df-cause-unpin" data-df-cause-toggle="0" data-df-cause-key="${esc(cp.photo_key)}" data-df-comment-id="${Number(cp.comment_id)}">해제</button></div>
@@ -9131,7 +9310,7 @@ function drawDfDetailModal(){
     const cphotoCap = '댓글 · ' + (c.author || '익명') + ' · ' + dfFmtDateTime(c.created_at);
     const cphotosHtml = cphotos.length ? `<div class="df-comment-photos${cphotos.length === 1 ? ' single' : ''}">${cphotos.map((p, pi) => {
       const on = adoptedCauseKeys.has(String(p.key || ''));
-      return `<div class="df-cphoto${on ? ' on' : ''}" data-df-cphoto="${esc(p.key)}"><button type="button" class="df-cphoto-img" data-lb-src="${esc(p.url)}" data-lb-cap="${esc(cphotoCap)}" aria-label="댓글 사진 확대"><img src="${esc(p.url)}" alt="댓글 사진 ${pi + 1}" loading="lazy"></button><button type="button" class="df-cphoto-adopt" data-df-cause-toggle="${on ? '0' : '1'}" data-df-cause-key="${esc(p.key)}" data-df-comment-id="${Number(c.id)}" aria-pressed="${on ? 'true' : 'false'}">${on ? '✓ 원인 사진 해제' : '원인 사진 채택'}</button></div>`;
+      return `<div class="df-cphoto${on ? ' on' : ''}" data-df-cphoto="${esc(p.key)}"><button type="button" class="df-cphoto-img" data-lb-src="${esc(p.url)}" data-lb-group="dfc-${Number(c.id)}" data-lb-cap="${esc(cphotoCap)}" aria-label="댓글 사진 확대"><img src="${esc(p.url)}" alt="댓글 사진 ${pi + 1}" loading="lazy"></button><button type="button" class="df-cphoto-adopt" data-df-cause-toggle="${on ? '0' : '1'}" data-df-cause-key="${esc(p.key)}" data-df-comment-id="${Number(c.id)}" aria-pressed="${on ? 'true' : 'false'}">${on ? '✓ 원인 사진 해제' : '원인 사진 채택'}</button></div>`;
     }).join('')}</div>` : '';
     return `<div class="df-comment${adopted ? ' adopted' : ''}" data-df-comment="${c.id}">
       <div class="df-comment-hd">
@@ -9144,6 +9323,15 @@ function drawDfDetailModal(){
     </div>`;
   }).join('') : `<div style="font-size:12px;color:var(--muted);padding:8px 2px;">아직 댓글이 없습니다. 첫 의견을 남겨 보세요.</div>`;
 
+  // 2026-12-31.2: 불량 사진 여러 장 — 커버 큰 사진 + 썸네일 스트립(탭 → 그 사진부터 사진창 1 / N · ◀ ▶)
+  const dPhotos = (Array.isArray(d.photos) && d.photos.length) ? d.photos : (d.image_url ? [{ key: d.image_key || '', url: d.image_url, thumb_url: d.thumb_url || d.image_url }] : []);
+  const dPhotoGroup = 'df-detail-' + d.id;
+  const detailPhotoHTML = d.image_url ? (dPhotos.length > 1
+    ? `<img class="df-detail-img" src="${esc(d.image_url)}" alt="${esc(d.title)}" data-lb-open-group="${esc(dPhotoGroup)}" data-lb-index="0" title="눌러서 확대">`
+    : `<img class="df-detail-img" src="${esc(d.image_url)}" alt="${esc(d.title)}" data-lb-src="${esc(d.image_url)}" data-lb-cap="${esc(d.title)}" title="눌러서 확대">`) : '';
+  const detailStripHTML = dPhotos.length > 1
+    ? `<div class="df-detail-photos" id="dfDetailPhotos" aria-label="불량 사진 ${dPhotos.length}장">${dPhotos.map((p, i) => `<button type="button" class="df-detail-photo" data-lb-group="${esc(dPhotoGroup)}" data-lb-src="${esc(p.url)}" data-lb-cap="${esc(d.title + ' · ' + (i + 1) + ' / ' + dPhotos.length)}" aria-label="불량 사진 ${i + 1} 크게 보기"><img src="${esc(p.thumb_url || p.url)}" alt="불량 사진 ${i + 1}" loading="lazy"></button>`).join('')}</div>`
+    : '';
   // 2026-12-29.7: 댓글 작성자 기본값은 오직 옵션 '내 이름'만 따른다 (예전 team4_df_authors 최근 작성자 fallback 삭제 — 권태혁 사고 원인)
   const lastAuthor = getUserName();
   host.innerHTML = `<div class="df-modal-host" id="dfDetailHost">
@@ -9152,7 +9340,8 @@ function drawDfDetailModal(){
         <div class="df-modal-title">${esc(d.title)}</div>
         <button type="button" class="df-close" id="dfDetailClose" aria-label="닫기">✕</button>
       </div>
-      ${d.image_url ? `<img class="df-detail-img" src="${esc(d.image_url)}" alt="${esc(d.title)}" data-lb-src="${esc(d.image_url)}" data-lb-cap="${esc(d.title)}" title="눌러서 확대">` : ''}
+      ${detailPhotoHTML}
+      ${detailStripHTML}
       <div class="df-detail-badges">
         <span class="df-pill line-${esc(d.line)}">${esc(d.line)}</span>
         <span class="df-pill ${approved ? 'approved' : 'pending'}">${approved ? '승인완료' : '검토중'}</span>
@@ -9572,6 +9761,7 @@ const EX_SPECS = {
   ],
   defects: [
     { align: 'center', width: 4 }, { align: 'center', width: 13 },
+    { align: 'center', minWidth: 4, maxWidth: 5 },
     { align: 'center', minWidth: 8, maxWidth: 10 }, { align: 'center', minWidth: 5, maxWidth: 6 }, { align: 'center', minWidth: 5, maxWidth: 6 },
     { align: 'left', minWidth: 9, maxWidth: 16 }, { align: 'center', minWidth: 5, maxWidth: 8 },
     { align: 'left', minWidth: 10, maxWidth: 18 }, { align: 'left', minWidth: 10, maxWidth: 18 },
@@ -9633,7 +9823,7 @@ const EX_SPECS = {
     { align: 'left', minWidth: 12, maxWidth: 22 }, { align: 'left', minWidth: 24, maxWidth: 50 }
   ]
 };
-const EX_DEFECT_HEADER = ['번호', '사진', '등록일', '라인', '상태', '불량명', '핵심 키워드', '최종 원인', '최종 대안', '댓글 수', '댓글 요약', '원인 사진 수', '원인 사진 출처', '작성자', '승인일'];
+const EX_DEFECT_HEADER = ['번호', '사진', '사진 수', '등록일', '라인', '상태', '불량명', '핵심 키워드', '최종 원인', '최종 대안', '댓글 수', '댓글 요약', '원인 사진 수', '원인 사진 출처', '작성자', '승인일'];
 const EX_DEF_COMMENT_HEADER = ['불량ID', '제목', '댓글ID', '작성자', '일시', '원인 메모', '사진 수', '원인 사진 채택 여부'];
 const EX_CHEM_TANK_HEADER = ['라인', '탱크코드', '탱크명', '그룹', '주요 약품', '분석항목', '단위', '규격하', '규격상', '관리기준', '최신값', '최신분석일', '상태'];
 const EX_CHEM_ANALYSIS_HEADER = ['날짜', '라인', '탱크코드', '탱크명', '분석항목', '측정값', '단위', '규격하', '규격상', '관리기준', '상태'];
@@ -9653,6 +9843,60 @@ function exKstDateTime(iso){
   const d = new Date(t + 9 * 3600 * 1000);
   return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0')
     + ' ' + String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+}
+/* ---------- 2026-12-31.2: 엑셀 내보내기 기간 필터 헬퍼 ---------- */
+function exDefaultRange(){
+  // 기본값 = 올해 전부 (KST 기준 — 2026-01-01 ~ 2026-12-31, 해가 바뀌면 자동으로 새 해)
+  const y = calKstToday().slice(0, 4);
+  return { start: y + '-01-01', end: y + '-12-31' };
+}
+function exIsoToKstDate(v){
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'number' && Number.isFinite(v)) return new Date(v + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  const str = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const t = Date.parse(str);
+  if (!Number.isFinite(t)) return '';
+  return new Date(t + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+function exInRange(dateVal, start, end){
+  // 경계일 포함(start <= d <= end). 기간이 비어 있으면 전체 통과
+  const s0 = start ? String(start).slice(0, 10) : '';
+  const e0 = end ? String(end).slice(0, 10) : '';
+  if (!s0 && !e0) return true;
+  const d = exIsoToKstDate(dateVal);
+  if (!d) return false;
+  if (s0 && d < s0) return false;
+  if (e0 && d > e0) return false;
+  return true;
+}
+function exRangeOverlap(a, b, start, end){
+  if (!start && !end) return true;
+  if (!a || !b) return false;
+  const s0 = start || '0000-01-01', e0 = end || '9999-12-31';
+  return String(a) <= e0 && String(b) >= s0;
+}
+function exFilteredElRecords(start, end){
+  // 무전해 기록을 기간으로 거른다. 건욕 리셋(날짜 없음)은 다음 작업 기록의 날짜(건욕 시작일)로 본다
+  const recs = (state.electroless && state.electroless.records) || [];
+  const out = [];
+  for (let i = 0; i < recs.length; i++){
+    const r = recs[i];
+    let ds = '';
+    if (r.type === 'entry') ds = r.full_date || (r.date ? (String(r.date).length <= 5 ? '2026-' + r.date : r.date) : '');
+    else if (r.type === 'bath_reset'){
+      for (let j = i + 1; j < recs.length; j++){
+        const nx = recs[j];
+        if (nx.type === 'entry'){ ds = nx.full_date || (nx.date ? (String(nx.date).length <= 5 ? '2026-' + nx.date : nx.date) : ''); break; }
+        if (nx.type === 'bath_reset') break;
+      }
+    }
+    if (exInRange(ds, start, end)) out.push({ rec: r, date: ds });
+  }
+  return out;
+}
+function exFilteredSilverDays(start, end){
+  return ((state.silver && state.silver.days) || []).filter(d => d && exInRange(d.date, start, end));
 }
 
 async function dfFetchDefectsForExport(withComments){
@@ -9700,7 +9944,7 @@ async function embedDefectImages(wb, ws, defects, opts){
   }
 }
 
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && DF.modal) closeDfModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && DF.modal && !(typeof IMG_LB !== 'undefined' && IMG_LB.open)) closeDfModal(); });   // 2026-12-31.2: 사진창이 열려 있으면 Esc 는 사진창만 닫는다
 
 function dayCardHTML(d){
   const items = d.items || [];
@@ -9750,6 +9994,56 @@ $$('.tabbtn').forEach(b => b.addEventListener('click', () => {
     applyTabNavLayout();
   });
 })();
+/* ---------- 2026-12-31.2: 하단 메뉴 바 좌우 스와이프 — 다음/이전 탭 이동 ---------- */
+const TABBAR_SWIPE = { start: null, suppressClickUntil: 0 };
+const TABBAR_SWIPE_MIN_DX = 45;
+function tabSwipeTarget(curTab, dir){
+  const order = (typeof visibleTabOrder === 'function') ? visibleTabOrder() : [];
+  const idx = order.indexOf(curTab);
+  if (idx < 0) return '';                      // 옵션 화면 등 하단 탭이 아니면 제외
+  const next = idx + (Number(dir) < 0 ? -1 : 1);
+  if (next < 0 || next >= order.length) return '';   // 첫/끝 탭에서 멈춤(순환 없음)
+  return order[next] || '';
+}
+function tabSwipeShouldFire(dx, dy, dt){
+  const adx = Math.abs(dx), ady = Math.abs(dy);
+  if (adx < TABBAR_SWIPE_MIN_DX) return false;
+  if (adx <= ady * 1.4) return false;
+  if (Number.isFinite(dt) && dt > 900) return false;
+  return true;
+}
+(function initTabbarSwipe(){
+  const bar = document.querySelector('.tabbar');
+  if (!bar) return;
+  bar.addEventListener('touchstart', (e) => {
+    TABBAR_SWIPE.start = null;
+    if (!e.touches || e.touches.length !== 1) return;
+    if (typeof NAVORD_DRAG === 'object' && NAVORD_DRAG && (NAVORD_DRAG.active || NAVORD_DRAG.pending)) return;
+    if (typeof CHEM_DRAG === 'object' && CHEM_DRAG && (CHEM_DRAG.active || CHEM_DRAG.pending)) return;
+    const t = e.touches[0];
+    TABBAR_SWIPE.start = { x: t.clientX, y: t.clientY, at: Date.now() };
+  }, { passive: true });
+  bar.addEventListener('touchend', (e) => {
+    const s = TABBAR_SWIPE.start; TABBAR_SWIPE.start = null;
+    if (!s) return;
+    if (typeof NAVORD_DRAG === 'object' && NAVORD_DRAG && NAVORD_DRAG.active) return;   // 순서 드래그 중 무시
+    const t = (e.changedTouches && e.changedTouches[0]) || null;
+    if (!t) return;
+    const dx = t.clientX - s.x, dy = t.clientY - s.y;
+    const dt = Date.now() - s.at;
+    if (!tabSwipeShouldFire(dx, dy, dt)) return;
+    const target = tabSwipeTarget(state.tab, dx < 0 ? 1 : -1);
+    if (!target) return;
+    TABBAR_SWIPE.suppressClickUntil = Date.now() + 380;
+    goTab(target, { fromTab: true });
+  }, { passive: true });
+  bar.addEventListener('touchcancel', () => { TABBAR_SWIPE.start = null; }, { passive: true });
+  bar.addEventListener('click', (e) => {   // 스와이프 직후 뒤따르는 클릭(원래 탭 선택) 무시
+    if (Date.now() < TABBAR_SWIPE.suppressClickUntil){ try { e.preventDefault(); e.stopPropagation(); } catch(err){} }
+  }, true);
+})();
+window.__team4TabSwipe = { state: TABBAR_SWIPE, target: tabSwipeTarget, shouldFire: tabSwipeShouldFire, minDx: TABBAR_SWIPE_MIN_DX };
+
 const optHeaderBtn = $('#optionsBtn');
 if (optHeaderBtn) optHeaderBtn.addEventListener('click', () => {
   goTab('options');
@@ -9767,10 +10061,11 @@ function exLbDateList(){
 }
 const EX_LB_HEADER = ['일자', '은도금 오전', '은도금 오후', '은도금 잔업', '은도금 합계', '무전해 오전', '무전해 오후', '무전해 잔업', '무전해 합계(오전+오후+잔업)', '무전해 수작업(별도)', '요일', '은도금 공표', '은도금 작표', '무전해 공표', '무전해 작표', '은도금 확정', '은도금 확정자', '은도금 확정 시각', '무전해 확정', '무전해 확정자', '무전해 확정 시각'];
 
-function buildExcelAoa(){
-  const baths = computeElectrolessSummary();
+function buildExcelAoa(start, end){
+  start = start || ''; end = end || '';
+  const baths = computeElectrolessSummary().filter(b => exRangeOverlap(b.startDate, b.endDate || b.startDate, start, end));
   const elRows = [['건욕차수', '구분', '날짜', '08:30 보충(L)', '13:30 보충(L)', '15:30 보충(L)', '일일보충량(L)', '누적보충량(L)', '턴수(Turn)', '횟수', 'um/10min', '로딩바 수']];
-  for (const r of (state.electroless.records || [])){
+  for (const { rec: r } of exFilteredElRecords(start, end)){
     if (r.type === 'bath_reset'){
       elRows.push([r.bath, '건욕', r.date || '', '', '', '', '', '', '', '', '', '']);
     } else if (r.type === 'entry'){
@@ -9784,7 +10079,7 @@ function buildExcelAoa(){
     bathRows.push([b.bath, b.startDate, b.endDate, b.count || b.entries.length, Math.round(b.totalAdd * 100) / 100, Math.round(b.turns * 100) / 100, Math.round(b.avgDailyAdd * 100) / 100, b.avgUm !== null ? Math.round(b.avgUm * 100) / 100 : '', b.loadingBars !== null ? b.loadingBars : '']);
   }
 
-  const days = state.silver.days || [];
+  const days = exFilteredSilverDays(start, end);
   const agDayRows = [['날짜', '로딩바 수', '총Ah', '총dm2(A/1.2)', '총작업수량(EA)']];
   const agItemRows = [['날짜', '구분(오전/오후/잔업)', 'A(암페어)', 'h(분)', 'Ah', 'dm2(A/1.2)', '작업수량(EA)']];
   const mMap = {};
@@ -9806,8 +10101,8 @@ function buildExcelAoa(){
       yMap[yr].days++; yMap[yr].ah += d.total_ah || 0; yMap[yr].dm2 += d.total_dm2 || 0; yMap[yr].qty += d.total_qty || 0; yMap[yr].bars += lb;
     }
   }
-  // 로딩바 시트 (일자 · 은도금/무전해 부품 · 공표/작표 · 확정/확정자/확정 시각) — 값이 기록된 일자 전체
-  const lbDates = exLbDateList();
+  // 로딩바 시트 (일자 · 은도금/무전해 부품 · 공표/작표 · 확정/확정자/확정 시각) — 기간 안의 기록 일자
+  const lbDates = exLbDateList().filter(ds => exInRange(ds, start, end));
   const lbRows = [EX_LB_HEADER.slice()];
   lbDates.forEach(ds => {
     const sp = silverPartsFor(ds), ep = elPartsFor(ds);
@@ -9927,10 +10222,10 @@ function exBuildChemTankRows(chem){
   }
   return rows;
 }
-function exBuildChemAnalysisRows(chem){
+function exBuildChemAnalysisRows(chem, start, end){
   if (!chem) return [];
   const m = exChemMaps(chem);
-  const list = (chem.analyses || []).slice().sort((a, b) => String(b.measured_at).localeCompare(String(a.measured_at)) || String(a.line_id).localeCompare(String(b.line_id)) || String(a.tank_no).localeCompare(String(b.tank_no)) || String(a.item_name).localeCompare(String(b.item_name)));
+  const list = (chem.analyses || []).filter(a => exInRange(a.measured_at, start, end)).slice().sort((a, b) => String(b.measured_at).localeCompare(String(a.measured_at)) || String(a.line_id).localeCompare(String(b.line_id)) || String(a.tank_no).localeCompare(String(b.tank_no)) || String(a.item_name).localeCompare(String(b.item_name)));
   return list.map(a => {
     const t = m.tankByLineNo.get(a.line_id + '|' + a.tank_no);
     const it = m.itemByLineNoName.get(a.line_id + '|' + a.tank_no + '|' + chemLow(a.item_name));
@@ -9943,10 +10238,10 @@ function exBuildChemAnalysisRows(chem){
     ];
   });
 }
-function exBuildChemEventRows(chem){
+function exBuildChemEventRows(chem, start, end){
   if (!chem) return [];
   const m = exChemMaps(chem);
-  const list = (chem.events || []).slice().sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  const list = (chem.events || []).filter(e => exInRange(e.event_date, start, end)).slice().sort((a, b) => String(b.event_date).localeCompare(String(a.event_date)) || String(b.created_at || '').localeCompare(String(a.created_at || '')));
   return list.map(e => {
     const t = m.tankByKey.get(e.tank_key) || m.tankByLineNo.get(e.line_id + '|' + e.tank_no);
     return [
@@ -9956,15 +10251,35 @@ function exBuildChemEventRows(chem){
     ];
   });
 }
-function exBuildSilverPlateRows(sp){
+function exBuildSilverPlateRows(sp, start, end){
   if (!sp) return [];
-  const logs = (sp.logs || []).slice().sort((a, b) => String(b.log_date).localeCompare(String(a.log_date)));
+  const logs = (sp.logs || []).filter(l => exInRange(l.log_date, start, end)).slice().sort((a, b) => String(b.log_date).localeCompare(String(a.log_date)));
   return logs.map(l => [String(l.log_date || ''), exNumOrBlank(l.weight_kg), exNumOrBlank(l.added_kg), exNumOrBlank(l.usage_kg)]);
 }
-function exBuildSilverMonthlyRows(sp){
+function exBuildSilverMonthlyRows(sp, start, end){
   if (!sp) return [];
-  const monthly = Array.isArray(sp.monthly) ? sp.monthly.slice() : [];
   const per = kg => Math.round((Number(kg) || 0) * 1000 / 3204 * 10) / 10;
+  // 2026-12-31.2: 기간이 설정돼 있고 logs 가 있으면 기간 안의 기록으로 월별·합계를 다시 계산한다
+  if ((start || end) && Array.isArray(sp.logs)){
+    const logs = sp.logs.filter(l => exInRange(l.log_date, start, end));
+    if (!logs.length) return [];
+    const map = new Map();
+    for (const l of logs){
+      const ym = String(l.log_date || '').slice(0, 7);
+      if (!ym) continue;
+      if (!map.has(ym)) map.set(ym, { ym, count: 0, usage: 0 });
+      const o = map.get(ym); o.count++; o.usage += Number(l.usage_kg) || 0;
+    }
+    const vals = Array.from(map.values()).sort((a, b) => a.ym.localeCompare(b.ym));
+    const rows = vals.map(m => [m.ym, m.count, Math.round(m.usage * 1000) / 1000, per(m.usage)]);
+    if (rows.length){
+      const kg = vals.reduce((s, m) => s + m.usage, 0);
+      const cnt = vals.reduce((s, m) => s + m.count, 0);
+      rows.push(['합계', cnt, Math.round(kg * 1000) / 1000, per(kg)]);
+    }
+    return rows;
+  }
+  const monthly = Array.isArray(sp.monthly) ? sp.monthly.slice() : [];
   const rows = monthly.map(m => [String(m.ym || ''), Number(m.count) || 0, Math.round((Number(m.usage_kg) || 0) * 1000) / 1000, per(m.usage_kg)]);
   if (rows.length){
     const tot = sp.monthlyTotal || {};
@@ -9975,9 +10290,9 @@ function exBuildSilverMonthlyRows(sp){
   return rows;
 }
 function exAttHours1(mins){ return Math.round((Number(mins) || 0) / 6) / 10; }
-function exBuildAttDailyRows(att){
+function exBuildAttDailyRows(att, start, end){
   if (!att) return [];
-  const recs = (att.records || []).slice().sort((a, b) => String(b.work_date).localeCompare(String(a.work_date)) || String(a.name || '').localeCompare(String(b.name || '')));
+  const recs = (att.records || []).filter(r => exInRange(r.work_date, start, end)).slice().sort((a, b) => String(b.work_date).localeCompare(String(a.work_date)) || String(a.name || '').localeCompare(String(b.name || '')));
   return recs.map(r => {
     const lt = attNormLeave(r.leave_type);
     const blank = attNoTimeLeave(lt);
@@ -10002,9 +10317,9 @@ function exAttDaySummary(d){
   if (lt === 'annual') return head + ' 연차';
   return head + ' ' + (lt ? attLeaveLabel(lt) + ' ' : '') + ((d && d.in_time) || '-') + '~' + ((d && d.out_time) || '-');
 }
-function exBuildAttWeeklyRows(att){
+function exBuildAttWeeklyRows(att, start, end){
   if (!att) return [];
-  const recs = att.records || [];
+  const recs = (att.records || []).filter(r => exInRange(r.work_date, start, end));
   const spMap = new Map((att.specialWeeks || []).map(w => [w.week_start, Number(w.limit_hours) || ATT_SPECIAL_LIMIT_HOURS]));
   const groups = new Map();
   for (const r of recs){
@@ -10041,14 +10356,20 @@ function exBuildAttWeeklyRows(att){
   }
   return rows;
 }
-function exBuildChatRows(msgs){
-  return (msgs || []).map(m => [
+function exBuildChatRows(msgs, start, end){
+  return (msgs || []).filter(m => exInRange(m.created_at, start, end)).map(m => [
     Number(m.id) || '', exKstDateTime(m.created_at), m.author || '', m.body || '',
     m.reply_to_author || '', m.reply_to_text || '', Array.isArray(m.photos) ? m.photos.length : 0
   ]);
 }
-function exBuildCalendarRows(events){
-  const list = (events || []).slice().sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)) || String(a.event_time || '').localeCompare(String(b.event_time || '')));
+function exBuildCalendarRows(events, start, end){
+  const list = (events || []).filter(ev => {
+    if (!start && !end) return true;
+    const s0 = String((ev && ev.event_date) || '');
+    const e0 = (typeof calEventEnd === 'function') ? calEventEnd(ev) : ((ev && ev.end_date) || s0);
+    if (!s0) return false;
+    return exRangeOverlap(s0, e0 || s0, start, end);
+  }).slice().sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)) || String(a.event_time || '').localeCompare(String(b.event_time || '')));
   return list.map(ev => {
     const end = (typeof calEventEnd === 'function') ? calEventEnd(ev) : (ev.end_date || ev.event_date);
     const days = (typeof calDaysBetween === 'function') ? (calDaysBetween(ev.event_date, end) + 1) : 1;
@@ -10056,14 +10377,14 @@ function exBuildCalendarRows(events){
     return [Number(ev.id) || '', String(ev.event_date || ''), String(end || ''), ev.event_time || '', days, ev.title || '', ev.memo || '', ev.author || '', colorLbl];
   });
 }
-function exBuildNoticeRows(notices){
+function exBuildNoticeRows(notices, start, end){
   if (!notices) return [];
   const all = [];
   for (const a of (notices.alerts || [])) all.push(a);
   for (const u of (notices.updates || [])) all.push(u);
   const tsOf = (n) => Number(n.ts) || Date.parse(n.created_at || '') || 0;
   all.sort((x, y) => tsOf(y) - tsOf(x));
-  return all.map(n => [n.id === undefined ? '' : n.id, n.kind === 'app_update' ? '업데이트' : '공지', n.category || '', exKstDateTime(n.created_at), n.title || '', n.body || '']);
+  return all.filter(n => exInRange(n.created_at || tsOf(n), start, end)).map(n => [n.id === undefined ? '' : n.id, n.kind === 'app_update' ? '업데이트' : '공지', n.category || '', exKstDateTime(n.created_at), n.title || '', n.body || '']);
 }
 function exDefectCommentSummary(d){
   const comments = Array.isArray(d.comments) ? d.comments : [];
@@ -10081,22 +10402,26 @@ function exDefectCausePhotoSources(d){
   return exTrunc(cps.map(cp => (cp.author || '익명') + ' ' + exKstDateTime(cp.comment_at)).join('\n'), 100);
 }
 function exBuildDefectRows(defects){
-  return (defects || []).map((d, i) => [
-    i + 1, '', dfFmtDate(d.created_at), d.line || '', d.status === 'approved' ? '승인완료' : '검토중',
-    d.title || '', d.keyword || '', d.final_cause || '', d.final_action || '',
-    Array.isArray(d.comments) ? d.comments.length : (Number(d.comment_count) || 0),
-    exDefectCommentSummary(d),
-    Array.isArray(d.cause_photos) ? d.cause_photos.length : 0,
-    exDefectCausePhotoSources(d),
-    d.author || '', d.approved_at ? dfFmtDate(d.approved_at) : ''
-  ]);
+  return (defects || []).map((d, i) => {
+    const photoN = (Array.isArray(d.photos) && d.photos.length) ? d.photos.length : (Number(d.photo_count) || (d.image_url ? 1 : 0));
+    return [
+      i + 1, '', photoN, dfFmtDate(d.created_at), d.line || '', d.status === 'approved' ? '승인완료' : '검토중',
+      d.title || '', d.keyword || '', d.final_cause || '', d.final_action || '',
+      Array.isArray(d.comments) ? d.comments.length : (Number(d.comment_count) || 0),
+      exDefectCommentSummary(d),
+      Array.isArray(d.cause_photos) ? d.cause_photos.length : 0,
+      exDefectCausePhotoSources(d),
+      d.author || '', d.approved_at ? dfFmtDate(d.approved_at) : ''
+    ];
+  });
 }
-function exBuildDefectCommentRows(defects){
+function exBuildDefectCommentRows(defects, start, end){
   const rows = [];
   for (const d of (defects || [])){
     const comments = Array.isArray(d.comments) ? d.comments : [];
     const adopted = new Set((Array.isArray(d.cause_photos) ? d.cause_photos : []).map(cp => cp.photo_key));
     for (const c of comments){
+      if (!exInRange(c.created_at, start, end)) continue;
       const noteParts = [];
       if (String(c.cause_text || '').trim()) noteParts.push('원인: ' + String(c.cause_text).trim());
       if (String(c.action_text || '').trim()) noteParts.push('대안: ' + String(c.action_text).trim());
@@ -10124,8 +10449,8 @@ const EX_ITEMS = [
   { key: 'lb', sheet: '로딩바', label: '로딩바', desc: '일자별 은도금·무전해 로딩바 + 공표/작표 + 확정·확정자·확정 시각' },
   { key: 'defects', sheet: '불량공유', label: '불량공유 (사진 포함)', desc: '현재 불량공유 필터 기준 · 사진 임베드 · 댓글 요약·원인 사진 수/출처', adminOnly: true },
   { key: 'defComments', sheet: '불량_댓글', label: '불량 댓글·원인규명', desc: '불량별 댓글 작성자·일시·원인 메모·사진 수·원인 사진 채택 여부', adminOnly: true },
-  { key: 'chemTanks', sheet: '약품_탱크기준', label: '약품 · 탱크/기준', desc: '라인·탱크·그룹·주요 약품·분석항목·규격하/상·관리기준·최신값·상태' },
-  { key: 'chemAnalyses', sheet: '용액_분석기록', label: '약품 · 용액분석', desc: '전체 기간 용액 분석 기록 (측정값·규격·관리기준·상태)' },
+  { key: 'chemTanks', sheet: '약품_탱크기준', label: '약품 · 탱크/기준', desc: '라인·탱크·그룹·주요 약품·분석항목·규격하/상·관리기준·최신값·상태 (기간 무관 · 전체 기준)' },
+  { key: 'chemAnalyses', sheet: '용액_분석기록', label: '약품 · 용액분석', desc: '용액 분석 기록 (측정값·규격·관리기준·상태)' },
   { key: 'chemEvents', sheet: '약품_투입이벤트', label: '약품 · 투입이벤트', desc: '건욕·반건욕·보충·투입·수세조 건욕·이슈 기록 (약품명·투입량·작성자)' },
   { key: 'silverPlate', sheet: '은판_무게 · 은판_월별', label: '은판 무게', desc: '은판 무게 추이 + 월별 사용량 (은판 3,204g 환산)' },
   { key: 'attDaily', sheet: '근퇴_일별', label: '근퇴 · 일별기록', desc: '날짜·주차·라인·이름·근태 구분(휴가 포함)·출퇴근·식사·정규·잔업·총근무' },
@@ -10134,7 +10459,32 @@ const EX_ITEMS = [
   { key: 'calNotice', sheet: '달력_일정 · 공지_이력', label: '달력 · 공지', desc: '달력 일정(달력_일정) + 공지·업데이트 이력(공지_이력)' }
 ];
 const EX_DEFAULTS = { el: true, bath: true, agDay: true, agItem: true, agSum: true, lb: true, defects: false, defComments: false, chemTanks: true, chemAnalyses: true, chemEvents: true, silverPlate: true, attDaily: true, attWeekly: true, chat: false, calNotice: true };
-const EX = { open: false, busy: false, msg: '', err: false, sel: Object.assign({}, EX_DEFAULTS) };
+const EX = { open: false, busy: false, msg: '', err: false, sel: Object.assign({}, EX_DEFAULTS), start: '', end: '' };
+function exRangeReversed(){ return !!(EX.start && EX.end && EX.start > EX.end); }
+function exRangeSummaryText(){ return (!EX.start && !EX.end) ? '전체' : ((EX.start || '처음') + ' ~ ' + (EX.end || '오늘')); }
+function exSyncRangeUI(){
+  const rev = exRangeReversed();
+  const msg = $('#exRangeMsg');
+  if (msg) msg.textContent = rev ? '시작일이 종료일보다 늦어요. 기간을 다시 확인해 주세요.' : '';
+  const sum = $('#exRangeSum'); if (sum) sum.textContent = exRangeSummaryText();
+  const def = exDefaultRange();
+  const yChip = $('#exRangeYear'); if (yChip){ yChip.classList.toggle('active', EX.start === def.start && EX.end === def.end); yChip.setAttribute('aria-pressed', (EX.start === def.start && EX.end === def.end) ? 'true' : 'false'); }
+  const aChip = $('#exRangeAll'); if (aChip){ aChip.classList.toggle('active', !EX.start && !EX.end); aChip.setAttribute('aria-pressed', (!EX.start && !EX.end) ? 'true' : 'false'); }
+  for (const it of EX_ITEMS){
+    const m = document.querySelector('[data-ex-meta="' + it.key + '"]');
+    if (m) m.textContent = exItemMeta(it.key);
+  }
+  const n = exSelectedKeys().length;
+  const go = $('#exGo');
+  if (go){
+    go.textContent = EX.busy ? '엑셀 생성 중…' : ('선택 항목 다운로드' + (n ? ' (' + n + ')' : ''));
+    go.disabled = !n || EX.busy || rev;
+  }
+  if (rev){
+    EX.msg = '시작일이 종료일보다 늦어요. 기간을 다시 확인해 주세요.'; EX.err = true;
+    const em = $('#exMsg'); if (em){ em.textContent = EX.msg; em.classList.add('err'); }
+  }
+}
 
 function exAdmin(){ return (typeof canUseExcelRole === 'function') ? canUseExcelRole() : !!dfAdminHash(); }
 function syncAdminExcelBtn(){
@@ -10161,31 +10511,35 @@ function exSelectedKeys(){
 }
 function exItemMeta(key){
   try {
-    if (key === 'el') return (state.electroless.records || []).length + '건';
-    if (key === 'bath') return computeElectrolessSummary().length + '개 건욕';
-    if (key === 'agDay') return (state.silver.days || []).length + '일';
-    if (key === 'agItem'){ let n = 0; for (const d of (state.silver.days || [])) n += (d.items || []).length; return n + '줄'; }
+    const from = EX.start || '', to = EX.end || '';
+    if (key === 'el') return exFilteredElRecords(from, to).length + '건';
+    if (key === 'bath'){
+      const n = computeElectrolessSummary().filter(b => exRangeOverlap(b.startDate, b.endDate || b.startDate, from, to)).length;
+      return n + '개 건욕';
+    }
+    if (key === 'agDay') return exFilteredSilverDays(from, to).length + '일';
+    if (key === 'agItem'){ let n = 0; for (const d of exFilteredSilverDays(from, to)) n += (d.items || []).length; return n + '줄'; }
     if (key === 'agSum'){
-      const months = new Set((state.silver.days || []).map(d => String(d.date || '').slice(0, 7)).filter(Boolean));
+      const months = new Set(exFilteredSilverDays(from, to).map(d => String(d.date || '').slice(0, 7)).filter(Boolean));
       return months.size + '개월 · 연간';
     }
-    if (key === 'lb') return exLbDateList().length + '일';
-    if (key === 'defects') return DF.loaded ? (DF.items.length + '건 (현재 필터)') : '현재 필터 기준';
+    if (key === 'lb') return exLbDateList().filter(ds => exInRange(ds, from, to)).length + '일';
+    if (key === 'defects') return DF.loaded ? ((DF.items || []).filter(d => exInRange(d.created_at, from, to)).length + '건 (현재 필터)') : '현재 필터 기준';
     if (key === 'defComments'){
       let n = 0;
-      for (const d of (DF.items || [])) n += Number(d.comment_count) || 0;
+      for (const d of (DF.items || [])) if (exInRange(d.created_at, from, to)) n += Number(d.comment_count) || 0;
       return DF.loaded ? (n + '댓글 (현재 필터)') : '현재 필터 기준';
     }
-    if (key === 'chemTanks') return CHEM.loaded ? (CHEM.tanks.length + '탱크 · ' + CHEM.items.length + '항목') : '불러와서 내보냄';
-    if (key === 'chemAnalyses') return '전체 기간';
-    if (key === 'chemEvents') return '전체 기간';
-    if (key === 'silverPlate') return CHEM.silverLoaded ? ((CHEM.silverLogs || []).length + '건') : '불러와서 내보냄';
-    if (key === 'attDaily') return ATT.loaded ? (ATT.records.length + '건') : '불러와서 내보냄';
+    if (key === 'chemTanks') return CHEM.loaded ? (CHEM.tanks.length + '탱크 · ' + CHEM.items.length + '항목 · 기간 무관') : '기간 무관 · 불러와서 내보냄';
+    if (key === 'chemAnalyses') return CHEM.loaded ? ((CHEM.analyses || []).filter(a => exInRange(a.measured_at, from, to)).length + '건') : '불러와서 내보냄';
+    if (key === 'chemEvents') return CHEM.loaded ? ((CHEM.events || []).filter(e => exInRange(e.event_date, from, to)).length + '건') : '불러와서 내보냄';
+    if (key === 'silverPlate') return CHEM.silverLoaded ? ((CHEM.silverLogs || []).filter(l => exInRange(l.log_date, from, to)).length + '건') : '불러와서 내보냄';
+    if (key === 'attDaily') return ATT.loaded ? ((ATT.records || []).filter(r => exInRange(r.work_date, from, to)).length + '건') : '불러와서 내보냄';
     if (key === 'attWeekly'){
-      const n = new Set((ATT.records || []).map(r => attWeekStart(r.work_date)).filter(Boolean)).size;
+      const n = new Set((ATT.records || []).filter(r => exInRange(r.work_date, from, to)).map(r => attWeekStart(r.work_date)).filter(Boolean)).size;
       return ATT.loaded ? (n + '주') : '불러와서 내보냄';
     }
-    if (key === 'chat') return CHAT.loaded ? (CHAT.messages.length + '건') : '기본 해제';
+    if (key === 'chat') return CHAT.loaded ? ((CHAT.messages || []).filter(m => exInRange(m.created_at, from, to)).length + '건') : '기본 해제';
     if (key === 'calNotice') return '일정 + 공지·업데이트';
   } catch(e){}
   return '';
@@ -10195,6 +10549,8 @@ function openExcelModal(){
   EX.open = true; EX.msg = ''; EX.err = false;
   // 2026-12-30.22: 모달을 열 때마다 기본값으로 — 팀 채팅방·불량공유(사진)는 항상 해제 상태로 시작
   EX.sel = Object.assign({}, EX_DEFAULTS);
+  // 2026-12-31.2: 기간 기본값 = 올해(KST) 1월 1일 ~ 12월 31일
+  const defRange = exDefaultRange(); EX.start = defRange.start; EX.end = defRange.end;
   drawExcelModal();
   try { navSync(); } catch(e){}
 }
@@ -10217,7 +10573,7 @@ function drawExcelModal(){
       <input type="checkbox" data-ex-key="${it.key}" ${checked ? 'checked' : ''} ${isLocked ? 'disabled' : ''}>
       <span class="ex-item-body">
         <span class="ex-item-title">${esc(it.label)}${isLocked ? ' 🔒' : ''}</span>
-        <span class="ex-item-desc">${esc(it.sheet)} 시트 · ${esc(exItemMeta(it.key))}</span>
+        <span class="ex-item-desc">${esc(it.sheet)} 시트 · <span data-ex-meta="${it.key}">${esc(exItemMeta(it.key))}</span></span>
         <span class="ex-item-desc">${esc(it.desc)}</span>
       </span>
     </label>`;
@@ -10230,6 +10586,21 @@ function drawExcelModal(){
         <button type="button" class="df-close" id="exClose" aria-label="닫기">✕</button>
       </div>
       <div class="df-note" style="margin:0 0 8px;">여기서 입력한 값을 모두 정리해 내보내요. 모든 시트에 헤더 틀고정·자동 필터·테두리·줄무늬·줄바꿈, 글자에 맞는 칸 너비(가로 한 화면 폭 맞춤)가 적용돼요.</div>
+      <div class="ex-range" id="exRange">
+        <div class="ex-range-hd">
+          <span class="ex-range-title">📅 기간 <span class="ex-range-sum" id="exRangeSum">${esc(exRangeSummaryText())}</span></span>
+          <span class="ex-range-presets">
+            <button type="button" class="ex-chip" id="exRangeYear" aria-pressed="false">올해</button>
+            <button type="button" class="ex-chip" id="exRangeAll" aria-pressed="false">전체</button>
+          </span>
+        </div>
+        <div class="ex-range-inputs">
+          <input type="date" id="exStart" aria-label="시작일" value="${esc(EX.start)}">
+          <span class="ex-range-sep">~</span>
+          <input type="date" id="exEnd" aria-label="종료일" value="${esc(EX.end)}">
+        </div>
+        <div class="ex-range-msg" id="exRangeMsg" role="alert"></div>
+      </div>
       <div class="ex-list">${itemsHtml}</div>
       <div class="ex-quick">
         <button type="button" class="btn-sm" id="exAllBtn">전체 선택</button>
@@ -10266,6 +10637,35 @@ function drawExcelModal(){
     for (const it of EX_ITEMS) EX.sel[it.key] = false;
     EX.msg = ''; EX.err = false; drawExcelModal();
   });
+  const exStartInp = $('#exStart'); const exEndInp = $('#exEnd');
+  const exRangeChanged = () => {
+    EX.msg = ''; EX.err = false;
+    const em = $('#exMsg'); if (em){ em.textContent = ''; em.classList.remove('err'); }
+    exSyncRangeUI();
+  };
+  const onRangeEdit = () => {
+    EX.start = exStartInp ? exStartInp.value : '';
+    EX.end = exEndInp ? exEndInp.value : '';
+    exRangeChanged();
+  };
+  if (exStartInp) exStartInp.addEventListener('change', onRangeEdit);
+  if (exEndInp) exEndInp.addEventListener('change', onRangeEdit);
+  const rangeYearBtn = $('#exRangeYear');
+  if (rangeYearBtn) rangeYearBtn.addEventListener('click', () => {
+    const r = exDefaultRange();
+    EX.start = r.start; EX.end = r.end;
+    if (exStartInp) exStartInp.value = EX.start;
+    if (exEndInp) exEndInp.value = EX.end;
+    exRangeChanged();
+  });
+  const rangeAllBtn = $('#exRangeAll');
+  if (rangeAllBtn) rangeAllBtn.addEventListener('click', () => {
+    EX.start = ''; EX.end = '';
+    if (exStartInp) exStartInp.value = '';
+    if (exEndInp) exEndInp.value = '';
+    exRangeChanged();
+  });
+  exSyncRangeUI();
   const go = $('#exGo'); if (go) go.addEventListener('click', exportExcelSelected);
 }
 async function exportExcelSelected(){
@@ -10273,6 +10673,8 @@ async function exportExcelSelected(){
   if (EX.busy) return;
   const keys = exSelectedKeys();
   if (!keys.length){ exSetMsg('내보낼 시트를 1개 이상 선택해 주세요.', true); return; }
+  if (exRangeReversed()){ exSetMsg('시작일이 종료일보다 늦어요. 기간을 다시 확인해 주세요.', true); if (EX.open) exSyncRangeUI(); return; }
+  const exFrom = EX.start || '', exTo = EX.end || '';
   EX.busy = true;
   exSetMsg('', false);
   const go = $('#exGo'); if (go){ go.disabled = true; go.textContent = '엑셀 생성 중…'; }
@@ -10296,7 +10698,7 @@ async function exportExcelSelected(){
     const wb = new ExcelJS.Workbook();
     wb.creator = 'TEAM 4';
     wb.created = new Date();
-    const aoa = buildExcelAoa();
+    const aoa = buildExcelAoa(exFrom, exTo);
     const sheetDefs = [];
     const add = (key, name, header, rows, specs, opts) => {
       if (!keys.includes(key)) return;
@@ -10308,20 +10710,21 @@ async function exportExcelSelected(){
     add('agItem', '은도금_상세', aoa.agItem[0], aoa.agItem.slice(1), EX_SPECS.agItem);
     add('agSum', '은도금_월별연간', aoa.agSum[0], aoa.agSum.slice(1), EX_SPECS.agSum);
     add('lb', '로딩바', aoa.lb[0], aoa.lb.slice(1), EX_SPECS.lb);
+    const defsInRange = Array.isArray(defects) ? defects.filter(d => exInRange(d.created_at, exFrom, exTo)) : [];
     if (keys.includes('defects')){
-      sheetDefs.push({ key: 'defects', name: '불량공유', header: EX_DEFECT_HEADER, rows: exBuildDefectRows(defects), specs: EX_SPECS.defects, opts: { minRowHeight: 70, rowHeight: 70 }, images: defects });
+      sheetDefs.push({ key: 'defects', name: '불량공유', header: EX_DEFECT_HEADER, rows: exBuildDefectRows(defsInRange), specs: EX_SPECS.defects, opts: { minRowHeight: 70, rowHeight: 70 }, images: defsInRange });
     }
-    add('defComments', '불량_댓글', EX_DEF_COMMENT_HEADER, exBuildDefectCommentRows(defects), EX_SPECS.defComments);
-    add('chemTanks', '약품_탱크기준', EX_CHEM_TANK_HEADER, exBuildChemTankRows(chem), EX_SPECS.chemTanks);
-    add('chemAnalyses', '용액_분석기록', EX_CHEM_ANALYSIS_HEADER, exBuildChemAnalysisRows(chem), EX_SPECS.chemAnalyses);
-    add('chemEvents', '약품_투입이벤트', EX_CHEM_EVENT_HEADER, exBuildChemEventRows(chem), EX_SPECS.chemEvents);
-    add('silverPlate', '은판_무게', EX_SILVER_HEADER, exBuildSilverPlateRows(sp), EX_SPECS.silverPlate);
-    add('silverPlate', '은판_월별', EX_SILVER_MONTHLY_HEADER, exBuildSilverMonthlyRows(sp), EX_SPECS.silverMonthly);
-    add('attDaily', '근퇴_일별', EX_ATT_DAILY_HEADER, exBuildAttDailyRows(att), EX_SPECS.attDaily);
-    add('attWeekly', '근퇴_주간요약', EX_ATT_WEEKLY_HEADER, exBuildAttWeeklyRows(att), EX_SPECS.attWeekly);
-    add('chat', '팀_채팅기록', EX_CHAT_HEADER, exBuildChatRows(chatMsgs), EX_SPECS.chat);
-    add('calNotice', '달력_일정', EX_CAL_HEADER, exBuildCalendarRows(calEvents), EX_SPECS.calendar);
-    add('calNotice', '공지_이력', EX_NOTICE_HEADER, exBuildNoticeRows(notices), EX_SPECS.notices);
+    add('defComments', '불량_댓글', EX_DEF_COMMENT_HEADER, exBuildDefectCommentRows(defects, exFrom, exTo), EX_SPECS.defComments);
+    add('chemTanks', '약품_탱크기준', EX_CHEM_TANK_HEADER, exBuildChemTankRows(chem), EX_SPECS.chemTanks);   // 기간 무관 — 전체 기준
+    add('chemAnalyses', '용액_분석기록', EX_CHEM_ANALYSIS_HEADER, exBuildChemAnalysisRows(chem, exFrom, exTo), EX_SPECS.chemAnalyses);
+    add('chemEvents', '약품_투입이벤트', EX_CHEM_EVENT_HEADER, exBuildChemEventRows(chem, exFrom, exTo), EX_SPECS.chemEvents);
+    add('silverPlate', '은판_무게', EX_SILVER_HEADER, exBuildSilverPlateRows(sp, exFrom, exTo), EX_SPECS.silverPlate);
+    add('silverPlate', '은판_월별', EX_SILVER_MONTHLY_HEADER, exBuildSilverMonthlyRows(sp, exFrom, exTo), EX_SPECS.silverMonthly);
+    add('attDaily', '근퇴_일별', EX_ATT_DAILY_HEADER, exBuildAttDailyRows(att, exFrom, exTo), EX_SPECS.attDaily);
+    add('attWeekly', '근퇴_주간요약', EX_ATT_WEEKLY_HEADER, exBuildAttWeeklyRows(att, exFrom, exTo), EX_SPECS.attWeekly);
+    add('chat', '팀_채팅기록', EX_CHAT_HEADER, exBuildChatRows(chatMsgs, exFrom, exTo), EX_SPECS.chat);
+    add('calNotice', '달력_일정', EX_CAL_HEADER, exBuildCalendarRows(calEvents, exFrom, exTo), EX_SPECS.calendar);
+    add('calNotice', '공지_이력', EX_NOTICE_HEADER, exBuildNoticeRows(notices, exFrom, exTo), EX_SPECS.notices);
 
     const usedNames = new Set();
     for (const sd of sheetDefs){
@@ -10344,7 +10747,7 @@ async function exportExcelSelected(){
     setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch(e){} }, 5000);
     EX.busy = false;
     closeExcelModal();
-    toast('엑셀(.xlsx) 파일을 다운로드했어요 (' + sheetDefs.length + '개 시트' + (defects ? ' · 불량 ' + defects.length + '건' : '') + ')');
+    toast('엑셀(.xlsx) 파일을 다운로드했어요 (' + sheetDefs.length + '개 시트' + (keys.includes('defects') ? ' · 불량 ' + defsInRange.length + '건' : '') + ' · 기간 ' + (exFrom || exTo ? ((exFrom || '처음') + '~' + (exTo || '오늘')) : '전체') + ')');
   } catch(e){
     EX.busy = false;
     EX.msg = e.message || '엑셀 출력 실패'; EX.err = true;
@@ -14798,13 +15201,14 @@ function presenceTabOf(el){
   if (el.closest('#agCalcHost')) return 'silver';
   if (el.closest('#calHost') || el.closest('#calEditHost')) return 'calendar';
   if (el.closest('#chemModalHost')) return 'chem';
-  if (el.closest('#dfModalHost')) return 'defects';
+  // 2026-12-31.2: 불량 탭(등록·댓글)은 append 입력이라 편집 잠금 대상이 아니다 — 여러 명 동시 입력
+  if (el.closest('#dfModalHost')) return '';
   if (el.closest('#pane-silver')) return 'silver';
   if (el.closest('#pane-loading')) return 'loading';
   if (el.closest('#pane-chem')) return 'chem';
   // 2026-12-30.19: 근퇴는 사람별 행(team_attendance · 이름별 UPSERT)이라 여러 명이 동시에 입력해도 된다 — 입력 잠금 제외
   if (el.closest('#pane-attendance')) return '';
-  if (el.closest('#pane-defects')) return 'defects';
+  if (el.closest('#pane-defects')) return '';
   if (el.closest('#app')) return 'electroless';
   return '';
 }
@@ -14814,6 +15218,7 @@ function presenceViewTab(){
   if (AGC.open) return 'silver';
   const t = String(state.tab || '');
   if (t === 'attendance') return '';   // 2026-12-30.19: 근퇴 탭은 다인 동시 입력 — 잠금 배너/차단 없음
+  if (t === 'defects') return '';   // 2026-12-31.2: 불량 탭(등록·댓글 append)도 편집 잠금 제외 — 여러 명 동시 입력
   return PRESENCE_LABELS[t] ? t : '';
 }
 // 내가 지금 '입력 중'인 페이지 — 입력칸 포커스 · dm² 계산기 · 달력 편집시트
@@ -15161,6 +15566,143 @@ function initPresence(){
   presencePoll(true);
 }
 window.__team4Presence = { poll: presencePoll, render: presenceRender, applyRemote: presenceApplyRemote, state: PRESENCE, start: presenceStart, stop: presenceStop, recheck: presenceRecheck, holderOf: presenceHolderOf, activeList: presenceActiveList, guardBlocked: presenceGuardBlocked, post: presencePost, TTL: PRESENCE_TTL_MS, POLL_MS: PRESENCE_POLL_MS, HEARTBEAT_MS: PRESENCE_HEARTBEAT_MS, DONE_MS: PRESENCE_DONE_MS };
+
+/* ============================================================
+   2026-12-31.2: 당겨서 새로고침 (Pull-to-Refresh)
+   · #mainScroll 가 맨 위(scrollTop<=1)이고, 모달·사진창·입력칸·드래그·내부 스크롤(채팅 등) 밖에서만
+   · 한 손가락으로 아래로 72px 이상 당겼다 놓으면 서버 데이터를 다시 불러온다
+   · 새로고침 중: 화면 전체 옅은 반투명 막 + 가운데 뱅글뱅글 스피너 → 끝나면 즉시 원래 화면
+   ============================================================ */
+const PTR = { start: null, pulling: false, busy: false, threshold: 72, minMove: 6 };
+function ptrOverlayEl(){
+  let el = $('#ptrOverlay');
+  if (!el){
+    el = document.createElement('div');
+    el.id = 'ptrOverlay'; el.className = 'ptr-overlay'; el.setAttribute('role', 'status'); el.setAttribute('aria-hidden', 'true'); el.setAttribute('aria-label', '새로고침 중');
+    el.innerHTML = '<div class="ptr-spinner" id="ptrSpinner" aria-hidden="true"></div>';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function ptrAtTop(){
+  try {
+    const sc = $('#mainScroll');
+    return (window.scrollY || 0) <= 1 && (!sc || sc.scrollTop <= 1);
+  } catch(e){ return false; }
+}
+function ptrAnyModalOpen(){
+  try {
+    if (typeof IMG_LB !== 'undefined' && IMG_LB.open) return true;
+    const lb = $('#imgLb'); if (lb && !lb.classList.contains('hidden')) return true;
+    if (typeof DF === 'object' && DF && DF.modal) return true;
+    if (typeof NOTICES === 'object' && NOTICES && NOTICES.open) return true;
+    if (typeof CAL === 'object' && CAL && (CAL.open || CAL.editing)) return true;
+    if (typeof EX === 'object' && EX && EX.open) return true;
+    if (typeof AGC === 'object' && AGC && AGC.open) return true;
+    if (typeof alertsState === 'object' && alertsState && alertsState.rosterOpen) return true;
+    if (typeof CHEM === 'object' && CHEM && (CHEM.modal || CHEM.controlModal || CHEM.tankModal || CHEM.silverModal || CHEM.editMode)) return true;
+  } catch(e){}
+  const hosts = ['#dfModalHost', '#exModalHost', '#calHost', '#calEditHost', '#chemModalHost', '#sirenModalHost', '#agCalcHost', '#alRosterHost', '#noticeHost'];
+  for (const sel of hosts){ const h = $(sel); if (h && h.innerHTML.trim()) return true; }
+  return false;
+}
+function ptrCanStart(target){
+  try {
+    if ((window.scrollY || 0) > 1) return false;
+    const sc = $('#mainScroll');
+    if (sc && sc.scrollTop > 1) return false;
+    if (ptrAnyModalOpen()) return false;
+    if (typeof CHEM_DRAG === 'object' && CHEM_DRAG && (CHEM_DRAG.active || CHEM_DRAG.pending)) return false;
+    if (typeof NAVORD_DRAG === 'object' && NAVORD_DRAG && (NAVORD_DRAG.active || NAVORD_DRAG.pending)) return false;
+    const ae = document.activeElement;
+    if (ae && ae !== document.body){
+      const tag = (ae.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable) return false;
+    }
+    const el = (target && target.nodeType === 1) ? target : (target && target.parentElement);
+    if (!el || !el.closest) return false;
+    if (el.closest('input,textarea,select,[contenteditable="true"],.nav-ord-item,.nav-ord-clone,.chem-item-card,.chem-tcard,.chem-edit-row,.chem-drag-clone')) return false;
+    if (el.closest('.chat-scroll, .agc-rows, .tabbar, .topbar')) return false;   // 채팅 목록·계산기 행 등 내부 스크롤/드래그 영역 제외
+    // 내부 스크롤 컨테이너가 맨 위가 아니면 그 요소가 스크롤을 먹는다
+    let p = el;
+    while (p && p !== sc && p !== document.body){
+      try {
+        const cs = getComputedStyle(p);
+        if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 2 && p.scrollTop > 1) return false;
+      } catch(e){}
+      p = p.parentElement;
+    }
+    return true;
+  } catch(e){ return false; }
+}
+async function ptrRefreshAll(){
+  const jobs = [];
+  const add = (p) => { if (p && typeof p.then === 'function') jobs.push(Promise.resolve(p).catch(() => null)); };
+  try { add(loadData()); } catch(e){}
+  try { add(loadUserNameRoster()); } catch(e){}
+  try { add(loadDfAuthors(true)); } catch(e){}
+  try { add(loadDefectsPage()); } catch(e){}
+  try { add(chemLoad(true)); } catch(e){}
+  try { add(attLoad(true)); } catch(e){}
+  try { add(refreshTabTodayDefects(true)); } catch(e){}
+  try { add(refreshTabTodayChem()); } catch(e){}
+  try { add(noticeLoad(true)); } catch(e){}
+  try { if (typeof chatLoad === 'function' && (state.tab === 'alerts' || CHAT.loaded)) add(chatLoad(true)); } catch(e){}
+  try { if (typeof alLoad === 'function' && typeof pushState === 'object' && pushState && pushState.hash) add(alLoad(true)); } catch(e){}
+  try { if (typeof CAL === 'object' && CAL && CAL.open) add(calLoadMonth()); } catch(e){}
+  await Promise.all(jobs);
+}
+async function pullToRefreshRun(fn){
+  if (PTR.busy) return false;
+  PTR.busy = true;
+  const ov = ptrOverlayEl();
+  if (ov){ ov.classList.add('show'); ov.setAttribute('aria-hidden', 'false'); }
+  try {
+    if (typeof fn === 'function') await fn();
+    else await ptrRefreshAll();
+  } catch(e){}
+  finally {
+    PTR.busy = false;
+    if (ov){ ov.classList.remove('show'); ov.setAttribute('aria-hidden', 'true'); }
+  }
+  return true;
+}
+(function initPullToRefresh(){
+  const sc = $('#mainScroll');
+  if (!sc) return;
+  sc.addEventListener('touchstart', (e) => {
+    PTR.start = null; PTR.pulling = false;
+    if (PTR.busy) return;
+    if (!e.touches || e.touches.length !== 1) return;
+    if (!ptrCanStart(e.target)) return;
+    const t = e.touches[0];
+    PTR.start = { x: t.clientX, y: t.clientY, blocked: false };
+  }, { passive: true });
+  sc.addEventListener('touchmove', (e) => {
+    const st = PTR.start;
+    if (!st || st.blocked || PTR.busy) return;
+    if (!e.touches || e.touches.length !== 1){ st.blocked = true; PTR.pulling = false; return; }
+    const t = e.touches[0];
+    const dx = t.clientX - st.x, dy = t.clientY - st.y;
+    if (dy <= 0 || dy < Math.abs(dx) * 0.8){ st.blocked = true; PTR.pulling = false; return; }   // 아래로 당기는 수직 제스처만
+    if (!ptrAtTop()){ st.blocked = true; PTR.pulling = false; return; }
+    if (dy > PTR.minMove) PTR.pulling = true;
+  }, { passive: true });
+  const ptrEnd = (e) => {
+    const st = PTR.start; PTR.start = null;
+    const wasPulling = PTR.pulling; PTR.pulling = false;
+    if (!st || st.blocked || !wasPulling || PTR.busy) return;
+    if (!ptrAtTop()) return;
+    if (ptrAnyModalOpen()) return;
+    const t = (e && e.changedTouches && e.changedTouches[0]) || null;
+    if (!t) return;
+    const dy = t.clientY - st.y, dx = t.clientX - st.x;
+    if (dy >= PTR.threshold && Math.abs(dx) <= dy * 1.2) pullToRefreshRun();
+  };
+  sc.addEventListener('touchend', ptrEnd, { passive: true });
+  sc.addEventListener('touchcancel', () => { PTR.start = null; PTR.pulling = false; }, { passive: true });
+})();
+window.__team4Ptr = { state: PTR, run: pullToRefreshRun, canStart: ptrCanStart, atTop: ptrAtTop, modalOpen: ptrAnyModalOpen, overlay: ptrOverlayEl };
 
 if ('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
