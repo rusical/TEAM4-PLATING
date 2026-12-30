@@ -1,5 +1,5 @@
-// TEAM 4 서비스 워커 (v2026-12-31.3) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 불량 딥링크(team4-open-defect) + 팀 채팅 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
-const SW_VERSION = 'v2026-12-31.3';
+// TEAM 4 서비스 워커 (v2026-12-31.4) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+const SW_VERSION = 'v2026-12-31.4';
 const DEFECT_ACK_MS = 700;   // 2026-12-30.16: 열린 창이 team4-open-defect-ack 를 보내기를 기다리는 시간(한 번 → 두 번까지 보냄)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
@@ -30,14 +30,27 @@ self.addEventListener('push', (event) => {
     renotify: isSiren ? true : false,
     requireInteraction: isSiren ? true : false
   };
-  if (isSiren) options.vibrate = [200, 100, 200, 100, 200];
+  // 2026-12-31.4: 🚨 사이렌 — 안드로이드 진동 강화(길게·여러 번) + 무음 아님 명시 + 다시 알림 + 터치 전까지 유지
+  if (isSiren) {
+    options.vibrate = [400, 150, 400, 150, 400, 150, 600];
+    options.silent = false;
+    options.renotify = true;
+    options.requireInteraction = true;
+  }
   // 2026-12-29.3: 알림을 먼저 바로 띄워 지연을 줄이고, 그 다음 열려 있는 앱 창에 신호를 보낸다.
-  // 🚨 사이렌은 메시지 알림이라 창 새로고침 신호는 보내지 않는다.
+  // 🚨 사이렌은 새로고침 신호(team4-push-sync) 대신 가벼운 team4-siren-alert 만 보내 열린 창에서 위옹위옹 소리·빨간 테두리를 띄운다(데이터 다시 불러오기 없음).
   event.waitUntil((async () => {
     await self.registration.showNotification(title, options);
-    if (isSiren) return;
     try {
       const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (isSiren) {
+        // 2026-12-31.4: 열려 있는 TEAM 4 창/PWA → 위옹위옹 사이렌 소리 + 빨간 테두리·비차단 배너
+        const smsg = { type: 'team4-siren-alert', title: title, body: data.body || '', tag: data.tag || '' };
+        for (const c of clientList) {
+          try { c.postMessage(smsg); } catch (e) {}
+        }
+        return;
+      }
       const msg = { type: 'team4-push-sync', kind: data.type || data.kind || '', tag: data.tag || '', url: data.url || '', defectId: (data.defectId !== undefined && data.defectId !== null) ? String(data.defectId) : '', commentId: (data.commentId !== undefined && data.commentId !== null) ? String(data.commentId) : '', chatId: (data.chatId !== undefined && data.chatId !== null) ? String(data.chatId) : '' };
       for (const c of clientList) {
         try { c.postMessage(msg); } catch (e) {}

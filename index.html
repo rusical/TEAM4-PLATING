@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.3">
+<meta name="team4-version" content="2026-12-31.4">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1519,6 +1519,15 @@ body.chem-item-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-
 #chemModalHost{position:fixed;inset:0;z-index:130;display:flex;align-items:flex-end;justify-content:center;}
 #sirenModalHost{position:fixed;inset:0;z-index:135;display:flex;align-items:flex-end;justify-content:center;}
 #sirenModalHost:empty{display:none!important;}
+/* 2026-12-31.4: 🚨 긴급 사이렌 수신 — 열린 화면 가장자리 빨간 테두리 플래시 + 상단 비차단 배너(입력·스크롤 막지 않음 · pointer-events:none) */
+#sirenAlertFrame{position:fixed;inset:0;z-index:169;pointer-events:none;border:0 solid #dc2626;opacity:0;}
+#sirenAlertFrame.show{animation:sirenFrameFlash .5s ease-in-out infinite alternate;}
+@keyframes sirenFrameFlash{from{border-width:4px;opacity:.3;}to{border-width:7px;opacity:.95;}}
+#sirenAlertBanner{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top, 0px) + 8px);z-index:170;display:flex;justify-content:center;padding:0 12px;pointer-events:none;}
+#sirenAlertBanner[hidden]{display:none!important;}
+#sirenAlertBanner .sab-inner{max-width:560px;width:100%;background:#dc2626;color:#ffffff;border:1px solid #fecaca;border-radius:12px;padding:10px 13px;text-align:center;font-size:13px;font-weight:800;line-height:1.35;box-shadow:0 10px 28px rgba(220,38,38,.42);animation:sirenBannerPulse .55s ease-in-out infinite alternate;}
+@keyframes sirenBannerPulse{from{box-shadow:0 0 0 0 rgba(220,38,38,.55),0 10px 28px rgba(220,38,38,.42);}to{box-shadow:0 0 0 10px rgba(220,38,38,0),0 10px 28px rgba(220,38,38,.42);}}
+@media (prefers-reduced-motion: reduce){ #sirenAlertFrame.show,#sirenAlertBanner .sab-inner{animation:none;} #sirenAlertFrame.show{border-width:5px;opacity:.85;} }
 .siren-confirm-txt{font-size:13px;font-weight:700;line-height:1.55;color:var(--text);background:var(--danger-bg);border:1px solid var(--danger-line);border-radius:11px;padding:10px 11px;margin-bottom:4px;}
 .siren-confirm-sub{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:5px;}
 .siren-send-btn{background:#dc2626;color:#ffffff!important;border:none!important;animation:sirenBtnBlink .5s ease-in-out infinite;}
@@ -2079,6 +2088,8 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 <div id="calEditHost"></div>
 <div id="chemModalHost"></div>
 <div id="sirenModalHost"></div>
+<div id="sirenAlertFrame" aria-hidden="true"></div>
+<div id="sirenAlertBanner" role="status" aria-live="assertive" hidden></div>
 <div id="agCalcHost"></div>
 <div id="alRosterHost"></div>
 
@@ -2259,7 +2270,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.3';   // 2026-12-31.3: 하단 메뉴 한 줄 가로 스와이프 통합 · 달력 오전반차·오후반차 분할·내용 체크박스 칩 · 휴가 기간 첫 터치 시작일 · 나에게 보내기 현재 시각 자동·지난 시각 즉시 발송 · 근퇴 특별연장 버튼 관리자·라인장
+const TEAM4_VERSION = '2026-12-31.4';   // 2026-12-31.4: 🚨 긴급 사이렌(회장님 출몰) 강화 — 10초 간격 3회 발송 · 안드로이드 진동 강화 · 앱 열린 화면 위옹위옹 소리 재생
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -11407,7 +11418,75 @@ $('#excelBtn').addEventListener('click', openExcelModal);
 const calHeaderBtn = $('#calBtn');
 if (calHeaderBtn) calHeaderBtn.addEventListener('click', () => { openCalendar(CAL.selected || calKstToday()); });
 /* 🚨 긴급 알림(사이렌) — 누르는 즉시 전 팀원에게 "회장님 출몰" 푸시 (2026-12-29.16: 관리자·라인장·일반 전체) */
-/* 🚨 긴급 알림(사이렌) — 터치 실수 방지 확인 모달 (2026-12-29.6) · 발송을 눌러야만 POST /api/push/siren (2회·30초 간격) */
+/* 🚨 긴급 알림(사이렌) — 터치 실수 방지 확인 모달 (2026-12-29.6) · 발송을 눌러야만 POST /api/push/siren (2026-12-31.4: 3회·10초 간격) */
+/* 🚨 2026-12-31.4: 위옹위옹 사이렌 소리 — 외부 파일 없는 Web Audio 합성(620Hz ↔ 1180Hz · 3회 · 약 2.1초)
+   · 서비스 워커의 team4-siren-alert 수신 때 재생 — 앱이 열려 있을 때만 들린다
+   · iOS/Android 브라우저는 첫 터치·포인터 제스처 안에서 AudioContext 를 조용히 깨워 둬야 소리가 난다 */
+const SIREN_AUDIO = { ctx: null, lastPlayAt: 0 };
+function sirenAudioCtx(){
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!SIREN_AUDIO.ctx) SIREN_AUDIO.ctx = new AC();
+    return SIREN_AUDIO.ctx;
+  } catch(e){ return null; }
+}
+function unlockSirenAudio(){
+  try {
+    const ctx = sirenAudioCtx();
+    if (!ctx) return;
+    if (ctx.state === 'suspended' && typeof ctx.resume === 'function'){ const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+  } catch(e){}
+}
+function playSirenSound(){
+  try {
+    const ctx = sirenAudioCtx();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended' && typeof ctx.resume === 'function'){ const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    const t0 = (Number(ctx.currentTime) || 0) + 0.02;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(620, t0);
+    for (let i = 0; i < 3; i++){   // 위잉↗ 위잉↘ 3회 (0.7초 × 3 = 2.1초)
+      const s = t0 + i * 0.7;
+      osc.frequency.exponentialRampToValueAtTime(1180, s + 0.35);
+      osc.frequency.exponentialRampToValueAtTime(620, s + 0.7);
+    }
+    // 부드러운 음량 곡선 — 시작·끝을 0 에 가깝게 해 클리핑·뚝 끊김 방지
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.22, t0 + 0.05);
+    gain.gain.setValueAtTime(0.22, t0 + 1.95);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.1);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 2.12);
+    SIREN_AUDIO.lastPlayAt = Date.now();
+    return true;
+  } catch(e){ return false; }
+}
+try {
+  ['pointerdown', 'touchstart', 'keydown'].forEach((evt) => window.addEventListener(evt, unlockSirenAudio, { once: true, passive: true, capture: true }));
+} catch(e){}
+let SIREN_BANNER_TIMER = 0;
+function hideSirenAlertBanner(){
+  try { clearTimeout(SIREN_BANNER_TIMER); } catch(e){}
+  const host = $('#sirenAlertBanner');
+  if (host){ host.hidden = true; host.innerHTML = ''; }
+  const frame = $('#sirenAlertFrame');
+  if (frame) frame.classList.remove('show');
+}
+function showSirenAlertBanner(text){
+  const host = $('#sirenAlertBanner');
+  const frame = $('#sirenAlertFrame');
+  const msg = text || '🚨 긴급 알림 · 회장님 출몰';
+  if (host){ host.innerHTML = '<div class="sab-inner">' + esc(msg) + '</div>'; host.hidden = false; }
+  if (frame) frame.classList.add('show');
+  try { clearTimeout(SIREN_BANNER_TIMER); } catch(e){}
+  SIREN_BANNER_TIMER = setTimeout(hideSirenAlertBanner, 6000);
+}
+window.__team4Siren = { play: playSirenSound, unlock: unlockSirenAudio, banner: showSirenAlertBanner, hideBanner: hideSirenAlertBanner, audio: SIREN_AUDIO };
 function closeSirenConfirm(){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 모달 닫기 → 키패드 회피 임시 여백 원복
   const host = $('#sirenModalHost'); if (host) host.innerHTML = '';
@@ -11421,7 +11500,7 @@ function openSirenConfirm(){
         <div class="cal-sheet-title">긴급 알림 발송</div>
         <button type="button" class="cal-ibtn" id="sirenClose" aria-label="닫기" title="닫기">✕</button>
       </div>
-      <div class="siren-confirm-txt">전 팀원(관리자·라인장 포함)에게 "회장님 출몰" 알림을 2회(30초 간격) 발송할까요?${sender ? `<div class="siren-confirm-sub">발신자: ${esc(sender)}</div>` : ''}</div>
+      <div class="siren-confirm-txt">전 팀원(관리자·라인장 포함)에게 "회장님 출몰" 알림을 3회(10초 간격) 발송할까요?${sender ? `<div class="siren-confirm-sub">발신자: ${esc(sender)}</div>` : ''}</div>
       <div class="cal-sheet-actions">
         <button type="button" class="btn btn-sm" id="sirenCancel">취소</button>
         <button type="button" class="btn btn-primary cal-save-btn siren-send-btn" id="sirenSend">발송</button>
@@ -11434,7 +11513,7 @@ function openSirenConfirm(){
 }
 function sendSiren(){
   toast('🚨 긴급 알림 전송 중…');
-  // 옵션 '내 이름'을 발신자로 함께 보낸다 — 서버 본문 "회장님 출몰 · <이름>" (없으면 "회장님 출몰"), 1차 즉시 + 30초 뒤 2차
+  // 옵션 '내 이름'을 발신자로 함께 보낸다 — 서버 본문 "회장님 출몰 · <이름>" (없으면 "회장님 출몰"), 2026-12-31.4: 1차 즉시 + 10초 뒤 2차 + 다시 10초 뒤 3차
   fetch('/api/push/siren', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senderName: getUserName() }), keepalive: true })
     .then(async (res) => {
       const j = await res.json().catch(() => ({}));
@@ -15137,6 +15216,10 @@ function initRealtimeSync(){
         // 2026-12-30.17: 팀 채팅 알림 → 채팅방이 열려 있으면 즉시 새 메시지 확인(3초 폴링을 기다리지 않음)
         try { if (d.kind === 'team_chat' && state.tab === 'alerts') chatPollNow(); } catch(e){}
         setTimeout(() => { silentCheck({ force: true }); }, 350);
+      } else if (d.type === 'team4-siren-alert'){
+        // 2026-12-31.4: 열려 있는 앱에서도 위옹위옹 사이렌 소리 + 빨간 테두리·비차단 배너 (새로고침·데이터 다시 불러오기 없음)
+        try { playSirenSound(); } catch(e){}
+        try { showSirenAlertBanner(d.body ? ('🚨 긴급 알림 · ' + d.body) : '🚨 긴급 알림 · 회장님 출몰'); } catch(e){}
       } else if (d.type === 'team4-open-chat'){
         // 2026-12-30.17: 팀 채팅 알림 클릭 → 알림 탭 채팅방 직행 + ack(새로고침 없이 끝냄)
         try { openChatRoom(); } catch(e){}

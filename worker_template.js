@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.3";
-const TEAM4_UPDATE_NOTE = "하단 메뉴 한 줄 가로 스와이프 통합(보이는 메뉴 수만큼 표시·나머지는 밀면 등장) · 달력 반차 오전반차·오후반차 분할 · 달력 내용 체크박스 칩(입력 체크 시 입력칸) · 휴가 기간 첫 터치 시작일·다음 터치 종료일 · 나에게 보내기 체크 시 현재 시각 자동·지난 시각은 등록 즉시 발송 · 근퇴 특별연장 64시간 버튼 관리자·라인장 표시";
+const TEAM4_VERSION = "2026-12-31.4";
+const TEAM4_UPDATE_NOTE = "긴급 사이렌(회장님 출몰) 강화 — 10초 간격 3회 발송 · 안드로이드 진동 강화 · 앱 열린 화면 위옹위옹 소리 재생";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -5184,8 +5184,8 @@ export default {
         // 2026-12-29.16: "회장님 출몰" 긴급 알림 발송 대상을 전 팀원(관리자·라인장·일반)으로 변경 — 모든 활성 구독 기기
         const targets = await readPushSubs(env);
         if (!targets.length) return jsonResp({ ok: false, message: "전 팀원 알림 구독이 없어요" }, 400);
-        // 2026-12-29.6: "회장님 출몰" 은 2회 · 30초 간격 — 1차 즉시, 2차는 ctx.waitUntil 로 30초 뒤 재발송
-        // 태그를 siren-1-<ts> / siren-2-<ts> 로 달리해 iOS 가 두 알림을 모두 표시(덮어쓰기 방지)한다.
+        // 2026-12-31.4: "회장님 출몰" 은 3회 · 10초 간격 — 1차 즉시, 2차 10초 뒤, 3차 20초 뒤(ctx.waitUntil 로 재발송)
+        // 태그를 siren-1-<ts> / siren-2-<ts> / siren-3-<ts> 로 달리해 iOS·Android·워치가 세 알림을 모두 표시(덮어쓰기·합치기 방지)한다.
         const payload = {
           title: "🚨 긴급 알림",
           body: senderName ? ("회장님 출몰 · " + senderName) : "회장님 출몰",
@@ -5197,26 +5197,37 @@ export default {
         const results = await sendPushToSubsParallel(env, targets, payload, { ttl: 60, urgency: "high" });
         const sent = results.filter((r) => r.ok).length;
         if (!sent) return jsonResp({ ok: false, message: "긴급 알림 전송에 실패했어요" }, 502);
-        // 2차 지연: 기본 30초 — 테스트에서는 env.SIREN_SECOND_DELAY_MS 로 짧게 덮어쓴다
+        // 2차·3차 지연: 기본 각 10초 — 테스트에서는 env.SIREN_SECOND_DELAY_MS · env.SIREN_THIRD_DELAY_MS 로 짧게 덮어쓴다(3차 override 가 없으면 2차와 같은 간격)
         const secondDelayMs = (env && env.SIREN_SECOND_DELAY_MS !== undefined && Number.isFinite(Number(env.SIREN_SECOND_DELAY_MS)))
-          ? Math.max(0, Number(env.SIREN_SECOND_DELAY_MS)) : 30000;
-        // 기록·쿨다운 상태는 응답을 막지 않고 뒤에서 저장 + 30초 뒤 2차 재발송
+          ? Math.max(0, Number(env.SIREN_SECOND_DELAY_MS)) : 10000;
+        const thirdDelayMs = (env && env.SIREN_THIRD_DELAY_MS !== undefined && Number.isFinite(Number(env.SIREN_THIRD_DELAY_MS)))
+          ? Math.max(0, Number(env.SIREN_THIRD_DELAY_MS)) : secondDelayMs;
+        // 기록·쿨다운 상태는 응답을 막지 않고 뒤에서 저장 + 10초 뒤 2차, 다시 10초 뒤 3차 재발송
         const tail = (async () => {
-          try { await setNotifyState(env, "siren:last", { at: now, sent, secondAt: now + secondDelayMs }); } catch (e) {}
+          try { await setNotifyState(env, "siren:last", { at: now, sent, secondAt: now + secondDelayMs, thirdAt: now + secondDelayMs + thirdDelayMs }); } catch (e) {}
           try { await addPushHistory(env, { kind: "siren", title: payload.title, body: payload.body, sent, failed: results.length - sent, excluded_admin: 0, member_count: 0 }); } catch (e) {}
           try {
             await new Promise((r) => setTimeout(r, secondDelayMs));
             // 2026-12-29.16: 2차 재발송도 전 팀원(관리자·라인장·일반) 구독 기기 전부
             const targets2 = await readPushSubs(env);
-            if (!targets2.length) return;
-            const payload2 = Object.assign({}, payload, { tag: "team4-siren-2-" + (now + secondDelayMs) });
-            const res2 = await sendPushToSubsParallel(env, targets2, payload2, { ttl: 60, urgency: "high" });
-            const sent2 = res2.filter((r) => r.ok).length;
-            try { await addPushHistory(env, { kind: "siren", title: payload2.title, body: payload2.body + " · 2차 재발송", sent: sent2, failed: res2.length - sent2, excluded_admin: 0, member_count: 0 }); } catch (e) {}
+            if (targets2.length) {
+              const payload2 = Object.assign({}, payload, { tag: "team4-siren-2-" + (now + secondDelayMs) });
+              const res2 = await sendPushToSubsParallel(env, targets2, payload2, { ttl: 60, urgency: "high" });
+              const sent2 = res2.filter((r) => r.ok).length;
+              try { await addPushHistory(env, { kind: "siren", title: payload2.title, body: payload2.body + " · 2차 재발송", sent: sent2, failed: res2.length - sent2, excluded_admin: 0, member_count: 0 }); } catch (e) {}
+            }
+            await new Promise((r) => setTimeout(r, thirdDelayMs));
+            // 2026-12-31.4: 3차 재발송도 전 팀원(관리자·라인장·일반) 구독 기기 전부 · 새 태그
+            const targets3 = await readPushSubs(env);
+            if (!targets3.length) return;
+            const payload3 = Object.assign({}, payload, { tag: "team4-siren-3-" + (now + secondDelayMs + thirdDelayMs) });
+            const res3 = await sendPushToSubsParallel(env, targets3, payload3, { ttl: 60, urgency: "high" });
+            const sent3 = res3.filter((r) => r.ok).length;
+            try { await addPushHistory(env, { kind: "siren", title: payload3.title, body: payload3.body + " · 3차 재발송", sent: sent3, failed: res3.length - sent3, excluded_admin: 0, member_count: 0 }); } catch (e) {}
           } catch (e) {}
         })();
         if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(tail);
-        return jsonResp({ ok: true, sent, failed: results.length - sent, title: payload.title, body: payload.body, retryAfterSec: Math.round(SIREN_COOLDOWN_MS / 1000), repeatInSec: Math.round(secondDelayMs / 1000), repeatCount: 2 });
+        return jsonResp({ ok: true, sent, failed: results.length - sent, title: payload.title, body: payload.body, retryAfterSec: Math.round(SIREN_COOLDOWN_MS / 1000), repeatInSec: Math.round(secondDelayMs / 1000), repeatCount: 3 });
       } catch (e) {
         return jsonResp({ ok: false, message: "긴급 알림 전송 오류" }, 500);
       }
