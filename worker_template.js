@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.21";
-const TEAM4_UPDATE_NOTE = "근퇴 주간 근무시간·이전 기록 표를 8열(이름·날짜·출근·퇴근·총근무·잔업·기준·잔여) 병합 표로 개편";
+const TEAM4_VERSION = "2026-12-30.22";
+const TEAM4_UPDATE_NOTE = "근퇴 휴가 기간 지정·표시(근태 구분 연차·오전반차·오후반차·조퇴·휴가) · 엑셀 내보내기 전 항목 통합(전 시트 틀고정·한 화면 폭)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -3800,8 +3800,9 @@ async function ensureAttendanceSchema(env) {
   }
   return attendanceSchemaPromise;
 }
-/* 2026-12-30.12: 근태 구분 — ''(일반) · am_half(오전반차) · pm_half(오후반차) · annual(연차) · early(조퇴) */
-const ATT_LEAVE_TYPES = ["", "am_half", "pm_half", "annual", "early"];
+/* 2026-12-30.22: 근태 구분 — ''(일반) · am_half(오전반차) · pm_half(오후반차) · annual(연차) · early(조퇴) · vacation(휴가) */
+const ATT_LEAVE_TYPES = ["", "am_half", "pm_half", "annual", "early", "vacation"];
+const ATT_VACATION_MAX_DAYS = 60;   // 휴가 기간 최대 60일
 function attNormLeave(v) { const s = String(v === null || v === undefined ? "" : v).trim().toLowerCase(); return ATT_LEAVE_TYPES.includes(s) ? s : ""; }
 function attLunchOverlap(a, b) {
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
@@ -3851,7 +3852,7 @@ const ATT_SPECIAL_LIMIT_HOURS = 64;
    점심(12:00~13:00) 겹친 분만 차감(lunchOverlap · 최대 60분) */
 function attWorkMinutes(inTime, outTime, leaveType) {
   const lt = attNormLeave(leaveType);
-  if (lt === "annual") return 0;
+  if (lt === "annual" || lt === "vacation") return 0;
   const a = attToMin(attParseTime(inTime)), b = attToMin(attParseTime(outTime));
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   const span = Math.max(0, b - a);
@@ -3984,8 +3985,8 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     let out_time = "";
     // 2026-12-30.12: 근태 구분별 서버 정규화 (프론트와 동일 규칙)
     //   · 반차(am_half/pm_half)도 자동 채운 시각을 사용자가 수정할 수 있으므로 서버는 받은 시각 그대로 사용
-    if (leave_type === "annual") {
-      // 연차 — 시간 없이 하루 넘김 · 근무 0h
+    if (leave_type === "annual" || leave_type === "vacation") {
+      // 연차 · 휴가 — 시간 없이 하루 넘김 · 근무 0h
       in_time = ""; raw_out_time = ""; out_time = ""; no_meal = 0;
     } else {
       if (!in_time) return jsonResp({ ok: false, message: "출근 시간 형식이 올바르지 않아요 (예: 08:00 / 0800)" }, 400);
@@ -4008,6 +4009,47 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     const row = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? AND name = ?").bind(work_date, name).first();
     await bumpSyncRev(env);
     return jsonResp({ ok: true, updated: !!cur, record: normalizeAttendance(row) }, cur ? 200 : 201);
+  }
+
+  if (p === "/api/attendance/vacation-range" && (method === "PUT" || method === "POST")) {
+    // 2026-12-30.22: 휴가 기간 저장 — start_date ~ end_date 모든 날짜에 leave_type='vacation' 행을 UPSERT
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    body = body || {};
+    const start = cleanStr(body.start_date !== undefined ? body.start_date : (body.start !== undefined ? body.start : body.from), 10);
+    const end = cleanStr(body.end_date !== undefined ? body.end_date : (body.end !== undefined ? body.end : body.to), 10);
+    if (!validDateStr(start)) return jsonResp({ ok: false, message: "시작일 형식이 올바르지 않아요 (YYYY-MM-DD)" }, 400);
+    if (!validDateStr(end)) return jsonResp({ ok: false, message: "종료일 형식이 올바르지 않아요 (YYYY-MM-DD)" }, 400);
+    if (end < start) return jsonResp({ ok: false, message: "종료일은 시작일보다 빠를 수 없어요" }, 400);
+    const name = cleanStr(body.name, 20);
+    if (!name) return jsonResp({ ok: false, message: "이름이 필요해요 (옵션 → 내 이름)" }, 400);
+    const dates = [];
+    let cur = start, guard = 0;
+    while (cur <= end && guard++ <= 400) {
+      dates.push(cur);
+      const d = new Date(cur + "T00:00:00Z");
+      d.setUTCDate(d.getUTCDate() + 1);
+      cur = d.toISOString().slice(0, 10);
+    }
+    if (!dates.length) return jsonResp({ ok: false, message: "기간을 선택해 주세요" }, 400);
+    if (dates.length > ATT_VACATION_MAX_DAYS) return jsonResp({ ok: false, message: "휴가는 최대 " + ATT_VACATION_MAX_DAYS + "일까지 저장할 수 있어요" }, 400);
+    let line = cleanStr(body.line, 20);
+    if (!line) line = await attLookupLine(env, name);
+    const now = nowIso();
+    for (const ds of dates) {
+      const row = await env.DB.prepare("SELECT id FROM team_attendance WHERE work_date = ? AND name = ?").bind(ds, name).first();
+      if (row) {
+        await env.DB.prepare("UPDATE team_attendance SET line = ?, in_time = '', raw_out_time = '', out_time = '', no_meal = 0, leave_type = 'vacation', updated_at = ? WHERE id = ?")
+          .bind(line || "", now, Number(row.id)).run();
+      } else {
+        await env.DB.prepare("INSERT INTO team_attendance (work_date, line, name, in_time, raw_out_time, out_time, no_meal, leave_type, created_at, updated_at) VALUES (?,?,?,'','','',0,'vacation',?,?)")
+          .bind(ds, line || "", name, now, now).run();
+      }
+    }
+    await bumpSyncRev(env);
+    const res = await env.DB.prepare("SELECT * FROM team_attendance WHERE name = ? AND work_date >= ? AND work_date <= ? ORDER BY work_date ASC").bind(name, start, end).all();
+    const records = ((res && res.results) || []).map(normalizeAttendance).filter(Boolean);
+    return jsonResp({ ok: true, count: dates.length, start_date: start, end_date: end, name, records }, 201);
   }
 
   if (p === "/api/attendance/special-week" && (method === "PUT" || method === "POST")) {
@@ -4148,11 +4190,53 @@ async function handleDefectsApi(request, env, ctx, url, p) {
 
   if (p === "/api/defects/export-meta" && method === "GET") {
     // 엑셀 내보내기용 메타 — 관리자 PIN 또는 라인장 PIN 모두 허용 (엑셀만 추가 부여)
+    // 2026-12-30.22: with=comments → 불량별 댓글·원인 규명 사진을 함께 싣는다
     if (!(await isAdminOrLead(request, env))) return jsonResp({ ok: false, message: "관리자 또는 라인장 PIN이 맞지 않아요" }, 401);
     if (!(await ensure())) return storageNotReadyResp(env);
     const f = parseDefectFilter(url);
     const defects = await listDefects(env, f, 2000);
-    return jsonResp({ ok: true, generated_at: nowIso(), filter: f, count: defects.length, defects });
+    const withRaw = String(url.searchParams.get("with") || "").toLowerCase();
+    const withComments = withRaw.split(",").map((x) => x.trim()).includes("comments");
+    if (withComments) {
+      try {
+        const cRes = await env.DB.prepare("SELECT * FROM defect_comments ORDER BY defect_id ASC, created_at ASC, id ASC").all();
+        const cByDef = new Map();
+        for (const row of ((cRes && cRes.results) || [])) {
+          const c = normalizeComment(row);
+          const id = Number(c.defect_id) || 0;
+          if (!cByDef.has(id)) cByDef.set(id, []);
+          cByDef.get(id).push(c);
+        }
+        const cpRes = await env.DB.prepare("SELECT cp.defect_id, cp.comment_id, cp.photo_key, cp.created_at AS adopted_at, c.author AS author, c.created_at AS comment_at, c.cause_text AS cause_text, c.action_text AS action_text, c.body AS body FROM defect_cause_photos cp LEFT JOIN defect_comments c ON c.id = cp.comment_id ORDER BY cp.defect_id ASC, cp.created_at ASC, cp.id ASC").all();
+        const cpByDef = new Map();
+        const adoptedByDef = new Map();
+        for (const r of ((cpRes && cpRes.results) || [])) {
+          const id = Number(r.defect_id) || 0;
+          const key = String(r.photo_key || "");
+          const noteSrc = String(r.cause_text || "").trim() || String(r.action_text || "").trim() || String(r.body || "").trim();
+          const cp = { photo_key: key, comment_id: Number(r.comment_id) || 0, url: "/api/defects/image/" + key, author: String(r.author || "익명"), comment_at: String(r.comment_at || ""), adopted_at: String(r.adopted_at || ""), note: truncateText(noteSrc, 80) };
+          if (!cpByDef.has(id)) cpByDef.set(id, []);
+          cpByDef.get(id).push(cp);
+          if (!adoptedByDef.has(id)) adoptedByDef.set(id, new Set());
+          adoptedByDef.get(id).add(key);
+        }
+        for (const d of defects) {
+          const id = Number(d.id) || 0;
+          const cmts = cByDef.get(id) || [];
+          const adopted = adoptedByDef.get(id) || new Set();
+          for (const c of cmts) {
+            c.photo_count = (c.photos || []).length;
+            c.adopted_count = (c.photos || []).filter((ph) => adopted.has(ph.key)).length;
+          }
+          d.comments = cmts;
+          d.cause_photos = cpByDef.get(id) || [];
+          d.comment_count = Math.max(Number(d.comment_count) || 0, cmts.length);
+        }
+      } catch (e) {
+        for (const d of defects) { if (!d.comments) d.comments = []; if (!d.cause_photos) d.cause_photos = []; }
+      }
+    }
+    return jsonResp({ ok: true, generated_at: nowIso(), filter: f, count: defects.length, with: withComments ? "comments" : "", defects });
   }
 
   if (p.startsWith("/api/defects/image/") && method === "GET") {
