@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.12">
+<meta name="team4-version" content="2026-12-30.13">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -436,8 +436,11 @@ body.nav-expanded{--tabbar-total:calc(var(--tabbar-h) + 43px + 8px + var(--tabba
 .nav-ord-item svg{width:22px;height:22px;display:block;pointer-events:none;overflow:visible;}
 .nav-ord-item span{pointer-events:none;line-height:1;}
 .nav-ord-item.nav-ord-src{opacity:.25;}
+.nav-ord-item.nav-ord-active{opacity:.3;border:1.5px dashed var(--accent);background:var(--tint-10);}
 .nav-ord-ph{border:1.5px dashed var(--accent);border-radius:10px;background:var(--tint-10);height:54px;}
-.nav-ord-clone{position:fixed;z-index:9999;pointer-events:none;border:1px solid var(--accent);border-radius:10px;background:var(--panel);box-shadow:0 10px 24px rgba(14,26,36,.3);}
+/* 2026-12-30.13: 드래그 중인 아이콘 복제본 — 손가락을 따라오며 살짝 커지고(scale 1.06) 그림자·z-index 상승 */
+.nav-ord-clone{position:fixed;z-index:9999;pointer-events:none;border:1.5px solid var(--accent);border-radius:10px;background:var(--panel);box-shadow:0 14px 28px rgba(14,26,36,.34),0 4px 10px rgba(14,26,36,.2);transform:scale(1.06);transform-origin:center;will-change:left,top;opacity:.97;}
+:root[data-theme="dark"] .nav-ord-clone{box-shadow:0 16px 30px rgba(0,0,0,.65),0 4px 12px rgba(0,0,0,.45);}
 body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 
 .chk-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;font-weight:600;color:var(--warn);}
@@ -1174,6 +1177,7 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 /* 2026-12-29.10: 그래프 위 이벤트 점 = 동그란 색상 점(아이콘 없음) — 범례 점과 같은 8px */
 .chem-ev-circle{stroke:#111827;stroke-width:1.2;}
 .chem-ev-mk{cursor:pointer;}
+.chem-ev-hitg{cursor:pointer;}
 /* 2026-12-29.12: 그래프 기준선 색 — 규격상 빨강 · 규격하 파랑 · 관리기준 검정 (선과 라벨 각각, 다크 반전) */
 .chem-line-specmax{stroke:#dc2626;}
 .chem-spec-lb-max{fill:#dc2626;}
@@ -1195,6 +1199,15 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chem-graph{cursor:default;}
 .chem-item-card{padding:10px 11px 8px;margin-bottom:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
 .chem-item-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:2px;}
+/* 2026-12-30.13: 분석항목 카드 제목 좌측 전용 ≡ 손잡이 — touch-action:none (손잡이에서만 드래그 · 카드 본문 터치는 정상 세로 스크롤) */
+.chem-item-hd-left{display:flex;align-items:center;gap:4px;min-width:0;}
+.chem-item-grip{width:24px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:7px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--muted);font-size:15px;font-weight:900;line-height:1;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;}
+.chem-item-grip:active{cursor:grabbing;color:var(--accent);border-color:var(--accent);}
+.chem-item-card.chem-item-drag-src{opacity:.32;border:2px dashed var(--accent);background:var(--tint-soft);}
+.chem-item-card.chem-item-shift{will-change:transform;}
+.chem-item-card.chem-drag-clone{opacity:.97;}
+body.chem-item-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+.chem-pt{cursor:pointer;}
 .chem-item-hd-right{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;min-width:0;}
 .chem-item-ico{width:26px;height:26px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:16px;font-weight:900;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chem-item-ico svg{width:15px;height:15px;display:block;}
@@ -1976,7 +1989,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.12';   // 2026-12-30.12: 실시간 편집 잠금·입력완료 알림 + 근퇴 반차/연차/조퇴
+const TEAM4_VERSION = '2026-12-30.13';   // 2026-12-30.13: 드래그 FLIP·자동 스크롤 + 약품 그래프 이벤트 점 X축·분석값 말풍선
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2237,71 +2250,116 @@ function applyTabNavLayout(){
 }
 function updateTabbarScroll(revealAnim){ applyTabNavLayout(); }
 function revealActiveTab(){ /* 2026-12-29.13: 가로 스크롤 없음 — 2열 확장으로 대체 */ }
-/* 2026-12-29.13: 옵션 '하단 메뉴 순서' 항목 HTML + 꾹 눌러(350ms) 끌어 순서 바꾸기 — 모든 사용자( PIN 불필요) */
+/* 2026-12-30.13: 옵션 '하단 메뉴 순서' — 아이콘 자체를 바로 드래그(Pointer Events · 롱프레스 대기 없음 · 6px 이동 즉시 시작) — 모든 사용자(PIN 불필요)
+   · 끌고 있는 아이콘은 복제본(scale 1.06 · 그림자 · z-index 상승)으로 손가락/마우스를 따라오고, 원래 자리는 점선 빈 자리(nav-ord-active)
+   · 다른 아이콘 위로 지나가면 순서를 즉시 바꾸고 주변 아이콘은 FLIP(transform 180ms cubic-bezier(.2,.8,.2,1))으로 부드럽게 밀려난다
+   · 놓는 순간 localStorage team4_nav_order_v1 저장 + 하단 바 즉시 반영 */
 function navOrdItemHTML(tab){
   const btn = document.querySelector('.tabbtn[data-tab="' + tab + '"]');
   const svg = btn && btn.querySelector('svg') ? btn.querySelector('svg').outerHTML : '';
   const lbl = TAB_LABELS[tab] || tab;
   return `<div class="nav-ord-item" data-tab="${esc(tab)}" role="button" tabindex="0" aria-label="${esc(lbl)}">${svg}<span>${esc(lbl)}</span></div>`;
 }
-const NAVORD_DRAG = { pending: null, active: false, src: null, ph: null, clone: null, offX: 0, offY: 0, startX: 0, startY: 0, timer: 0, moved: false };
+const NAVORD_DRAG = { pending: null, active: false, src: null, srcTab: '', clone: null, order: [], initOrder: [], pointerId: null, offX: 0, offY: 0, startX: 0, startY: 0, lastX: 0, lastY: 0, emptyEl: null };
+const NAVORD_FLIP_MS = 180;
+const NAVORD_FLIP_EASE = 'cubic-bezier(.2,.8,.2,1)';
 function navOrdItems(){ return $$('#navOrderRow1 .nav-ord-item, #navOrderRow2 .nav-ord-item'); }
+function navOrdLayoutPos(el){
+  // offsetLeft/offsetTop 은 offsetParent(#mainScroll) 콘텐츠 기준 → 스크롤량을 빼서 뷰포트 좌표로 환산(FLIP transform 영향 없음)
+  const op = el.offsetParent;
+  if (op){
+    const r = op.getBoundingClientRect();
+    return { x: r.left - (op.scrollLeft || 0) + el.offsetLeft, y: r.top - (op.scrollTop || 0) + el.offsetTop };
+  }
+  const grid = el.parentElement;
+  const gr = grid ? grid.getBoundingClientRect() : { left: 0, top: 0 };
+  return { x: gr.left + el.offsetLeft, y: gr.top + el.offsetTop };
+}
+function navOrdApplyOrder(order, animate){
+  const d = NAVORD_DRAG;
+  const row1 = $('#navOrderRow1'), row2 = $('#navOrderRow2');
+  if (!row1 || !row2) return;
+  const split = navRow1Count();
+  const els = new Map();
+  for (const el of navOrdItems()) els.set(el.dataset.tab, el);
+  const prev = new Map();
+  for (const [k, el] of els) prev.set(k, navOrdLayoutPos(el));
+  order.forEach((tab, i) => {
+    const el = els.get(tab); if (!el) return;
+    (i < split ? row1 : row2).appendChild(el);
+  });
+  if (animate){
+    for (const [k, el] of els){
+      if (el === d.src){ el.style.transition = 'none'; el.style.transform = ''; continue; }
+      const p = prev.get(k), n = navOrdLayoutPos(el);
+      const dx = p.x - n.x, dy = p.y - n.y;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      el.style.transition = 'none';
+      el.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+      void el.offsetWidth;
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform ' + NAVORD_FLIP_MS + 'ms ' + NAVORD_FLIP_EASE;
+        el.style.transform = '';
+      });
+    }
+  }
+  d.order = order.slice();
+}
 function navOrdBegin(item, x, y){
   const r = item.getBoundingClientRect();
   if (!(r.width > 1) || !(r.height > 1)) return;
-  NAVORD_DRAG.active = true; NAVORD_DRAG.pending = null; NAVORD_DRAG.src = item;
-  NAVORD_DRAG.offX = x - r.left; NAVORD_DRAG.offY = y - r.top;
-  // 2026-12-29.13: 끌기 시작 시점의 아이콘 좌표를 기억한다 — 자리표시(ph)가 그리드 칸을 차지해도 판정 기준이 흔들리지 않게
-  NAVORD_DRAG.snap = navOrdItems().map(el => { const b = el.getBoundingClientRect(); return { el, cx: b.left + b.width / 2, cy: b.top + b.height / 2 }; });
+  const d = NAVORD_DRAG;
+  d.active = true; d.pending = null; d.src = item; d.srcTab = item.dataset.tab || '';
+  d.offX = x - r.left; d.offY = y - r.top; d.startX = x; d.startY = y; d.lastX = x; d.lastY = y;
+  d.initOrder = navOrdItems().map(el => el.dataset.tab);
+  d.order = d.initOrder.slice();
   const clone = item.cloneNode(true);
-  clone.classList.add('nav-ord-clone'); clone.removeAttribute('data-tab'); clone.removeAttribute('role'); clone.setAttribute('aria-hidden', 'true');
+  clone.classList.add('nav-ord-clone'); clone.classList.remove('nav-ord-src', 'nav-ord-active');
+  clone.removeAttribute('data-tab'); clone.removeAttribute('role'); clone.removeAttribute('tabindex'); clone.setAttribute('aria-hidden', 'true');
   clone.style.width = r.width + 'px'; clone.style.height = r.height + 'px';
   clone.style.left = r.left + 'px'; clone.style.top = r.top + 'px';
-  document.body.appendChild(clone); NAVORD_DRAG.clone = clone;
-  const ph = document.createElement('div'); ph.className = 'nav-ord-ph'; ph.setAttribute('aria-hidden', 'true');
-  item.parentNode.insertBefore(ph, item); NAVORD_DRAG.ph = ph;
-  item.classList.add('nav-ord-src');
+  document.body.appendChild(clone); d.clone = clone;
+  item.classList.add('nav-ord-src', 'nav-ord-active');
+  const empty = $('#navOrderRow2 .nav-ord-empty');
+  if (empty){ d.emptyEl = empty; empty.style.display = 'none'; }
   document.body.classList.add('nav-ord-dragging');
-  try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch(e){}
   try { _edgeSwipe = null; } catch(e){}
 }
 function navOrdMove(x, y){
   const d = NAVORD_DRAG; if (!d.active) return;
+  d.lastX = x; d.lastY = y;
   if (d.clone){ d.clone.style.left = (x - d.offX) + 'px'; d.clone.style.top = (y - d.offY) + 'px'; }
-  const snap = (d.snap || []).filter(o => o.el !== d.src && document.body.contains(o.el));
-  let before = null;
-  for (const o of snap){
-    const sameRow = Math.abs(y - o.cy) <= 30;
-    if (y < o.cy - 2 || (sameRow && x < o.cx)){ before = o.el; break; }
+  const items = navOrdItems(); if (!items.length) return;
+  // 포인터가 가장 가깝거나 위에 있는 칸(원래 자리 포함)을 목표 슬롯으로 삼는다
+  // (FLIP transform 에 흔들리지 않도록 layout 좌표 offsetLeft/offsetTop 기준)
+  let targetTab = d.srcTab, best = Infinity;
+  for (const el of items){
+    const p = navOrdLayoutPos(el), w = el.offsetWidth, h = el.offsetHeight;
+    const ddx = Math.max(p.x - x, 0, x - (p.x + w));
+    const ddy = Math.max(p.y - y, 0, y - (p.y + h));
+    const dist = ddx * ddx + ddy * ddy;
+    if (dist < best){ best = dist; targetTab = el.dataset.tab || d.srcTab; }
   }
-  if (before){ before.parentNode.insertBefore(d.ph, before); }
-  else {
-    const row1 = $('#navOrderRow1'), row2 = $('#navOrderRow2');
-    const target = (row2 && row2.children.length) ? row2 : (row1 || document.body);
-    target.appendChild(d.ph);
-  }
+  if (!targetTab || targetTab === d.srcTab) return;
+  const targetIdx = d.order.indexOf(targetTab);
+  if (targetIdx < 0) return;
+  const rest = d.order.filter(t => t !== d.srcTab);
+  rest.splice(targetIdx, 0, d.srcTab);
+  if (rest.join('|') !== d.order.join('|')) navOrdApplyOrder(rest, true);
 }
 function navOrdCleanup(){
   const d = NAVORD_DRAG;
   try { if (d.clone) d.clone.remove(); } catch(e){}
-  try { if (d.ph) d.ph.remove(); } catch(e){}
-  try { if (d.src) d.src.classList.remove('nav-ord-src'); } catch(e){}
+  try { if (d.src) d.src.classList.remove('nav-ord-src', 'nav-ord-active'); } catch(e){}
+  try { if (d.emptyEl) d.emptyEl.style.display = ''; } catch(e){}
   try { document.body.classList.remove('nav-ord-dragging'); } catch(e){}
-  d.active = false; d.src = null; d.clone = null; d.ph = null; d.pending = null; d.snap = null;
-  clearTimeout(d.timer); d.timer = 0;
+  for (const el of navOrdItems()){ el.style.transition = ''; el.style.transform = ''; }
+  d.active = false; d.src = null; d.srcTab = ''; d.clone = null; d.pending = null; d.emptyEl = null; d.pointerId = null;
 }
 function navOrdCommit(){
   const d = NAVORD_DRAG; if (!d.active) return;
-  const srcTab = d.src ? d.src.dataset.tab : '';
-  const seq = [];
-  for (const c of [$('#navOrderRow1'), $('#navOrderRow2')]){
-    if (!c) continue;
-    for (const el of Array.from(c.children)){
-      if (el === d.ph){ if (srcTab) seq.push(srcTab); }
-      else if (el.classList && el.classList.contains('nav-ord-item') && el !== d.src && el.dataset.tab) seq.push(el.dataset.tab);
-    }
-  }
-  if (srcTab && !seq.includes(srcTab)) seq.push(srcTab);
+  const seq = d.order.slice();
   navOrdCleanup();
   if (!seq.length) return;
   // 저장된 순서에 없던 탭(예: 비관리자 상태의 알림)은 뒤에 그대로 붙여 둔다
@@ -2311,43 +2369,57 @@ function navOrdCommit(){
   render();
   toast('하단 메뉴 순서를 저장했어요');
 }
+function navOrdCancel(){
+  const d = NAVORD_DRAG;
+  if (!d.active){ d.pending = null; d.pointerId = null; return; }
+  const restore = d.initOrder.slice();
+  try { navOrdApplyOrder(restore, false); } catch(e){}
+  navOrdCleanup();
+  render();
+}
 (function initNavOrderDrag(){
   document.addEventListener('pointerdown', (e) => {
     if (NAVORD_DRAG.active) return;
     const item = e.target && e.target.closest ? e.target.closest('.nav-ord-item') : null;
-    if (!item) return;
+    if (!item || !item.closest('#navOrderCard')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     NAVORD_DRAG.pending = item;
-    NAVORD_DRAG.startX = e.clientX; NAVORD_DRAG.startY = e.clientY; NAVORD_DRAG.moved = false;
-    clearTimeout(NAVORD_DRAG.timer);
-    NAVORD_DRAG.timer = setTimeout(() => {
-      NAVORD_DRAG.timer = 0;
-      const p = NAVORD_DRAG.pending;
-      if (!p || NAVORD_DRAG.active || NAVORD_DRAG.moved) return;
-      if (!document.body.contains(p)){ NAVORD_DRAG.pending = null; return; }
-      navOrdBegin(p, NAVORD_DRAG.startX, NAVORD_DRAG.startY);
-    }, 350);
+    NAVORD_DRAG.pointerId = e.pointerId;
+    NAVORD_DRAG.startX = e.clientX; NAVORD_DRAG.startY = e.clientY;
+    NAVORD_DRAG.lastX = e.clientX; NAVORD_DRAG.lastY = e.clientY;
   }, { passive: true });
   document.addEventListener('pointermove', (e) => {
-    if (NAVORD_DRAG.active){
+    const d = NAVORD_DRAG;
+    if (d.pointerId !== null && e.pointerId !== d.pointerId) return;
+    if (d.active){
       if (e.cancelable){ try { e.preventDefault(); } catch(err){} }
       navOrdMove(e.clientX, e.clientY);
       return;
     }
-    if (NAVORD_DRAG.pending){
-      if (Math.abs(e.clientX - NAVORD_DRAG.startX) > 10 || Math.abs(e.clientY - NAVORD_DRAG.startY) > 10){
-        NAVORD_DRAG.moved = true; clearTimeout(NAVORD_DRAG.timer); NAVORD_DRAG.timer = 0; NAVORD_DRAG.pending = null;
+    if (d.pending){
+      const dx = e.clientX - d.startX, dy = e.clientY - d.startY;
+      if (dx * dx + dy * dy < 36) return;   // 6px 임계 — 짧게만 움직이면 즉시 드래그 시작(롱프레스 대기 없음)
+      if (!document.body.contains(d.pending)){ d.pending = null; d.pointerId = null; return; }
+      navOrdBegin(d.pending, e.clientX, e.clientY);
+      if (d.active){
+        if (e.cancelable){ try { e.preventDefault(); } catch(err){} }
+        navOrdMove(e.clientX, e.clientY);
       }
     }
   }, { passive: false });
-  document.addEventListener('pointerup', () => {
-    if (NAVORD_DRAG.active){ navOrdCommit(); return; }
-    if (NAVORD_DRAG.pending){ clearTimeout(NAVORD_DRAG.timer); NAVORD_DRAG.timer = 0; NAVORD_DRAG.pending = null; }
+  document.addEventListener('pointerup', (e) => {
+    const d = NAVORD_DRAG;
+    if (d.pointerId !== null && e.pointerId !== d.pointerId) return;
+    if (d.active){ navOrdCommit(); return; }
+    if (d.pending){ d.pending = null; d.pointerId = null; }
   });
-  document.addEventListener('pointercancel', () => {
-    if (NAVORD_DRAG.active){ navOrdCleanup(); return; }
-    clearTimeout(NAVORD_DRAG.timer); NAVORD_DRAG.timer = 0; NAVORD_DRAG.pending = null;
+  document.addEventListener('pointercancel', (e) => {
+    const d = NAVORD_DRAG;
+    if (d.pointerId !== null && e.pointerId !== d.pointerId) return;
+    if (d.active){ navOrdCancel(); return; }
+    d.pending = null; d.pointerId = null;
   });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && NAVORD_DRAG.active) navOrdCancel(); });
 })();
 
 /* ---------- 탭 전환: 알약은 그 프레임에 바로 출발, 무거운 콘텐츠는 다음 프레임에 교체 + 방향성 슬라이드/페이드 ---------- */
@@ -4967,7 +5039,7 @@ function renderOptions(){
       <div class="nav-ord-grid" id="navOrderRow1">${navOrdR1.map(navOrdItemHTML).join('')}</div>
       <div class="nav-ord-sec"><span>더보기 / 2열</span><span class="nav-ord-sub">메뉴 우측 상단 ▲를 누르면 펼쳐지는 메뉴</span></div>
       <div class="nav-ord-grid" id="navOrderRow2">${navOrdR2.length ? navOrdR2.map(navOrdItemHTML).join('') : '<div class="nav-ord-empty">2열에 내려간 메뉴가 없어요. 1열 개수를 줄이면 여기로 내려가요.</div>'}</div>
-      <div class="nav-ord-note">아이콘을 꾹 눌러(0.35초) 끌어 옮기면 순서가 바뀌고 바로 저장돼요. 1열 개수를 줄이면 나머지 메뉴는 우측 상단 ▲의 2열로 내려가요.</div>
+      <div class="nav-ord-note">아이콘을 그대로 끌어 옮기면 주변 메뉴가 밀리며 순서가 바뀌고 바로 저장돼요. 1열 개수를 줄이면 나머지 메뉴는 우측 상단 ▲의 2열로 내려가요.</div>
     </div>
 
     <div class="card opt-card opt-alert-card" id="pushCard" data-unified="1"></div>
@@ -9407,8 +9479,14 @@ function chemInterpValue(pts, d){
   return Number(last.value);
 }
 function chemGraphSvg(item, tank, pts, evs, dom){
-  const W = 340, H = 178, L = 36, R = 10, T = 26, B = 20;
+  /* 2026-12-30.13: 이벤트 점을 그래프 X축 선상(plotBottom)으로 이동 · 같은 날짜·근접 x 는 위로 8px 씩 적상
+     · 날짜 라벨(MM/DD)은 X축 바로 아래 전용 여백(B=48)에 충돌 없이 배치(행 0~2 · 좌우 오프셋 · 짧은 지시선)
+     · 이벤트 점 보이는 원 r=CHEM_DOT_R(3.7) · 검은 테두리·깜빡임 유지 + 투명 클릭/터치 영역 r=10
+     · 이벤트 점(적상 포함)이 규격/관리기준 라벨과 겹치면 그 라벨만 왼쪽 끝으로 미러링(겹침 0)
+     · 분석값 점(초록/파랑)마다 투명 터치 영역 r=9 + data-chem-item/date/val → 클릭 말풍선 */
+  const W = 340, H = 200, L = 36, R = 10, T = 26, B = 48;
   const pw = W - L - R, ph = H - T - B;
+  const plotBottom = T + ph;   // 152
   const ms = d => Date.parse(String(d) + 'T00:00:00Z');
   const x0 = ms(dom.from), x1 = ms(dom.to);
   const span = Math.max(86400000, x1 - x0);
@@ -9428,10 +9506,47 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   lo -= pad; hi += pad;
   if (nonNeg) lo = Math.max(0, lo);
   const yAt = v => T + (1 - (v - lo) / (hi - lo)) * ph;
-  let out = `<svg class="chem-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(item.item_name)} 추이 그래프" data-chem-graph="${esc(item.item_key)}" data-chem-from="${esc(dom.from)}" data-chem-to="${esc(dom.to)}">`;
+  // 2026-12-30.13: 이벤트 점 좌표를 먼저 계산 — X축 선상(plotBottom) 위, 같은 날짜·근접 x(|Δx|<9)는 위로 8px씩 적상
+  const markers = [];
+  for (const e of evs){
+    if (!CHEM_TYPE_LABEL[e.event_type]) continue;
+    if (!e.event_date || e.event_date < dom.from || e.event_date > dom.to) continue;
+    markers.push(e);
+  }
+  markers.sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
+  const EV_STACK_STEP = 8;
+  const EV_DOT_REST = CHEM_DOT_R + 1.3;   // 점 아래 끝이 X축 선에 닿도록
+  const placedDots = [];
+  const dots = [];
+  for (const e of markers){
+    const cx = xAt(e.event_date);
+    let step = 0;
+    for (const p of placedDots) if (Math.abs(p.x - cx) < 9) step++;
+    const cy = plotBottom - EV_DOT_REST - EV_STACK_STEP * step;
+    placedDots.push({ x: cx, y: cy });
+    dots.push({ id: e.id, type: e.event_type, date: e.event_date, x: cx, y: cy });
+  }
+  const chemTextW = (txt, fs) => {
+    let w = 0;
+    for (const ch of String(txt)) w += (ch.charCodeAt(0) > 255 ? 0.95 : 0.55) * fs;
+    return w;
+  };
+  const labelHitsDots = (txt, fs, yBase) => {
+    const w = chemTextW(txt, fs);
+    const rx0 = W - R - w, rx1 = W - R;
+    const ry0 = yBase - fs * 0.95, ry1 = yBase + 1.4;
+    for (const d of dots){
+      const nx = Math.max(rx0, Math.min(d.x, rx1)), ny = Math.max(ry0, Math.min(d.y, ry1));
+      const ddx = d.x - nx, ddy = d.y - ny;
+      const rr = CHEM_DOT_R + 1.4;
+      if (ddx * ddx + ddy * ddy < rr * rr) return true;
+    }
+    return false;
+  };
+  let out = `<svg class="chem-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(item.item_name)} 추이 그래프" data-chem-graph="${esc(item.item_key)}" data-chem-from="${esc(dom.from)}" data-chem-to="${esc(dom.to)}" data-chem-plot-bottom="${plotBottom.toFixed(1)}">`;
   // X·Y 축 (CMTS 스타일)
-  out += `<line class="chem-axis chem-axis-y" x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}" stroke="var(--muted)" stroke-width="1.1"/>`;
-  out += `<line class="chem-axis chem-axis-x" x1="${L}" y1="${T + ph}" x2="${W - R}" y2="${T + ph}" stroke="var(--muted)" stroke-width="1.1"/>`;
+  out += `<line class="chem-axis chem-axis-y" x1="${L}" y1="${T}" x2="${L}" y2="${plotBottom}" stroke="var(--muted)" stroke-width="1.1"/>`;
+  out += `<line class="chem-axis chem-axis-x" x1="${L}" y1="${plotBottom}" x2="${W - R}" y2="${plotBottom}" stroke="var(--muted)" stroke-width="1.1"/>`;
   for (let i = 0; i <= 3; i++){
     const v = lo + (hi - lo) * (i / 3);
     const y = yAt(v).toFixed(1);
@@ -9440,9 +9555,10 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   }
   const lab = d => String(d || '').slice(5).replace('-', '/');
   const midD = new Date((x0 + x1) / 2).toISOString().slice(0, 10);
-  out += `<text x="${L}" y="${H - 5}" text-anchor="start" font-size="7.5" fill="var(--muted)">${esc(lab(dom.from))}</text>`;
-  out += `<text x="${(L + pw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="7.5" fill="var(--muted)">${esc(lab(midD))}</text>`;
-  out += `<text x="${W - R}" y="${H - 5}" text-anchor="end" font-size="7.5" fill="var(--muted)">${esc(lab(dom.to))}</text>`;
+  // X축 기본 눈금 (10/01 | 11/15 | 12/30) — X축 맨 아래
+  out += `<text class="chem-axis-tick" x="${L}" y="${H - 5}" text-anchor="start" font-size="7.5" fill="var(--muted)">${esc(lab(dom.from))}</text>`;
+  out += `<text class="chem-axis-tick" x="${(L + pw / 2).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="7.5" fill="var(--muted)">${esc(lab(midD))}</text>`;
+  out += `<text class="chem-axis-tick" x="${W - R}" y="${H - 5}" text-anchor="end" font-size="7.5" fill="var(--muted)">${esc(lab(dom.to))}</text>`;
   // 2026-12-29.12: 기준선 색 — 규격 상(빨강) · 규격 하(파랑) · 관리기준(검정) · 라이트/다크는 CSS(.chem-line-specmax/-min, .chem-line-control-line)에서 결정
   const bounds = [];
   if (item.spec_min !== null && item.spec_min !== undefined) bounds.push([Number(item.spec_min), '3 2', '규격 하', 'chem-line-specmin', 'chem-spec-lb-min']);
@@ -9451,14 +9567,27 @@ function chemGraphSvg(item, tank, pts, evs, dom){
     if (!Number.isFinite(v)) continue;
     const y = yAt(v).toFixed(1);
     out += `<line class="chem-line chem-line-spec ${lineCls}" data-chem-spec="${lineCls === 'chem-line-specmax' ? 'max' : 'min'}" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke-width="1" stroke-dasharray="${dash}"/>`;
-    out += `<text class="chem-spec-lb ${lbCls}" data-chem-spec="${lbCls === 'chem-spec-lb-max' ? 'max' : 'min'}" x="${W - R}" y="${(Number(y) - 2).toFixed(1)}" text-anchor="end" font-size="7" font-weight="700">${lb} ${esc(chemFmtVal(v))}</text>`;
+    const lt = lb + ' ' + chemFmtVal(v);
+    const mirror = labelHitsDots(lt, 7, Number(y) - 2);
+    out += `<text class="chem-spec-lb ${lbCls}" data-chem-spec="${lbCls === 'chem-spec-lb-max' ? 'max' : 'min'}" data-chem-lb-side="${mirror ? 'left' : 'right'}" x="${mirror ? L + 2 : W - R}" y="${(Number(y) - 2).toFixed(1)}" text-anchor="${mirror ? 'start' : 'end'}" font-size="7" font-weight="700">${lb} ${esc(chemFmtVal(v))}</text>`;
   }
   if (item.control_line !== null && item.control_line !== undefined && Number.isFinite(Number(item.control_line))){
     const cv = Number(item.control_line);
     const cyL = yAt(cv).toFixed(1);
     out += `<line class="chem-line chem-line-control-line" x1="${L}" y1="${cyL}" x2="${W - R}" y2="${cyL}" stroke-width="1.3" stroke-dasharray="5 3"/>`;
-    out += `<text class="chem-control-line-label" x="${W - R}" y="${(Number(cyL) - 2.5).toFixed(1)}" text-anchor="end" font-size="7.5" font-weight="800">관리기준 ${esc(chemFmtVal(cv))}</text>`;
+    const clt = '관리기준 ' + chemFmtVal(cv);
+    const cmirror = labelHitsDots(clt, 7.5, Number(cyL) - 2.5);
+    out += `<text class="chem-control-line-label" data-chem-lb-side="${cmirror ? 'left' : 'right'}" x="${cmirror ? L + 2 : W - R}" y="${(Number(cyL) - 2.5).toFixed(1)}" text-anchor="${cmirror ? 'start' : 'end'}" font-size="7.5" font-weight="800">관리기준 ${esc(chemFmtVal(cv))}</text>`;
   }
+  // 2026-12-30.13: 이벤트 점 마크업 — X축 선상(plotBottom) · 보이는 원 r=3.7 검은 테두리 + 투명 터치 영역 r=10
+  //   투명 터치 영역은 보이는 원보다 먼저(아래에) 그린다 — 인접한 점의 r=10 터치 영역이 겹쳐도 보이는 원을 누르면 그 점이 선택된다
+  out += `<g class="chem-ev-hits">`;
+  for (const d of dots){
+    out += `<g class="chem-ev-hitg" data-chem-ev="${esc(d.id)}" data-chem-etype="${esc(d.type)}" data-chem-date="${esc(d.date)}">`
+      + `<circle class="chem-ev-hit" data-chem-ev="${esc(d.id)}" cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="10" fill="transparent"/>`
+      + `</g>`;
+  }
+  out += `</g>`;
   if (pts.length){
     const coords = pts.map(p => xAt(p.measured_at).toFixed(1) + ',' + yAt(Number(p.value)).toFixed(1)).join(' ');
     if (pts.length > 1) out += `<polyline class="chem-line-data" points="${coords}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -9467,130 +9596,62 @@ function chemGraphSvg(item, tank, pts, evs, dom){
       const cx = xAt(p.measured_at).toFixed(1), cy = yAt(Number(p.value)).toFixed(1);
       const st = chemSpecStatus(item, Number(p.value));
       const col = st.cls === 'out-spec' ? (st.dir === 'high' ? '#ef4444' : '#3b82f6') : 'var(--accent)';
-      out += `<g class="chem-pt" data-chem-point="${idx}" data-chem-date="${esc(p.measured_at)}" data-chem-val="${esc(p.value)}" data-chem-spec-state="${st.cls}">`
-        + `<circle cx="${cx}" cy="${cy}" r="2.7" fill="${col}" stroke="var(--panel)" stroke-width="0.8"/></g>`;
+      out += `<g class="chem-pt" data-chem-point="${idx}" data-chem-item="${esc(item.item_key)}" data-chem-item-name="${esc(item.item_name)}" data-chem-unit="${esc(item.unit || '')}" data-chem-date="${esc(p.measured_at)}" data-chem-val="${esc(p.value)}" data-chem-spec-state="${st.cls}">`
+        + `<circle class="chem-pt-dot" cx="${cx}" cy="${cy}" r="2.7" fill="${col}" stroke="var(--panel)" stroke-width="0.8"/>`
+        + `<circle class="chem-pt-hit" cx="${cx}" cy="${cy}" r="9" fill="transparent"/>`
+        + `</g>`;
     });
   } else {
     out += `<text class="chem-nodata" x="${(L + pw / 2).toFixed(1)}" y="${(T + ph / 2 + 4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted)">MES 분석값 수집 대기</text>`;
   }
-  // 이벤트 점 — 해당 날짜 x, 측정 곡선을 선형 보간한 Y 값에서 약간 위(-12px)에 표시. 같은 날짜·가까운 x 는 세로로 쌓는다(가로 이동 없음)
-  const markers = [];
-  for (const e of evs){
-    if (!CHEM_TYPE_LABEL[e.event_type]) continue;
-    if (!e.event_date || e.event_date < dom.from || e.event_date > dom.to) continue;
-    markers.push(e);
-  }
-  markers.sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
-  const placed = [];
-  const dots = [];   // 2026-12-29.12: 이벤트 점 좌표 — 건욕 날짜 라벨 겹침 판정에 쓴다
-  const midVal = (lo + hi) / 2;
-  for (const e of markers){
-    const cx = xAt(e.event_date);
-    const iv = chemInterpValue(pts, e.event_date);
-    const yv = (iv === null || !Number.isFinite(iv)) ? midVal : iv;
-    const base = Math.max(T + 6, Math.min(T + ph - 6, yAt(yv) - 12));
-    let step = 0;
-    for (const p of placed) if (Math.abs(p.x - cx) < 9) step++;
-    let cy = base - 9 * step;
-    if (cy < T + 6) cy = Math.min(T + ph - 6, base + 9 * step);
-    placed.push({ x: cx, y: cy });
-    dots.push({ id: e.id, type: e.event_type, date: e.event_date, x: cx, y: cy });
-    const col = CHEM_EV_COLOR[e.event_type] || '#64748b';
-    out += `<g class="chem-ev-mk chem-ev-dot ev-${esc(e.event_type)}" data-chem-ev="${esc(e.id)}" data-chem-etype="${esc(e.event_type)}" data-chem-date="${esc(e.event_date)}">`
-      + `<circle class="chem-ev-hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="11" fill="transparent"/>`
-      + `<circle class="chem-ev-circle" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${CHEM_DOT_R}" fill="${col}" stroke="#111827" stroke-width="1.2"/>`
+  for (const d of dots){
+    const col = CHEM_EV_COLOR[d.type] || '#64748b';
+    out += `<g class="chem-ev-mk chem-ev-dot ev-${esc(d.type)}" data-chem-ev="${esc(d.id)}" data-chem-etype="${esc(d.type)}" data-chem-date="${esc(d.date)}">`
+      + `<circle class="chem-ev-circle" cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="${CHEM_DOT_R}" fill="${col}" stroke="#111827" stroke-width="1.2"/>`
       + `</g>`;
   }
-  /* 2026-12-29.12: 건욕(bath) 점 상단에 날짜(MM/DD) 라벨 — x축 라벨과 같은 글자 크기(EV_LABEL_FS 7.5)
-     · 겹침 검사: ① 분석값 점·측정 곡선, ② 다른 이벤트 점, ③ 이미 배치된 날짜 라벨, ④ 플롯 경계
-     · 겹치지 않으면 점 바로 위 중앙(지시선 없음), 겹치면 주변 후보(상단 좌/우 대각선 → 더 높은 상단 좌/우 → 하단 좌/우 대각선) 중
-       충돌 없는 가장 가까운 자리를 골라 건욕 점 ↔ 날짜 라벨을 얇은 대각선 지시선(<line>)으로 잇는다 */
-  const EV_LABEL_FS = 7.5, EV_LABEL_H = 8.2, EV_LABEL_YOFF = 6.1;
-  // 실측(7.5px Pretendard, 'MM/DD') 폭 ≈ 17.3 → 여유 1px 포함 19.75
+  /* 2026-12-30.13: 이벤트 날짜 라벨(MM/DD) — X축 선 아래쪽(기본 눈금 10/01 | 11/15 | 12/30 과 겹치지 않는 전용 밴드)
+     · 날짜별 1개 라벨 · 행 0 → 1 → 2 → 좌우 오프셋 순으로 충돌 없는 자리 선택 · X축에서 라벨로 짧은 지시선 */
+  const EV_LABEL_FS = 7.5, EV_LABEL_H = 8.4, EV_LABEL_YOFF = 6.4, EV_ROW_PITCH = 10;
   const evLabelW = (txt) => Math.round((txt.length * EV_LABEL_FS * 0.5 + 1) * 100) / 100;
   const rectOverlap = (a, b, pad) => !(a.x1 + pad <= b.x0 || b.x1 + pad <= a.x0 || a.y1 + pad <= b.y0 || b.y1 + pad <= a.y0);
-  const rectCircle = (rc, cx, cy, r) => {
-    const nx = Math.max(rc.x0, Math.min(cx, rc.x1)), ny = Math.max(rc.y0, Math.min(cy, rc.y1));
-    const dx = cx - nx, dy = cy - ny;
-    return dx * dx + dy * dy < r * r;
-  };
-  const rectSegment = (rc, ax, ay, bx, by) => {
-    if (Math.max(ax, bx) < rc.x0 || Math.min(ax, bx) > rc.x1 || Math.max(ay, by) < rc.y0 || Math.min(ay, by) > rc.y1) return false;
-    let t0 = 0, t1 = 1;
-    const dx = bx - ax, dy = by - ay;
-    const clip = (p, q) => {
-      if (p === 0) return q >= 0;
-      const r = q / p;
-      if (p < 0){ if (r > t1) return false; if (r > t0) t0 = r; }
-      else { if (r < t0) return false; if (r < t1) t1 = r; }
-      return true;
-    };
-    return clip(-dx, ax - rc.x0) && clip(dx, rc.x1 - ax) && clip(-dy, ay - rc.y0) && clip(dy, rc.y1 - ay) && t0 <= t1;
-  };
-  const dataPts = pts.map(p => ({ x: xAt(p.measured_at), y: yAt(Number(p.value)) }));
+  const groups = [];
+  const gmap = new Map();
+  for (const d of dots){
+    let g = gmap.get(d.date);
+    if (!g){ g = { date: d.date, x: d.x, ids: [] }; gmap.set(d.date, g); groups.push(g); }
+    g.ids.push(d.id);
+    g.x = (g.x * (g.ids.length - 1) + d.x) / g.ids.length;
+  }
+  groups.sort((a, b) => String(a.date).localeCompare(String(b.date)));
   const placedLabels = [];
-  // 2026-12-30.6: 건욕뿐 아니라 모든 이벤트 점(반건욕·보충·수세건욕·투입·이슈) 위에 MM/DD 날짜 라벨 + 겹치면 대각선 지시선
-  const bathDots = dots;
-  for (const d of bathDots){
-    const txt = lab(d.date);
+  for (const g of groups){
+    const txt = lab(g.date);
     const w = evLabelW(txt);
-    const H = EV_LABEL_H;
-    // 후보는 모두 '라벨 rect' 기준 — top 만 지시선 없음, 나머지는 점 → 라벨 가장자리 대각선 지시선
-    // (y1 = rect 아랫변, y0 = y1 - H)  상단 중앙 → 상단 좌/우 대각 → 더 높은 상단 좌/우 → 옆(살짝 위) → 하단 좌/우 → 하단 중앙(멀리)
-    const cands = [
-      { key: 'top', anchor: 'middle', tx: d.x, x0: d.x - w / 2, y0: d.y - 6.5 - H },
-      { key: 'top-right', anchor: 'start', tx: d.x + 4, x0: d.x + 4, y0: d.y - 4 - H },
-      { key: 'top-left', anchor: 'end', tx: d.x - 4, x0: d.x - 4 - w, y0: d.y - 4 - H },
-      { key: 'high-right', anchor: 'start', tx: d.x + 7, x0: d.x + 7, y0: d.y - 14 - H },
-      { key: 'high-left', anchor: 'end', tx: d.x - 7, x0: d.x - 7 - w, y0: d.y - 14 - H },
-      { key: 'side-right', anchor: 'start', tx: d.x + 7, x0: d.x + 7, y0: d.y - 2 - H },
-      { key: 'side-left', anchor: 'end', tx: d.x - 7, x0: d.x - 7 - w, y0: d.y - 2 - H },
-      { key: 'bottom-right', anchor: 'start', tx: d.x + 4, x0: d.x + 4, y0: d.y + 6 },
-      { key: 'bottom-left', anchor: 'end', tx: d.x - 4, x0: d.x - 4 - w, y0: d.y + 6 },
-      { key: 'bottom', anchor: 'middle', tx: d.x, x0: d.x - w / 2, y0: d.y + 6 },
-      { key: 'side-right-far', anchor: 'start', tx: d.x + 12, x0: d.x + 12, y0: d.y - 2 - H },
-      { key: 'side-left-far', anchor: 'end', tx: d.x - 12, x0: d.x - 12 - w, y0: d.y - 2 - H },
-      { key: 'bottom-right-far', anchor: 'start', tx: d.x + 12, x0: d.x + 12, y0: d.y + 8 },
-      { key: 'bottom-left-far', anchor: 'end', tx: d.x - 12, x0: d.x - 12 - w, y0: d.y + 8 },
-      { key: 'top-right-far', anchor: 'start', tx: d.x + 14, x0: d.x + 14, y0: d.y - 4 - H },
-      { key: 'top-left-far', anchor: 'end', tx: d.x - 14, x0: d.x - 14 - w, y0: d.y - 4 - H }
-    ];
+    const cands = [];
+    for (let row = 0; row < 3; row++) cands.push({ row, shift: 0 });
+    for (let row = 0; row < 3; row++){ cands.push({ row, shift: -1 }); cands.push({ row, shift: 1 }); }
     let best = null, bestScore = Infinity;
     for (const c of cands){
-      // 플롯 경계(L..W-R, T..T+ph) 안으로 클램프 — 경계를 넘는 자리는 쓰지 않는다
-      const cx0 = Math.max(L, Math.min(W - R - w, c.x0));
-      const cy0 = Math.max(T, Math.min(T + ph - H, c.y0));
-      c.x0 = cx0; c.y0 = cy0;
-      c.tx = c.anchor === 'start' ? cx0 : (c.anchor === 'end' ? cx0 + w : cx0 + w / 2);
-      const rc = { x0: cx0, y0: cy0, x1: cx0 + w, y1: cy0 + H };
-      let score = 0;
-      // ① 분석값 점(반지름 2.7+stroke) · 측정 곡선
-      for (const p of dataPts){ if (rectCircle(rc, p.x, p.y, 4.0)) score++; }
-      for (let i = 0; i < dataPts.length - 1; i++){ if (rectSegment(rc, dataPts[i].x, dataPts[i].y, dataPts[i + 1].x, dataPts[i + 1].y)) score++; }
-      // ② 이벤트 점(반지름 3.4+stroke 1.2)
-      for (const o of dots){ if (rectCircle(rc, o.x, o.y, 5.0)) score++; }
-      // ③ 이미 배치한 날짜 라벨
-      for (const o of placedLabels){ if (rectOverlap(rc, o, 1)) score++; }
-      c.rc = rc;
-      if (score < bestScore){ bestScore = score; best = c; }
+      const yBase = plotBottom + 9 + c.row * EV_ROW_PITCH;
+      const y0 = yBase - EV_LABEL_YOFF, y1 = y0 + EV_LABEL_H;
+      let xc = g.x + c.shift * (w + 1);
+      xc = Math.max(L + w / 2, Math.min(W - R - w / 2, xc));
+      const x0r = xc - w / 2;
+      const rc = { x0: x0r, y0: y0, x1: x0r + w, y1: y1 };
+      let score = c.row + (c.shift !== 0 ? 20 : 0);
+      for (const o of placedLabels){ if (rectOverlap(rc, o, 0.5)) score += 100; }
+      if (score < bestScore){ bestScore = score; best = { row: c.row, tx: xc, rc: rc, shift: c.shift }; }
       if (score === 0) break;
     }
     placedLabels.push(best.rc);
-    const yBase = best.y0 + EV_LABEL_YOFF;
-    if (best.key !== 'top'){
-      // 지시선: 점 가장자리 → 라벨 사각형에서 가장 가까운 경계점 (대각선) — 수평·수직이 되면 가장 가까운 모서리로
-      let ex = Math.max(best.rc.x0, Math.min(d.x, best.rc.x1));
-      let ey = Math.max(best.rc.y0, Math.min(d.y, best.rc.y1));
-      if (Math.abs(ex - d.x) < 0.5 || Math.abs(ey - d.y) < 0.5){
-        const corners = [[best.rc.x0, best.rc.y0], [best.rc.x0, best.rc.y1], [best.rc.x1, best.rc.y0], [best.rc.x1, best.rc.y1]];
-        let bd = Infinity;
-        for (const [kx, ky] of corners){ const dd = (kx - d.x) * (kx - d.x) + (ky - d.y) * (ky - d.y); if (dd < bd){ bd = dd; ex = kx; ey = ky; } }
-      }
-      const ldx = ex - d.x, ldy = ey - d.y, llen = Math.hypot(ldx, ldy) || 1;
-      const sx = d.x + (ldx / llen) * 4.4, sy = d.y + (ldy / llen) * 4.4;
-      out += `<line class="chem-ev-lead" data-chem-ev-lead="${esc(d.id)}" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"/>`;
+    const yBase = plotBottom + 9 + best.row * EV_ROW_PITCH;
+    // X축 선 → 라벨상단까지 짧은 지시선 (라벨이 점 바로 아래 중앙이면 생략)
+    if (best.row > 0 || Math.abs(best.tx - g.x) > 2){
+      const lx = Math.max(best.rc.x0 + 1, Math.min(best.rc.x1 - 1, g.x));
+      out += `<line class="chem-ev-lead" data-chem-ev-lead="${esc(g.ids[0])}" x1="${g.x.toFixed(1)}" y1="${(plotBottom + 2.4).toFixed(1)}" x2="${lx.toFixed(1)}" y2="${(best.rc.y0 - 0.6).toFixed(1)}"/>`;
     }
-    out += `<text class="chem-ev-date" data-chem-ev-id="${esc(d.id)}" data-chem-ev-lpos="${best.key}" data-chem-ev-text="${esc(txt)}" x="${best.tx.toFixed(1)}" y="${yBase.toFixed(1)}" text-anchor="${best.anchor}" font-size="${EV_LABEL_FS}">${esc(txt)}</text>`;
+    out += `<text class="chem-ev-date" data-chem-ev-id="${esc(g.ids[0])}" data-chem-ev-ids="${esc(g.ids.join(','))}" data-chem-ev-lpos="r${best.row}" data-chem-ev-text="${esc(txt)}" x="${best.tx.toFixed(1)}" y="${yBase.toFixed(1)}" text-anchor="middle" font-size="${EV_LABEL_FS}">${esc(txt)}</text>`;
   }
   out += `</svg>`;
   return out;
@@ -9695,7 +9756,7 @@ function chemItemCardHTML(it, tank, allEvents, dom){
   const badge = lst ? `<span class="chem-spec-badge chem-latest-badge ${lst.cls}${lst.dir ? ' ' + lst.dir : ''}">${lst.label}</span>` : '';
   return `<div class="card chem-item-card" data-chem-item-card="${esc(it.item_key)}">
     <div class="chem-item-hd">
-      <div><span class="chem-item-name">${esc(it.item_name)}</span><span class="chem-item-unit">${esc(it.unit)}</span></div>
+      <div class="chem-item-hd-left"><button type="button" class="chem-item-grip" data-chem-item-grip="${esc(it.item_key)}" aria-label="${esc(it.item_name)} 순서 변경 손잡이" title="손잡이를 끌어 순서 변경">≡</button><span class="chem-item-name">${esc(it.item_name)}</span><span class="chem-item-unit">${esc(it.unit)}</span></div>
       <div class="chem-item-hd-right">
         <span class="chem-item-latest">${latestTxt}</span>
         ${badge}
@@ -9739,6 +9800,8 @@ function chemEventRowHTML(e, showTank){
 
 /* ---------- 탭 렌더 ---------- */
 function renderChem(){
+  try { if (CHEM.evTip) chemCloseEvTip(); } catch(e){}   // 2026-12-30.13: 그래프 다시 그리면 말풍선 닫힘
+  try { if (typeof CHEM_ITEM_DRAG !== 'undefined' && CHEM_ITEM_DRAG.active) chemItemDragCancel(); } catch(e){}   // 드래그 중 재렌더되면 정리
   chemNormalizePeriod();   // 2026-12-30.2: 예전 '1m'(30일) 등 값은 3개월로 자동 폴백
   markPaneFresh('chem');
   const wrap = paneElFor('chem');
@@ -10060,11 +10123,8 @@ const CHEM_DRAG = { pending: null, active: false, mode: '', key: '', lineId: '',
 function chemDragCanStart(card){
   if (!card || !card.closest) return false;
   if (CHEM.modal || CHEM.tankModal) return false;
-  // 2026-12-29.17: 탱크 상세의 분석항목 카드(.chem-item-card)는 관리자 여부와 무관하게 누구나 길게 눌러 순서 변경(서버 전원 공유)
-  if (card.classList.contains('chem-item-card')){
-    if (CHEM.view !== 'tanks' || !CHEM.tankNo || CHEM.editMode) return false;
-    return !!card.closest('#chemRoot');
-  }
+  // 2026-12-30.13: 분석항목 카드(.chem-item-card)는 이제 전용 ≡ 손잡이 드래그(initChemItemDrag)만 사용 — 기존 길게 누르기 경로에서는 제외
+  if (card.classList.contains('chem-item-card')) return false;
   if (typeof adminHashGet === 'function' && !adminHashGet()) return false;
   // 2026-12-29.9: 편집 패널의 탱크 행(.chem-edit-row)도 같은 길게 눌러 끌기 재정렬을 지원한다
   if (card.classList.contains('chem-edit-row')) return !!(CHEM.editMode && card.closest('.chem-tank-list.is-edit'));
@@ -10282,17 +10342,12 @@ async function chemDragCommit(){
 (function initChemDrag(){
   function cardOf(target){
     if (!target || !target.closest) return null;
-    const card = target.closest('.chem-tcard, .chem-edit-row, .chem-item-card');
+    const card = target.closest('.chem-tcard, .chem-edit-row');
     if (!card || !chemDragCanStart(card)) return null;
     if (card.classList.contains('chem-edit-row')){
       // 편집 행 안의 ▲▼·숨김 버튼·입력칸에서 시작한 터치는 드래그로 보지 않는다
       const inter = target.closest('button, input, select, textarea');
       if (inter && inter !== card) return null;
-    }
-    if (card.classList.contains('chem-item-card')){
-      // 카드 안의 ＋·⚙·분석값 표 버튼·그래프 점(기록 수정)에서 시작한 터치는 드래그로 보지 않는다
-      const inter = target.closest('button, a, input, select, textarea, [data-chem-ev], [data-chem-table-toggle]');
-      if (inter && card.contains(inter)) return null;
     }
     return card;
   }
@@ -10374,6 +10429,232 @@ async function chemDragCommit(){
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && CHEM_DRAG.active) chemDragCancel(); });
 })();
+/* ============================================================
+   2026-12-30.13: 약품 탱크 상세 — 분석항목 카드 좌측 ≡ 손잡이 드래그 (Pointer Events · FLIP 밀림 · 자동 스크롤)
+   · ≡ 손잡이(.chem-item-grip · touch-action:none)에서 시작한 Pointer만 카드 이동 — 카드 본문 터치는 정상 세로 스크롤
+   · 끌고 있는 카드 복제본(chem-item-clone)이 포인터를 부드럽게 따라오고, 원래 자리 카드는 점선 빈 자리(chem-item-drag-src)
+   · 다른 카드 중심선을 넘으면 즉시 순서를 바꾸고 주변 카드가 FLIP(offsetTop 차이 → transform 180ms cubic-bezier(.2,.8,.2,1))으로 밀려난다
+   · 포인터가 #mainScroll 상단/하단 70px 가장자리에 들어오면 requestAnimationFrame으로 scrollTop 자동 스크롤(멀리 있는 위치까지 한 번에)
+   · 놓으면 기존 D1 chem_items.sort_order 저장(PATCH /api/chem/items/order) — 전 팀원 공유
+   ============================================================ */
+const CHEM_ITEM_DRAG = { pending: null, active: false, src: null, srcKey: '', tankNo: '', list: null, clone: null, order: [], initOrder: [], pointerId: null, offX: 0, offY: 0, startX: 0, startY: 0, lastX: 0, lastY: 0, raf: 0, edgeDir: 0, suppressClickUntil: 0 };
+const CHEM_ITEM_AUTOSCROLL_EDGE = 70;
+function chemItemCards(list){
+  if (!list) return [];
+  return Array.from(list.children).filter(el => el.classList && el.classList.contains('chem-item-card'));
+}
+function chemItemLayoutTop(el){
+  // offsetParent(#mainScroll) 콘텐츠 기준 offsetTop → 스크롤량을 빼서 뷰포트 y 로 (FLIP transform 영향 없음)
+  const op = el.offsetParent;
+  if (!op) return el.offsetTop;
+  return op.getBoundingClientRect().top - (op.scrollTop || 0) + el.offsetTop;
+}
+function chemItemApplyOrder(order, animate){
+  const d = CHEM_ITEM_DRAG;
+  const list = d.list; if (!list) return;
+  const cards = chemItemCards(list);
+  const map = new Map(cards.map(el => [el.dataset.chemItemCard || '', el]));
+  const anchor = cards.length ? cards[cards.length - 1].nextSibling : null;
+  const prevTop = new Map(cards.map(el => [el.dataset.chemItemCard || '', el.offsetTop]));
+  order.forEach((k) => {
+    const el = map.get(k); if (!el) return;
+    if (anchor && anchor.parentNode === list) list.insertBefore(el, anchor);
+    else list.appendChild(el);
+  });
+  if (animate){
+    for (const el of cards){
+      if (el === d.src){ el.style.transition = 'none'; el.style.transform = ''; continue; }
+      const k = el.dataset.chemItemCard || '';
+      const delta = (prevTop.get(k) || 0) - el.offsetTop;
+      if (Math.abs(delta) < 0.5) continue;
+      el.style.transition = 'none';
+      el.style.transform = 'translateY(' + delta.toFixed(1) + 'px)';
+      void el.offsetWidth;
+      requestAnimationFrame(() => {
+        el.style.transition = 'transform 180ms cubic-bezier(.2,.8,.2,1)';
+        el.style.transform = '';
+      });
+    }
+  }
+  d.order = order.slice();
+}
+function chemItemDragBegin(grip, x, y){
+  const d = CHEM_ITEM_DRAG;
+  const card = grip && grip.closest ? grip.closest('.chem-item-card') : null;
+  if (!card) return false;
+  const list = card.parentElement; if (!list) return false;
+  const rect = card.getBoundingClientRect();
+  if (!(rect.width > 1) || !(rect.height > 1)) return false;
+  d.active = true; d.pending = null;
+  d.src = card; d.srcKey = card.dataset.chemItemCard || ''; d.tankNo = CHEM.tankNo || ''; d.list = list;
+  d.offX = x - rect.left; d.offY = y - rect.top; d.startX = x; d.startY = y; d.lastX = x; d.lastY = y;
+  d.initOrder = chemItemCards(list).map(el => el.dataset.chemItemCard || '');
+  d.order = d.initOrder.slice();
+  const clone = card.cloneNode(true);
+  clone.classList.add('chem-drag-clone', 'chem-item-clone');
+  clone.removeAttribute('data-chem-item-card');
+  clone.querySelectorAll('[data-chem-item-card]').forEach(el => el.removeAttribute('data-chem-item-card'));
+  clone.setAttribute('aria-hidden', 'true');
+  clone.style.width = rect.width + 'px'; clone.style.height = rect.height + 'px';
+  clone.style.left = rect.left + 'px'; clone.style.top = rect.top + 'px';
+  document.body.appendChild(clone); d.clone = clone;
+  card.classList.add('chem-item-drag-src');
+  document.body.classList.add('chem-item-dragging');
+  try { if (navigator.vibrate) navigator.vibrate(10); } catch(e){}
+  try { _edgeSwipe = null; } catch(e){}
+  return true;
+}
+function chemItemEdgeSpeed(y){
+  const ms = document.getElementById('mainScroll'); if (!ms) return 0;
+  const r = ms.getBoundingClientRect();
+  const EDGE = CHEM_ITEM_AUTOSCROLL_EDGE;
+  if (y < r.top + EDGE && ms.scrollTop > 0){
+    const k = Math.max(0.15, Math.min(1, (r.top + EDGE - y) / EDGE));
+    return -Math.max(2, Math.round(16 * k));
+  }
+  if (y > r.bottom - EDGE && ms.scrollTop + ms.clientHeight < ms.scrollHeight - 1){
+    const k = Math.max(0.15, Math.min(1, (y - (r.bottom - EDGE)) / EDGE));
+    return Math.max(2, Math.round(16 * k));
+  }
+  return 0;
+}
+function chemItemSyncEdge(y){
+  const d = CHEM_ITEM_DRAG;
+  const sp = chemItemEdgeSpeed(y);
+  d.edgeDir = sp < 0 ? -1 : (sp > 0 ? 1 : 0);
+  if (d.edgeDir && !d.raf) d.raf = requestAnimationFrame(chemItemAutoScrollTick);
+}
+function chemItemAutoScrollTick(){
+  const d = CHEM_ITEM_DRAG;
+  d.raf = 0;
+  if (!d.active){ d.edgeDir = 0; return; }
+  const ms = document.getElementById('mainScroll');
+  const sp = chemItemEdgeSpeed(d.lastY);
+  if (!ms || !sp){ d.edgeDir = 0; return; }
+  const before = ms.scrollTop;
+  ms.scrollTop = Math.max(0, Math.min(ms.scrollHeight - ms.clientHeight, before + sp));
+  d.edgeDir = ms.scrollTop !== before ? (sp < 0 ? -1 : 1) : 0;
+  if (d.edgeDir){
+    chemItemDragMove(d.lastX, d.lastY, true);   // 포인터 그대로 · 스크롤된 카드 위치로 목표 자리 재계산
+    if (!d.raf && d.active) d.raf = requestAnimationFrame(chemItemAutoScrollTick);
+  }
+}
+function chemItemDragMove(x, y, fromAuto){
+  const d = CHEM_ITEM_DRAG; if (!d.active) return;
+  d.lastX = x; d.lastY = y;
+  if (d.clone){ d.clone.style.left = (x - d.offX) + 'px'; d.clone.style.top = (y - d.offY) + 'px'; }
+  const list = d.list; if (!list) return;
+  const cards = chemItemCards(list);
+  const others = cards.filter(el => el !== d.src);
+  // 포인터보다 아래에 중심선이 있는 첫 카드 앞에 끼워 넣는다(아래로 갈 때는 끝에 추가)
+  let beforeKey = '';
+  for (const el of others){
+    const top = chemItemLayoutTop(el);
+    if (y < top + el.offsetHeight / 2){ beforeKey = el.dataset.chemItemCard || ''; break; }
+  }
+  const rest = d.order.filter(k => k !== d.srcKey);
+  let insIdx = rest.length;
+  if (beforeKey){ const bi = rest.indexOf(beforeKey); if (bi >= 0) insIdx = bi; }
+  const next = rest.slice(0, insIdx).concat([d.srcKey], rest.slice(insIdx));
+  if (next.join('|') !== d.order.join('|')) chemItemApplyOrder(next, true);
+  if (!fromAuto) chemItemSyncEdge(y);
+}
+function chemItemDragCleanup(){
+  const d = CHEM_ITEM_DRAG;
+  try { if (d.raf) cancelAnimationFrame(d.raf); } catch(e){}
+  try { if (d.clone) d.clone.remove(); } catch(e){}
+  try { if (d.src) d.src.classList.remove('chem-item-drag-src'); } catch(e){}
+  try { document.body.classList.remove('chem-item-dragging'); } catch(e){}
+  if (d.list){ for (const el of chemItemCards(d.list)){ el.style.transition = ''; el.style.transform = ''; } }
+  d.active = false; d.pending = null; d.src = null; d.srcKey = ''; d.tankNo = ''; d.list = null; d.clone = null;
+  d.raf = 0; d.edgeDir = 0; d.pointerId = null; d.order = []; d.initOrder = [];
+}
+function chemItemDragCancel(){
+  const d = CHEM_ITEM_DRAG;
+  if (!d.active){ d.pending = null; d.pointerId = null; return; }
+  try { if (d.list) chemItemApplyOrder(d.initOrder.slice(), false); } catch(e){}
+  chemItemDragCleanup();
+  CHEM_ITEM_DRAG.suppressClickUntil = Date.now() + 250;
+}
+async function chemItemDragCommit(){
+  const d = CHEM_ITEM_DRAG;
+  if (!d.active) return;
+  const orderKeys = d.order.slice();
+  const initOrder = d.initOrder.slice();
+  const tankNo = d.tankNo;
+  chemItemDragCleanup();
+  CHEM_ITEM_DRAG.suppressClickUntil = Date.now() + 350;
+  if (!orderKeys.length || orderKeys.join('|') === initOrder.join('|')) return;
+  // 로컬 상태에 먼저 반영(실패하면 되돌린다)
+  const tankItems = CHEM.items.filter(it => it.tank_no === tankNo);
+  const tankKey = tankItems.length ? (tankItems[0].tank_key || '') : '';
+  const prevItems = CHEM.items.map(it => Object.assign({}, it));
+  const byKey = new Map(CHEM.items.map(it => [it.item_key, it]));
+  orderKeys.forEach((k, n) => { const it = byKey.get(k); if (it) it.sort_order = n + 1; });
+  const tankSet = new Set(orderKeys);
+  let cursor = 0;
+  CHEM.items = CHEM.items.map(it => tankSet.has(it.item_key) ? (byKey.get(orderKeys[cursor++]) || it) : it);
+  renderChem();
+  try {
+    const res = await fetch('/api/chem/items/order', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tank_key: tankKey, tank_no: tankNo, item_keys: orderKeys }) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    toast('분석항목 순서를 저장했어요');
+    chemLoad(true);
+  } catch(err){
+    CHEM.items = prevItems;
+    renderChem();
+    toast((err && err.message) || '순서 저장 실패');
+  }
+}
+(function initChemItemDrag(){
+  document.addEventListener('pointerdown', (e) => {
+    const d = CHEM_ITEM_DRAG;
+    if (d.active) return;
+    const grip = e.target && e.target.closest ? e.target.closest('.chem-item-grip') : null;
+    if (!grip) return;
+    const card = grip.closest('.chem-item-card');
+    if (!card || !card.closest('#chemRoot')) return;
+    if (CHEM.view !== 'tanks' || !CHEM.tankNo || CHEM.editMode || CHEM.modal || CHEM.tankModal) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    d.pending = { grip, card };
+    d.pointerId = e.pointerId;
+    d.startX = e.clientX; d.startY = e.clientY; d.lastX = e.clientX; d.lastY = e.clientY;
+    if (e.cancelable){ try { e.preventDefault(); } catch(err){} }   // 손잡이에서 텍스트 선택·스크롤 방지
+  }, { passive: false });
+  document.addEventListener('pointermove', (e) => {
+    const d = CHEM_ITEM_DRAG;
+    if (d.pointerId !== null && e.pointerId !== d.pointerId) return;
+    if (d.active){
+      if (e.cancelable){ try { e.preventDefault(); } catch(err){} }
+      chemItemDragMove(e.clientX, e.clientY);
+      return;
+    }
+    if (d.pending){
+      const dx = e.clientX - d.startX, dy = e.clientY - d.startY;
+      if (dx * dx + dy * dy < 9) return;   // 3px 임계 — 손잡이를 살짝만 움직여도 즉시 시작
+      if (!document.body.contains(d.pending.card)){ d.pending = null; d.pointerId = null; return; }
+      if (chemItemDragBegin(d.pending.grip, e.clientX, e.clientY)){
+        if (e.cancelable){ try { e.preventDefault(); } catch(err){} }
+        chemItemDragMove(e.clientX, e.clientY);
+      } else { d.pending = null; d.pointerId = null; }
+    }
+  }, { passive: false });
+  document.addEventListener('pointerup', (e) => {
+    const d = CHEM_ITEM_DRAG;
+    if (d.pointerId !== null && e.pointerId !== d.pointerId) return;
+    if (d.active){ chemItemDragCommit(); return; }
+    d.pending = null; d.pointerId = null;
+  });
+  document.addEventListener('pointercancel', (e) => {
+    const d = CHEM_ITEM_DRAG;
+    if (d.pointerId !== null && e.pointerId !== d.pointerId) return;
+    if (d.active){ chemItemDragCancel(); return; }
+    d.pending = null; d.pointerId = null;
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && CHEM_ITEM_DRAG.active) chemItemDragCancel(); });
+})();
+
 // 공정 연결선 좌표: 창 크기·회전·폰트 로딩 후 다시 계산
 (function initChemLinkRedraw(){
   let _t = 0;
@@ -10395,6 +10676,15 @@ function bindChemShell(){
     if (evDot){
       const ev = CHEM.events.find(x => x.id === evDot.dataset.chemEv);
       if (ev) chemShowEvTip(ev, evDot);
+      return;
+    }
+    // 2026-12-30.13: 분석값 점(초록/파랑) 클릭/터치 → 같은 말풍선(일자 · 분석값+단위 · 상태)
+    const ptDot = e.target.closest('[data-chem-point]');
+    if (ptDot){
+      const it = CHEM.items.find(x => x.item_key === (ptDot.dataset.chemItem || '')) || null;
+      const ddate = ptDot.dataset.chemDate || '';
+      const dval = Number(ptDot.dataset.chemVal);
+      chemShowPointTip(it, ddate, dval, ptDot);
       return;
     }
     if (e.target.closest('#chemSilverBtn')){ openSilverPlateModal(); return; }
@@ -10575,32 +10865,19 @@ async function deleteChemEvent(id){
   } catch(err){ toast((err && err.message) || '삭제 실패'); }
 }
 
-/* 2026-12-30.6: 그래프 이벤트 점 말풍선(툴팁) — 일자 / 약품명 / 투입량 / 특이사항 · 바깥 탭 시 닫힘 */
+/* 2026-12-30.6: 그래프 이벤트 점 말풍선(툴팁) — 일자 / 약품명 / 투입량 / 특이사항 · 바깥 탭 시 닫힘
+   2026-12-30.13: 분석값 점(초록/파랑) 클릭 말풍선도 같은 .chem-ev-tip · 같은 닫힘 규칙(바깥 클릭·스크롤·다른 점) */
 function chemCloseEvTip(){
   CHEM.evTip = '';
   const el = document.getElementById('chemEvTip');
   if (el && el.parentNode) el.parentNode.removeChild(el);
 }
-function chemShowEvTip(ev, anchorEl){
-  if (!ev) return;
-  if (CHEM.evTip === ev.id){ chemCloseEvTip(); return; }
+function chemShowTipHTML(key, html, anchorEl){
   chemCloseEvTip();
-  CHEM.evTip = ev.id;
-  const isRinse = ev.event_type === CHEM_RINSE_TYPE;
-  const typ = CHEM_TYPE_LABEL[ev.event_type] || ev.event_type || '';
-  const nm = String(ev.chem_name || ev.chemical_name || '').trim();
-  const amt = chemFmtAmt(ev);
-  const memo = String(ev.memo || '').trim();
+  CHEM.evTip = key;
   const tip = document.createElement('div');
-  tip.className = 'chem-ev-tip'; tip.id = 'chemEvTip'; tip.setAttribute('role', 'tooltip');
-  let h = `<div class="cet-hd"><span class="chem-ev-badge t-${esc(ev.event_type)}">${esc(typ)}</span></div>`;
-  h += `<div class="cet-row"><span class="cet-k">일자</span><span class="cet-v">${esc(ev.event_date || '')}</span></div>`;
-  if (!isRinse){
-    h += `<div class="cet-row"><span class="cet-k">약품명</span><span class="cet-v">${esc(nm || '—')}</span></div>`;
-    h += `<div class="cet-row"><span class="cet-k">투입량</span><span class="cet-v">${esc(amt || '—')}</span></div>`;
-  }
-  h += `<div class="cet-row"><span class="cet-k">특이사항</span><span class="cet-v">${memo ? esc(memo) : '—'}</span></div>`;
-  tip.innerHTML = h;
+  tip.className = 'chem-ev-tip'; tip.id = 'chemEvTip'; tip.setAttribute('role', 'tooltip'); tip.dataset.chemTip = key;
+  tip.innerHTML = html;
   document.body.appendChild(tip);
   try {
     const ar = anchorEl.getBoundingClientRect();
@@ -10614,11 +10891,45 @@ function chemShowEvTip(ev, anchorEl){
     tip.style.top = Math.round(top) + 'px';
   } catch(e){}
 }
+function chemShowEvTip(ev, anchorEl){
+  if (!ev) return;
+  const key = 'ev:' + ev.id;
+  if (CHEM.evTip === key){ chemCloseEvTip(); return; }
+  const isRinse = ev.event_type === CHEM_RINSE_TYPE;
+  const typ = CHEM_TYPE_LABEL[ev.event_type] || ev.event_type || '';
+  const nm = String(ev.chem_name || ev.chemical_name || '').trim();
+  const amt = chemFmtAmt(ev);
+  const memo = String(ev.memo || '').trim();
+  let h = `<div class="cet-hd"><span class="chem-ev-badge t-${esc(ev.event_type)}">${esc(typ)}</span></div>`;
+  h += `<div class="cet-row"><span class="cet-k">일자</span><span class="cet-v">${esc(ev.event_date || '')}</span></div>`;
+  if (!isRinse){
+    h += `<div class="cet-row"><span class="cet-k">약품명</span><span class="cet-v">${esc(nm || '—')}</span></div>`;
+    h += `<div class="cet-row"><span class="cet-k">투입량</span><span class="cet-v">${esc(amt || '—')}</span></div>`;
+  }
+  h += `<div class="cet-row"><span class="cet-k">특이사항</span><span class="cet-v">${memo ? esc(memo) : '—'}</span></div>`;
+  chemShowTipHTML(key, h, anchorEl);
+}
+/* 2026-12-30.13: 분석값 점(초록/파랑) 말풍선 — 일자 · 분석값(단위 포함) · 상태(chemSpecStatus 단일 기준: 정상 / 규격 이탈) */
+function chemShowPointTip(it, date, val, anchorEl){
+  if (!it) return;
+  const key = 'pt:' + it.item_key + '|' + date + '|' + val;
+  if (CHEM.evTip === key){ chemCloseEvTip(); return; }
+  const st = chemSpecStatus(it, val);
+  const dd = String(date || '');
+  const unit = String(it.unit || '');
+  let h = `<div class="cet-hd"><span class="chem-item-name">${esc(it.item_name || '')}</span>${unit ? `<span class="chem-item-unit">${esc(unit)}</span>` : ''}</div>`;
+  h += `<div class="cet-row"><span class="cet-k">일자</span><span class="cet-v">${esc(dd)}</span></div>`;
+  h += `<div class="cet-row"><span class="cet-k">분석값</span><span class="cet-v">${esc(chemFmtVal(val))}${unit ? ' ' + esc(unit) : ''}</span></div>`;
+  h += `<div class="cet-row"><span class="cet-k">상태</span><span class="cet-v"><span class="chem-spec-badge ${st.cls}${st.dir ? ' ' + st.dir : ''}" data-chem-tip-state="${esc(st.cls)}${st.dir ? '-' + esc(st.dir) : ''}">${esc(st.label)}</span></span></div>`;
+  chemShowTipHTML(key, h, anchorEl);
+}
 document.addEventListener('click', (e) => {
   if (!CHEM.evTip) return;
-  if (e.target && e.target.closest && (e.target.closest('#chemEvTip') || e.target.closest('[data-chem-ev]'))) return;
+  if (e.target && e.target.closest && (e.target.closest('#chemEvTip') || e.target.closest('[data-chem-ev]') || e.target.closest('[data-chem-point]'))) return;
   chemCloseEvTip();
 }, true);
+document.addEventListener('scroll', () => { if (CHEM.evTip) chemCloseEvTip(); }, true);
+window.addEventListener('resize', () => { if (CHEM.evTip) chemCloseEvTip(); });
 
 /* ---------- 입력 모달 (v1: 구분 · 투입날짜 · 투입량 · 특이사항 · 투입자) ---------- */
 function chemUnitOptionsHTML(cur){
