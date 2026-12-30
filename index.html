@@ -10589,6 +10589,16 @@ function chemDragCanStart(card){
   if (!card.closest('.chem-tank-list-wrap')) return false;
   return true;
 }
+// 2026-12-30.15: 메인 탱크 목록은 2열 독립 flex 컬럼(.chem-tank-col) — 끌기·순서 계산은 컬럼 안의 카드들을 DOM 순서(1열→2열)로 펼쳐서 다룬다
+function chemDragCardEls(list){
+  const out = [];
+  if (!list) return out;
+  for (const el of Array.from(list.children)){
+    if (el.classList && el.classList.contains('chem-tank-col')) out.push(...Array.from(el.children));
+    else out.push(el);
+  }
+  return out;
+}
 function chemDragBegin(card, x, y){
   const isEdit = card.classList.contains('chem-edit-row');
   const isItem = card.classList.contains('chem-item-card');
@@ -10625,7 +10635,7 @@ function chemDragBegin(card, x, y){
   ph.className = 'chem-drag-ph';
   ph.setAttribute('aria-hidden', 'true');
   ph.style.height = rect.height + 'px';
-  list.insertBefore(ph, card);
+  card.parentElement.insertBefore(ph, card);   // 2026-12-30.15: 메인 목록은 .chem-tank-col 안에 카드가 있으므로 카드의 부모에 넣는다
   CHEM_DRAG.ph = ph;
   card.classList.add('chem-drag-src');
   document.body.classList.add('chem-dragging');
@@ -10659,7 +10669,7 @@ function chemDragMoveTo(x, y){
     return;
   }
   // 끼워넣기 위치: 2026-12-29.9 세로 먼저 2열(column-major) 배치 — 먼저 열(왼쪽/오른쪽)을 보고, 같은 열이면 위/아래 중심선으로 판단해 그 앞에 자리표시를 끼워 넣는다
-  const cards = Array.from(d.list.children).filter(el => el.classList && (el.classList.contains('chem-tcard') || el.classList.contains('chem-edit-row')) && el !== d.src);
+  const cards = chemDragCardEls(d.list).filter(el => el.classList && (el.classList.contains('chem-tcard') || el.classList.contains('chem-edit-row')) && el !== d.src);
   let before = null;
   if (d.mode === 'edit'){
     // 편집 패널은 1열 세로 목록 — 위/아래 중심선만 본다
@@ -10686,9 +10696,10 @@ function chemDragMoveTo(x, y){
     }
   }
   if (before){
-    if (d.ph.nextElementSibling !== before) d.list.insertBefore(d.ph, before);
-  } else if (d.list.lastElementChild !== d.ph){
-    d.list.appendChild(d.ph);
+    if (d.ph.parentElement !== before.parentElement || d.ph.nextElementSibling !== before) before.parentElement.insertBefore(d.ph, before);
+  } else {
+    const tail = (d.mode === 'main') ? d.list.lastElementChild : d.list;
+    if (tail && tail !== d.ph && tail.lastElementChild !== d.ph) tail.appendChild(d.ph);
   }
 }
 function chemDragCleanup(){
@@ -10714,7 +10725,7 @@ async function chemDragCommit(){
   const isItem = d.mode === 'item';
   const orderKeys = [];
   if (list && ph){
-    for (const el of Array.from(list.children)){
+    for (const el of chemDragCardEls(list)){
       if (el === ph){ if (srcKey) orderKeys.push(srcKey); continue; }
       if (el === src || !el.classList) continue;
       if (isItem){ if (!el.classList.contains('chem-item-card')) continue; }
