@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.11";
-const TEAM4_UPDATE_NOTE = "은도금 dm² 간이 계산기 정수 반올림 표시·입력 통일 · 근퇴 저장/삭제 버튼 높이·폭 밸런스 조정(삭제 빨간색) · 근퇴 날짜 선택 스타일 다른 탭과 통일 · 근퇴 저장 아래 주간 누적 기록 표 및 총 근무·잔여 합계 표시";
+const TEAM4_VERSION = "2026-12-30.12";
+const TEAM4_UPDATE_NOTE = "실시간 편집 잠금(A 입력 중 B 입력 차단·종료 시 입력 완료 알림) 및 안드로이드/iOS 2초 빠른 동기화·시계 오차 보정 · 근퇴 오전반차·오후반차·연차·조퇴 체크박스 및 근무시간 자동 계산 · 은판 무게 기록 단순화(특이사항 삭제·추가 무게)·증가분 제외 사용량 및 월별 사용량 표 추가";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -947,11 +947,12 @@ async function getSyncRev(env) {
   } catch (e) { return { rev: 0, updatedAt: "" }; }
 }
 /* ---------- 2026-12-30.5: 페이지별 '이름 입력 중' 실시간 표시 (D1 editing_presence) ---------- */
-// 같은 탭(무전해·은도금·로딩바·약품·불량·달력)에서 다른 사용자가 입력 중이면 "OO 입력 중" 인스턴트 알림을 띄운다.
-// 입력하는 동안 6초마다 updated_at 만 갱신(heartbeat)하고, blur·저장·탭 이동·페이지 종료 시 active:false 로 그 행을 지운다.
-// 20초가 지난 행은 만료로 보고 조회에서 빼며(앱이 비정상 종료된 잔여 행), 실제 삭제는 드물게(2%) 한 번씩만 청소한다 — D1 쓰기 한도 보호.
+// 같은 탭(무전해·은도금·로딩바·약품·불량·달력·근퇴)에서 다른 사용자가 입력 중이면 그 페이지를 잠그고 "OO 입력 중" 인스턴트 알림을 띄운다.
+// 2026-12-30.12: 페이지(tab)당 1인 편집 잠금 — 다른 기기의 활성 행이 있으면 POST active:true 를 거부(locked:true, 덮어쓰지 않음).
+// 입력하는 동안 3.5초마다 updated_at 만 갱신(heartbeat)하고, blur·저장·탭 이동·페이지 종료 시 active:false 로 그 행을 지운다.
+// 12초가 지난 행은 만료로 보고 조회에서 빼며(앱이 비정상 종료된 잔여 행), 실제 삭제는 드물게(2%) 한 번씩만 청소한다 — D1 쓰기 한도 보호.
 const PRESENCE_TABS = ["electroless", "silver", "loading", "chem", "defects", "calendar", "attendance"];
-const PRESENCE_TTL_MS = 20000;
+const PRESENCE_TTL_MS = 12000;
 const PRESENCE_SWEEP_MS = 10 * 60 * 1000;
 const PRESENCE_D1_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS editing_presence (tab TEXT NOT NULL, device_id TEXT NOT NULL, name TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(tab, device_id))",
@@ -2444,11 +2445,19 @@ async function ensureChemSchema(env) {
         return "('" + ik.replace(/'/g, "''") + "','" + tk + "','silver','" + name.replace(/'/g, "''") + "','" + unit.replace(/'/g, "''") + "','" + CHEM_SEED_AT + "')";
       }).join(",");
       await env.DB.prepare("INSERT OR IGNORE INTO chem_items (item_key, tank_key, line_id, item_name, unit, updated_at) VALUES " + itemVals).run();
-      // 2026-12-30.6: 은판 무게 기록 25건 초기 시드 — INSERT OR IGNORE(기존 행 덮지 않음, 멱등)
-      for (const [d, w, add, tot, note] of CHEM_SILVER_PLATE_SEED) {
+      // 2026-12-30.12: 은판 무게 기록 단순화 — 특이사항(note) 삭제 · 초기 시드는 note '' 로만 넣는다
+      for (const [d, w, add, tot] of CHEM_SILVER_PLATE_SEED) {
         await env.DB.prepare("INSERT OR IGNORE INTO silver_plate_logs (log_date, weight_kg, added_kg, total_kg, note, author, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
-          .bind(d, w, add, tot, note, "", SILVER_PLATE_SEED_AT, SILVER_PLATE_SEED_AT).run();
+          .bind(d, w, add, tot, "", "", SILVER_PLATE_SEED_AT, SILVER_PLATE_SEED_AT).run();
       }
+      // 2026-12-30.12: 기존 25건의 note(특이사항) 일괄 '' 로 초기화 — 무게·추가·총무게·날짜는 그대로 (1회만, app_settings 플래그)
+      try {
+        const spCleared = await getAppSetting(env, "silver_plate_note_cleared_v1");
+        if (spCleared !== "1") {
+          try { await env.DB.prepare("UPDATE silver_plate_logs SET note = '' WHERE note <> ''").run(); } catch (e) {}
+          try { await setAppSetting(env, "silver_plate_note_cleared_v1", "1"); } catch (e) {}
+        }
+      } catch (e) {}
       // 2026-12-30.6: 용액관리지시서 6장 기준 규격 교정(멱등 · 현재값과 다를 때만 UPDATE) + 누락 항목 2개(CuCN·NaCN) 추가
       const corrAt = nowIso();
       for (const c of CHEM_SPEC_CORRECTIONS) {
@@ -2616,21 +2625,41 @@ function normalizeSilverPlate(r) {
     updated_at: String(r.updated_at || ""),
   };
 }
-// 사용량 = 직전(과거 쪽) 날짜의 total_kg(없으면 weight_kg) − 현재 날짜 weight_kg · 가장 오래된 날짜는 null(—)
+// 2026-12-30.12: 사용량 규칙 — 날짜 오름차순으로 각 행의 직전 기준값(prevBase = prev.total_kg > 0 ? prev.total_kg : prev.weight_kg)과
+// 이번 측정 무게(weight_kg)의 차이 diff = round2(prevBase − currMeasured).
+//   diff >= 0 → 사용량 = diff kg · diff < 0 (무게 증가 = 은판 추가) → 증가분 제외 사용량 0.00 kg (usage_increased: true)
+// 가장 오래된 날짜는 null(—). 월별 사용량(usage_kg 합계 · 측정 건수 · 최신 월 우선) + 총합도 함께 반환.
+function spRound2(v) { return Math.round((Number(v) || 0) * 100) / 100; }
 function silverPlateWithUsage(rows) {
   const asc = (rows || []).map(normalizeSilverPlate).filter(Boolean).sort((a, b) => a.log_date.localeCompare(b.log_date));
   const out = [];
   for (let i = 0; i < asc.length; i++) {
     const cur = asc[i];
-    let usage = null;
+    let usage = null, increased = false;
     if (i > 0) {
       const prev = asc[i - 1];
-      const base = (prev.total_kg !== null && prev.total_kg !== undefined) ? Number(prev.total_kg) : Number(prev.weight_kg);
-      if (Number.isFinite(base) && Number.isFinite(Number(cur.weight_kg))) usage = Math.round((base - Number(cur.weight_kg)) * 1000) / 1000;
+      const base = (prev.total_kg !== null && prev.total_kg !== undefined && Number(prev.total_kg) > 0) ? Number(prev.total_kg) : Number(prev.weight_kg);
+      if (Number.isFinite(base) && Number.isFinite(Number(cur.weight_kg))) {
+        const diff = spRound2(base - Number(cur.weight_kg));
+        if (diff >= 0) usage = diff;
+        else { usage = 0; increased = true; }   // 증가분(은판 추가)은 사용량에서 제외
+      }
     }
-    out.push(Object.assign({}, cur, { usage_kg: usage }));
+    out.push(Object.assign({}, cur, { usage_kg: usage, usage_increased: increased }));
   }
-  return out.reverse();   // 최신 → 과거
+  // 월별 사용량 요약 (log_date YYYY-MM · 최신 월 우선 · 건별 사용량 합계)
+  const mmap = new Map();
+  for (const r of out) {
+    const ym = String(r.log_date || "").slice(0, 7);
+    if (!ym) continue;
+    let m = mmap.get(ym);
+    if (!m) { m = { ym, usage_kg: 0, count: 0 }; mmap.set(ym, m); }
+    if (r.usage_kg !== null && r.usage_kg !== undefined) m.usage_kg += Number(r.usage_kg) || 0;
+    m.count += 1;
+  }
+  const monthly = Array.from(mmap.values()).map((m) => ({ ym: m.ym, usage_kg: spRound2(m.usage_kg), count: m.count })).sort((a, b) => b.ym.localeCompare(a.ym));
+  const monthlyTotal = { usage_kg: spRound2(monthly.reduce((s, m) => s + m.usage_kg, 0)), count: monthly.reduce((s, m) => s + m.count, 0) };
+  return { logs: out.reverse(), monthly, monthlyTotal };   // logs: 최신 → 과거
 }
 function validateSilverPlateBody(b) {
   b = b || {};
@@ -2657,7 +2686,8 @@ function validateSilverPlateBody(b) {
   } else if (added_kg !== null) {
     total_kg = Math.round((weight_kg + added_kg) * 1000) / 1000;
   }
-  const note = cleanStr(b.note, 300);
+  // 2026-12-30.12: 특이사항(note) 삭제 — 새로 저장·수정할 때도 note 는 항상 ''
+  const note = "";
   const author = cleanStr(b.author, 20);
   return { value: { log_date, weight_kg, added_kg, total_kg, note, author } };
 }
@@ -2719,8 +2749,8 @@ async function handleChemApi(request, env, ctx, url, p) {
   /* ---------- 2026-12-30.6: GET/POST/PUT/DELETE /api/chem/silver-plate — 은판 무게 기록 ---------- */
   if (p === "/api/chem/silver-plate" && method === "GET") {
     const res = await env.DB.prepare("SELECT * FROM silver_plate_logs ORDER BY log_date DESC, id DESC").all();
-    const logs = silverPlateWithUsage((res && res.results) || []);
-    return jsonResp({ ok: true, logs, count: logs.length });
+    const spw = silverPlateWithUsage((res && res.results) || []);
+    return jsonResp({ ok: true, logs: spw.logs, monthly: spw.monthly, monthlyTotal: spw.monthlyTotal, count: spw.logs.length });
   }
   if (p === "/api/chem/silver-plate" && (method === "POST" || method === "PUT")) {
     let body;
@@ -3503,7 +3533,7 @@ async function handleChemApi(request, env, ctx, url, p) {
    · 잔업 = max(0, 근무 − 480분) · 주간: 주 근무 / 잔업 합계 / 기준 한도(52h 또는 특별연장 64h) / 잔여(한도−주 근무, 음수 가능)
    ============================================================ */
 const ATTENDANCE_D1_SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS team_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, work_date TEXT NOT NULL, line TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, in_time TEXT NOT NULL, raw_out_time TEXT NOT NULL, out_time TEXT NOT NULL, no_meal INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(work_date, name))",
+  "CREATE TABLE IF NOT EXISTS team_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, work_date TEXT NOT NULL, line TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, in_time TEXT NOT NULL, raw_out_time TEXT NOT NULL, out_time TEXT NOT NULL, no_meal INTEGER NOT NULL DEFAULT 0, leave_type TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(work_date, name))",
   "CREATE INDEX IF NOT EXISTS idx_attendance_date ON team_attendance(work_date)",
   "CREATE TABLE IF NOT EXISTS attendance_special_weeks (week_start TEXT PRIMARY KEY, limit_hours INTEGER NOT NULL DEFAULT 64, updated_by TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)",
 ];
@@ -3515,11 +3545,20 @@ async function ensureAttendanceSchema(env) {
   if (!attendanceSchemaPromise) {
     attendanceSchemaPromise = (async () => {
       for (const sql of ATTENDANCE_D1_SCHEMA) await env.DB.prepare(sql).run();
+      // 2026-12-30.12: 기존 테이블에 leave_type 컬로 추가(이미 있으면 무시) — 기존 기록 무손실
+      try { await env.DB.prepare("ALTER TABLE team_attendance ADD COLUMN leave_type TEXT NOT NULL DEFAULT ''").run(); } catch (e) {}
       attendanceSchemaReady = true;
       return true;
     })().catch(() => { attendanceSchemaPromise = null; return false; });
   }
   return attendanceSchemaPromise;
+}
+/* 2026-12-30.12: 근태 구분 — ''(일반) · am_half(오전반차) · pm_half(오후반차) · annual(연차) · early(조퇴) */
+const ATT_LEAVE_TYPES = ["", "am_half", "pm_half", "annual", "early"];
+function attNormLeave(v) { const s = String(v === null || v === undefined ? "" : v).trim().toLowerCase(); return ATT_LEAVE_TYPES.includes(s) ? s : ""; }
+function attLunchOverlap(a, b) {
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  return Math.max(0, Math.min(b, ATT_LUNCH_END) - Math.max(a, ATT_LUNCH_START));
 }
 function attParseTime(v) {
   const s = String(v === null || v === undefined ? "" : v).trim();
@@ -3559,15 +3598,20 @@ const ATT_LUNCH_START = 12 * 60, ATT_LUNCH_END = 13 * 60;
 const ATT_STD_WORK_MIN = 8 * 60;
 const ATT_WEEK_LIMIT_HOURS = 52;
 const ATT_SPECIAL_LIMIT_HOURS = 64;
-function attWorkMinutes(inTime, outTime) {
+/* 2026-12-30.12: 근태 구분별 근무시간 (프론트 index.html 과 동일 공식)
+   annual → 0 · 그 외(일반 · 오전반차 · 오후반차 · 조퇴)는 실제 입력된 출근~퇴근으로 계산
+   (반차도 자동 채운 시각을 사용자가 수정할 수 있으므로 고정 상수 없이 실제 in/out 사용)
+   점심(12:00~13:00) 겹친 분만 차감(lunchOverlap · 최대 60분) */
+function attWorkMinutes(inTime, outTime, leaveType) {
+  const lt = attNormLeave(leaveType);
+  if (lt === "annual") return 0;
   const a = attToMin(attParseTime(inTime)), b = attToMin(attParseTime(outTime));
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   const span = Math.max(0, b - a);
-  const lunch = Math.max(0, Math.min(b, ATT_LUNCH_END) - Math.max(a, ATT_LUNCH_START));
-  return Math.max(0, span - lunch);
+  return Math.max(0, span - attLunchOverlap(a, b));
 }
-function attOvertimeMinutes(inTime, outTime) {
-  return Math.max(0, attWorkMinutes(inTime, outTime) - ATT_STD_WORK_MIN);
+function attOvertimeMinutes(inTime, outTime, leaveType) {
+  return Math.max(0, attWorkMinutes(inTime, outTime, leaveType) - ATT_STD_WORK_MIN);
 }
 function attHoursOf(mins) { return Math.round((Math.max(0, Number(mins) || 0) / 60) * 100) / 100; }
 function attFmtMinutes(mins) { const m = Math.max(0, Math.round(Number(mins) || 0)); return Math.floor(m / 60) + "시간 " + (m % 60) + "분"; }
@@ -3591,9 +3635,10 @@ function normalizeAttendance(r) {
     raw_out_time: String(r.raw_out_time || ""),
     out_time: String(r.out_time || ""),
     no_meal: !!Number(r.no_meal),
+    leave_type: attNormLeave(r.leave_type),
     minutes: attMinutes(r.in_time, r.out_time),
-    work_minutes: attWorkMinutes(r.in_time, r.out_time),
-    overtime_minutes: attOvertimeMinutes(r.in_time, r.out_time),
+    work_minutes: attWorkMinutes(r.in_time, r.out_time, r.leave_type),
+    overtime_minutes: attOvertimeMinutes(r.in_time, r.out_time, r.leave_type),
     created_at: String(r.created_at || ""),
     updated_at: String(r.updated_at || ""),
   };
@@ -3684,23 +3729,34 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     if (!validDateStr(work_date)) return jsonResp({ ok: false, message: "날짜 형식이 올바르지 않아요 (YYYY-MM-DD)" }, 400);
     const name = cleanStr(body.name, 20);
     if (!name) return jsonResp({ ok: false, message: "이름이 필요해요 (옵션 → 내 이름)" }, 400);
-    const in_time = attParseTime(body.in_time !== undefined ? body.in_time : body.inTime);
-    if (!in_time) return jsonResp({ ok: false, message: "출근 시간 형식이 올바르지 않아요 (예: 08:00 / 0800)" }, 400);
-    const raw_out_time = attParseTime(body.raw_out_time !== undefined ? body.raw_out_time : (body.out_time !== undefined ? body.out_time : body.outTime));
-    if (!raw_out_time) return jsonResp({ ok: false, message: "퇴근 시간 형식이 올바르지 않아요 (예: 19:00 / 1900)" }, 400);
+    const leave_type = attNormLeave(body.leave_type !== undefined ? body.leave_type : body.leaveType);
+    let in_time = attParseTime(body.in_time !== undefined ? body.in_time : body.inTime);
+    let raw_out_time = attParseTime(body.raw_out_time !== undefined ? body.raw_out_time : (body.out_time !== undefined ? body.out_time : body.outTime));
     const nm = body.no_meal !== undefined ? body.no_meal : body.noMeal;
-    const no_meal = (nm === true || nm === 1 || nm === "1" || nm === "true") ? 1 : 0;
-    const out_time = attOutTime(raw_out_time, no_meal);
+    let no_meal = (nm === true || nm === 1 || nm === "1" || nm === "true") ? 1 : 0;
+    let out_time = "";
+    // 2026-12-30.12: 근태 구분별 서버 정규화 (프론트와 동일 규칙)
+    //   · 반차(am_half/pm_half)도 자동 채운 시각을 사용자가 수정할 수 있으므로 서버는 받은 시각 그대로 사용
+    if (leave_type === "annual") {
+      // 연차 — 시간 없이 하루 넘김 · 근무 0h
+      in_time = ""; raw_out_time = ""; out_time = ""; no_meal = 0;
+    } else {
+      if (!in_time) return jsonResp({ ok: false, message: "출근 시간 형식이 올바르지 않아요 (예: 08:00 / 0800)" }, 400);
+      if (!raw_out_time) return jsonResp({ ok: false, message: "퇴근 시간 형식이 올바르지 않아요 (예: 19:00 / 1900)" }, 400);
+      // pm_half · early 는 식사X 미적용 (out_time = raw_out_time)
+      if (leave_type === "pm_half" || leave_type === "early") no_meal = 0;
+      out_time = attOutTime(raw_out_time, no_meal);
+    }
     let line = cleanStr(body.line, 20);
     if (!line) line = await attLookupLine(env, name);
     const now = nowIso();
     const cur = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? AND name = ?").bind(work_date, name).first();
     if (cur) {
-      await env.DB.prepare("UPDATE team_attendance SET line = ?, in_time = ?, raw_out_time = ?, out_time = ?, no_meal = ?, updated_at = ? WHERE id = ?")
-        .bind(line, in_time, raw_out_time, out_time, no_meal, now, Number(cur.id)).run();
+      await env.DB.prepare("UPDATE team_attendance SET line = ?, in_time = ?, raw_out_time = ?, out_time = ?, no_meal = ?, leave_type = ?, updated_at = ? WHERE id = ?")
+        .bind(line, in_time, raw_out_time, out_time, no_meal, leave_type, now, Number(cur.id)).run();
     } else {
-      await env.DB.prepare("INSERT INTO team_attendance (work_date, line, name, in_time, raw_out_time, out_time, no_meal, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
-        .bind(work_date, line, name, in_time, raw_out_time, out_time, no_meal, now, now).run();
+      await env.DB.prepare("INSERT INTO team_attendance (work_date, line, name, in_time, raw_out_time, out_time, no_meal, leave_type, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+        .bind(work_date, line, name, in_time, raw_out_time, out_time, no_meal, leave_type, now, now).run();
     }
     const row = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? AND name = ?").bind(work_date, name).first();
     await bumpSyncRev(env);
@@ -4121,11 +4177,11 @@ export default {
       const rows = await presenceActiveRows(env, now);
       return jsonResp({
         ok: true, rev: r.rev, updatedAt: r.updatedAt, serverNow: now,
-        presence: rows.map((x) => ({ tab: x.tab, deviceId: x.device_id, name: String(x.name || ""), updatedAt: Number(x.updated_at) || 0 })),
+        presence: rows.map((x) => ({ tab: x.tab, deviceId: x.device_id, name: String(x.name || ""), updatedAt: Number(x.updated_at) || 0, ageMs: Math.max(0, now - (Number(x.updated_at) || 0)) })),
       });
     }
 
-    /* ---------- 2026-12-30.5: 페이지별 '이름 입력 중' (D1 editing_presence · 20초 만료 · 본인 제외) ---------- */
+    /* ---------- 2026-12-30.12: 페이지별 1인 편집 잠금 (D1 editing_presence · 12초 만료 · 본인 제외) ---------- */
     if (p === "/api/presence" && (request.method === "POST" || request.method === "PUT")) {
       const body = await request.json().catch(() => ({}));
       const tab = normPresenceTab(body && body.tab);
@@ -4139,8 +4195,25 @@ export default {
       try {
         if (active) {
           const name = presenceNameOf(body && body.name);
-          await env.DB.prepare("INSERT INTO editing_presence (tab, device_id, name, updated_at) VALUES (?,?,?,?) ON CONFLICT(tab, device_id) DO UPDATE SET name = excluded.name, updated_at = excluded.updated_at")
-            .bind(tab, deviceId, name, now).run();
+          const staleBefore = now - PRESENCE_TTL_MS;
+          // 다른 기기의 활성 잠금이 없을 때만 원자적으로 UPSERT (단일 SQL 문 — 경합 시 한쪽만 성공)
+          const claimSql = "INSERT INTO editing_presence (tab, device_id, name, updated_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM editing_presence WHERE tab = ? AND device_id <> ? AND updated_at > ?) ON CONFLICT(tab, device_id) DO UPDATE SET name = excluded.name, updated_at = excluded.updated_at";
+          let res = await env.DB.prepare(claimSql).bind(tab, deviceId, name, now, tab, deviceId, staleBefore).run();
+          let changes = Number(res && res.meta && res.meta.changes) || 0;
+          if (!changes) {
+            let holderRow = await env.DB.prepare("SELECT tab, device_id, name, updated_at FROM editing_presence WHERE tab = ? AND device_id <> ? AND updated_at > ? ORDER BY updated_at DESC LIMIT 1").bind(tab, deviceId, staleBefore).first();
+            if (!holderRow) {
+              // 직전 잠금이 막 풀린 경합 — 한 번만 재시도
+              res = await env.DB.prepare(claimSql).bind(tab, deviceId, name, now, tab, deviceId, staleBefore).run();
+              changes = Number(res && res.meta && res.meta.changes) || 0;
+              if (!changes) holderRow = await env.DB.prepare("SELECT tab, device_id, name, updated_at FROM editing_presence WHERE tab = ? AND device_id <> ? AND updated_at > ? ORDER BY updated_at DESC LIMIT 1").bind(tab, deviceId, staleBefore).first();
+            }
+            if (!changes) {
+              const h = holderRow || { tab, device_id: "", name: "누군가", updated_at: now };
+              const holder = { tab: h.tab || tab, deviceId: String(h.device_id || ""), name: presenceNameOf(h.name), updatedAt: Number(h.updated_at) || now, ageMs: Math.max(0, now - (Number(h.updated_at) || now)) };
+              return jsonResp({ ok: false, locked: true, tab, active: true, holder, serverNow: now, ttlMs: PRESENCE_TTL_MS }, 200);
+            }
+          }
           if (Math.random() < 0.02) { try { await env.DB.prepare("DELETE FROM editing_presence WHERE updated_at < ?").bind(now - PRESENCE_SWEEP_MS).run(); } catch (e) {} }
         } else {
           await env.DB.prepare("DELETE FROM editing_presence WHERE tab = ? AND device_id = ?").bind(tab, deviceId).run();
@@ -4148,7 +4221,7 @@ export default {
       } catch (e) {
         return jsonResp({ ok: false, message: "입력 상태를 저장하지 못했어요" }, 500);
       }
-      return jsonResp({ ok: true, tab, active, serverNow: now });
+      return jsonResp({ ok: true, locked: false, tab, active, serverNow: now, ttlMs: PRESENCE_TTL_MS });
     }
     if (p === "/api/presence" && request.method === "GET") {
       const tab = normPresenceTab(url.searchParams.get("tab"));
@@ -4159,7 +4232,8 @@ export default {
       const list = rows
         .filter((r) => String(r.tab) === tab && String(r.device_id) !== deviceId)
         .map((r) => ({ tab: r.tab, deviceId: r.device_id, name: String(r.name || ""), updatedAt: Number(r.updated_at) || 0, ageMs: Math.max(0, now - (Number(r.updated_at) || 0)) }));
-      return jsonResp({ ok: true, tab, serverNow: now, ttlMs: PRESENCE_TTL_MS, list });
+      const holder = list.length ? list.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a)) : null;
+      return jsonResp({ ok: true, tab, serverNow: now, ttlMs: PRESENCE_TTL_MS, list, holder });
     }
 
     // 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 로그인·PIN 없이 읽기 전용(팀원·라인장·관리자 모두 같은 목록)

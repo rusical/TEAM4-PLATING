@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.11">
+<meta name="team4-version" content="2026-12-30.12">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1281,9 +1281,13 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 :root[data-theme="dark"] .agc-del{background:#e11d48;border-color:#fb7185;color:#ffffff;}
 :root[data-theme="dark"] .agc-del:active{background:#be123c;border-color:#be123c;}
 /* 2026-12-30.5: 'OOO 입력 중' 인스턴트 알림 (페이지별 실시간) */
-.presence-bar{position:fixed;left:50%;top:calc(var(--topbar-total-h) + 6px);transform:translate(-50%,-8px);z-index:142;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 24px);padding:7px 13px;border-radius:999px;background:#b91c1c;color:#ffffff;border:1px solid #fca5a5;box-shadow:0 10px 26px rgba(15,23,42,.32);font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;}
+.presence-bar{position:fixed;left:50%;top:calc(var(--topbar-total-h) + 6px);transform:translate(-50%,-8px);z-index:260;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 24px);padding:7px 13px;border-radius:999px;background:#b91c1c;color:#ffffff;border:1px solid #fca5a5;box-shadow:0 10px 26px rgba(15,23,42,.32);font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;}
 .presence-bar.show{opacity:1;transform:translate(-50%,0);}
+.presence-bar.done{background:#15803d;border-color:#86efac;}
+.presence-bar.done .pb-dot{background:#ffffff;box-shadow:none;animation:none;}
+.presence-bar.done .pb-tab{color:#ecfdf5;}
 :root[data-theme="dark"] .presence-bar{background:#7f1d1d;border-color:#f87171;box-shadow:0 10px 26px rgba(0,0,0,.7);}
+:root[data-theme="dark"] .presence-bar.done{background:#166534;border-color:#4ade80;}
 .presence-bar .pb-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#fde047;box-shadow:0 0 0 0 rgba(253,224,71,.85);animation:pbPulse 1.5s ease-out infinite;}
 .presence-bar .pb-who{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
 .presence-bar .pb-tab{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#fff5f5;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 7px;}
@@ -1602,6 +1606,15 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-special-btn.on{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn);}
 .att-work-preview{margin-top:4px;}
 .att-work-preview b{color:var(--text);}
+/* 2026-12-30.12: 근퇴 근태 구분 체크박스(오전반차·오후반차·연차·조퇴) + 표 배지 + 고정 시간 비活성 */
+.att-leave-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.att-leave-chk{display:flex!important;align-items:center!important;justify-content:center;gap:4px;margin:0!important;height:34px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--muted);font-size:11.5px!important;font-weight:800!important;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box;padding:0 4px;}
+.att-leave-chk input{width:15px;height:15px;margin:0;accent-color:var(--accent);flex:0 0 auto;}
+.att-leave-chk.on{border-color:var(--accent);background:var(--tint-mid);color:var(--accent);}
+.att-time-row input:disabled,.att-time-row select:disabled,.att-nomeal.disabled{opacity:.5;}
+.att-time-row input:disabled,.att-time-row select:disabled{background:var(--panel2);color:var(--muted);}
+.att-nomeal.disabled{pointer-events:none;opacity:.45;}
+.att-leave-badge{display:inline-flex;align-items:center;height:17px;padding:0 5px;margin-left:4px;border-radius:6px;border:1px solid var(--tint-line);background:var(--tint-mid);color:var(--accent);font-size:9.5px;font-weight:800;line-height:1;vertical-align:middle;white-space:nowrap;}
 
 /* ===== 2026-12-30.6: 약품·은판 CSS ===== */
 .chem-silver-btn{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:12px;font-weight:800;white-space:nowrap;flex:0 0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;}
@@ -1654,6 +1667,14 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .sp-table tr.is-sel{background:var(--tint-soft);}
 .sp-table .sp-rowbtn{height:24px;padding:0 6px;border-radius:6px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:10.5px;font-weight:800;cursor:pointer;}
 .sp-table .sp-rowbtn.del{color:#dc2626;border-color:rgba(220,38,38,.4);}
+/* 2026-12-30.12: 은판 무게 기록 단순화 — 은판 1개 기준 안내 · 증가(추가) 표시 · 월별 사용량 */
+.sp-guide{margin:0 0 8px;padding:6px 9px;border-radius:8px;border:1px solid var(--tint-line);background:var(--tint-soft);font-size:11px;font-weight:800;color:var(--accent);text-align:center;font-variant-numeric:tabular-nums;}
+.sp-usage-add{display:inline-flex;align-items:center;height:15px;padding:0 4px;margin-left:2px;border-radius:5px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:9px;font-weight:800;line-height:1;vertical-align:middle;}
+.sp-monthly-hd{margin:12px 2px 4px;font-size:12px;font-weight:800;color:var(--text);}
+.sp-monthly-wrap{max-height:24vh;}
+.sp-month-table td{text-align:right;}
+.sp-month-table td:first-child,.sp-month-table th:first-child{text-align:left;}
+.sp-month-table tr.sp-total-row td{font-weight:900;color:var(--accent);border-top:1px solid var(--line);background:var(--tint-soft);}
 
 /* ===== 2026-12-30.6: 로딩바 평균 카드 주/월 토글(라벨 2026-12-30.9 교체) · 2026-12-30.8: 헤더 우측 상단 이동 + 1~12월 한 줄 ===== */
 .lb-scale-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
@@ -1955,7 +1976,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.11';   // 2026-12-30.11: 은도금 dm² 간이 계산기·입력값 정수(Math.round) 통일
+const TEAM4_VERSION = '2026-12-30.12';   // 2026-12-30.12: 실시간 편집 잠금·입력완료 알림 + 근퇴 반차/연차/조퇴
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2600,7 +2621,9 @@ function goTab(tab, opts){
   renderTabChrome();
   // 스크롤은 새 화면 맨 위부터
   scrollMainTop();
-  // 2026-12-30.5: 탭을 누른 즉시 그 페이지의 '입력 중' 사용자 확인 + 내 입력 상태 재판단
+  // 2026-12-30.12: 탭 전환 시 즉시 내 편집 잠금 해제(active:false) + 포커스 해제 — 새 탭의 잠금 상태를 바로 확인
+  try { presenceStop(); } catch(e){}
+  try { const _ae = document.activeElement; if (_ae && _ae !== document.body && presenceEditable(_ae)) _ae.blur(); } catch(e){}
   try { presencePoll(true); } catch(e){}
   try { presenceRecheck(); } catch(e){}
   // 패널 토글은 다음 프레임에서 — 이미 그린 탭이면 클래스 토글만(매우 가벼움)
@@ -10990,10 +11013,15 @@ async function saveChemTankModal(){
   } catch(err){ CHEM.tankModalBusy = false; chemTankModalError((err && err.message) || '저장 실패'); }
 }
 
-/* ---------- 2026-12-30.6: 은판 무게 기록 모달 (D1 silver_plate_logs · 25건 초기 시드 · 사용량 자동 계산) ---------- */
+/* ---------- 2026-12-30.6: 은판 무게 기록 모달 (D1 silver_plate_logs · 25건 초기 시드 · 사용량 자동 계산) ----------
+   2026-12-30.12: 특이사항(note) 입력·열 삭제 · 추가 무게 라벨 정리 · 은판 1개 3,204g 안내
+   사용량 = 직전 기준값(prev.total_kg > 0 ? total_kg : weight_kg) − 이번 측정 무게(weight_kg) · round2
+   무게가 늘면(은판 추가) 증가분을 사용량에서 제외 → 0.00 kg (증가 표시) · 월별 사용량 표 추가 ---------- */
 function spFmt(v){ const n = Number(v); if (v === null || v === undefined || v === '' || !Number.isFinite(n)) return '—'; return String(Math.round(n * 1000) / 1000); }
+function spFmt2(v){ const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) : '0.00'; }
 function spUsageFor(logs, date, weight){
-  // 사용량 = 직전(과거 쪽) 날짜의 total_kg(없으면 weight_kg) − 현재 날짜 weight_kg · 가장 오래된 날짜는 null(—)
+  // 2026-12-30.12: 반환 { usage, increased } 또는 null(가장 오래된 날 · 빈값)
+  //   diff = round2(prevBase − weight) · diff >= 0 → 사용량 diff · diff < 0(증가=은판 추가) → 사용량 0 · increased=true
   const w = Number(weight);
   if (!date || String(weight) === '' || !Number.isFinite(w)) return null;
   let prev = null;
@@ -11002,9 +11030,27 @@ function spUsageFor(logs, date, weight){
     if (!prev || l.log_date > prev.log_date) prev = l;
   }
   if (!prev) return null;
-  const base = (prev.total_kg !== null && prev.total_kg !== undefined) ? Number(prev.total_kg) : Number(prev.weight_kg);
+  const base = (prev.total_kg !== null && prev.total_kg !== undefined && Number(prev.total_kg) > 0) ? Number(prev.total_kg) : Number(prev.weight_kg);
   if (!Number.isFinite(base)) return null;
-  return Math.round((base - w) * 1000) / 1000;
+  const diff = Math.round((base - w) * 100) / 100;
+  if (diff >= 0) return { usage: diff, increased: false };
+  return { usage: 0, increased: true };
+}
+function spMonthly(logs){
+  // 서버 monthly 우선 · 없으면 로그에서 월별 합계 계산 (최신 월 우선)
+  if (Array.isArray(CHEM.silverMonthly) && CHEM.silverMonthly.length){
+    return { monthly: CHEM.silverMonthly, total: CHEM.silverMonthlyTotal || { usage_kg: 0, count: 0 } };
+  }
+  const map = new Map();
+  for (const l of (logs || [])){
+    const ym = String(l.log_date || '').slice(0, 7); if (!ym) continue;
+    let m = map.get(ym); if (!m){ m = { ym, usage_kg: 0, count: 0 }; map.set(ym, m); }
+    const u = Number(l.usage_kg);
+    if (l.usage_kg !== null && l.usage_kg !== undefined && Number.isFinite(u)) m.usage_kg += u;
+    m.count++;
+  }
+  const monthly = Array.from(map.values()).map(m => ({ ym: m.ym, usage_kg: Math.round(m.usage_kg * 100) / 100, count: m.count })).sort((a, b) => b.ym.localeCompare(a.ym));
+  return { monthly, total: { usage_kg: Math.round(monthly.reduce((s, m) => s + m.usage_kg, 0) * 100) / 100, count: monthly.reduce((s, m) => s + m.count, 0) } };
 }
 async function silverLoad(force){
   if (CHEM.silverLoading) return;
@@ -11012,13 +11058,17 @@ async function silverLoad(force){
   try {
     const res = await fetch('/api/chem/silver-plate', { cache: 'no-store' });
     const j = await res.json().catch(() => ({}));
-    if (res.ok && j && j.ok && Array.isArray(j.logs)){ CHEM.silverLogs = j.logs; CHEM.silverLoaded = true; }
+    if (res.ok && j && j.ok && Array.isArray(j.logs)){
+      CHEM.silverLogs = j.logs; CHEM.silverLoaded = true;
+      CHEM.silverMonthly = Array.isArray(j.monthly) ? j.monthly : [];
+      CHEM.silverMonthlyTotal = j.monthlyTotal || { usage_kg: 0, count: 0 };
+    }
   } catch(e){}
   CHEM.silverLoading = false;
   if (CHEM.silverModal) drawSilverPlateModal();
 }
 function openSilverPlateModal(){
-  CHEM.silverModal = { id: 0, log_date: chemToday(), weight_kg: '', added_kg: '', total_kg: '', note: '', totalTouched: false };
+  CHEM.silverModal = { id: 0, log_date: chemToday(), weight_kg: '', added_kg: '', total_kg: '', totalTouched: false };
   CHEM.silverErr = ''; CHEM.silverBusy = false;
   drawSilverPlateModal();
   silverLoad(true);
@@ -11033,12 +11083,11 @@ function spGrab(){
   if ($('#spWeight')) m.weight_kg = $('#spWeight').value.trim();
   if ($('#spAdded')) m.added_kg = $('#spAdded').value.trim();
   if ($('#spTotal')) m.total_kg = $('#spTotal').value.trim();
-  if ($('#spNote')) m.note = $('#spNote').value.trim();
 }
 function spRefreshPreview(){
   const m = CHEM.silverModal; if (!m) return;
-  const usage = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
-  const uv = $('#spUsageVal'); if (uv) uv.textContent = (usage === null) ? '—' : (spFmt(usage) + ' kg');
+  const u = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
+  const uv = $('#spUsageVal'); if (uv) uv.textContent = (u === null) ? '—' : (spFmt2(u.usage) + ' kg' + (u.increased ? ' · 추가(증가)' : ''));
   const w = Number(m.weight_kg), a = Number(m.added_kg);
   const tot = $('#spTotal');
   if (tot && !m.totalTouched){
@@ -11048,32 +11097,43 @@ function spRefreshPreview(){
 function drawSilverPlateModal(){
   const host = $('#chemModalHost'); const m = CHEM.silverModal; if (!host || !m) return;
   const logs = (CHEM.silverLogs || []).slice().sort((a, b) => String(b.log_date).localeCompare(String(a.log_date)));
-  const usage = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
-  const rowsHTML = logs.length ? logs.map(l => `<tr data-sp-id="${Number(l.id) || 0}" class="${Number(m.id) === Number(l.id) ? 'is-sel' : ''}">`
-    + `<td>${esc(l.log_date)}</td>`
-    + `<td>${esc(spFmt(l.weight_kg))}</td>`
-    + `<td>${l.added_kg === null || l.added_kg === undefined ? '—' : esc(spFmt(l.added_kg))}</td>`
-    + `<td>${l.total_kg === null || l.total_kg === undefined ? '—' : esc(spFmt(l.total_kg))}</td>`
-    + `<td class="sp-usage">${l.usage_kg === null || l.usage_kg === undefined ? '—' : esc(spFmt(l.usage_kg))}</td>`
-    + `<td class="sp-note">${esc(l.note || '')}</td>`
-    + `<td><button type="button" class="sp-rowbtn" data-sp-edit="${Number(l.id) || 0}">수정</button> <button type="button" class="sp-rowbtn del" data-sp-del="${Number(l.id) || 0}">삭제</button></td></tr>`).join('')
-    : `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:12px 4px">${CHEM.silverLoading ? '불러오는 중…' : '기록이 없어요'}</td></tr>`;
+  const u0 = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
+  const rowsHTML = logs.length ? logs.map(l => {
+    let usage = (l.usage_kg === null || l.usage_kg === undefined) ? null : Number(l.usage_kg);
+    let inc = !!l.usage_increased;
+    if (l.usage_kg === undefined){
+      const cu = spUsageFor(CHEM.silverLogs, l.log_date, l.weight_kg);
+      usage = cu ? cu.usage : null; inc = !!(cu && cu.increased);
+    }
+    const usageCell = usage === null ? '—' : (esc(spFmt2(usage)) + (inc ? ' <span class="sp-usage-add">추가</span>' : ''));
+    return `<tr data-sp-id="${Number(l.id) || 0}" class="${Number(m.id) === Number(l.id) ? 'is-sel' : ''}">`
+      + `<td>${esc(l.log_date)}</td>`
+      + `<td>${esc(spFmt(l.weight_kg))}</td>`
+      + `<td>${l.added_kg === null || l.added_kg === undefined ? '—' : esc(spFmt(l.added_kg))}</td>`
+      + `<td>${l.total_kg === null || l.total_kg === undefined ? '—' : esc(spFmt(l.total_kg))}</td>`
+      + `<td class="sp-usage">${usageCell}</td>`
+      + `<td><button type="button" class="sp-rowbtn" data-sp-edit="${Number(l.id) || 0}">수정</button> <button type="button" class="sp-rowbtn del" data-sp-del="${Number(l.id) || 0}">삭제</button></td></tr>`;
+  }).join('')
+    : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px 4px">${CHEM.silverLoading ? '불러오는 중…' : '기록이 없어요'}</td></tr>`;
+  const sm = spMonthly(CHEM.silverLogs);
+  const monthRows = sm.monthly.map(x => `<tr data-sp-ym="${esc(x.ym)}"><td>${esc(x.ym)}</td><td>${esc(spFmt2(x.usage_kg))}</td><td>${Number(x.count) || 0}건</td></tr>`).join('')
+    + `<tr class="sp-total-row" id="spMonthTotal"><td>총합</td><td>${esc(spFmt2(sm.total.usage_kg))}</td><td>${Number(sm.total.count) || 0}건</td></tr>`;
   host.innerHTML = `<div class="cal-sheet-backdrop" id="spBackdrop"></div>
     <div class="cal-sheet" role="dialog" aria-modal="true" aria-label="은판 무게 기록" style="max-height:92vh;overflow-y:auto;">
       <div class="cal-sheet-hd">
         <div class="cal-sheet-title">은판 무게 기록</div>
         <button type="button" class="cal-ibtn" id="spClose" aria-label="닫기" title="닫기">✕</button>
       </div>
+      <div class="sp-guide" id="spGuide">은판 1개 기준: 3,204g (3.204kg)</div>
       <div class="sp-form-grid">
         <div class="field"><label for="spDate">날짜</label><input type="date" id="spDate" value="${esc(m.log_date || '')}"></div>
         <div class="field"><label for="spWeight">무게 (kg)</label><input type="number" id="spWeight" inputmode="decimal" step="any" min="0" placeholder="예: 17.72" value="${esc(m.weight_kg)}"></div>
       </div>
       <div class="sp-form-grid" style="margin-top:8px">
-        <div class="field"><label for="spAdded">추가 무게 (선택)</label><input type="number" id="spAdded" inputmode="decimal" step="any" min="0" placeholder="예: 9.25" value="${esc(m.added_kg)}"></div>
+        <div class="field"><label for="spAdded">추가 무게</label><input type="number" id="spAdded" inputmode="decimal" step="any" min="0" placeholder="예: 9.25" value="${esc(m.added_kg)}"></div>
         <div class="field"><label for="spTotal">총 무게 (자동/직접)</label><input type="number" id="spTotal" inputmode="decimal" step="any" min="0" placeholder="자동 계산" value="${esc(m.total_kg)}"></div>
       </div>
-      <div class="sp-calc-row"><div class="sp-usage-box" style="grid-column:1/-1"><span>사용량 = 직전 날짜 총무게(없으면 무게) − 이 날 무게</span><b id="spUsageVal">${usage === null ? '—' : esc(spFmt(usage) + ' kg')}</b></div></div>
-      <div class="field" style="margin-top:8px"><label for="spNote">특이사항</label><input type="text" id="spNote" maxlength="300" placeholder="예: 은판추가 8장" value="${esc(m.note || '')}" autocomplete="off"></div>
+      <div class="sp-calc-row"><div class="sp-usage-box" style="grid-column:1/-1"><span>사용량 = 직전 총무게(없으면 무게) − 이 날 무게 · 늘면(은판 추가) 0.00</span><b id="spUsageVal">${u0 === null ? '—' : esc(spFmt2(u0.usage) + ' kg' + (u0.increased ? ' · 추가(증가)' : ''))}</b></div></div>
       <div class="df-form-msg${CHEM.silverErr ? ' err' : ''}" id="spMsg">${esc(CHEM.silverErr || '')}</div>
       <div class="cal-sheet-actions">
         ${m.id ? '<button type="button" class="btn btn-sm" id="spDeleteBtn">삭제</button>' : ''}
@@ -11081,8 +11141,13 @@ function drawSilverPlateModal(){
         <button type="button" class="btn btn-primary cal-save-btn" id="spSaveBtn">${m.id ? '수정 저장' : '저장'}</button>
       </div>
       <div class="sp-table-wrap"><table class="sp-table" id="spTable">
-        <thead><tr><th>날짜</th><th>무게(kg)</th><th>추가</th><th>총무게</th><th>사용량</th><th>특이사항</th><th></th></tr></thead>
+        <thead><tr><th>날짜</th><th>무게(kg)</th><th>추가</th><th>총무게</th><th>사용량(kg)</th><th></th></tr></thead>
         <tbody>${rowsHTML}</tbody>
+      </table></div>
+      <div class="sp-monthly-hd">월별 사용량</div>
+      <div class="sp-table-wrap sp-monthly-wrap"><table class="sp-table sp-month-table" id="spMonthTable">
+        <thead><tr><th>월</th><th>사용량(kg)</th><th>측정 건수</th></tr></thead>
+        <tbody>${monthRows}</tbody>
       </table></div>
     </div>`;
   if ($('#spBackdrop')) $('#spBackdrop').addEventListener('click', closeSilverPlateModal);
@@ -11098,12 +11163,11 @@ function drawSilverPlateModal(){
     });
   }
   if ($('#spDate')) $('#spDate').addEventListener('change', () => { spGrab(); spRefreshPreview(); });
-  if ($('#spNote')) $('#spNote').addEventListener('input', () => spGrab());
   host.querySelectorAll('[data-sp-edit]').forEach(btn => btn.addEventListener('click', () => {
     const id = Number(btn.dataset.spEdit) || 0;
     const l = (CHEM.silverLogs || []).find(x => Number(x.id) === id);
     if (!l) return;
-    CHEM.silverModal = { id: Number(l.id) || 0, log_date: l.log_date || '', weight_kg: spFmt(l.weight_kg) === '—' ? '' : String(l.weight_kg), added_kg: (l.added_kg === null || l.added_kg === undefined) ? '' : String(l.added_kg), total_kg: (l.total_kg === null || l.total_kg === undefined) ? '' : String(l.total_kg), note: l.note || '', totalTouched: (l.total_kg !== null && l.total_kg !== undefined) };
+    CHEM.silverModal = { id: Number(l.id) || 0, log_date: l.log_date || '', weight_kg: spFmt(l.weight_kg) === '—' ? '' : String(l.weight_kg), added_kg: (l.added_kg === null || l.added_kg === undefined) ? '' : String(l.added_kg), total_kg: (l.total_kg === null || l.total_kg === undefined) ? '' : String(l.total_kg), totalTouched: (l.total_kg !== null && l.total_kg !== undefined) };
     CHEM.silverErr = '';
     drawSilverPlateModal();
   }));
@@ -11112,7 +11176,6 @@ function drawSilverPlateModal(){
 async function saveSilverModal(){
   const m = CHEM.silverModal; if (!m || CHEM.silverBusy) return;
   spGrab();
-  const errEl = $('#spMsg');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(m.log_date || '')){ CHEM.silverErr = '날짜를 선택해 주세요'; drawSilverPlateModal(); return; }
   if (String(m.weight_kg || '') === '' || !Number.isFinite(Number(m.weight_kg))){ CHEM.silverErr = '무게(kg)를 입력해 주세요'; drawSilverPlateModal(); return; }
   CHEM.silverBusy = true; CHEM.silverErr = '';
@@ -11121,7 +11184,7 @@ async function saveSilverModal(){
     log_date: m.log_date, weight_kg: Number(m.weight_kg),
     added_kg: String(m.added_kg || '').trim() === '' ? null : Number(m.added_kg),
     total_kg: String(m.total_kg || '').trim() === '' ? null : Number(m.total_kg),
-    note: m.note || '', author: getUserName()
+    author: getUserName()
   };
   try {
     const res = await fetch(isEdit ? ('/api/chem/silver-plate/' + m.id) : '/api/chem/silver-plate', {
@@ -11131,8 +11194,8 @@ async function saveSilverModal(){
     if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
     CHEM.silverBusy = false;
     toast(isEdit ? '은판 기록을 수정했어요' : '은판 기록을 저장했어요');
-    CHEM.silverModal = { id: 0, log_date: m.log_date, weight_kg: '', added_kg: '', total_kg: '', note: '', totalTouched: false };
-    CHEM.silverLogs = [];
+    CHEM.silverModal = { id: 0, log_date: m.log_date, weight_kg: '', added_kg: '', total_kg: '', totalTouched: false };
+    CHEM.silverLogs = []; CHEM.silverMonthly = [];
     await silverLoad(true);
   } catch(err){ CHEM.silverBusy = false; CHEM.silverErr = (err && err.message) || '저장 실패'; drawSilverPlateModal(); }
 }
@@ -11144,8 +11207,8 @@ async function deleteSilverModal(id){
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
     toast('은판 기록을 삭제했어요');
-    if (CHEM.silverModal && Number(CHEM.silverModal.id) === Number(id)) CHEM.silverModal = { id: 0, log_date: chemToday(), weight_kg: '', added_kg: '', total_kg: '', note: '', totalTouched: false };
-    CHEM.silverLogs = [];
+    if (CHEM.silverModal && Number(CHEM.silverModal.id) === Number(id)) CHEM.silverModal = { id: 0, log_date: chemToday(), weight_kg: '', added_kg: '', total_kg: '', totalTouched: false };
+    CHEM.silverLogs = []; CHEM.silverMonthly = [];
     await silverLoad(true);
   } catch(err){ CHEM.silverErr = (err && err.message) || '삭제 실패'; drawSilverPlateModal(); }
 }
@@ -11162,14 +11225,24 @@ async function deleteSilverModal(id){
    · 일반 팀원은 본인 주간 행만, 관리자·라인장은 전원 / 관리자만 이 주 특별연장 64시간 토글
    · 최상단 인원별 주간 근무시간(관리자·라인장 전용 · 기본 접힘), 표 6열(날짜|라인|이름|출근 시간|퇴근 시간|식사), 하단 이전 기록(기본 접힘 · 날짜 역순)
    ============================================================ */
-const ATT_IN_HOURS = ['06','07','08'];
+// 2026-12-30.12: 반차·연차·조퇴 반영 — 출근 시 06~13시(오전반차 13:00) · 퇴근 시 06~22시(조퇴 14:00 등 자유)
+const ATT_IN_HOURS = ['06','07','08','09','10','11','12','13'];
 const ATT_IN_MINS = ['00','10','20','30','40','50'];
-const ATT_OUT_HOURS = ['17','18','19','20','21','22'];
+const ATT_OUT_HOURS = ['06','07','08','09','10','11','12','13','14','15','16','17','18','19','20','21','22'];
 const ATT_OUT_MINS = ['00','10','20','30','40','50'];
+const ATT_LEAVE_OPTIONS = [
+  { key: 'am_half', name: '오전반차' },
+  { key: 'pm_half', name: '오후반차' },
+  { key: 'annual', name: '연차' },
+  { key: 'early', name: '조퇴' }
+];
+const ATT_LEAVE_LABELS = { am_half: '오전반차', pm_half: '오후반차', annual: '연차', early: '조퇴' };
+function attNormLeave(v){ const s = String(v == null ? '' : v).trim().toLowerCase(); return ATT_LEAVE_LABELS[s] ? s : ''; }
+function attLeaveLabel(v){ return ATT_LEAVE_LABELS[attNormLeave(v)] || ''; }
 const ATT = {
   loaded: false, loading: false, busy: false, error: '', reqSeq: 0, lastLoadAt: 0,
   records: [], weeklyTotals: [], specialWeeks: [], mode: 'self',
-  date: '', inTime: '08:00', outTime: '17:00', noMeal: false, editingId: 0,
+  date: '', inTime: '08:00', outTime: '17:00', noMeal: false, leaveType: '', editingId: 0,
   weekRef: '', weekOpen: false, weekInit: false, prevOpen: false, specBusy: false, msg: ''
 };
 window.__team4Att = { state: ATT, render: () => { try { renderAttendance(); } catch(e){} }, load: (f) => attLoad(f) };
@@ -11193,19 +11266,39 @@ function attOutTime(rawOut, noMeal){
   if (r === '17:00') return r;   // 2026-12-30.10: 17:00 퇴근은 식사X 체크 실수여도 그대로 17:00
   return attFromMin(attToMin(r) + 30);
 }
+// 2026-12-30.12: 근태 구분별 적용 시각 — 연차만 없음(null), 반차도 자동 채운 시각을 수정할 수 있으므로 실제 입력값 사용
+function attEffectiveIn(rawIn, leaveType){
+  const lt = attNormLeave(leaveType);
+  if (lt === 'annual') return '';
+  return attParseTime(rawIn);
+}
+function attEffectiveOut(rawOut, noMeal, leaveType){
+  const lt = attNormLeave(leaveType);
+  if (lt === 'annual') return '';
+  return attOutTime(rawOut, noMeal);
+}
 /* 2026-12-30.10: 근무·잔업 계산 — 점심 1시간(12:00~13:00) 제외, 08:00 이전 출근은 그 차이만큼 근무 포함, 8시간 초과분 = 잔업 */
 const ATT_LUNCH_START = 12 * 60, ATT_LUNCH_END = 13 * 60;
 const ATT_STD_WORK_MIN = 8 * 60;        // 08:00~17:00 − 점심 1시간 = 8시간 정규
 const ATT_WEEK_LIMIT_HOURS = 52;        // 주 52시간 기준
 const ATT_SPECIAL_LIMIT_HOURS = 64;     // 관리자 특별연장근무제도 지정 주차 64시간
-function attWorkMinutes(inT, outT){
+// 2026-12-30.12: 점심(12:00~13:00)과 겹치는 분만 차감 · 근태 구분별 근무시간 (서버 worker_template.js 와 동일 공식)
+//   annual 0 · 그 외(일반·오전반차·오후반차·조퇴)는 실제 입력된 출근~퇴근으로 계산(반차 자동값도 수정 가능)
+function attLunchOverlap(a, b){
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  return Math.max(0, Math.min(b, ATT_LUNCH_END) - Math.max(a, ATT_LUNCH_START));
+}
+function attWorkMinutes(inT, outT, leaveType){
+  const lt = attNormLeave(leaveType);
+  if (lt === 'annual') return 0;
   const a = attToMin(attParseTime(inT)), b = attToMin(attParseTime(outT));
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   const span = Math.max(0, b - a);
-  const lunch = Math.max(0, Math.min(b, ATT_LUNCH_END) - Math.max(a, ATT_LUNCH_START));
-  return Math.max(0, span - lunch);
+  return Math.max(0, span - attLunchOverlap(a, b));
 }
-function attOvertimeMinutes(inT, outT){ return Math.max(0, attWorkMinutes(inT, outT) - ATT_STD_WORK_MIN); }
+function attOvertimeMinutes(inT, outT, leaveType){ return Math.max(0, attWorkMinutes(inT, outT, leaveType) - ATT_STD_WORK_MIN); }
+function attRecordWork(r){ return attWorkMinutes(r && r.in_time, r && r.out_time, r && r.leave_type); }
+function attRecordOt(r){ return Math.max(0, attRecordWork(r) - ATT_STD_WORK_MIN); }
 function attFmtH(mins){ const m = Math.max(0, Number(mins) || 0); return (Math.round(m / 6) / 10).toFixed(1) + 'h'; }
 function attSpecialForWeek(ws){
   const w = (ATT.specialWeeks || []).find(x => x && x.week_start === ws);
@@ -11241,8 +11334,8 @@ function attWeekTotals(records, weekStart){
     let a = agg.get(r.name);
     if (!a){ a = { name: r.name, line: r.line || '', minutes: 0, work_minutes: 0, overtime_minutes: 0, days: 0 }; agg.set(r.name, a); }
     a.minutes += attMinutes(r.in_time, r.out_time);
-    a.work_minutes += attWorkMinutes(r.in_time, r.out_time);
-    a.overtime_minutes += attOvertimeMinutes(r.in_time, r.out_time);
+    a.work_minutes += attWorkMinutes(r.in_time, r.out_time, r.leave_type);
+    a.overtime_minutes += attOvertimeMinutes(r.in_time, r.out_time, r.leave_type);
     a.days += 1;
     if (!a.line && r.line) a.line = r.line;
   }
@@ -11290,12 +11383,13 @@ function attSyncFromRecord(){
   const myName = getUserName();
   const rec = (myName && ATT.date) ? attFindRecord(ATT.date, myName) : null;
   if (rec){
-    ATT.inTime = rec.in_time || '08:00';
-    ATT.outTime = rec.raw_out_time || '17:00';
+    ATT.leaveType = attNormLeave(rec.leave_type);
+    ATT.inTime = rec.in_time || (ATT.leaveType === 'am_half' ? '13:00' : '08:00');
+    ATT.outTime = rec.raw_out_time || (ATT.leaveType === 'pm_half' ? '12:00' : '17:00');
     ATT.noMeal = !!rec.no_meal;
     ATT.editingId = Number(rec.id) || 0;
   } else {
-    ATT.inTime = '08:00'; ATT.outTime = '17:00'; ATT.noMeal = false; ATT.editingId = 0;
+    ATT.inTime = '08:00'; ATT.outTime = '17:00'; ATT.noMeal = false; ATT.leaveType = ''; ATT.editingId = 0;
   }
 }
 // 2026-12-30.11: 근퇴 날짜 ◀ ▶ 이동 — 무전해·은도금 공통 date-nav 와 동일 · 날짜 변경 → 당일 기록 조회·저장·주간 카드 연동 유지
@@ -11314,14 +11408,18 @@ function attOptList(list, cur, title){
   return l.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
 }
 function attRecordRowHTML(r){
-  const ot = attOvertimeMinutes(r.in_time, r.out_time);
-  return `<tr data-att-id="${Number(r.id) || 0}" data-att-row="${esc(r.work_date)}">`
-    + `<td>${esc(String(r.work_date || '').slice(5).replace('-', '/'))}</td>`
+  const lt = attNormLeave(r.leave_type);
+  const ot = attRecordOt(r);
+  const badge = lt ? `<span class="att-leave-badge">${esc(attLeaveLabel(lt))}</span>` : '';
+  const inT = lt === 'annual' ? '-' : (r.in_time || '');
+  const outT = lt === 'annual' ? '-' : (r.out_time || '');
+  return `<tr data-att-id="${Number(r.id) || 0}" data-att-row="${esc(r.work_date)}" data-leave="${esc(lt)}">`
+    + `<td>${esc(String(r.work_date || '').slice(5).replace('-', '/'))}${badge}</td>`
     + `<td>${esc(r.line || '-')}</td>`
     + `<td>${esc(r.name || '')}</td>`
-    + `<td>${esc(r.in_time || '')}</td>`
-    + `<td>${esc(r.out_time || '')}</td>`
-    + `<td>${r.no_meal ? 'X' : 'O'}</td>`
+    + `<td>${esc(inT)}</td>`
+    + `<td>${esc(outT)}</td>`
+    + `<td>${lt === 'annual' ? '-' : (r.no_meal ? 'X' : 'O')}</td>`
     + `<td class="att-ot${ot > 0 ? ' has' : ''}">${esc(attFmtH(ot))}</td></tr>`;
 }
 function attTableHTML(rows, emptyMsg, tableId){
@@ -11332,13 +11430,17 @@ function attTableHTML(rows, emptyMsg, tableId){
 /* ---------- 2026-12-30.11: 권한별 하단 주간 표 — 내 주간 날짜별 표(진함 5열 / 합계 푸터) · 인원별 요약(5열) · 주간 네비 ---------- */
 function attMyWeekTableHTML(rows, tableId){
   const body = rows.length ? rows.map(r => {
-    const ot = attOvertimeMinutes(r.in_time, r.out_time);
-    const w = attWorkMinutes(r.in_time, r.out_time);
-    return `<tr data-att-id="${Number(r.id) || 0}" data-att-row="${esc(r.work_date)}" data-work-min="${w}">`
-      + `<td>${esc(String(r.work_date || '').slice(5).replace('-', '/'))}</td>`
-      + `<td>${esc(r.in_time || '')}</td>`
-      + `<td>${esc(r.out_time || '')}</td>`
-      + `<td>${r.no_meal ? 'X' : 'O'}</td>`
+    const lt = attNormLeave(r.leave_type);
+    const ot = attRecordOt(r);
+    const w = attRecordWork(r);
+    const badge = lt ? `<span class="att-leave-badge">${esc(attLeaveLabel(lt))}</span>` : '';
+    const inT = lt === 'annual' ? '-' : (r.in_time || '');
+    const outT = lt === 'annual' ? '-' : (r.out_time || '');
+    return `<tr data-att-id="${Number(r.id) || 0}" data-att-row="${esc(r.work_date)}" data-work-min="${w}" data-leave="${esc(lt)}">`
+      + `<td>${esc(String(r.work_date || '').slice(5).replace('-', '/'))}${badge}</td>`
+      + `<td>${esc(inT)}</td>`
+      + `<td>${esc(outT)}</td>`
+      + `<td>${lt === 'annual' ? '-' : (r.no_meal ? 'X' : 'O')}</td>`
       + `<td class="att-ot${ot > 0 ? ' has' : ''}">${esc(attFmtH(ot))}</td></tr>`;
   }).join('') : `<tr class="att-empty-row"><td colspan="5">이 주에 기록이 없어요.</td></tr>`;
   return `<div class="att-table-wrap"><table class="att-table att-my-table" id="${tableId}">`
@@ -11406,11 +11508,22 @@ function renderAttendance(){
       <div class="att-no-name">옵션에서 내 이름을 먼저 등록해 주세요.<button type="button" class="btn-sm" id="attOpenOptBtn">옵션 열기</button></div>
     </div>`;
   } else {
-    const inH = (ATT.inTime || '08:00').slice(0, 2), inM = (ATT.inTime || '08:00').slice(3, 5);
-    const outH = (ATT.outTime || '17:00').slice(0, 2), outM = (ATT.outTime || '17:00').slice(3, 5);
-    const cooked = attOutTime(ATT.outTime, ATT.noMeal);
-    const wMin = attWorkMinutes(ATT.inTime, cooked), wOt = Math.max(0, wMin - ATT_STD_WORK_MIN);
-    html += `<div class="card att-form-card" id="attFormCard">
+    // 2026-12-30.12: 근태 구분 체크박스(오전반차·오후반차·연차·조퇴) — 상호 배타 · 구분별 시간/식사X 비활성화
+    const lt = attNormLeave(ATT.leaveType);
+    // 2026-12-30.12: 반차는 자동 입력된 시각을 사용자가 직접 수정할 수 있으므로 disabled 는 연차만
+    const inDis = (lt === 'annual');
+    const outDis = (lt === 'annual');
+    const mealDis = (lt === 'pm_half' || lt === 'annual' || lt === 'early');
+    const inVal = lt === 'annual' ? '' : (ATT.inTime || '08:00');
+    const outVal = lt === 'annual' ? '' : (ATT.outTime || '17:00');
+    const inH = (inVal || '08:00').slice(0, 2), inM = (inVal || '08:00').slice(3, 5);
+    const outH = (outVal || '17:00').slice(0, 2), outM = (outVal || '17:00').slice(3, 5);
+    const cooked = attEffectiveOut(outVal, ATT.noMeal, lt);
+    const wMin = attWorkMinutes(inVal, cooked, lt), wOt = attOvertimeMinutes(inVal, cooked, lt);
+    const leaveChecks = ATT_LEAVE_OPTIONS.map(o => `<label class="att-leave-chk${lt === o.key ? ' on' : ''}"><input type="checkbox" data-att-leave="${o.key}"${lt === o.key ? ' checked' : ''}><span>${o.name}</span></label>`).join('');
+    const outPv = lt === 'annual' ? '연차' : (cooked || '');
+    const workPv = lt === 'annual' ? '연차 (근무 0h)' : (attFmtH(wMin) + ' · 잔업 ' + attFmtH(wOt));
+    html += `<div class="card att-form-card" id="attFormCard" data-leave="${esc(lt)}">
       <div class="att-form-hd"><b>근퇴 기록</b><span class="att-me">내 이름 · <em>${esc(myName)}</em>${attMyLine(myName) ? ' · ' + esc(attMyLine(myName)) : ''}</span></div>
       <div class="att-field"><label for="attDate">날짜</label>
         <div class="date-nav">
@@ -11421,26 +11534,30 @@ function renderAttendance(){
           <button type="button" class="lb-nav-btn" id="attNextDate" aria-label="다음 날짜" title="다음 날짜 (+1일)">▶</button>
         </div>
       </div>
+      <div class="att-field att-leave-field"><label>근태 구분</label>
+        <div class="att-leave-row" role="group" aria-label="근태 구분 (하나만 선택)">${leaveChecks}</div>
+        <div class="att-hint">오전반차 13:00 · 오후반차 12:00 자동 입력(수정 가능) · 연차 0h · 조퇴는 출근~퇴근으로 계산</div>
+      </div>
       <div class="att-field"><label for="attInManual">출근 시간</label>
         <div class="att-time-row">
-          <input type="text" id="attInManual" inputmode="numeric" maxlength="5" placeholder="0800" value="${esc(ATT.inTime)}" aria-label="출근 시간 직접 입력">
-          <select id="attInH" aria-label="출근 시">${attOptList(ATT_IN_HOURS, inH, '시')}</select>
+          <input type="text" id="attInManual" inputmode="numeric" maxlength="5" placeholder="0800" value="${esc(inVal)}" aria-label="출근 시간 직접 입력"${inDis ? ' disabled' : ''}>
+          <select id="attInH" aria-label="출근 시"${inDis ? ' disabled' : ''}>${attOptList(ATT_IN_HOURS, inH, '시')}</select>
           <span class="att-colon">:</span>
-          <select id="attInM" aria-label="출근 분">${attOptList(ATT_IN_MINS, inM, '분')}</select>
+          <select id="attInM" aria-label="출근 분"${inDis ? ' disabled' : ''}>${attOptList(ATT_IN_MINS, inM, '분')}</select>
         </div>
       </div>
       <div class="att-field"><label for="attOutManual">퇴근 시간</label>
         <div class="att-time-row">
-          <input type="text" id="attOutManual" inputmode="numeric" maxlength="5" placeholder="1700" value="${esc(ATT.outTime)}" aria-label="퇴근 시간 직접 입력">
-          <select id="attOutH" aria-label="퇴근 시">${attOptList(ATT_OUT_HOURS, outH, '시')}</select>
+          <input type="text" id="attOutManual" inputmode="numeric" maxlength="5" placeholder="1700" value="${esc(outVal)}" aria-label="퇴근 시간 직접 입력"${outDis ? ' disabled' : ''}>
+          <select id="attOutH" aria-label="퇴근 시"${outDis ? ' disabled' : ''}>${attOptList(ATT_OUT_HOURS, outH, '시')}</select>
           <span class="att-colon">:</span>
-          <select id="attOutM" aria-label="퇴근 분">${attOptList(ATT_OUT_MINS, outM, '분')}</select>
-          <label class="att-nomeal"><input type="checkbox" id="attNoMeal"${ATT.noMeal ? ' checked' : ''}><span>식사X</span></label>
+          <select id="attOutM" aria-label="퇴근 분"${outDis ? ' disabled' : ''}>${attOptList(ATT_OUT_MINS, outM, '분')}</select>
+          <label class="att-nomeal${mealDis ? ' disabled' : ''}"><input type="checkbox" id="attNoMeal"${(ATT.noMeal && !mealDis) ? ' checked' : ''}${mealDis ? ' disabled' : ''}><span>식사X</span></label>
         </div>
         <div class="att-hint">식사X: 17:00은 그대로, 그 외 +30분</div>
       </div>
-      <div class="att-preview"><span>기록 퇴근 시간</span><b id="attOutPreview">${esc(cooked)}</b></div>
-      <div class="att-preview att-work-preview"><span>예상 근무 · 잔업</span><b id="attWorkPreview">${esc(attFmtH(wMin) + ' · 잔업 ' + attFmtH(wOt))}</b></div>
+      <div class="att-preview"><span>기록 퇴근 시간</span><b id="attOutPreview">${esc(outPv)}</b></div>
+      <div class="att-preview att-work-preview"><span>예상 근무 · 잔업</span><b id="attWorkPreview">${esc(workPv)}</b></div>
       <div class="df-form-msg${ATT.msg ? ' err' : ''}" id="attMsg">${esc(ATT.msg || '')}</div>
       <div class="att-actions">
         ${ATT.editingId ? '<button type="button" class="btn att-del-btn" id="attDeleteBtn">삭제</button>' : ''}
@@ -11466,7 +11583,7 @@ function renderAttendance(){
   const myWeekRows = weekRows.filter(r => myName && r.name === myName)
     .sort((a, b) => String(a.work_date).localeCompare(String(b.work_date)) || (Number(a.id) || 0) - (Number(b.id) || 0));
   let myWork = 0, myOt = 0;
-  for (const r of myWeekRows){ const w = attWorkMinutes(r.in_time, r.out_time); myWork += w; myOt += Math.max(0, w - ATT_STD_WORK_MIN); }
+  for (const r of myWeekRows){ myWork += attRecordWork(r); myOt += attRecordOt(r); }
   const myRem = limitH * 60 - myWork;
   const totals = attWeekTotals(weekRows, ws);
   if (isAdmin){
@@ -11515,10 +11632,16 @@ function renderAttendance(){
   try { navSync(); } catch(e){}
 }
 function attUpdatePreview(){
-  const cooked = attOutTime(ATT.outTime, ATT.noMeal);
-  const pv = $('#attOutPreview'); if (pv) pv.textContent = cooked || '';
+  const lt = attNormLeave(ATT.leaveType);
+  const inVal = lt === 'annual' ? '' : ATT.inTime;
+  const outVal = lt === 'annual' ? '' : ATT.outTime;
+  const cooked = attEffectiveOut(outVal, ATT.noMeal, lt);
+  const pv = $('#attOutPreview'); if (pv) pv.textContent = lt === 'annual' ? '연차' : (cooked || '');
   const wp = $('#attWorkPreview');
-  if (wp){ const w = attWorkMinutes(ATT.inTime, cooked), ot = Math.max(0, w - ATT_STD_WORK_MIN); wp.textContent = attFmtH(w) + ' · 잔업 ' + attFmtH(ot); }
+  if (wp){
+    if (lt === 'annual') wp.textContent = '연차 (근무 0h)';
+    else { const w = attWorkMinutes(inVal, cooked, lt), ot = attOvertimeMinutes(inVal, cooked, lt); wp.textContent = attFmtH(w) + ' · 잔업 ' + attFmtH(ot); }
+  }
 }
 async function attToggleSpecialWeek(){
   if (ATT.specBusy) return;
@@ -11557,16 +11680,20 @@ async function attSave(){
   const myName = getUserName();
   if (!myName){ toast('옵션에서 내 이름을 먼저 등록해 주세요'); return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ATT.date || '')){ ATT.msg = '날짜를 선택해 주세요'; renderAttendance(); return; }
-  const inT = attParseTime(ATT.inTime), outT = attParseTime(ATT.outTime);
-  if (!inT){ ATT.msg = '출근 시간을 확인해 주세요 (예: 0800 / 08:00)'; renderAttendance(); return; }
-  if (!outT){ ATT.msg = '퇴근 시간을 확인해 주세요 (예: 1900 / 19:00)'; renderAttendance(); return; }
+  // 2026-12-30.12: 근태 구분별 시간 정규화 (연차=시간 없음 · 오전반차 출근 13:00 · 오후반차 퇴근 12:00 · 조퇴 자유)
+  const lt = attNormLeave(ATT.leaveType);
+  const inT = lt === 'annual' ? '' : attParseTime(ATT.inTime);
+  const outT = lt === 'annual' ? '' : attParseTime(ATT.outTime);
+  if (lt !== 'annual' && !inT){ ATT.msg = '출근 시간을 확인해 주세요 (예: 0800 / 08:00)'; renderAttendance(); return; }
+  if (lt !== 'annual' && !outT){ ATT.msg = '퇴근 시간을 확인해 주세요 (예: 1900 / 19:00)'; renderAttendance(); return; }
   if (ATT.busy) return;
   ATT.busy = true; ATT.msg = '';
   const btn = $('#attSaveBtn'); if (btn){ btn.disabled = true; btn.textContent = '저장 중…'; }
+  const noMealSend = (lt === 'pm_half' || lt === 'annual' || lt === 'early') ? false : !!ATT.noMeal;
   try {
     const res = await fetch('/api/attendance', {
       method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, attAuthHeaders()),
-      body: JSON.stringify({ work_date: ATT.date, name: myName, in_time: inT, raw_out_time: outT, no_meal: !!ATT.noMeal, line: attMyLine(myName) })
+      body: JSON.stringify({ work_date: ATT.date, name: myName, in_time: inT, raw_out_time: outT, no_meal: noMealSend, leave_type: lt, line: attMyLine(myName) })
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
@@ -11629,6 +11756,30 @@ function bindAttendanceShell(){
   });
   root.addEventListener('change', (e) => {
     const t = e.target;
+    // 2026-12-30.12: 근태 구분 체크박스 — 상호 배타 · 오전반차 13:00 / 오후반차 12:00 자동 채움(그 후 자유롭게 수정 가능)
+    const lv = (t && t.dataset) ? t.dataset.attLeave : '';
+    if (lv){
+      const prev = attNormLeave(ATT.leaveType);
+      ATT.leaveType = t.checked ? attNormLeave(lv) : '';
+      ATT.msg = '';
+      if (ATT.leaveType === 'am_half'){
+        ATT.inTime = '13:00';
+        if (!(attToMin(ATT.outTime) > 13 * 60)) ATT.outTime = '17:00';
+      }
+      else if (ATT.leaveType === 'pm_half'){
+        ATT.outTime = '12:00';
+        if (!(attToMin(ATT.inTime) < 12 * 60)) ATT.inTime = '08:00';
+        ATT.noMeal = false;
+      }
+      else if (ATT.leaveType === 'early'){ ATT.noMeal = false; }
+      else if (ATT.leaveType === 'annual'){ ATT.noMeal = false; }
+      else if (!ATT.leaveType){
+        // 체크 해제 → 기본 근무 시간(08:00~17:00)으로 복귀
+        ATT.inTime = '08:00'; ATT.outTime = '17:00';
+      }
+      renderAttendance();
+      return;
+    }
     if (t.id === 'attDate'){ ATT.date = t.value || attKstToday(); ATT.weekRef = attWeekStart(ATT.date) || attKstToday(); ATT.msg = ''; attSyncFromRecord(); renderAttendance(); return; }
     if (t.id === 'attInH' || t.id === 'attInM'){
       const hh = $('#attInH').value, mm = $('#attInM').value;
@@ -11736,8 +11887,8 @@ async function silentCheck(opts){
     if (!r.ok) return false;
     const j = await r.json().catch(() => ({}));
     if (!j || !j.ok) return false;
-    // 2026-12-30.5: rev 와 무관하게 '입력 중' 목록은 매 응답마다 반영(추가 요청 없이 인스턴트 감지)
-    try { presenceApplyRemote(j.presence); } catch(e){}
+    // 2026-12-30.12: rev 와 무관하게 잠금 목록은 매 응답마다 반영 — serverNow 기준 ageMs 로 시계 오차 보정
+    try { presenceApplyRemote(j.presence, j.serverNow); } catch(e){}
     const rev = Number(j.rev) || 0;
     const revChanged = (SYNC.rev === null) ? true : (rev !== SYNC.rev);
     if (!revChanged && !opts.force) return false;
@@ -11811,17 +11962,25 @@ function initRealtimeSync(){
 }
 
 /* ============================================================
-   7-2. 페이지별 '이름 입력 중' 인스턴트 알림 (2026-12-30.5)
-   · 같은 탭(무전해·은도금·로딩바·약품·불량·달력)에서 본인이 아닌 다른 사용자가 입력 중이면
-     상단에 "배현혁 입력 중" 을 띄운다 (여러 명이면 "배현혁, 권태혁 입력 중" / "배현혁 외 2명 입력 중").
-   · 내가 입력 중인 동안만 서버(D1 editing_presence)에 기록하고 6초마다 갱신(heartbeat),
-     blur·저장·탭 이동·페이지 종료 시 즉시 active:false 로 지운다 → 상대 화면에서 바로 사라진다.
-   · 5.5초마다 가볍게(현재 탭 분량만) 확인하고, 탭을 누를 때·화면 복귀 시 즉시 한 번 더 확인한다.
-     /api/sync-rev 응답의 presence 배열도 함께 반영해 추가 요청 없이 빨리 잡힌다.
+   7-2. 페이지별 실시간 편집 잠금 (2026-12-30.12)
+   · 같은 탭(무전해·은도금·로딩바·약품·불량·달력·근퇴)에서 다른 기기가 입력 중이면 그 페이지를 잠그고
+     상단에 "OO 입력 중" 배너(빨강)를 띄운다. (페이지당 1인 편집 잠금)
+   · 아무도 입력 중이 아니면 잠금 지연 없이 바로 입력 가능하다.
+   · 내가 입력 중인 동안만 서버(D1 editing_presence)에 기록하고 3.5초마다 갱신(heartbeat, TTL 12초),
+     blur(900ms 유예)·저장·탭 이동·계산기 닫기·페이지 종료 시 즉시 active:false 로 지운다.
+   · 화면이 보이면 2초마다 현재 탭의 잠금 상태를 확인(서버 ageMs 기준 — 휴대폰 시계 오차 무관).
+   · 직전까지 OO가 잠금 중이었는데 풀리면 초록색 "OO 입력 완료 · 이제 입력할 수 있어요" 배너를 4초간 띄우고
+     즉시 입력 잠금을 해제한다.
+   · 잠긴 동안에도 탭 이동·스크롤·뒤로가기·다른 탭 보기는 막지 않는다.
    ============================================================ */
 const PRESENCE_KEY = 'team4_device_id';
 const PRESENCE_LABELS = { electroless: '무전해', silver: '은도금', loading: '로딩바', chem: '약품', defects: '불량', calendar: '달력', attendance: '근퇴' };
-const PRESENCE = { id: '', tab: '', beat: 0, beatTimer: 0, pollTimer: 0, busy: false, sig: '', all: [], offTimer: 0 };
+const PRESENCE_TTL_MS = 12000;         // 서버 TTL 과 동일 (12초 무응답 → 자동 해제)
+const PRESENCE_POLL_MS = 2000;         // 화면이 보일 때 2초마다 현재 탭 잠금 확인
+const PRESENCE_HEARTBEAT_MS = 3500;    // 내가 입력 중일 때 3.5초마다 갱신
+const PRESENCE_DONE_MS = 4000;         // "OO 입력 완료" 초록 배너 유지 시간
+const PRESENCE = { id: '', tab: '', beat: 0, beatTimer: 0, pollTimer: 0, busy: false, sig: '', all: [], offTimer: 0,
+  holder: null, viewTab: '', done: null, doneTimer: 0, locked: false, lastPollAt: 0, lastToastAt: 0, postSeq: 0 };
 function presenceDeviceId(){
   if (PRESENCE.id) return PRESENCE.id;
   let id = '';
@@ -11859,7 +12018,7 @@ function presenceTabOf(el){
   if (el.closest('#app')) return 'electroless';
   return '';
 }
-// 지금 화면(탭)에서 알림을 보여줄 페이지 — 옵션·공지·Calc·EDU 화면에서는 표시하지 않는다
+// 지금 화면(탭)에서 알림·잠금을 적용할 페이지 — 옵션·공지·Calc·EDU 화면에서는 해당 없음
 function presenceViewTab(){
   try { if (CAL.open) return 'calendar'; } catch(e){}
   if (AGC.open) return 'silver';
@@ -11874,50 +12033,29 @@ function presenceEditingTab(){
   try { if (CAL.editing) return 'calendar'; } catch(e){}
   return '';
 }
-function presencePost(active, tab){
-  if (!tab) return;
-  const payload = JSON.stringify({ tab, name: getUserName(), deviceId: presenceDeviceId(), active: !!active });
-  try {
-    if (!active && navigator.sendBeacon){
-      const blob = new Blob([payload], { type: 'application/json' });
-      if (navigator.sendBeacon('/api/presence', blob)) return;
-    }
-  } catch(e){}
-  try {
-    fetch('/api/presence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, cache: 'no-store', keepalive: !active }).catch(() => {});
-  } catch(e){}
+// 서버 기준 나이(ageMs) + 받은 뒤 흐른 로컬 경과시간 — 휴대폰 시계가 서버와 달라도 영향 없음
+function presenceAgeMs(x){
+  const base = Math.max(0, Number(x && x.ageMs) || 0);
+  const recvAt = Number(x && x.recvAt) || Date.now();
+  return base + Math.max(0, Date.now() - recvAt);
 }
-function presenceStart(tab){
-  if (!tab) return;
-  if (PRESENCE.tab === tab && PRESENCE.beatTimer) return;
-  if (PRESENCE.tab && PRESENCE.tab !== tab) presencePost(false, PRESENCE.tab);
-  PRESENCE.tab = tab;
-  PRESENCE.beat = Date.now();
-  presencePost(true, tab);
-  clearInterval(PRESENCE.beatTimer);
-  PRESENCE.beatTimer = setInterval(() => {
-    if (document.visibilityState === 'hidden'){ presenceStop(); return; }
-    const cur = presenceEditingTab();
-    if (!cur){ presenceStop(); return; }
-    if (cur !== PRESENCE.tab){ presencePost(false, PRESENCE.tab); PRESENCE.tab = cur; }
-    PRESENCE.beat = Date.now();
-    presencePost(true, PRESENCE.tab);
-  }, 6000);
+function presenceActiveList(list){
+  return (list || []).filter(x => x && x.tab && presenceAgeMs(x) < PRESENCE_TTL_MS);
 }
-function presenceStop(){
-  clearInterval(PRESENCE.beatTimer); PRESENCE.beatTimer = 0;
-  clearTimeout(PRESENCE.offTimer); PRESENCE.offTimer = 0;
-  const tab = PRESENCE.tab;
-  PRESENCE.tab = ''; PRESENCE.beat = 0;
-  if (tab) presencePost(false, tab);
-}
-function presenceRecheck(){
-  const t = presenceEditingTab();
-  if (t) presenceStart(t); else presenceStop();
+function presenceHolderOf(list, tab){
+  let best = null;
+  for (const x of (list || [])){
+    if (!x || String(x.tab) !== tab) continue;
+    if (String(x.deviceId || x.device_id || '') === PRESENCE.id) continue;
+    if (presenceAgeMs(x) >= PRESENCE_TTL_MS) continue;
+    if (!best || (Number(x.updatedAt) || 0) > (Number(best.updatedAt) || 0)) best = x;
+  }
+  if (!best) return null;
+  return { tab: best.tab, deviceId: String(best.deviceId || best.device_id || ''), name: String(best.name || '').trim() || '누군가', updatedAt: Number(best.updatedAt) || 0 };
 }
 function presenceNames(list, tab){
   const names = [];
-  for (const x of (list || [])){
+  for (const x of presenceActiveList(list || [])){
     if (!x || String(x.tab) !== tab) continue;
     if (String(x.deviceId || x.device_id || '') === PRESENCE.id) continue;
     const n = String(x.name || '').trim() || '누군가';
@@ -11931,59 +12069,256 @@ function presenceText(names){
   if (names.length === 2) return names[0] + ', ' + names[1] + ' 입력 중';
   return names[0] + ' 외 ' + (names.length - 1) + '명 입력 중';
 }
-function presenceRender(){
+function presenceBarShow(kind, text, tab){
   const bar = $('#presenceBar'); if (!bar) return;
-  const tab = presenceViewTab();
-  const names = tab ? presenceNames(PRESENCE.all, tab) : [];
-  const text = presenceText(names);
-  if (!text){
-    if (PRESENCE.sig || bar.classList.contains('show')){
-      bar.classList.remove('show');
-      bar.setAttribute('aria-hidden', 'true');
-    }
-    PRESENCE.sig = '';
-    return;
-  }
-  const sig = tab + '|' + text;
+  const sig = kind + '|' + tab + '|' + text;
   if (sig === PRESENCE.sig){ bar.classList.add('show'); return; }
   PRESENCE.sig = sig;
   const who = $('#presenceWho'); if (who) who.textContent = text;
   const lab = $('#presenceTab'); if (lab) lab.textContent = PRESENCE_LABELS[tab] || '';
+  bar.classList.toggle('done', kind === 'done');
   bar.setAttribute('aria-hidden', 'false');
   bar.classList.add('show');
+}
+function presenceBarHide(){
+  const bar = $('#presenceBar'); if (!bar) return;
+  if (PRESENCE.sig || bar.classList.contains('show')){
+    bar.classList.remove('show');
+    bar.classList.remove('done');
+    bar.setAttribute('aria-hidden', 'true');
+  }
+  const who = $('#presenceWho'); if (who) who.textContent = '';
+  const lab = $('#presenceTab'); if (lab) lab.textContent = '';
+  PRESENCE.sig = '';
+}
+function presenceToastLocked(name, force){
+  const now = Date.now();
+  if (!force && now - PRESENCE.lastToastAt < 1500) return;
+  PRESENCE.lastToastAt = now;
+  try { toast((name || '누군가') + ' 입력 중이에요. 끝나면 바로 입력할 수 있어요.'); } catch(e){}
+}
+function presenceSetLocked(locked){
+  const next = !!locked;
+  const changed = PRESENCE.locked !== next;
+  PRESENCE.locked = next;
+  try { document.body.classList.toggle('pl-locked', next); } catch(e){}
+  if (next && changed){
+    // 잠금 적용 순간 이미 포커스가 있으면 해제(커서 튐 방지) · 은도금 간이계산기 열려 있으면 닫기
+    try {
+      const ae = document.activeElement;
+      if (ae && ae !== document.body && (presenceEditable(ae) || (ae.closest && ae.closest('#agCalcHost')))){
+        const tt = presenceTabOf(ae), vt = presenceViewTab();
+        if (!tt || tt === vt){ if (ae.blur) ae.blur(); }
+      }
+    } catch(e){}
+    try { if (AGC.open && presenceViewTab() === 'silver') agcClose(); } catch(e){}
+  }
+}
+function presenceRender(){
+  const bar = $('#presenceBar'); if (!bar) return;
+  const tab = presenceViewTab();
+  if (tab !== PRESENCE.viewTab){
+    // 다른 화면으로 이동 — 이전 화면 기준 완료 배너·잠금 상태 초기화
+    PRESENCE.viewTab = tab;
+    if (PRESENCE.doneTimer){ clearTimeout(PRESENCE.doneTimer); PRESENCE.doneTimer = 0; }
+    PRESENCE.done = null;
+    PRESENCE.holder = null;
+  }
+  const list = presenceActiveList(PRESENCE.all);
+  const holder = tab ? presenceHolderOf(list, tab) : null;
+  if (holder){
+    if (PRESENCE.doneTimer){ clearTimeout(PRESENCE.doneTimer); PRESENCE.doneTimer = 0; PRESENCE.done = null; }
+    PRESENCE.holder = holder;
+    presenceSetLocked(true);
+    presenceBarShow('lock', holder.name + ' 입력 중', tab);
+    return;
+  }
+  const prev = PRESENCE.holder;
+  PRESENCE.holder = null;
+  presenceSetLocked(false);
+  if (tab && prev && prev.tab === tab){
+    // 직전까지 OO 입력 중 → 해제: 초록 "OO 입력 완료 · 이제 입력할 수 있어요" 4초
+    const name = prev.name || '누군가';
+    PRESENCE.done = { tab, name };
+    presenceBarShow('done', name + ' 입력 완료 · 이제 입력할 수 있어요', tab);
+    if (PRESENCE.doneTimer) clearTimeout(PRESENCE.doneTimer);
+    PRESENCE.doneTimer = setTimeout(() => {
+      PRESENCE.doneTimer = 0; PRESENCE.done = null;
+      const curTab = presenceViewTab();
+      const curList = presenceActiveList(PRESENCE.all);
+      if (!curTab || !presenceHolderOf(curList, curTab)) presenceBarHide();
+    }, PRESENCE_DONE_MS);
+    return;
+  }
+  if (PRESENCE.done && PRESENCE.done.tab === tab) return;   // 완료 배너 유지 중
+  presenceBarHide();
+}
+function presencePost(active, tab){
+  if (!tab) return Promise.resolve(null);
+  const payload = JSON.stringify({ tab, name: getUserName(), deviceId: presenceDeviceId(), active: !!active });
+  if (!active){
+    try {
+      if (navigator.sendBeacon){
+        const blob = new Blob([payload], { type: 'application/json' });
+        if (navigator.sendBeacon('/api/presence', blob)) return Promise.resolve(null);
+      }
+    } catch(e){}
+    try {
+      fetch('/api/presence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, cache: 'no-store', keepalive: true }).catch(() => {});
+    } catch(e){}
+    return Promise.resolve(null);
+  }
+  const seq = ++PRESENCE.postSeq;
+  try {
+    return fetch('/api/presence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, cache: 'no-store' })
+      .then(r => r.json().catch(() => null))
+      .then(j => {
+        if (j && j.locked && j.holder && seq === PRESENCE.postSeq) presenceHandleLocked(j.holder);
+        return j;
+      }).catch(() => null);
+  } catch(e){ return Promise.resolve(null); }
+}
+// B가 입력하려는 순간 경합으로 서버가 locked:true 를 반환 → 즉시 포커스 해제(+계산기 닫기) · holder 즉시 적용
+function presenceHandleLocked(holder){
+  if (!holder || !holder.tab) return;
+  clearInterval(PRESENCE.beatTimer); PRESENCE.beatTimer = 0;
+  clearTimeout(PRESENCE.offTimer); PRESENCE.offTimer = 0;
+  const ownTab = PRESENCE.tab;
+  PRESENCE.tab = ''; PRESENCE.beat = 0;
+  if (ownTab && ownTab !== holder.tab) presencePost(false, ownTab);
+  const recvAt = Date.now();
+  PRESENCE.all = PRESENCE.all.filter(x => !(x && x.tab === holder.tab && String(x.deviceId) === String(holder.deviceId)));
+  PRESENCE.all.push({ tab: holder.tab, deviceId: String(holder.deviceId || ''), name: String(holder.name || '').trim() || '누군가',
+    updatedAt: Number(holder.updatedAt) || 0, ageMs: Math.max(0, Number(holder.ageMs) || 0), recvAt });
+  try {
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && (presenceEditable(ae) || (ae.closest && ae.closest('#agCalcHost')))){
+      const tt = presenceTabOf(ae), vt = presenceViewTab();
+      if (!tt || tt === vt || tt === holder.tab){ if (ae.blur) ae.blur(); }
+    }
+  } catch(e){}
+  try { if (AGC.open && presenceViewTab() === holder.tab) agcClose(); } catch(e){}
+  presenceRender();
+  presenceToastLocked(holder.name, true);
+}
+function presenceStart(tab){
+  if (!tab) return;
+  // 다른 기기가 잠금 중이면 시작하지 않는다 (커서 튐 방지)
+  if (PRESENCE.holder && PRESENCE.holder.tab === tab) return;
+  if (PRESENCE.tab === tab && PRESENCE.beatTimer) return;
+  if (PRESENCE.tab && PRESENCE.tab !== tab) presencePost(false, PRESENCE.tab);
+  PRESENCE.tab = tab;
+  PRESENCE.beat = Date.now();
+  presencePost(true, tab);
+  clearInterval(PRESENCE.beatTimer);
+  PRESENCE.beatTimer = setInterval(() => {
+    if (document.visibilityState === 'hidden'){ presenceStop(); return; }
+    const cur = presenceEditingTab();
+    if (!cur){ presenceStop(); return; }
+    if (PRESENCE.holder && PRESENCE.holder.tab === cur){ presenceStop(); return; }
+    if (cur !== PRESENCE.tab){ presencePost(false, PRESENCE.tab); PRESENCE.tab = cur; }
+    PRESENCE.beat = Date.now();
+    presencePost(true, PRESENCE.tab);
+  }, PRESENCE_HEARTBEAT_MS);
+}
+function presenceStop(){
+  clearInterval(PRESENCE.beatTimer); PRESENCE.beatTimer = 0;
+  clearTimeout(PRESENCE.offTimer); PRESENCE.offTimer = 0;
+  const tab = PRESENCE.tab;
+  PRESENCE.tab = ''; PRESENCE.beat = 0;
+  if (tab) presencePost(false, tab);
+}
+function presenceRecheck(){
+  const t = presenceEditingTab();
+  if (t) presenceStart(t); else presenceStop();
+}
+// 잠금 중 터치/포커스/클릭을 가로챌 입력·저장·편집 컨트롤 (스크롤·탭 이동·뒤로가기·날짜 이동 버튼은 제외)
+function presenceLockable(el){
+  if (!el || !el.closest) return false;
+  const tag = (el.tagName || '').toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (el.isContentEditable) return true;
+  if (el.closest('.ag-dm')) return true;
+  if (el.closest('#agCalcHost')) return true;
+  if (el.closest('.lb-save-btn, .cal-save-btn, #calEditSave, #dfApproveSave, #dfEditSave, #chemEditSave, #chemCtrlSave, #chemTankSave, #agAddRowTopBtn, #agcClose, .agc-add, .agc-rm, .agc-apply, .agc-del')) return true;
+  if (tag === 'BUTTON' && el.closest('#attFormCard')) return true;
+  return false;
+}
+function presenceGuardBlocked(e){
+  if (!PRESENCE.locked || !PRESENCE.holder) return false;
+  const t = e && e.target;
+  if (!t || !t.closest) return false;
+  if (!presenceLockable(t)) return false;
+  const vt = presenceViewTab();
+  if (!vt) return false;
+  return presenceTabOf(t) === vt;
+}
+function presenceGuard(e){
+  if (!presenceGuardBlocked(e)) return;
+  const name = (PRESENCE.holder && PRESENCE.holder.name) || '누군가';
+  try { e.preventDefault(); } catch(err){}
+  try { e.stopPropagation(); } catch(err){}
+  if (e.type === 'focusin' || e.type === 'focus'){
+    const t = e.target;
+    if (t && t.blur) { try { t.blur(); } catch(err){} }
+  }
+  presenceToastLocked(name, false);
+  if (Date.now() - PRESENCE.lastPollAt > 400) { try { presencePoll(true); } catch(err){} }
 }
 async function presencePoll(force){
   if (PRESENCE.busy) return;
   if (!force && document.visibilityState === 'hidden') return;
   const tab = presenceViewTab();
-  if (!tab){ if (PRESENCE.all.length){ PRESENCE.all = []; presenceRender(); } return; }
+  if (!tab){ if (PRESENCE.all.length) PRESENCE.all = []; presenceRender(); return; }
   PRESENCE.busy = true;
+  PRESENCE.lastPollAt = Date.now();
   try {
     const r = await fetch('/api/presence?tab=' + encodeURIComponent(tab) + '&deviceId=' + encodeURIComponent(presenceDeviceId()), { cache: 'no-store' });
     if (!r.ok) return;
     const j = await r.json().catch(() => null);
     if (!j || !j.ok || !Array.isArray(j.list)) return;
+    const recvAt = Date.now();
+    const sn = Number(j.serverNow) || 0;
+    const items = j.list.map(x => ({
+      tab,
+      deviceId: String(x.deviceId || x.device_id || ''),
+      name: String(x.name || ''),
+      updatedAt: Number(x.updatedAt) || 0,
+      ageMs: (x.ageMs !== undefined && x.ageMs !== null) ? Math.max(0, Number(x.ageMs) || 0) : Math.max(0, sn - (Number(x.updatedAt) || 0)),
+      recvAt
+    }));
     // 다른 탭 목록은 그대로 두고 이 탭만 최신으로 교체
-    PRESENCE.all = PRESENCE.all.filter(x => x && x.tab !== tab).concat(j.list.map(x => ({ tab, deviceId: x.deviceId, name: x.name || '', updatedAt: x.updatedAt })));
+    PRESENCE.all = PRESENCE.all.filter(x => x && x.tab !== tab).concat(items);
     presenceRender();
   } catch(e){}
   finally { PRESENCE.busy = false; }
 }
-// /api/sync-rev 응답에 실려 오는 전체 '입력 중' 목록(20초 이내)을 반영 — 추가 요청 없이 즉시 감지
-function presenceApplyRemote(list){
+// /api/sync-rev 응답에 실려 오는 전체 '입력 중' 목록(12초 이내)을 반영 — 추가 요청 없이 즉시 감지
+// 2026-12-30.12: 로컬 Date.now() 와 서버 updatedAt 을 비교하지 않는다 — 서버가 준 ageMs(없으면 serverNow 기준)만 사용
+function presenceApplyRemote(list, serverNow){
   if (!Array.isArray(list)) return;
-  const now = Date.now();
+  const recvAt = Date.now();
+  const sn = Number(serverNow) || 0;
   PRESENCE.all = list
-    .filter(x => x && x.tab && (now - Number(x.updatedAt || 0) < 25000))
-    .map(x => ({ tab: x.tab, deviceId: x.deviceId || x.device_id || '', name: x.name || '', updatedAt: Number(x.updatedAt) || 0 }));
+    .filter(x => x && x.tab)
+    .map(x => ({
+      tab: x.tab,
+      deviceId: String(x.deviceId || x.device_id || ''),
+      name: String(x.name || ''),
+      updatedAt: Number(x.updatedAt) || 0,
+      ageMs: (x.ageMs !== undefined && x.ageMs !== null) ? Math.max(0, Number(x.ageMs) || 0) : Math.max(0, sn - (Number(x.updatedAt) || 0)),
+      recvAt
+    }))
+    .filter(x => (x.ageMs + Math.max(0, Date.now() - recvAt)) < PRESENCE_TTL_MS);
   presenceRender();
 }
 function initPresence(){
   presenceDeviceId();
   if (!PRESENCE.pollTimer){
-    PRESENCE.pollTimer = setInterval(() => { if (document.visibilityState === 'visible') presencePoll(false); }, 5500);
+    PRESENCE.pollTimer = setInterval(() => { if (document.visibilityState === 'visible') presencePoll(false); }, PRESENCE_POLL_MS);
   }
   document.addEventListener('focusin', (e) => {
+    if (presenceGuardBlocked(e)) return;
     if (!presenceEditable(e.target)) return;
     const t = presenceTabOf(e.target);
     if (!t) return;
@@ -11993,6 +12328,7 @@ function initPresence(){
   document.addEventListener('focusout', (e) => {
     if (!presenceEditable(e.target)) return;
     clearTimeout(PRESENCE.offTimer);
+    // iOS native date/select picker 이동 시 섣불리 끊기지 않게 900ms 유예 후 재확인
     PRESENCE.offTimer = setTimeout(() => { PRESENCE.offTimer = 0; if (!presenceEditingTab()) presenceStop(); }, 900);
   }, true);
   document.addEventListener('visibilitychange', () => {
@@ -12002,9 +12338,17 @@ function initPresence(){
   });
   window.addEventListener('pagehide', () => { presenceStop(); });
   window.addEventListener('beforeunload', () => { presenceStop(); });
+  // 잠금 가드 (캡처 단계) — 잠긴 탭의 입력·저장·계산기만 차단, 스크롤·탭 이동·뒤로가기는 그대로
+  ['pointerdown', 'mousedown', 'click', 'focusin'].forEach((ev) => document.addEventListener(ev, presenceGuard, true));
+  // 저장 버튼 클릭 완료 → 입력 종료로 보고 즉시 잠금 해제 (active:false)
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('.lb-save-btn, .cal-save-btn, #calEditSave, #dfApproveSave, #dfEditSave, #chemEditSave, #chemCtrlSave, #chemTankSave') : null;
+    if (!t) return;
+    setTimeout(() => { try { if (PRESENCE.tab && !presenceEditingTab()) presenceStop(); } catch(err){} }, 0);
+  }, false);
   presencePoll(true);
 }
-window.__team4Presence = { poll: presencePoll, render: presenceRender, applyRemote: presenceApplyRemote, state: PRESENCE, start: presenceStart, stop: presenceStop, recheck: presenceRecheck };
+window.__team4Presence = { poll: presencePoll, render: presenceRender, applyRemote: presenceApplyRemote, state: PRESENCE, start: presenceStart, stop: presenceStop, recheck: presenceRecheck, holderOf: presenceHolderOf, activeList: presenceActiveList, guardBlocked: presenceGuardBlocked, post: presencePost, TTL: PRESENCE_TTL_MS, POLL_MS: PRESENCE_POLL_MS, HEARTBEAT_MS: PRESENCE_HEARTBEAT_MS, DONE_MS: PRESENCE_DONE_MS };
 
 if ('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});

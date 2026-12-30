@@ -235,8 +235,11 @@ CREATE TABLE IF NOT EXISTS team_attendance (
   raw_out_time TEXT NOT NULL,
   out_time TEXT NOT NULL,
   no_meal INTEGER NOT NULL DEFAULT 0,
+  leave_type TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   UNIQUE(work_date, name)
 );
+-- 2026-12-30.12: 기존 D1 테이블 마이그레이션 (이미 있으면 무시)
+-- ALTER TABLE team_attendance ADD COLUMN leave_type TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_attendance_date ON team_attendance(work_date);
