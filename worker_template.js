@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.13";
-const TEAM4_UPDATE_NOTE = "하단 메뉴·약품 그래프 손잡이 드래그(밀림 모션·자동 스크롤) · 약품 그래프 이벤트 점 X축 이동(겹침 방지)·크기 축소 · 분석값 점 클릭 말풍선";
+const TEAM4_VERSION = "2026-12-30.14";
+const TEAM4_UPDATE_NOTE = "약품 메인 카드·탱크 상세 기본정보에 약품명 표시 추가 · 약품 메인 그룹핑 배경 카드 표시";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -2852,6 +2852,26 @@ async function handleChemApi(request, env, ctx, url, p) {
     const bathMap = new Map();
     for (const r of ((bathRes && bathRes.results) || [])) bathMap.set(String(r.tank_key || ""), String(r.latest_bath_date || ""));
     for (const t of tanks) t.latest_bath_date = bathMap.get(t.tank_key) || "";
+
+    // 2026-12-30.14: 탱크별 최근 약품명 — 기간과 무관하게 가장 최근에 약품명이 입력된 이벤트(chem_name 우선 · 옛 chemical_name 포함)
+    const chemNameSql = "SELECT tank_key, chem_name, chemical_name, event_date, event_type FROM ("
+      + "SELECT tank_key, chem_name, chemical_name, event_date, event_type, ROW_NUMBER() OVER (PARTITION BY tank_key ORDER BY event_date DESC, created_at DESC, id DESC) AS rn "
+      + "FROM chem_events WHERE TRIM(COALESCE(chem_name, '')) <> '' OR TRIM(COALESCE(chemical_name, '')) <> ''"
+      + (line === "all" ? "" : " AND line_id = ?") + ") WHERE rn = 1";
+    const chemNameRes = line === "all"
+      ? await env.DB.prepare(chemNameSql).all()
+      : await env.DB.prepare(chemNameSql).bind(line).all();
+    const chemNameMap = new Map();
+    for (const r of ((chemNameRes && chemNameRes.results) || [])){
+      const nm = String(r.chem_name || "").trim() || String(r.chemical_name || "").trim();
+      if (nm) chemNameMap.set(String(r.tank_key || ""), { name: nm, date: String(r.event_date || ""), type: String(r.event_type || "") });
+    }
+    for (const t of tanks){
+      const lc = chemNameMap.get(t.tank_key);
+      t.latest_chem_name = lc ? lc.name : "";
+      t.latest_chem_date = lc ? lc.date : "";
+      t.latest_chem_type = lc ? lc.type : "";
+    }
 
     const todayRow = await env.DB.prepare("SELECT COUNT(*) AS cnt, MAX(updated_at) AS latest FROM chem_events WHERE event_date = ?").bind(today).first();
     const todayChemCount = Number((todayRow && todayRow.cnt) || 0);

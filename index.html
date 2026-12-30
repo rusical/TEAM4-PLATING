@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.13">
+<meta name="team4-version" content="2026-12-30.14">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1390,8 +1390,13 @@ body.chem-item-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-
 .chem-tcard-name.is-split{display:block;}
 .chem-tcard-name.is-split .chem-name-l1,.chem-tcard-name.is-split .chem-name-l2{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .chem-tcard-meta{font-size:10.5px;color:var(--muted);font-weight:700;line-height:1.3;display:flex;flex-wrap:wrap;gap:1px 5px;align-items:center;font-variant-numeric:tabular-nums;}
-.chem-tcard-bath{display:flex;align-items:center;margin-top:1px;min-width:0;}
-.chem-tcard-bath .chem-bath-badge{padding:2px 6px;font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+.chem-tcard-bath{display:flex;align-items:center;gap:3px;margin-top:1px;min-width:0;}
+.chem-tcard-bath .chem-bath-badge{padding:2px 6px;font-size:10px;max-width:100%;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto;}
+/* 2026-12-30.14: 최근 약품명 칩 — 메인 카드(건욕 배지 옆 · 말줄임) · 탱크 상세 기본정보 카드 */
+.chem-chem-chip{display:inline-flex;align-items:center;gap:3px;flex:0 1 auto;min-width:0;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-weight:800;white-space:nowrap;}
+.chem-chem-chip .chem-chem-lb{flex:0 0 auto;color:var(--muted);}
+.chem-chem-chip .chem-chem-nm{min-width:0;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chem-tcard-bath .chem-tcard-chem{padding:2px 6px;font-size:10px;line-height:1.2;}
 .chem-tcard-arrow{display:none;}
 .chem-tank-add-row{display:block;width:100%;height:34px;margin-top:2px;border-style:dashed;color:var(--muted);font-weight:800;}
 .chem-section-empty{padding:10px 8px;border:1px dashed var(--line);border-radius:10px;}
@@ -1438,6 +1443,11 @@ body.chem-item-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-
 .chem-tank-hd-code .chem-tank-code{font-size:11.5px;color:#2563eb;font-weight:700;}
 :root[data-theme="dark"] .chem-tank-hd-code,:root[data-theme="dark"] .chem-tank-hd-code .chem-tank-no,:root[data-theme="dark"] .chem-tank-hd-code .chem-tank-code{color:#60a5fa;}
 .chem-tank-hd-row2 #chemBathBadge{min-width:0;white-space:normal;text-align:left;}
+/* 2026-12-30.14: 탱크 상세 기본정보 카드 — 최근 건욕 배지 옆 최근 약품명 칩 */
+.chem-tank-hd-badges{display:flex;align-items:center;gap:5px;min-width:0;flex:1 1 auto;}
+.chem-tank-hd-badges #chemBathBadge{flex:1 1 auto;}
+.chem-tank-chem-chip{padding:3px 8px;font-size:11px;line-height:1.25;max-width:46%;}
+.chem-tank-chem-chip .chem-chem-lb{font-size:9.5px;line-height:1.25;}
 .chem-tank-cfg-icon{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chem-tank-cfg-icon svg{width:19px;height:19px;display:block;}
 .chem-tank-cfg-icon:active{transform:scale(.94);}
@@ -1483,6 +1493,29 @@ body.chem-item-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-
 .chem-link-svg .chem-link-path{fill:none;stroke:#111827;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;opacity:.85;}
 :root[data-theme="dark"] .chem-link-svg .chem-link-path{stroke:#e5e7eb;}
 .chem-link-svg .chem-link-arrow{display:none;}
+/* 2026-12-30.14: 그룹핑 배경 카드 — 같은 group_name 그룹마다 패딩된 카드박스 + 브리지를 2-pass(테두리 → 채움) SVG 로 합쳐
+   임의의 ㄱ·ㄴ·ㄷ·Z 형상도 내부 경계선 없는 단일 통합 배경으로 그린다(카드·연결선 뒤 · 연은한 3색 순환 · 다크 모드 대응) */
+.chem-link-svg .chem-gp .chem-gp-stroke{stroke-width:2.5;stroke-linejoin:round;}
+.chem-link-svg .chem-gp .chem-gp-fill{stroke:none;}
+.chem-link-svg .chem-gp.g0 .chem-gp-stroke{fill:#e9b96b;stroke:#e9b96b;}
+.chem-link-svg .chem-gp.g0 .chem-gp-fill{fill:#fff7ea;}
+.chem-link-svg .chem-gp.g1 .chem-gp-stroke{fill:#9db9ee;stroke:#9db9ee;}
+.chem-link-svg .chem-gp.g1 .chem-gp-fill{fill:#eef4ff;}
+.chem-link-svg .chem-gp.g2 .chem-gp-stroke{fill:#8fd1b8;stroke:#8fd1b8;}
+.chem-link-svg .chem-gp.g2 .chem-gp-fill{fill:#eaf8f2;}
+:root[data-theme="dark"] .chem-link-svg .chem-gp.g0 .chem-gp-stroke{fill:#8a6a2c;stroke:#8a6a2c;}
+:root[data-theme="dark"] .chem-link-svg .chem-gp.g0 .chem-gp-fill{fill:#1f1a10;}
+:root[data-theme="dark"] .chem-link-svg .chem-gp.g1 .chem-gp-stroke{fill:#3c5d96;stroke:#3c5d96;}
+:root[data-theme="dark"] .chem-link-svg .chem-gp.g1 .chem-gp-fill{fill:#101a2c;}
+:root[data-theme="dark"] .chem-link-svg .chem-gp.g2 .chem-gp-stroke{fill:#2f7f6a;stroke:#2f7f6a;}
+:root[data-theme="dark"] .chem-link-svg .chem-gp.g2 .chem-gp-fill{fill:#0e211d;}
+.chem-group-tags{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:visible;}
+.chem-group-tag{position:absolute;transform:translateY(-50%);display:block;height:14px;line-height:12px;padding:0 5px;border-radius:999px;border:1px solid #e9b96b;background:#fff7ea;color:#8a5d12;font-size:9.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;}
+.chem-group-tag.g1{border-color:#9db9ee;background:#eef4ff;color:#1d4ed8;}
+.chem-group-tag.g2{border-color:#8fd1b8;background:#eaf8f2;color:#0f766e;}
+:root[data-theme="dark"] .chem-group-tag{border-color:#8a6a2c;background:#1f1a10;color:#fbbf24;}
+:root[data-theme="dark"] .chem-group-tag.g1{border-color:#3c5d96;background:#101a2c;color:#93c5fd;}
+:root[data-theme="dark"] .chem-group-tag.g2{border-color:#2f7f6a;background:#0e211d;color:#5eead4;}
 .chem-tcard.chem-drag-src{display:none;}
 .chem-item-card.chem-drag-src{display:none;}
 .chem-drag-ph{box-sizing:border-box;border:2px dashed var(--accent);border-radius:12px;background:var(--tint-soft);min-height:84px;}
@@ -1989,7 +2022,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.13';   // 2026-12-30.13: 드래그 FLIP·자동 스크롤 + 약품 그래프 이벤트 점 X축·분석값 말풍선
+const TEAM4_VERSION = '2026-12-30.14';   // 2026-12-30.14: 약품 메인 카드·탱크 상세 기본정보에 최근 약품명 표시
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -9412,6 +9445,33 @@ function chemBathInfo(tank){
   }
   return { main, alert, cls, days, cycle, last, isInit };
 }
+/* 2026-12-30.14: 탱크 최근 약품명 — 가장 최근에 약품명이 입력된 이벤트(건욕·반건욕·보충 등 · chem_name 우선, 옛 chemical_name 포함)
+   · 서버 overview 의 latest_chem_name(기간 무관) 우선 · 없으면 현재 불러온 이벤트에서 계산 · 약품명이 없으면 null(기존 표시 유지) */
+function chemLatestEventChemName(tank){
+  if (!tank) return null;
+  const srv = String(tank.latest_chem_name || '').trim();
+  if (srv) return { name: srv, date: String(tank.latest_chem_date || ''), type: String(tank.latest_chem_type || ''), src: 'server' };
+  const no = tank.tank_no;
+  let best = null;
+  for (const arr of [CHEM.events, CHEM.recentEvents]){
+    for (const e of (arr || [])){
+      if (!e || e.tank_no !== no) continue;
+      const nm = String(e.chem_name || '').trim() || String(e.chemical_name || '').trim();
+      if (!nm) continue;
+      const k = [String(e.event_date || ''), String(e.created_at || ''), String(e.id || '')].join('|');
+      if (!best || k > best.k) best = { k, name: nm, date: String(e.event_date || ''), type: String(e.event_type || ''), src: 'events' };
+    }
+  }
+  return best ? { name: best.name, date: best.date, type: best.type, src: best.src } : null;
+}
+function chemChemChipHTML(tank, extraCls, idAttr, withLabel){
+  const lc = chemLatestEventChemName(tank);
+  if (!lc || !lc.name) return '';
+  const tl = CHEM_TYPE_LABEL[lc.type] || lc.type || '';
+  const tip = '최근 약품명' + (lc.date ? ' · ' + String(lc.date).slice(5).replace('-', '/') : '') + (tl ? ' ' + tl : '');
+  const inner = (withLabel ? '<span class="chem-chem-lb">약품</span>' : '') + `<span class="chem-chem-nm">${esc(lc.name)}</span>`;
+  return `<span class="chem-chem-chip ${extraCls}"${idAttr ? ` id="${idAttr}"` : ''} data-chem-tank-chem="${esc(lc.name)}" data-chem-chem-src="${esc(lc.src)}" title="${esc(tip)}">${inner}</span>`;
+}
 
 async function chemLoad(force){
   if (CHEM.loading && !force) return;
@@ -9912,7 +9972,7 @@ function renderChem(){
         // 2026-12-29.8: 공정 연결 SVG 오버레이 레이어를 그리드 랩퍼 안에 둔다(카드 위 얇은 곡선+화살촉)
         // 2026-12-29.9: 기본 배치 = 세로 먼저 2열(column-major) — 1열 1..rows ↓, 2열 rows+1..n ↓
         const colRows = Math.max(1, Math.ceil(list.length / 2));
-        html += `<div class="chem-tank-list-wrap" data-chem-link-wrap="${esc(ln)}"><svg class="chem-link-svg" data-chem-link-svg="${esc(ln)}" data-line="${esc(ln)}" aria-hidden="true"></svg><div class="chem-tank-list is-col-major" style="grid-template-rows:repeat(${colRows},auto);">`;
+        html += `<div class="chem-tank-list-wrap" data-chem-link-wrap="${esc(ln)}"><svg class="chem-link-svg" data-chem-link-svg="${esc(ln)}" data-line="${esc(ln)}" aria-hidden="true"></svg><div class="chem-group-tags" data-chem-group-tags="${esc(ln)}" aria-hidden="true"></div><div class="chem-tank-list is-col-major" style="grid-template-rows:repeat(${colRows},auto);">`;
       }
       if (CHEM.editMode){
         list.forEach((t, idx) => {
@@ -9944,7 +10004,7 @@ function renderChem(){
               <div class="chem-tcard-top"><span class="chem-line-badge line-${esc(t.line_id === 'electroless' ? 'electroless' : 'silver')}">${esc(lineShort)}</span><span class="chem-tcard-no">${esc(t.tank_no)}</span></div>
               <div class="chem-tcard-name${chemTankNameClass(chemTankDisplayName(t))}">${chemTankNameHTML(chemTankDisplayName(t))}</div>
               <div class="chem-tcard-meta"><span>${its.length}항목</span><span>${latest ? esc(latest.slice(5).replace('-', '/')) : '분석 -'}</span></div>
-              <div class="chem-tcard-bath"><span class="${esc(bathCls)}" title="${esc(bi.main + (bi.alert ? ' · ' + bi.alert : ''))}">${esc(bathShort)}</span></div>
+              <div class="chem-tcard-bath"><span class="${esc(bathCls)}" title="${esc(bi.main + (bi.alert ? ' · ' + bi.alert : ''))}">${esc(bathShort)}</span>${chemChemChipHTML(t, 'chem-tcard-chem', '', false)}</div>
             </div>
           </button>`;
         }
@@ -9981,7 +10041,10 @@ function renderChem(){
         <span class="chem-tank-hd-code"><span class="chem-tank-no">${esc(tank.tank_no)}</span>${code ? `<span class="chem-tank-code">${esc(code)}</span>` : ''}</span>
       </div>
       <div class="chem-tank-hd-row chem-tank-hd-row2">
-        <span class="${bi.cls}" id="chemBathBadge">${esc(bi.main)}${bi.alert ? ' · ' + esc(bi.alert) : ''}</span>
+        <span class="chem-tank-hd-badges">
+          <span class="${bi.cls}" id="chemBathBadge">${esc(bi.main)}${bi.alert ? ' · ' + esc(bi.alert) : ''}</span>
+          ${chemChemChipHTML(tank, 'chem-tank-chem-chip', 'chemTankChemChip', true)}
+        </span>
         <span class="chem-tank-hd-actions">
           <button type="button" class="chem-tank-addchem-btn" id="chemTankAddChemBtn" aria-label="약품투입 기록 추가" title="약품투입 기록 추가">+약품</button>
           <button type="button" class="chem-tank-cfg-icon" id="chemTankCfgBtn" aria-label="탱크 설정" title="탱크 설정">${CHEM_GEAR_SVG}</button>
@@ -10039,7 +10102,7 @@ function drawChemLinks(){
       const cardsArr = $$('.chem-tcard', wrap);
       const wr = wrap.getBoundingClientRect();
       if (!(wr.width > 1) || !(wr.height > 1)) return;
-      if (!cardsArr.length){ svg.innerHTML = ''; return; }
+      if (!cardsArr.length){ svg.innerHTML = ''; const tl0 = wrap.querySelector('[data-chem-group-tags]'); if (tl0) tl0.innerHTML = ''; return; }
       const r1 = (n) => Math.round(n * 10) / 10;
       const rects = cardsArr.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left - wr.left, t: r.top - wr.top, r: r.right - wr.left, b: r.bottom - wr.top, w: r.width, h: r.height }; });
       const groups = cardsArr.map(el => String(el.dataset.chemGroup || '').trim());
@@ -10098,7 +10161,80 @@ function drawChemLinks(){
         cardsArr.forEach((el, i) => { const g = groups[i]; if (!g) return; if (!byGroup.has(g)) byGroup.set(g, []); byGroup.get(g).push(i); });
         for (const [g, idxs] of byGroup){ for (let k = 0; k < idxs.length - 1; k++) pushPath(pathFor(idxs[k], idxs[k + 1])); }
       }
-      svg.innerHTML = parts.join('');
+      // 2026-12-30.14: 그룹핑 배경 카드 — 비어 있지 않은 group_name 그룹마다 단일 통합 배경 형상(2-pass SVG: 테두리 → 채움)
+      //  · 카드별 패딩 rect(4px) + 인접 카드 사이 브리지(같은 열 세로 · 열 전환 gutter 통로) 를 합쳐 ㄱ·ㄴ·ㄷ·Z 형상도 내부 선 없는 단일 배경으로
+      //  · svg 안에서 연결선 path 보다 먼저 그려 카드·연결선 뒤에 깔고, 첫 카드 상단 우측에 group_name 칩(별도 레이어 · z-index 2)
+      const GPAD = 4;
+      const gpParts = [];
+      const tagLayer = wrap.querySelector('[data-chem-group-tags]');
+      if (tagLayer) tagLayer.innerHTML = '';
+      const groupOrder = [];
+      if (anyGroup) for (const g of groups){ if (g && groupOrder.indexOf(g) < 0) groupOrder.push(g); }
+      const colOf = (rc) => (firstCol2 && rc.l > first.l + first.w * 0.5) ? 1 : 0;
+      const mkRect = (x0, y0, x1, y1, rx) => ({ x: r1(Math.min(x0, x1)), y: r1(Math.min(y0, y1)), w: r1(Math.abs(x1 - x0)), h: r1(Math.abs(y1 - y0)), rx: rx || 10 });
+      const col1All = rects.filter(rc => colOf(rc) === 0 && rc.w > 1);
+      const col2All = rects.filter(rc => colOf(rc) === 1 && rc.w > 1);
+      const col1RightP = col1All.length ? Math.max.apply(null, col1All.map(rc => rc.r + GPAD)) : null;
+      const col2LeftP = col2All.length ? Math.min.apply(null, col2All.map(rc => rc.l - GPAD)) : null;
+      groupOrder.forEach((g, gi) => {
+        const cls = 'g' + (gi % 3);
+        const idxs = [];
+        cardsArr.forEach((el, i) => { if (groups[i] === g) idxs.push(i); });
+        if (!idxs.length) return;
+        const grs = [];
+        idxs.forEach(i => {
+          const rc = rects[i];
+          if (!(rc.w > 1) || !(rc.h > 1)) return;
+          grs.push(mkRect(rc.l - GPAD, rc.t - GPAD, rc.r + GPAD, rc.b + GPAD, 10));
+        });
+        for (let k = 0; k < idxs.length - 1; k++){
+          const ia = idxs[k], ib = idxs[k + 1];
+          const ra = rects[ia], rb = rects[ib];
+          if (!(ra.w > 1) || !(rb.w > 1)) continue;
+          if (colOf(ra) === colOf(rb)){
+            if (Math.abs(ra.l - rb.l) < 4){
+              // 같은 열 세로 인접 — 패딩 rect 사이를 2px 겹치는 브리지로 이어 붙임
+              const x0 = Math.min(ra.l, rb.l) - GPAD, x1 = Math.max(ra.r, rb.r) + GPAD;
+              const upB = (ra.t < rb.t) ? ra.b + GPAD : rb.b + GPAD;
+              const loT = (ra.t < rb.t) ? rb.t - GPAD : ra.t - GPAD;
+              grs.push(mkRect(x0, upB - 2, x1, loT + 2, 4));
+            }
+          } else if (col1RightP !== null && col2LeftP !== null && col2LeftP > col1RightP){
+            // 열 전환(1열 ↔ 2열) — 두 열 사이 gutter 통로로 연결해 하나의 형상(ㄱ/ㄴ/ㄷ/Z)으로
+            const ya = ra.t + ra.h / 2, yb = rb.t + rb.h / 2;
+            const cyMid = (ya + yb) / 2;
+            const corrH = Math.max(12, Math.abs(ya - yb));
+            const cTop = Math.min(Math.min(ya, yb), cyMid - corrH / 2), cBot = Math.max(Math.max(ya, yb), cyMid + corrH / 2);
+            grs.push(mkRect(col1RightP - 0.5, cTop, col2LeftP + 0.5, cBot, 4));
+            const aLeft = colOf(ra) === 0;
+            if (aLeft){
+              grs.push(mkRect(ra.r - 1, ya - 6, col1RightP + 0.5, ya + 6, 4));
+              grs.push(mkRect(col2LeftP - 0.5, yb - 6, rb.l + 1, yb + 6, 4));
+            } else {
+              grs.push(mkRect(rb.r - 1, yb - 6, col1RightP + 0.5, yb + 6, 4));
+              grs.push(mkRect(col2LeftP - 0.5, ya - 6, ra.l + 1, ya + 6, 4));
+            }
+          }
+        }
+        if (!grs.length) return;
+        const rectsSVG = (c2) => grs.map(rc => `<rect class="${c2}" x="${rc.x}" y="${rc.y}" width="${rc.w}" height="${rc.h}" rx="${rc.rx}"/>`).join('');
+        gpParts.push(`<g class="chem-gp ${cls}" data-chem-group-bg="${esc(g)}"><g class="chem-gp-pass1">${rectsSVG('chem-gp-stroke')}</g><g class="chem-gp-pass2">${rectsSVG('chem-gp-fill')}</g></g>`);
+        // 첫 카드 상단 우측 모서리에 group_name 칩 (박스 상단 테두리에 걸침 · 카드 내용·연결선을 가리지 않음)
+        const frc = rects[idxs[0]];
+        if (tagLayer && frc && frc.w > 1){
+          const chip = document.createElement('span');
+          chip.className = 'chem-group-tag ' + cls;
+          chip.setAttribute('data-chem-group-tag', g);
+          chip.textContent = g;
+          chip.style.visibility = 'hidden';
+          tagLayer.appendChild(chip);
+          chip.style.maxWidth = Math.max(30, Math.round(frc.w + GPAD * 2 - 8)) + 'px';
+          chip.style.top = r1(frc.t - GPAD) + 'px';
+          chip.style.right = r1(Math.max(2, wr.width - (frc.r + GPAD) + 2)) + 'px';
+          chip.style.visibility = '';
+        }
+      });
+      svg.innerHTML = gpParts.join('') + parts.join('');
     });
   } catch(e){}
 }
@@ -10172,7 +10308,7 @@ function chemDragBegin(card, x, y){
   CHEM_DRAG.ph = ph;
   card.classList.add('chem-drag-src');
   document.body.classList.add('chem-dragging');
-  if (wrap){ const svg = wrap.querySelector('svg[data-chem-link-svg]'); if (svg) svg.style.visibility = 'hidden'; }
+  if (wrap){ const svg = wrap.querySelector('svg[data-chem-link-svg]'); if (svg) svg.style.visibility = 'hidden'; const gt = wrap.querySelector('[data-chem-group-tags]'); if (gt) gt.style.visibility = 'hidden'; }
   try { if (navigator.vibrate) navigator.vibrate(20); } catch(e){}
   _edgeSwipe = null;   // 드래그 중에는 스와이프 내비게이션 무시
   return true;
@@ -10236,7 +10372,7 @@ function chemDragMoveTo(x, y){
 }
 function chemDragCleanup(){
   const d = CHEM_DRAG;
-  try { if (d.wrap){ const svg = d.wrap.querySelector('svg[data-chem-link-svg]'); if (svg) svg.style.visibility = ''; } } catch(e){}
+  try { if (d.wrap){ const svg = d.wrap.querySelector('svg[data-chem-link-svg]'); if (svg) svg.style.visibility = ''; const gt = d.wrap.querySelector('[data-chem-group-tags]'); if (gt) gt.style.visibility = ''; } } catch(e){}
   try { if (d.clone) d.clone.remove(); } catch(e){}
   try { if (d.ph) d.ph.remove(); } catch(e){}
   try { if (d.src) d.src.classList.remove('chem-drag-src'); } catch(e){}
