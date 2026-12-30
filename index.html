@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.10">
+<meta name="team4-version" content="2026-12-30.11">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1172,7 +1172,7 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 :root[data-theme="dark"] .chem-legend .chem-lg-specmin{color:#60a5fa;}
 :root[data-theme="dark"] .chem-legend .chem-lg-control{color:#e5e7eb;}
 /* 2026-12-29.10: 그래프 위 이벤트 점 = 동그란 색상 점(아이콘 없음) — 범례 점과 같은 8px */
-.chem-ev-circle{stroke:#ffffff;stroke-width:1.2;}
+.chem-ev-circle{stroke:#111827;stroke-width:1.2;}
 .chem-ev-mk{cursor:pointer;}
 /* 2026-12-29.12: 그래프 기준선 색 — 규격상 빨강 · 규격하 파랑 · 관리기준 검정 (선과 라벨 각각, 다크 반전) */
 .chem-line-specmax{stroke:#dc2626;}
@@ -1547,7 +1547,11 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-no-name{font-size:12px;font-weight:700;color:var(--muted);line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:8px;}
 .att-field{margin-bottom:8px;}
 .att-field label{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:3px;}
-.att-field input[type="date"]{width:100%;box-sizing:border-box;height:40px;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 10px;font-size:13.5px;font-weight:700;font-family:inherit;}
+/* 2026-12-30.11: 근퇴 날짜 선택 — 무전해·은도금 입력 탭과 같은 공통 .date-nav(◀ [날짜] ▶) · .date-center 규격 그대로 */
+.att-field input[type="date"]{width:100%;box-sizing:border-box;height:34px;line-height:32px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 34px;text-align:center;font-size:13.5px;font-weight:700;letter-spacing:.01em;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;display:block;}
+.att-field input[type="date"]::-webkit-datetime-edit{text-align:center;}
+.att-field input[type="date"]::-webkit-datetime-edit-fields-wrapper{justify-content:center;}
+.att-field input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:.85;}
 .att-time-row{display:flex;align-items:center;gap:5px;}
 .att-time-row input[type="text"]{flex:1 1 72px;min-width:0;height:38px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 8px;font-size:14px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;}
 .att-time-row select{flex:0 0 auto;height:38px;min-height:38px;padding:0 4px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:800;}
@@ -1558,8 +1562,22 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-hint{font-size:10.5px;font-weight:700;color:var(--muted);margin-top:4px;}
 .att-preview{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:9px;background:var(--tint-soft);border:1px solid var(--tint-line);font-size:12px;font-weight:700;color:var(--text);margin-top:3px;}
 .att-preview b{font-size:14px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;}
-.att-actions{display:flex;gap:7px;margin-top:8px;}
-.att-actions .cal-save-btn{flex:1 1 auto;}
+/* 2026-12-30.11: 근퇴 저장/삭제 버튼 밸런스 — 높이·폰트·굵기·라운드·패딩 통일 · 삭제는 빨간 버튼(글자 안 밀림) · 저장은 남은 폭 전체 */
+/* 2026-12-30.11: 근퇴 주간 누적 기록 표 하단 합계 푸터 — 총 근무·잔업·기준·잔여(음수 빨강) */
+.att-week-sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:7px;padding:8px 9px;border-radius:9px;background:var(--tint-soft);border:1px solid var(--tint-line);font-size:11px;font-weight:700;color:var(--text);}
+.att-week-sum-label{flex:0 0 auto;font-size:10.5px;font-weight:900;color:var(--accent);white-space:nowrap;}
+.att-week-sum-item{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.att-week-sum-item b{font-size:12px;font-weight:900;}
+.att-week-sum-rem b{color:var(--accent);}
+.att-week-sum-rem.neg,.att-week-sum-rem.neg b{color:var(--danger);}
+.att-table tbody tr[data-att-row]{cursor:pointer;}
+.att-actions{display:flex;align-items:stretch;gap:8px;margin-top:8px;}
+.att-actions .btn{height:42px;min-height:42px;padding:0 18px;border-radius:10px;font-size:13.5px;font-weight:800;line-height:1;box-sizing:border-box;white-space:nowrap;}
+.att-actions .cal-save-btn{flex:1 1 auto;min-width:0;width:auto;padding:0 18px;}
+.att-actions .att-del-btn{flex:0 0 auto;min-width:72px;padding:0 18px;background:#dc2626;border:1px solid #dc2626;color:#ffffff;}
+.att-actions .att-del-btn:active{background:#b91c1c;border-color:#b91c1c;}
+:root[data-theme="dark"] .att-actions .att-del-btn{background:#e11d48;border-color:#fb7185;color:#ffffff;}
+:root[data-theme="dark"] .att-actions .att-del-btn:active{background:#be123c;border-color:#be123c;}
 .att-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
 .att-table{width:100%;border-collapse:collapse;font-size:11.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
 .att-table th{font-size:10.5px;font-weight:800;color:var(--muted);text-align:left;padding:5px 4px;border-bottom:1px solid var(--line);white-space:nowrap;}
@@ -1574,6 +1592,9 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-week-meta{font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .att-week-rem{font-size:13px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .att-week-rem.neg{color:var(--danger);}
+/* 2026-12-30.11: 권한별 주간 요약 표 — 잔여 음수 빨강(var(--danger)) */
+.att-sum-rem{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.att-sum-rem.neg{color:var(--danger);}
 .att-special-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:7px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:10px;font-weight:800;white-space:nowrap;flex:0 0 auto;}
 .att-special-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;}
 .att-special-note{font-size:10.5px;font-weight:700;color:var(--muted);min-width:0;}
@@ -1593,7 +1614,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .chem-tank-addchem-btn:active{transform:scale(.94);}
 /* 2026-12-30.10: 이벤트 점 = 일반 단색 점(깜빡임 유지) — 3D LED 그라데이션·광택·glow 제거 */
 @keyframes chemLedPulse{0%,100%{opacity:1;}50%{opacity:.55;}}
-.chem-legend i.chem-led{width:8px;height:8px;background:var(--led-c);border:1px solid rgba(255,255,255,.85);box-shadow:0 0 0 .5px rgba(14,26,36,.18);animation:chemLedPulse 1.7s ease-in-out infinite;vertical-align:middle;}
+.chem-legend i.chem-led{width:8px;height:8px;background:var(--led-c);border:1px solid #111827;box-shadow:0 0 0 .5px rgba(14,26,36,.18);animation:chemLedPulse 1.7s ease-in-out infinite;vertical-align:middle;}
 .chem-led-bath{--led-c:#ef4444;}
 .chem-led-half_bath{--led-c:#f97316;}
 .chem-led-replenish{--led-c:#2563eb;}
@@ -1911,6 +1932,8 @@ function agItemDm2(it){
 function agFmtRaw(n, d){ const v = Number(n); if (!Number.isFinite(v)) return ''; const p = Math.pow(10, d === undefined ? 2 : d); return String(Math.round(v * p) / p); }
 // 2026-12-30.2: 은도금 A 표시·자동 산출은 소수점 없이 정수까지만 (Math.round)
 function agFmtA(n){ const v = Number(n); return Number.isFinite(v) ? String(Math.round(v)) : ''; }
+// 2026-12-30.11: 은도금 dm² 도 정수만 (Math.round) — 새로 계산·입력하는 값에만 적용, 과거 기록 표시는 기존 그대로
+function agFmtDm(n){ const v = Number(n); if (!Number.isFinite(v)) return ''; const r = Math.round(v); return r > 0 ? String(r) : ''; }
 function agSlotOptionsHTML(slot){
   const cur = normSlot(slot);
   return AG_SLOTS.map(k => `<option value="${k}"${k === cur ? ' selected' : ''}>${AG_SLOT_LABELS[k]}</option>`).join('');
@@ -1932,7 +1955,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.10';   // 2026-12-30.10: 근퇴 기록 17:00 퇴근 시 식사X 체크해도 17:00 그대로 표시·저장
+const TEAM4_VERSION = '2026-12-30.11';   // 2026-12-30.11: 은도금 dm² 간이 계산기·입력값 정수(Math.round) 통일
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3181,6 +3204,7 @@ window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e)
    · 2026-12-30.7: 도형별 다중 줄 세로 추가 — 각 도형 첫 줄 헤더 [+] 로 원 2·측면 2… 추가, 줄별 [×] 삭제(도형별 최소 1줄)
      · 1줄이면 '원' · 2줄 이상이면 '원 1/원 2' · 2열 그리드 align-items:start · .agc-rows 내부 스크롤 없음(2026-12-30.8: 아래로 자연 확장) · 하단 .agc-direct 고정
      · 체크된 모든 도형의 모든 줄 합계 → dm² 자동 입력 · 행별 상태 localStorage team4_agc_state_v1 (구버전 단일 객체 → 배열 [item] 마이그레이션)
+   · 2026-12-30.11: dm² 는 소수점 없이 정수만 — 실수 원본으로 합산한 뒤 마지막 합계를 Math.round 한 번 · 줄별 표시(sub)도 Math.round 정수 · 수동입력도 Math.round 정수로 대상 행 입력
    ============================================================ */
 const AGC_STORE_KEY = 'team4_agc_state_v1';   // 2026-12-30.7: 행별 AGC 상태(도형 체크·도형별 다중 줄 치수/개수) 로컬 저장
 const AGC = { open: false, target: null, rowKey: '', shapes: { circle: true, side: true, box: false, cylinder: false }, lines: {}, direct: '', directActive: false, padActive: false };
@@ -3224,15 +3248,19 @@ function agcShapeArea(key){
   for (const ln of arr) s += agcLineArea(key, ln);
   return s;
 }
-// 체크된 모든 도형의 모든 줄 산출 dm² 합계
+// 체크된 모든 도형의 모든 줄 산출 dm² 합계 (2026-12-30.11: 여기서는 실수 원본 그대로 — 정수 변환은 마지막 한 번만)
 function agcSum(){ let s = 0; for (const sh of AGC_SHAPES) if (AGC.shapes[sh.key]) s += agcShapeArea(sh.key); return s; }
+// 2026-12-30.11: dm² 정수 반올림(Math.round) — 표시·입력 모두 소수점 없음
+function agcInt(v){ const n = Number(v); return Number.isFinite(n) ? Math.round(n) : 0; }
+function agcFmtInt(v){ return String(agcInt(v)); }
 // 2026-12-30.2: 적용값 = 직접 입력값 우선(직접 타이핑 중), 비었으면 도형 합계값
+// 2026-12-30.11: 합계·수동입력 모두 Math.round 정수로 적용 · 마지막 fallback(기존 dm² 표시값)만 과거 소수점 기록 그대로 보존
 function agcEffective(){
   const d = String(AGC.direct ?? '').trim();
   const dn = Number(d);
-  if (AGC.directActive && d !== '' && Number.isFinite(dn) && dn > 0) return dn;
+  if (AGC.directActive && d !== '' && Number.isFinite(dn) && dn > 0) return agcInt(dn);
   const sum = agcSum();
-  if (sum > 0) return sum;
+  if (sum > 0) return agcInt(sum);
   if (d !== '' && Number.isFinite(dn) && dn > 0) return dn;
   return 0;
 }
@@ -3366,11 +3394,13 @@ function agcApplyToTarget(mirrorSum){
     const arr = AGC.lines[sh.key] || [];
     arr.forEach((ln, li) => {
       const el = host && host.querySelector('[data-agc-sub="' + sh.key + ':' + li + '"]');
-      if (el) el.textContent = fmtNum(agcLineArea(sh.key, ln), 2);
+      if (el) el.textContent = agcFmtInt(agcLineArea(sh.key, ln));
     });
   }
-  if (mirrorSum && sum > 0){
-    AGC.direct = agFmtRaw(sum, 2);
+  // 2026-12-30.11: 합계를 Math.round 정수로 한 번만 변환해 수동입력칸·대상 행 dm² 에 입력 (0이면 빈칸 유지)
+  const sumInt = agcInt(sum);
+  if (mirrorSum && sumInt > 0){
+    AGC.direct = String(sumInt);
     AGC.directActive = false;
     const din = host && host.querySelector('#agcDirect');
     if (din && din.value !== AGC.direct) din.value = AGC.direct;
@@ -3379,7 +3409,7 @@ function agcApplyToTarget(mirrorSum){
   const tgt = AGC.target;
   if (!tgt || !tgt.isConnected) return;
   if (eff > 0){
-    const val = agFmtRaw(eff, 2);
+    const val = Number.isInteger(eff) ? String(eff) : agFmtRaw(eff, 2);   // 2026-12-30.11: 새 계산값은 정수 · 과거 소수점 dm² 는 그대로
     if (tgt.value !== val){
       tgt.value = val;
       tgt.dispatchEvent(new Event('input', { bubbles: true }));
@@ -3443,7 +3473,7 @@ function agcRender(){
       const btn = li === 0
         ? `<button type="button" class="agc-add" data-agc-add="${sh.key}" aria-label="${sh.name} 줄 추가" title="한 줄 더 추가">+</button>`
         : `<button type="button" class="agc-rm" data-agc-rm="${sh.key}" data-agc-rm-idx="${li}" aria-label="${lbl} 줄 삭제" title="이 줄 삭제">×</button>`;
-      return `<div class="agc-line" data-agc-line="${li}"><div class="agc-rowhd"><span class="agc-sh">${lbl}</span><span class="agc-sub" data-agc-sub="${sh.key}:${li}" title="${lbl} dm²" aria-label="${lbl} dm²">${fmtNum(agcLineArea(sh.key, ln), 2)}</span>${btn}</div><div class="agc-fields" style="--agc-n:${sh.fields.length}">${fields}</div></div>`;
+      return `<div class="agc-line" data-agc-line="${li}"><div class="agc-rowhd"><span class="agc-sh">${lbl}</span><span class="agc-sub" data-agc-sub="${sh.key}:${li}" title="${lbl} dm²" aria-label="${lbl} dm²">${agcFmtInt(agcLineArea(sh.key, ln))}</span>${btn}</div><div class="agc-fields" style="--agc-n:${sh.fields.length}">${fields}</div></div>`;
     }).join('');
     return `<div class="agc-row" data-agc-row="${sh.key}">${linesHTML}</div>`;
   }).join('');
@@ -3499,7 +3529,7 @@ function agcCommit(){
   const tgt = AGC.target;
   const eff = agcEffective();
   if (tgt && tgt.isConnected && eff > 0){
-    tgt.value = agFmtRaw(eff, 2);
+    tgt.value = Number.isInteger(eff) ? String(eff) : agFmtRaw(eff, 2);   // 2026-12-30.11: 계산값은 정수로 입력
     tgt.dispatchEvent(new Event('input', { bubbles: true }));
     tgt.dispatchEvent(new Event('change', { bubbles: true }));
   }
@@ -3629,7 +3659,7 @@ function renderSilver(){
       return `
       <div class="ag-row" data-row="${idx}" data-cd="${cdRow}" data-init-dm="${esc(dmRaw)}" data-orig-dm="${esc(origDm2)}" data-orig-a="${esc(origA)}" data-last="dm">
         <div class="ag-num">${idx}.</div>
-        <input type="number" inputmode="none" step="0.1" readonly class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm² — 터치하면 간이 계산기" title="터치하면 간이 계산기" value="${esc(dmRaw)}">
+        <input type="number" inputmode="none" step="1" readonly class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm² — 터치하면 간이 계산기" title="터치하면 간이 계산기" value="${esc(dmRaw)}">
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" aria-label="${idx}번 EA" value="${it && it.qty !== null && it.qty !== undefined ? esc(it.qty) : ''}">
         <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}" aria-label="${idx}번 h(분)" value="${it ? agItemM(it) : ''}">
         <input type="number" inputmode="decimal" step="0.1" class="ag-cd" placeholder="${esc(dmDiv)}" aria-label="${idx}번 A/dm²" value="${esc(cdRaw)}">
@@ -3804,7 +3834,7 @@ function renderSilver(){
       if (src === 'a'){
         row.dataset.last = 'a';
         const a = Number(aStr);
-        if (aStr !== '' && Number.isFinite(a) && a > 0) dmInp.value = agFmtRaw(a / cd, 2);
+        if (aStr !== '' && Number.isFinite(a) && a > 0) dmInp.value = agFmtDm(a / cd);   // 2026-12-30.11: A 직접 입력 → dm² 도 Math.round 정수
         else if (aStr === '') row.dataset.last = 'dm';
         return;
       }
@@ -3817,7 +3847,7 @@ function renderSilver(){
       }
       if (row.dataset.last === 'a'){
         const a = Number(aStr);
-        if (aStr !== '' && Number.isFinite(a) && a > 0) dmInp.value = agFmtRaw(a / cd, 2);
+        if (aStr !== '' && Number.isFinite(a) && a > 0) dmInp.value = agFmtDm(a / cd);   // 2026-12-30.11: 정수 dm²
       } else {
         const dm = Number(dmStr);
         if (dmStr !== '' && Number.isFinite(dm) && dm > 0) aInp.value = agFmtA(dm * cd);
@@ -3837,7 +3867,7 @@ function renderSilver(){
         if (!(m > 0)) return;
         if (!aOk) aVal = Math.round(dmVal * cd);                     // dm² 기준 → A = dm² × cd (2026-12-30.2: 정수)
         else aVal = Math.round(aVal);                                // 2026-12-30.2: A 는 정수까지만 (직접 입력한 정수는 그대로)
-        if (!dmOk) dmVal = Math.round((aVal / cd) * 100) / 100;      // A 직접 입력 → dm² = A ÷ cd 역산
+        if (!dmOk) dmVal = Math.max(1, Math.round(aVal / cd));       // 2026-12-30.11: A 직접 입력 → dm² = Math.round(A ÷ cd) 정수 · 기존 소수점 기록(dmOk)은 그대로 보존
         if (!(aVal > 0) || !(dmVal > 0)) return;
         const ahVal = aVal * m / 60;                                 // Ah = A × h / 60 (내부 계산 · 하단 총 Ah)
         const qStr = String((row.querySelector('.ag-q') || {}).value || '').trim();
@@ -4062,7 +4092,7 @@ function renderSilver(){
       div.dataset.last = 'dm';
       div.innerHTML = `
         <div class="ag-num">${idx}.</div>
-        <input type="number" inputmode="none" step="0.1" readonly class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm² — 터치하면 간이 계산기" title="터치하면 간이 계산기">
+        <input type="number" inputmode="none" step="1" readonly class="ag-dm" placeholder="dm²" aria-label="${idx}번 dm² — 터치하면 간이 계산기" title="터치하면 간이 계산기">
         <input type="number" inputmode="numeric" step="1" class="ag-q" placeholder="EA" aria-label="${idx}번 EA">
         <input type="number" inputmode="decimal" step="1" class="ag-m" placeholder="${defM}" aria-label="${idx}번 h(분)">
         <input type="number" inputmode="decimal" step="0.1" class="ag-cd" placeholder="${esc(dmDiv)}" aria-label="${idx}번 A/dm²">
@@ -9445,7 +9475,7 @@ function chemGraphSvg(item, tank, pts, evs, dom){
     const col = CHEM_EV_COLOR[e.event_type] || '#64748b';
     out += `<g class="chem-ev-mk chem-ev-dot ev-${esc(e.event_type)}" data-chem-ev="${esc(e.id)}" data-chem-etype="${esc(e.event_type)}" data-chem-date="${esc(e.event_date)}">`
       + `<circle class="chem-ev-hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="11" fill="transparent"/>`
-      + `<circle class="chem-ev-circle" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${CHEM_DOT_R}" fill="${col}" stroke="#ffffff" stroke-width="1.2"/>`
+      + `<circle class="chem-ev-circle" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${CHEM_DOT_R}" fill="${col}" stroke="#111827" stroke-width="1.2"/>`
       + `</g>`;
   }
   /* 2026-12-29.12: 건욕(bath) 점 상단에 날짜(MM/DD) 라벨 — x축 라벨과 같은 글자 크기(EV_LABEL_FS 7.5)
@@ -11268,6 +11298,15 @@ function attSyncFromRecord(){
     ATT.inTime = '08:00'; ATT.outTime = '17:00'; ATT.noMeal = false; ATT.editingId = 0;
   }
 }
+// 2026-12-30.11: 근퇴 날짜 ◀ ▶ 이동 — 무전해·은도금 공통 date-nav 와 동일 · 날짜 변경 → 당일 기록 조회·저장·주간 카드 연동 유지
+function attShiftDate(delta){
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(ATT.date || '') ? ATT.date : attKstToday();
+  ATT.date = attAddDays(base, delta) || attKstToday();
+  ATT.weekRef = attWeekStart(ATT.date) || attKstToday();
+  ATT.msg = '';
+  attSyncFromRecord();
+  renderAttendance();
+}
 function attOptList(list, cur, title){
   const l = list.slice();
   if (!l.includes(cur)) l.push(cur);
@@ -11290,6 +11329,52 @@ function attTableHTML(rows, emptyMsg, tableId){
     + `<thead><tr><th>날짜</th><th>라인</th><th>이름</th><th>출근</th><th>퇴근</th><th>식사</th><th>잔업</th></tr></thead>`
     + `<tbody>${rows.length ? rows.map(attRecordRowHTML).join('') : `<tr class="att-empty-row"><td colspan="7">${esc(emptyMsg || '기록이 없어요')}</td></tr>`}</tbody></table></div>`;
 }
+/* ---------- 2026-12-30.11: 권한별 하단 주간 표 — 내 주간 날짜별 표(진함 5열 / 합계 푸터) · 인원별 요약(5열) · 주간 네비 ---------- */
+function attMyWeekTableHTML(rows, tableId){
+  const body = rows.length ? rows.map(r => {
+    const ot = attOvertimeMinutes(r.in_time, r.out_time);
+    const w = attWorkMinutes(r.in_time, r.out_time);
+    return `<tr data-att-id="${Number(r.id) || 0}" data-att-row="${esc(r.work_date)}" data-work-min="${w}">`
+      + `<td>${esc(String(r.work_date || '').slice(5).replace('-', '/'))}</td>`
+      + `<td>${esc(r.in_time || '')}</td>`
+      + `<td>${esc(r.out_time || '')}</td>`
+      + `<td>${r.no_meal ? 'X' : 'O'}</td>`
+      + `<td class="att-ot${ot > 0 ? ' has' : ''}">${esc(attFmtH(ot))}</td></tr>`;
+  }).join('') : `<tr class="att-empty-row"><td colspan="5">이 주에 기록이 없어요.</td></tr>`;
+  return `<div class="att-table-wrap"><table class="att-table att-my-table" id="${tableId}">`
+    + `<thead><tr><th>날짜</th><th>출근</th><th>퇴근</th><th>식사</th><th>잔업</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function attSummaryTableHTML(totals, tableId, emptyMsg){
+  const body = totals.length ? totals.map(t => `<tr data-att-name="${esc(t.name)}" data-limit-hours="${esc(String(t.limit_hours))}" data-work-min="${t.work_minutes}" data-remaining-min="${t.remaining_minutes}" data-negative="${t.remaining_negative ? '1' : '0'}">`
+    + `<td>${esc(t.name)}</td>`
+    + `<td>${esc(t.work_h)}</td>`
+    + `<td class="att-ot${t.overtime_minutes > 0 ? ' has' : ''}">${esc(t.overtime_h)}</td>`
+    + `<td>${esc(String(t.limit_hours))}h</td>`
+    + `<td class="att-sum-rem${t.remaining_negative ? ' neg' : ''}">${esc(t.remaining_h)}</td></tr>`).join('')
+    : `<tr class="att-empty-row"><td colspan="5">${esc(emptyMsg || '이 주에 기록이 없어요.')}</td></tr>`;
+  return `<div class="att-table-wrap"><table class="att-table att-sum-table" id="${tableId}">`
+    + `<thead><tr><th>이름</th><th>총 근무</th><th>잔업</th><th>기준</th><th>잔여</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function attWeekNavHTML(ws, we, today){
+  const isThisWeek = ws === attWeekStart(today);
+  const range = ws.slice(5).replace('-', '/') + '~' + we.slice(5).replace('-', '/');
+  return `<div class="att-week-nav">`
+    + `<button type="button" class="att-week-btn" data-att-week="-1">◀ 이전주</button>`
+    + `<span class="att-week-label" id="attWeekLabel">${isThisWeek ? '이번 주' : range} (${range})</span>`
+    + `<button type="button" class="att-week-btn" data-att-week="0"${isThisWeek ? ' disabled' : ''}>이번 주</button>`
+    + `<button type="button" class="att-week-btn" data-att-week="1">다음주 ▶</button>`
+    + `</div>`;
+}
+function attWeekSumHTML(label, sumWork, sumOt, limitH, remMin){
+  const neg = remMin < 0;
+  return `<div class="att-week-sum" id="attWeekSum" data-label="${esc(label)}" data-work-min="${sumWork}" data-limit-hours="${limitH}" data-remaining-min="${remMin}" data-negative="${neg ? '1' : '0'}">`
+    + `<span class="att-week-sum-label">${esc(label)}</span>`
+    + `<span class="att-week-sum-item">총 근무 <b>${esc(attFmtH(sumWork))}</b></span>`
+    + `<span class="att-week-sum-item">잔업 <b>${esc(attFmtH(sumOt))}</b></span>`
+    + `<span class="att-week-sum-item">기준 <b>${esc(String(limitH))}h</b></span>`
+    + `<span class="att-week-sum-item att-week-sum-rem${neg ? ' neg' : ''}">잔여 <b>${esc((neg ? '-' : '') + attFmtH(Math.abs(remMin)))}</b></span>`
+    + `</div>`;
+}
 function renderAttendance(){
   markPaneFresh('attendance');
   const wrap = paneElFor('attendance');
@@ -11299,7 +11384,6 @@ function renderAttendance(){
   if (!ATT.loaded && !ATT.loading && !ATT.error) attLoad();
   const ms = $('#mainScroll'); const sc = ms ? ms.scrollTop : 0;
   const myName = getUserName();
-  const priv = attIsPriv();
   const today = attKstToday();
   if (!ATT.loaded && ATT.loading){
     wrap.innerHTML = `<div id="attRoot"><div class="chem-loading">근퇴 기록을 불러오는 중…</div></div>`;
@@ -11310,42 +11394,12 @@ function renderAttendance(){
     const rb = $('#attRetryBtn'); if (rb) rb.addEventListener('click', () => { ATT.error = ''; ATT.loaded = false; renderAttendance(); attLoad(true); });
     return;
   }
+  // 2026-12-30.11: 선택 날짜의 저장 기록을 폼에 반영 — 첫 진입·탭 복귀·동기 갱신 때도 기존 값·삭제 버튼이 바로 보이게 (입력 중이면 덮어쓰지 않음)
+  try { if (!syncEditableFocused()) attSyncFromRecord(); } catch(e){}
   const records = ATT.records || [];
   let html = `<div id="attRoot">`;
 
-  // 1) 최상단 — 주간 근무시간 (관리자·라인장 전원 표시 · 일반 팀원은 본인 것만 표시, 기본 펼침)
-  if (!ATT.weekInit){ ATT.weekInit = true; ATT.weekOpen = !priv; }
-  {
-    const ws = attWeekStart(ATT.weekRef || today) || attWeekStart(today);
-    const we = attAddDays(ws, 6);
-    const totals = attWeekTotals(records, ws);
-    const isThisWeek = ws === attWeekStart(today);
-    const sp = attSpecialForWeek(ws);
-    const spOn = !!sp;
-    const limitH = sp ? sp.limit_hours : ATT_WEEK_LIMIT_HOURS;
-    const isAdmin = !!adminHashGet();
-    const wOpen = ATT.weekOpen;
-    html += `<div class="card att-week-card" id="attWeekCard" data-open="${wOpen ? '1' : '0'}" data-limit-hours="${limitH}" data-special="${spOn ? '1' : '0'}">
-      <button type="button" class="att-card-toggle" id="attWeekToggle" aria-expanded="${wOpen ? 'true' : 'false'}" aria-controls="attWeekBody">
-        <span class="att-card-title">${priv ? '인원별 주간 근무시간' : '내 주간 근무시간'}</span>
-        ${spOn ? `<span class="att-special-badge" id="attSpecialBadge">특별연장 ${esc(String(limitH))}h</span>` : ''}
-        <span class="att-cnt">${totals.length}명</span>
-        <span class="att-caret" aria-hidden="true">${wOpen ? '▾' : '▸'}</span>
-      </button>
-      <div class="att-week-nav">
-        <button type="button" class="att-week-btn" data-att-week="-1">◀ 이전주</button>
-        <span class="att-week-label" id="attWeekLabel">${isThisWeek ? '이번 주' : ws.slice(5).replace('-', '/') + '~' + we.slice(5).replace('-', '/')} (${ws.slice(5).replace('-', '/')}~${we.slice(5).replace('-', '/')})</span>
-        <button type="button" class="att-week-btn" data-att-week="0"${isThisWeek ? ' disabled' : ''}>이번 주</button>
-        <button type="button" class="att-week-btn" data-att-week="1">다음주 ▶</button>
-      </div>
-      ${isAdmin ? `<div class="att-special-row"><span class="att-special-note">관리자 · 이 주 기준 ${esc(String(limitH))}h${spOn ? ' (특별연장근무)' : ' (주 52시간)'}</span><button type="button" class="att-special-btn${spOn ? ' on' : ''}" id="attSpecialBtn" aria-pressed="${spOn ? 'true' : 'false'}">특별연장 64시간 ${spOn ? 'ON' : 'OFF'}</button></div>` : ''}
-      <div class="att-week-body" id="attWeekBody"${wOpen ? '' : ' hidden'}>
-        ${totals.length ? totals.map(t => `<div class="att-week-row" data-att-name="${esc(t.name)}" data-remaining-minutes="${Number(t.remaining_minutes) || 0}"><div class="att-week-main"><span class="att-week-name">${esc(t.name)}${t.line ? `<em class="att-week-line">${esc(t.line)}</em>` : ''}</span><span class="att-week-meta">주 ${esc(t.work_h)} · 잔업 ${esc(t.overtime_h)} · 기준 ${esc(String(t.limit_hours))}h</span></div><span class="att-week-rem${t.remaining_negative ? ' neg' : ''}">잔여 ${esc(t.remaining_h)}</span></div>`).join('') : '<div class="att-empty">이 주에 기록이 없어요.</div>'}
-      </div>
-    </div>`;
-  }
-
-  // 2) 입력 카드 — 내 이름 자동 · 날짜 · 출근/퇴근(수동+시/분) · 식사X · 보정 미리보기 · 저장
+  // 1) 입력 카드 — 내 이름 자동 · 날짜 · 출근/퇴근(수동+시/분) · 식사X · 보정 미리보기 · 저장
   if (!myName){
     html += `<div class="card att-form-card" id="attFormCard">
       <div class="att-form-hd"><b>근퇴 기록</b></div>
@@ -11358,7 +11412,15 @@ function renderAttendance(){
     const wMin = attWorkMinutes(ATT.inTime, cooked), wOt = Math.max(0, wMin - ATT_STD_WORK_MIN);
     html += `<div class="card att-form-card" id="attFormCard">
       <div class="att-form-hd"><b>근퇴 기록</b><span class="att-me">내 이름 · <em>${esc(myName)}</em>${attMyLine(myName) ? ' · ' + esc(attMyLine(myName)) : ''}</span></div>
-      <div class="att-field"><label for="attDate">날짜</label><input type="date" id="attDate" value="${esc(ATT.date)}"></div>
+      <div class="att-field"><label for="attDate">날짜</label>
+        <div class="date-nav">
+          <button type="button" class="lb-nav-btn" id="attPrevDate" aria-label="이전 날짜" title="이전 날짜 (-1일)">◀</button>
+          <div class="date-center">
+            <input type="date" id="attDate" value="${esc(ATT.date)}" aria-label="근퇴 날짜 선택">
+          </div>
+          <button type="button" class="lb-nav-btn" id="attNextDate" aria-label="다음 날짜" title="다음 날짜 (+1일)">▶</button>
+        </div>
+      </div>
       <div class="att-field"><label for="attInManual">출근 시간</label>
         <div class="att-time-row">
           <input type="text" id="attInManual" inputmode="numeric" maxlength="5" placeholder="0800" value="${esc(ATT.inTime)}" aria-label="출근 시간 직접 입력">
@@ -11381,21 +11443,62 @@ function renderAttendance(){
       <div class="att-preview att-work-preview"><span>예상 근무 · 잔업</span><b id="attWorkPreview">${esc(attFmtH(wMin) + ' · 잔업 ' + attFmtH(wOt))}</b></div>
       <div class="df-form-msg${ATT.msg ? ' err' : ''}" id="attMsg">${esc(ATT.msg || '')}</div>
       <div class="att-actions">
-        ${ATT.editingId ? '<button type="button" class="btn btn-sm" id="attDeleteBtn">삭제</button>' : ''}
+        ${ATT.editingId ? '<button type="button" class="btn att-del-btn" id="attDeleteBtn">삭제</button>' : ''}
         <button type="button" class="btn btn-primary cal-save-btn" id="attSaveBtn">저장</button>
       </div>
     </div>`;
   }
 
-  // 3) 선택 날짜 기록 표 (6열)
-  const dayRows = records.filter(r => r.work_date === ATT.date);
-  html += `<div class="card att-table-card" id="attDayCard">
-    <div class="card-title"><span>${esc(String(ATT.date).slice(5).replace('-', '/'))} 기록</span><span class="att-cnt">${dayRows.length}건</span></div>
-    ${attTableHTML(dayRows, '선택한 날짜에 기록이 없어요.', 'attTodayTable')}
-  </div>`;
+  // 2) 저장/삭제 버튼 아래 — 권한별 주간 표 (2026-12-30.11 확정 구조)
+  //   · member: '내 이번 주 기록' 1개 (날짜별 누적 + 하단 합계/잔여)
+  //   · lead  : '내 이번 주 기록' + '팀원 주간 근무시간(인원별 요약)' 2개
+  //   · admin : '인원별 주간 근무시간(전 인원 요약)' 1개 + 특별연장 64시간 토글
+  //   · 주간 네비는 아래 표 카드 헤더 안 · 잔여 음수(<0)는 빨간색(var(--danger))
+  const ws = attWeekStart(ATT.date) || attWeekStart(today);
+  const we = attAddDays(ws, 6);
+  const weekRange = ws.slice(5).replace('-', '/') + '~' + we.slice(5).replace('-', '/');
+  const isAdmin = !!adminHashGet();
+  const isLead = !isAdmin && !!(typeof leadHashGet === 'function' && leadHashGet());
+  const spWeek = attSpecialForWeek(ws);
+  const spOn = !!spWeek;
+  const limitH = spWeek ? spWeek.limit_hours : ATT_WEEK_LIMIT_HOURS;
+  const weekRows = records.filter(r => r.work_date >= ws && r.work_date <= we);
+  const myWeekRows = weekRows.filter(r => myName && r.name === myName)
+    .sort((a, b) => String(a.work_date).localeCompare(String(b.work_date)) || (Number(a.id) || 0) - (Number(b.id) || 0));
+  let myWork = 0, myOt = 0;
+  for (const r of myWeekRows){ const w = attWorkMinutes(r.in_time, r.out_time); myWork += w; myOt += Math.max(0, w - ATT_STD_WORK_MIN); }
+  const myRem = limitH * 60 - myWork;
+  const totals = attWeekTotals(weekRows, ws);
+  if (isAdmin){
+    html += `<div class="card att-table-card" id="attDayCard" data-role="admin" data-limit-hours="${limitH}" data-special="${spOn ? '1' : '0'}">
+      <div class="card-title"><span>인원별 주간 근무시간 (${esc(weekRange)})</span>${spOn ? `<span class="att-special-badge" id="attSpecialBadge">특별연장 ${esc(String(limitH))}h</span>` : ''}<span class="att-cnt">${totals.length}명</span></div>
+      ${attWeekNavHTML(ws, we, today)}
+      <div class="att-special-row"><span class="att-special-note">관리자 · 이 주 기준 ${esc(String(limitH))}h${spOn ? ' (특별연장근무)' : ' (주 52시간)'}</span><button type="button" class="att-special-btn${spOn ? ' on' : ''}" id="attSpecialBtn" aria-pressed="${spOn ? 'true' : 'false'}">특별연장 64시간 ${spOn ? 'ON' : 'OFF'}</button></div>
+      ${attSummaryTableHTML(totals, 'attWeekTable', '이 주에 기록이 없어요.')}
+    </div>`;
+  } else if (isLead){
+    const teamTotals = totals.filter(t => t.name !== myName);
+    html += `<div class="card att-table-card" id="attDayCard" data-role="lead" data-limit-hours="${limitH}" data-special="${spOn ? '1' : '0'}">
+      <div class="card-title"><span>내 이번 주 기록 (${esc(weekRange)})</span><span class="att-cnt">${myWeekRows.length}건</span></div>
+      ${attWeekNavHTML(ws, we, today)}
+      ${attMyWeekTableHTML(myWeekRows, 'attTodayTable')}
+      ${attWeekSumHTML('내 합계 · ' + (myName || ''), myWork, myOt, limitH, myRem)}
+    </div>`;
+    html += `<div class="card att-table-card" id="attTeamCard" data-role="lead-team">
+      <div class="card-title"><span>팀원 주간 근무시간 (${esc(weekRange)})</span><span class="att-cnt">${teamTotals.length}명</span></div>
+      ${attSummaryTableHTML(teamTotals, 'attTeamTable', '이 주에 팀원 기록이 없어요.')}
+    </div>`;
+  } else {
+    html += `<div class="card att-table-card" id="attDayCard" data-role="member" data-limit-hours="${limitH}" data-special="${spOn ? '1' : '0'}">
+      <div class="card-title"><span>내 이번 주 기록 (${esc(weekRange)})</span><span class="att-cnt">${myWeekRows.length}건</span></div>
+      ${attWeekNavHTML(ws, we, today)}
+      ${attMyWeekTableHTML(myWeekRows, 'attTodayTable')}
+      ${attWeekSumHTML('주간 합계', myWork, myOt, limitH, myRem)}
+    </div>`;
+  }
 
-  // 4) 하단 — 이전 기록 표 카드 (기본 접힘 · 날짜 역순)
-  const prevRows = records.filter(r => r.work_date !== ATT.date).sort((a, b) => String(b.work_date).localeCompare(String(a.work_date)) || (Number(b.id) || 0) - (Number(a.id) || 0));
+  // 3) 하단 — 이전 기록 표 카드 (이번 주 이외의 기록 · 기본 접힘 · 날짜 역순)
+  const prevRows = records.filter(r => r.work_date < ws || r.work_date > we).sort((a, b) => String(b.work_date).localeCompare(String(a.work_date)) || (Number(b.id) || 0) - (Number(a.id) || 0));
   html += `<div class="card att-prev-card" id="attPrevCard" data-open="${ATT.prevOpen ? '1' : '0'}">
     <button type="button" class="att-card-toggle" id="attPrevToggle" aria-expanded="${ATT.prevOpen ? 'true' : 'false'}" aria-controls="attPrevBody">
       <span class="att-card-title">이전 기록</span>
@@ -11419,7 +11522,7 @@ function attUpdatePreview(){
 }
 async function attToggleSpecialWeek(){
   if (ATT.specBusy) return;
-  const ws = attWeekStart(ATT.weekRef || attKstToday()) || attWeekStart(attKstToday());
+  const ws = attWeekStart(ATT.date || ATT.weekRef || attKstToday()) || attWeekStart(attKstToday());
   const cur = attSpecialForWeek(ws);
   ATT.specBusy = true;
   try {
@@ -11493,17 +11596,23 @@ async function attDelete(){
 function bindAttendanceShell(){
   const root = $('#attRoot'); if (!root) return;
   root.addEventListener('click', (e) => {
-    if (e.target.closest('#attWeekToggle')){ ATT.weekOpen = !ATT.weekOpen; renderAttendance(); return; }
     if (e.target.closest('#attPrevToggle')){ ATT.prevOpen = !ATT.prevOpen; renderAttendance(); return; }
     const wk = e.target.closest('[data-att-week]');
     if (wk){
       const d = Number(wk.dataset.attWeek);
-      if (d === 0) ATT.weekRef = attKstToday();
-      else ATT.weekRef = attAddDays(attWeekStart(ATT.weekRef || attKstToday()), d * 7);
+      const baseDate = /^\d{4}-\d{2}-\d{2}$/.test(ATT.date || '') ? ATT.date : attKstToday();
+      ATT.date = (d === 0) ? attKstToday() : (attAddDays(baseDate, d * 7) || attKstToday());
+      ATT.weekRef = attWeekStart(ATT.date) || attKstToday();
+      ATT.msg = '';
+      attSyncFromRecord();
       renderAttendance();
       return;
     }
     if (e.target.closest('#attOpenOptBtn')){ goTab('options'); return; }
+    if (e.target.closest('#attPrevDate')){ attShiftDate(-1); return; }
+    if (e.target.closest('#attNextDate')){ attShiftDate(1); return; }
+    const attTr = e.target.closest('tr[data-att-row]');
+    if (attTr && attTr.dataset.attRow){ ATT.date = attTr.dataset.attRow; ATT.weekRef = attWeekStart(ATT.date) || attKstToday(); ATT.msg = ''; attSyncFromRecord(); renderAttendance(); try { scrollMainTop(); } catch(err){} return; }
     if (e.target.closest('#attSpecialBtn')){ attToggleSpecialWeek(); return; }
     if (e.target.closest('#attSaveBtn')){ attSave(); return; }
     if (e.target.closest('#attDeleteBtn')){ attDelete(); return; }
@@ -11520,7 +11629,7 @@ function bindAttendanceShell(){
   });
   root.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.id === 'attDate'){ ATT.date = t.value || attKstToday(); ATT.msg = ''; attSyncFromRecord(); renderAttendance(); return; }
+    if (t.id === 'attDate'){ ATT.date = t.value || attKstToday(); ATT.weekRef = attWeekStart(ATT.date) || attKstToday(); ATT.msg = ''; attSyncFromRecord(); renderAttendance(); return; }
     if (t.id === 'attInH' || t.id === 'attInM'){
       const hh = $('#attInH').value, mm = $('#attInM').value;
       if (attSetTime('in', hh + ':' + mm)) attSyncInputs('in');

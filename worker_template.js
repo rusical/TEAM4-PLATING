@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.10";
-const TEAM4_UPDATE_NOTE = "근퇴 17:00 식사X 예외, 잔업 계산, 주 52h/64h(특별연장) 잔여시간 표시 · 용액 그래프 이벤트 점 단색 일반 점 교체(깜빡임 유지)";
+const TEAM4_VERSION = "2026-12-30.11";
+const TEAM4_UPDATE_NOTE = "은도금 dm² 간이 계산기 정수 반올림 표시·입력 통일 · 근퇴 저장/삭제 버튼 높이·폭 밸런스 조정(삭제 빨간색) · 근퇴 날짜 선택 스타일 다른 탭과 통일 · 근퇴 저장 아래 주간 누적 기록 표 및 총 근무·잔여 합계 표시";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -4438,11 +4438,12 @@ export default {
         const aIn = (it.a === null || it.a === undefined || it.a === "") ? NaN : Number(it.a);
         let a, dm2;
         if (Number.isFinite(dm2In) && dm2In > 0) {
-          // 입력 = dm² → A 를 계산 (2026-12-30.2: A 는 정수까지만 — Math.round · dm² 는 소수 2자리로 보관)
+          // 입력 = dm² → A 를 계산 (2026-12-30.2: A 는 정수까지만 — Math.round)
+          // 2026-12-30.11: 새 클라이언트는 dm² 도 Math.round 정수로 보낸다 — 여기서는 받은 dm² 를 소수 2자리 그대로 보관(과거 소수점 기록 무손실·구버전 클라이언트 호환)
           a = Math.round(dm2In * cd);
           dm2 = Math.round(dm2In * 100) / 100;
         } else if (Number.isFinite(aIn) && aIn > 0) {
-          // 레거시(A 입력) 호환 — A 정수 유지
+          // 레거시(A 입력) 호환 — A 정수 유지 · dm² 는 소수 2자리 보관(기존 기록 보존)
           a = Math.round(aIn);
           dm2 = Math.round((a / cd) * 100) / 100;
         } else continue;
