@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.4">
+<meta name="team4-version" content="2026-12-30.5">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1221,7 +1221,7 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 /* 2026-12-30.3: 은도금 dm² 간단 표면적 계산기 팝업 — 선택한 dm² 행을 화면 최상단으로 스크롤한 뒤 그 행 바로 아래(top = row.bottom + 6px)에 붙는다
    · 좌우 폭 = 하단 메뉴(.tabbar-track)와 동일 · 키보드가 올라와도 ① 대상 행 → ② 계산기 팝업 → ③ 키보드 순서로 보이게
    · 도형 카드 = 2열 그리드(원|측면 한 줄 · 3번째부터 2줄) · 카드 안 [도형명 | dm²] 헤더 + 입력칸 한 줄(균등 폭·큰 입력칸, 32px)
-   · 아래 [수동입력 칸 + 입력 버튼] 우측에 [합계 dm² · 자동입력 :N번] 나란히 */
+   · 아래 [수동입력 칸 + 입력 버튼 + 빨간 삭제 버튼] 한 줄(2026-12-30.5: 합계·자동입력 문구 삭제) */
 #agCalcHost{position:fixed;left:0;top:0;width:0;z-index:98;box-sizing:border-box;pointer-events:none;}
 #agCalcHost:empty{display:none!important;}
 .agc-panel{pointer-events:auto;box-sizing:border-box;width:100%;background:var(--panel);border:1px solid rgba(14,26,36,0.14);border-radius:13px;box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16);padding:6px 6px 5px;}
@@ -1252,8 +1252,6 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
   .agc-in::placeholder{font-size:9.5px;}
   .agc-direct-l{font-size:9.5px;}
   .agc-direct-in{font-size:12px;}
-  .agc-tot{font-size:12px;}
-  .agc-target{font-size:9.5px;}
 }
 .agc-empty{grid-column:1 / -1;padding:7px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);}
 .agc-direct{display:flex;align-items:center;gap:3px;margin-top:5px;min-height:34px;}
@@ -1263,11 +1261,20 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .agc-direct-in:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
 .agc-apply{flex:0 0 auto;height:30px;padding:0 9px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .agc-apply:active{opacity:.82;}
-.agc-suminfo{flex:0 0 auto;display:flex;align-items:center;gap:3px;margin-left:auto;min-width:0;white-space:nowrap;}
-.agc-tot-l{font-size:10px;font-weight:700;color:var(--muted);}
-.agc-tot{font-size:13px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums;}
-.agc-tot-u{font-size:9.5px;font-weight:700;color:var(--muted);margin-left:-1px;}
-.agc-target{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--muted);white-space:nowrap;}
+/* 2026-12-30.5: 입력 버튼 우측 빨간 삭제 버튼 (합계·자동입력 문구 삭제로 자리 확보) */
+.agc-del{flex:0 0 auto;height:30px;padding:0 11px;border-radius:7px;border:1px solid #dc2626;background:#dc2626;color:#ffffff;font-size:12px;font-weight:800;line-height:1;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.agc-del:active{background:#b91c1c;border-color:#b91c1c;}
+:root[data-theme="dark"] .agc-del{background:#e11d48;border-color:#fb7185;color:#ffffff;}
+:root[data-theme="dark"] .agc-del:active{background:#be123c;border-color:#be123c;}
+/* 2026-12-30.5: 'OOO 입력 중' 인스턴트 알림 (페이지별 실시간) */
+.presence-bar{position:fixed;left:50%;top:calc(var(--topbar-total-h) + 6px);transform:translate(-50%,-8px);z-index:142;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 24px);padding:7px 13px;border-radius:999px;background:#b91c1c;color:#ffffff;border:1px solid #fca5a5;box-shadow:0 10px 26px rgba(15,23,42,.32);font-size:12.5px;font-weight:800;line-height:1.2;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;}
+.presence-bar.show{opacity:1;transform:translate(-50%,0);}
+:root[data-theme="dark"] .presence-bar{background:#7f1d1d;border-color:#f87171;box-shadow:0 10px 26px rgba(0,0,0,.7);}
+.presence-bar .pb-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#fde047;box-shadow:0 0 0 0 rgba(253,224,71,.85);animation:pbPulse 1.5s ease-out infinite;}
+.presence-bar .pb-who{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.presence-bar .pb-tab{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#fff5f5;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 7px;}
+@keyframes pbPulse{0%{box-shadow:0 0 0 0 rgba(253,224,71,.75);}70%{box-shadow:0 0 0 7px rgba(253,224,71,0);}100%{box-shadow:0 0 0 0 rgba(253,224,71,0);}}
+@media (prefers-reduced-motion: reduce){.presence-bar .pb-dot{animation:none;}}
 /* 자동 저장 상태 뱃지 (무전해 · 은도금 · 로딩바) */
 .auto-state{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;text-align:right;overflow:hidden;text-overflow:ellipsis;}
 .auto-state.ok{color:var(--accent);}
@@ -1593,6 +1600,12 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 </nav>
 
 <div class="toast" id="toast"></div>
+<!-- 2026-12-30.5: 페이지별 'OOO 입력 중' 인스턴트 알림 (같은 탭에서 다른 사용자가 입력 중일 때만) -->
+<div class="presence-bar" id="presenceBar" role="status" aria-live="polite" aria-hidden="true">
+  <span class="pb-dot" aria-hidden="true"></span>
+  <span class="pb-who" id="presenceWho"></span>
+  <span class="pb-tab" id="presenceTab"></span>
+</div>
 <div class="notice-toast" id="noticeToast" role="status" aria-live="polite"><span class="nt-ico" aria-hidden="true">📣</span><span id="noticeToastTxt"></span></div>
 <div id="noticeHost"></div>
 <div id="dfModalHost"></div>
@@ -1776,7 +1789,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.4';   // 2026-12-30.4: 은도금 dm² 계산기 스크롤 긴급 수정 — dm² 터치 시 이전 행 1줄(N-1번)이 헤더 아래로 온전히 보이도록 스크롤(1번 행은 기존처럼 맨 위) · 팝업은 선택한 N번 행 바로 아래 유지
+const TEAM4_VERSION = '2026-12-30.5';   // 2026-12-30.5: 페이지별 '이름 입력 중' 인스턴트 알림(D1 editing_presence · 6초 heartbeat · 20초 만료 · 본인/다른 탭 제외) + 은도금 dm² 계산기 합계·자동입력 문구 삭제 → 입력 버튼 우측 빨간 '삭제' 버튼(dm²·A 비우고 자동 저장 후 닫기)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2418,6 +2431,9 @@ function goTab(tab, opts){
   renderTabChrome();
   // 스크롤은 새 화면 맨 위부터
   scrollMainTop();
+  // 2026-12-30.5: 탭을 누른 즉시 그 페이지의 '입력 중' 사용자 확인 + 내 입력 상태 재판단
+  try { presencePoll(true); } catch(e){}
+  try { presenceRecheck(); } catch(e){}
   // 패널 토글은 다음 프레임에서 — 이미 그린 탭이면 클래스 토글만(매우 가벼움)
   scheduleTabRender(dir, prevTab);
 }
@@ -3004,7 +3020,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('pagehide', () => { try { agDraftFlush(); } catch(e){} });
 window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e){} });
 
-/* 2026-12-30.3: 은도금 dm² 간단 표면적 계산기 팝업 (2026-12-30.2 → 2026-12-30.3: 입력칸 확대·좌우 균형·수동입력·자동입력 :N번·선택 행 바로 아래 배치)
+/* 2026-12-30.3: 은도금 dm² 간단 표면적 계산기 팝업 (2026-12-30.2 → .3 입력칸 확대·좌우 균형·수동입력 · .4 이전 행 스크롤 · .5 빨간 삭제 버튼·선택 행 바로 아래 배치)
    · Calc(SARC) 탭과 같은 공식
      - 원     : 한 면 = 3.14 × r² (반지름)                     × 수량
      - 측면   : 원통 측면 = 3.14 × d × h (지름 × 높이)          × 수량
@@ -3046,16 +3062,7 @@ function agcEffective(){
   if (d !== '' && Number.isFinite(dn) && dn > 0) return dn;
   return 0;
 }
-// 2026-12-30.3: 대상 행 번호 축약 — 이전 'N번 … 자동 입력' 문구 → '자동입력 :N번'
-function agcTargetLabel(){
-  if (!AGC.target) return '';
-  const row = AGC.target.closest ? AGC.target.closest('.ag-row') : null;
-  const numEl = row ? row.querySelector('.ag-num') : null;
-  const raw = numEl ? String(numEl.textContent || '') : '';
-  const m = raw.match(/\d+/);
-  const num = m ? m[0] : '';
-  return num ? ('자동입력 :' + num + '번') : '자동입력';
-}
+// 2026-12-30.5: 대상 행 번호 문구(자동입력 :N번)·합계 표시는 삭제 — 그 자리에 빨간 '삭제' 버튼을 넣어 버튼 공간을 만든다.
 // 2026-12-30.2: 실시간(input 이벤트) 자동 반영 — 도형 합계가 바뀌면 직접 입력칸에도 같은 값을 비춘다(mirrorSum)
 function agcApplyToTarget(mirrorSum){
   const host = $('#agCalcHost');
@@ -3071,7 +3078,6 @@ function agcApplyToTarget(mirrorSum){
     if (din && din.value !== AGC.direct) din.value = AGC.direct;
   }
   const eff = agcEffective();
-  const tot = host && host.querySelector('#agcTotal'); if (tot) tot.textContent = fmtNum(eff, 2);
   const tgt = AGC.target;
   if (!tgt || !tgt.isConnected) return;
   if (eff > 0){
@@ -3142,8 +3148,7 @@ function agcRender(){
       <span class="agc-direct-l">수동입력</span>
       <input type="number" inputmode="decimal" step="0.01" id="agcDirect" class="agc-direct-in" value="${esc(AGC.direct ?? '')}" placeholder="수동입력" aria-label="수동입력 dm²">
       <button type="button" class="agc-apply" id="agcApply">입력</button>
-      <span class="agc-suminfo"><span class="agc-tot-l">합계</span><b class="agc-tot" id="agcTotal">0.00</b><span class="agc-tot-u">dm²</span></span>
-      <span class="agc-target" id="agcTarget">${esc(agcTargetLabel())}</span>
+      <button type="button" class="agc-del" id="agcDelete" aria-label="입력값 삭제" title="이 줄의 dm²·A 입력값 삭제">삭제</button>
     </div>
   </div>`;
   host.querySelectorAll('input[data-agc-shape]').forEach(cb => cb.addEventListener('change', () => {
@@ -3165,6 +3170,8 @@ function agcRender(){
   });
   const applyBtn = host.querySelector('#agcApply');
   if (applyBtn) applyBtn.addEventListener('click', agcCommit);
+  const delBtn = host.querySelector('#agcDelete');
+  if (delBtn) delBtn.addEventListener('click', agcDelete);
   const closeBtn = $('#agcClose');
   if (closeBtn) closeBtn.addEventListener('click', agcClose);
 }
@@ -3177,6 +3184,30 @@ function agcCommit(){
     tgt.dispatchEvent(new Event('change', { bubbles: true }));
   }
   agcClose();
+}
+/* 2026-12-30.5: 빨간 `삭제` 버튼 — 선택한 행의 dm²·A 칸과 그로부터 파생된 값(도형·수동입력)을 즉시 비우고
+   → 요약 5칸 갱신 → 자동 저장(PUT /api/silver flush) → 팝업 닫기 */
+function agcDelete(){
+  const tgt = AGC.target;
+  const row = (tgt && tgt.closest) ? tgt.closest('.ag-row') : null;
+  // 도형·수동입력 값도 함께 초기화 (다시 열었을 때 지운 값이 되살아나지 않게)
+  AGC.vals = {};
+  AGC.direct = '';
+  AGC.directActive = false;
+  if (row){
+    const dm = row.querySelector('.ag-dm');
+    const a = row.querySelector('.ag-a');
+    if (dm) dm.value = '';
+    if (a) a.value = '';
+    row.dataset.last = 'dm';
+    if (dm && tgt){
+      // change → bindRowInputs handle(true) → 파생값 재계산·즉시 자동 저장
+      tgt.dispatchEvent(new Event('input', { bubbles: true }));
+      tgt.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+  agcClose();
+  toast('입력값을 지웠어요');
 }
 function agcOpen(dmInp){
   if (!dmInp) return;
@@ -3198,12 +3229,14 @@ function agcOpen(dmInp){
   agcRender();
   agcPosition();
   agcApplyToTarget(opening || targetChanged);
+  try { presenceRecheck(); } catch(e){}   // 2026-12-30.5: 계산기를 열어 입력 중 → 은도금 '입력 중' 알림
 }
 function agcClose(){
   if (!AGC.open) return;
   AGC.open = false; AGC.target = null;
   const host = $('#agCalcHost'); if (host) host.innerHTML = '';
   agcClearSpacer();   // 2026-12-30.3: 임시 하단 여백 원복
+  try { presenceRecheck(); } catch(e){}   // 2026-12-30.5: 계산기를 닫으면 입력 중 표시 해제(다른 입력칸에 있으면 유지)
 }
 document.addEventListener('pointerdown', (e) => {
   if (!AGC.open) return;
@@ -3218,7 +3251,7 @@ try { const _ms = $('#mainScroll'); if (_ms) _ms.addEventListener('scroll', () =
 if (window.ResizeObserver){
   try { const _at = document.querySelector('.tabbar-track'); if (_at) new ResizeObserver(() => { try { agcPosition(); } catch(e){} }).observe(_at); } catch(e){}
 }
-window.__team4Agc = { open: agcOpen, close: agcClose, commit: agcCommit, state: AGC };
+window.__team4Agc = { open: agcOpen, close: agcClose, commit: agcCommit, del: agcDelete, state: AGC };
 
 /* ============================================================
    3. 은도금 Ah 탭
@@ -3530,8 +3563,9 @@ function renderSilver(){
       if (!date) return Promise.resolve(null);
       const items = collectRows();
       const curExisting = ((state.silver.days || []).find(d => d.date === date) || {}).items || [];
-      if (items.length === 0 && !(opts.force && curExisting.length)){
-        if (opts.force && !curExisting.length) return Promise.resolve(null);
+      // 2026-12-30.5: 입력값을 모두 지운 날짜(삭제 버튼·전체 비움)는 빈 PUT 으로 저장해 그 날짜 기록을 지운다 — 값이 전혀 없던 날짜는 저장 생략
+      if (items.length === 0 && !curExisting.length){
+        if (opts.force) return Promise.resolve(null);
         return Promise.resolve(true);
       }
       const seqAt = agSeq;
@@ -10512,6 +10546,8 @@ async function silentCheck(opts){
     if (!r.ok) return false;
     const j = await r.json().catch(() => ({}));
     if (!j || !j.ok) return false;
+    // 2026-12-30.5: rev 와 무관하게 '입력 중' 목록은 매 응답마다 반영(추가 요청 없이 인스턴트 감지)
+    try { presenceApplyRemote(j.presence); } catch(e){}
     const rev = Number(j.rev) || 0;
     const revChanged = (SYNC.rev === null) ? true : (rev !== SYNC.rev);
     if (!revChanged && !opts.force) return false;
@@ -10583,6 +10619,201 @@ function initRealtimeSync(){
   window.__team4OpenDefect = openDefectDeepLink;
 }
 
+/* ============================================================
+   7-2. 페이지별 '이름 입력 중' 인스턴트 알림 (2026-12-30.5)
+   · 같은 탭(무전해·은도금·로딩바·약품·불량·달력)에서 본인이 아닌 다른 사용자가 입력 중이면
+     상단에 "배현혁 입력 중" 을 띄운다 (여러 명이면 "배현혁, 권태혁 입력 중" / "배현혁 외 2명 입력 중").
+   · 내가 입력 중인 동안만 서버(D1 editing_presence)에 기록하고 6초마다 갱신(heartbeat),
+     blur·저장·탭 이동·페이지 종료 시 즉시 active:false 로 지운다 → 상대 화면에서 바로 사라진다.
+   · 5.5초마다 가볍게(현재 탭 분량만) 확인하고, 탭을 누를 때·화면 복귀 시 즉시 한 번 더 확인한다.
+     /api/sync-rev 응답의 presence 배열도 함께 반영해 추가 요청 없이 빨리 잡힌다.
+   ============================================================ */
+const PRESENCE_KEY = 'team4_device_id';
+const PRESENCE_LABELS = { electroless: '무전해', silver: '은도금', loading: '로딩바', chem: '약품', defects: '불량', calendar: '달력' };
+const PRESENCE = { id: '', tab: '', beat: 0, beatTimer: 0, pollTimer: 0, busy: false, sig: '', all: [], offTimer: 0 };
+function presenceDeviceId(){
+  if (PRESENCE.id) return PRESENCE.id;
+  let id = '';
+  try { id = String(localStorage.getItem(PRESENCE_KEY) || '').trim(); } catch(e){}
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)){
+    let rnd = '';
+    try { rnd = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID().replace(/-/g, '') : ''; } catch(e){}
+    if (!rnd) rnd = Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    id = ('d' + rnd.replace(/[^A-Za-z0-9]/g, '')).slice(0, 30);
+    try { localStorage.setItem(PRESENCE_KEY, id); } catch(e){}
+  }
+  PRESENCE.id = id;
+  return id;
+}
+function presenceEditable(el){
+  if (!el) return false;
+  const tag = (el.tagName || '').toUpperCase();
+  if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+  if (el.isContentEditable) return true;
+  if (tag !== 'INPUT') return false;
+  const t = String(el.type || 'text').toLowerCase();
+  return !(t === 'checkbox' || t === 'radio' || t === 'button' || t === 'submit' || t === 'file');
+}
+function presenceTabOf(el){
+  if (!el || !el.closest) return '';
+  if (el.closest('#agCalcHost')) return 'silver';
+  if (el.closest('#calHost') || el.closest('#calEditHost')) return 'calendar';
+  if (el.closest('#chemModalHost')) return 'chem';
+  if (el.closest('#dfModalHost')) return 'defects';
+  if (el.closest('#pane-silver')) return 'silver';
+  if (el.closest('#pane-loading')) return 'loading';
+  if (el.closest('#pane-chem')) return 'chem';
+  if (el.closest('#pane-defects')) return 'defects';
+  if (el.closest('#app')) return 'electroless';
+  return '';
+}
+// 지금 화면(탭)에서 알림을 보여줄 페이지 — 옵션·공지·Calc·EDU 화면에서는 표시하지 않는다
+function presenceViewTab(){
+  try { if (CAL.open) return 'calendar'; } catch(e){}
+  if (AGC.open) return 'silver';
+  const t = String(state.tab || '');
+  return PRESENCE_LABELS[t] ? t : '';
+}
+// 내가 지금 '입력 중'인 페이지 — 입력칸 포커스 · dm² 계산기 · 달력 편집시트
+function presenceEditingTab(){
+  const ae = document.activeElement;
+  if (presenceEditable(ae)){ const t = presenceTabOf(ae); if (t) return t; }
+  if (AGC.open) return 'silver';
+  try { if (CAL.editing) return 'calendar'; } catch(e){}
+  return '';
+}
+function presencePost(active, tab){
+  if (!tab) return;
+  const payload = JSON.stringify({ tab, name: getUserName(), deviceId: presenceDeviceId(), active: !!active });
+  try {
+    if (!active && navigator.sendBeacon){
+      const blob = new Blob([payload], { type: 'application/json' });
+      if (navigator.sendBeacon('/api/presence', blob)) return;
+    }
+  } catch(e){}
+  try {
+    fetch('/api/presence', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, cache: 'no-store', keepalive: !active }).catch(() => {});
+  } catch(e){}
+}
+function presenceStart(tab){
+  if (!tab) return;
+  if (PRESENCE.tab === tab && PRESENCE.beatTimer) return;
+  if (PRESENCE.tab && PRESENCE.tab !== tab) presencePost(false, PRESENCE.tab);
+  PRESENCE.tab = tab;
+  PRESENCE.beat = Date.now();
+  presencePost(true, tab);
+  clearInterval(PRESENCE.beatTimer);
+  PRESENCE.beatTimer = setInterval(() => {
+    if (document.visibilityState === 'hidden'){ presenceStop(); return; }
+    const cur = presenceEditingTab();
+    if (!cur){ presenceStop(); return; }
+    if (cur !== PRESENCE.tab){ presencePost(false, PRESENCE.tab); PRESENCE.tab = cur; }
+    PRESENCE.beat = Date.now();
+    presencePost(true, PRESENCE.tab);
+  }, 6000);
+}
+function presenceStop(){
+  clearInterval(PRESENCE.beatTimer); PRESENCE.beatTimer = 0;
+  clearTimeout(PRESENCE.offTimer); PRESENCE.offTimer = 0;
+  const tab = PRESENCE.tab;
+  PRESENCE.tab = ''; PRESENCE.beat = 0;
+  if (tab) presencePost(false, tab);
+}
+function presenceRecheck(){
+  const t = presenceEditingTab();
+  if (t) presenceStart(t); else presenceStop();
+}
+function presenceNames(list, tab){
+  const names = [];
+  for (const x of (list || [])){
+    if (!x || String(x.tab) !== tab) continue;
+    if (String(x.deviceId || x.device_id || '') === PRESENCE.id) continue;
+    const n = String(x.name || '').trim() || '누군가';
+    if (!names.includes(n)) names.push(n);
+  }
+  return names;
+}
+function presenceText(names){
+  if (!names.length) return '';
+  if (names.length === 1) return names[0] + ' 입력 중';
+  if (names.length === 2) return names[0] + ', ' + names[1] + ' 입력 중';
+  return names[0] + ' 외 ' + (names.length - 1) + '명 입력 중';
+}
+function presenceRender(){
+  const bar = $('#presenceBar'); if (!bar) return;
+  const tab = presenceViewTab();
+  const names = tab ? presenceNames(PRESENCE.all, tab) : [];
+  const text = presenceText(names);
+  if (!text){
+    if (PRESENCE.sig || bar.classList.contains('show')){
+      bar.classList.remove('show');
+      bar.setAttribute('aria-hidden', 'true');
+    }
+    PRESENCE.sig = '';
+    return;
+  }
+  const sig = tab + '|' + text;
+  if (sig === PRESENCE.sig){ bar.classList.add('show'); return; }
+  PRESENCE.sig = sig;
+  const who = $('#presenceWho'); if (who) who.textContent = text;
+  const lab = $('#presenceTab'); if (lab) lab.textContent = PRESENCE_LABELS[tab] || '';
+  bar.setAttribute('aria-hidden', 'false');
+  bar.classList.add('show');
+}
+async function presencePoll(force){
+  if (PRESENCE.busy) return;
+  if (!force && document.visibilityState === 'hidden') return;
+  const tab = presenceViewTab();
+  if (!tab){ if (PRESENCE.all.length){ PRESENCE.all = []; presenceRender(); } return; }
+  PRESENCE.busy = true;
+  try {
+    const r = await fetch('/api/presence?tab=' + encodeURIComponent(tab) + '&deviceId=' + encodeURIComponent(presenceDeviceId()), { cache: 'no-store' });
+    if (!r.ok) return;
+    const j = await r.json().catch(() => null);
+    if (!j || !j.ok || !Array.isArray(j.list)) return;
+    // 다른 탭 목록은 그대로 두고 이 탭만 최신으로 교체
+    PRESENCE.all = PRESENCE.all.filter(x => x && x.tab !== tab).concat(j.list.map(x => ({ tab, deviceId: x.deviceId, name: x.name || '', updatedAt: x.updatedAt })));
+    presenceRender();
+  } catch(e){}
+  finally { PRESENCE.busy = false; }
+}
+// /api/sync-rev 응답에 실려 오는 전체 '입력 중' 목록(20초 이내)을 반영 — 추가 요청 없이 즉시 감지
+function presenceApplyRemote(list){
+  if (!Array.isArray(list)) return;
+  const now = Date.now();
+  PRESENCE.all = list
+    .filter(x => x && x.tab && (now - Number(x.updatedAt || 0) < 25000))
+    .map(x => ({ tab: x.tab, deviceId: x.deviceId || x.device_id || '', name: x.name || '', updatedAt: Number(x.updatedAt) || 0 }));
+  presenceRender();
+}
+function initPresence(){
+  presenceDeviceId();
+  if (!PRESENCE.pollTimer){
+    PRESENCE.pollTimer = setInterval(() => { if (document.visibilityState === 'visible') presencePoll(false); }, 5500);
+  }
+  document.addEventListener('focusin', (e) => {
+    if (!presenceEditable(e.target)) return;
+    const t = presenceTabOf(e.target);
+    if (!t) return;
+    clearTimeout(PRESENCE.offTimer); PRESENCE.offTimer = 0;
+    presenceStart(t);
+  }, true);
+  document.addEventListener('focusout', (e) => {
+    if (!presenceEditable(e.target)) return;
+    clearTimeout(PRESENCE.offTimer);
+    PRESENCE.offTimer = setTimeout(() => { PRESENCE.offTimer = 0; if (!presenceEditingTab()) presenceStop(); }, 900);
+  }, true);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden'){ presenceStop(); return; }
+    presenceRecheck();
+    presencePoll(true);
+  });
+  window.addEventListener('pagehide', () => { presenceStop(); });
+  window.addEventListener('beforeunload', () => { presenceStop(); });
+  presencePoll(true);
+}
+window.__team4Presence = { poll: presencePoll, render: presenceRender, applyRemote: presenceApplyRemote, state: PRESENCE, start: presenceStart, stop: presenceStop, recheck: presenceRecheck };
+
 if ('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
 }
@@ -10615,6 +10846,7 @@ refreshTabTodayDefects();
 try { refreshTabTodayChem(); } catch(e){}
 try { if (adminHashGet()) alLoad().then(() => updateTabTodayMarks()).catch(() => {}); } catch(e){}
 initRealtimeSync();
+try { initPresence(); } catch(e){}   // 2026-12-30.5: 페이지별 'OOO 입력 중' 인스턴트 알림
 try { noticeLoad(); } catch(e){}
 try { const sp2 = new URLSearchParams(location.search); if (sp2.get('open') === 'calendar') openCalendar(sp2.get('date') || ''); } catch(e){}
 })();

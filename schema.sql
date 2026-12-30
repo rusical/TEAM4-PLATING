@@ -189,3 +189,14 @@ CREATE TABLE IF NOT EXISTS chem_links (
   UNIQUE(line_id, from_tank, to_tank)
 );
 CREATE INDEX IF NOT EXISTS idx_chem_links_line ON chem_links(line_id, sort_order);
+
+-- 2026-12-30.5: 페이지별 '이름 입력 중' 실시간 표시 — worker_template.js ensurePresenceSchema()가 첫 요청 시 자동 생성.
+-- tab: electroless | silver | loading | chem | defects | calendar · 20초 지난 행은 만료(heartbeat 6초)
+CREATE TABLE IF NOT EXISTS editing_presence (
+  tab TEXT NOT NULL,
+  device_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(tab, device_id)
+);
+CREATE INDEX IF NOT EXISTS idx_presence_updated ON editing_presence(updated_at);

@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.4";
-const TEAM4_UPDATE_NOTE = "은도금 dm² 계산기 스크롤 긴급 수정 — dm² 터치 시 이전 행 1줄(N-1번)이 헤더 아래로 온전히 보이도록 스크롤 · 팝업은 선택한 N번 행 바로 아래 유지";
+const TEAM4_VERSION = "2026-12-30.5";
+const TEAM4_UPDATE_NOTE = "입력 중 알림 — 같은 탭에서 다른 팀원이 입력 중이면 \"OO 입력 중\" 인스턴트 배너(무전해·은도금·로딩바·약품·불량·달력) · 은도금 dm² 계산기 합계·자동입력 문구 삭제 후 입력 버튼 우측 빨간 삭제 버튼";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -945,6 +945,51 @@ async function getSyncRev(env) {
     const row = await env.DB.prepare("SELECT value, updated_at FROM sync_state WHERE key = 'rev'").first();
     return { rev: Number(row && row.value) || 0, updatedAt: String((row && row.updated_at) || "") };
   } catch (e) { return { rev: 0, updatedAt: "" }; }
+}
+/* ---------- 2026-12-30.5: 페이지별 '이름 입력 중' 실시간 표시 (D1 editing_presence) ---------- */
+// 같은 탭(무전해·은도금·로딩바·약품·불량·달력)에서 다른 사용자가 입력 중이면 "OO 입력 중" 인스턴트 알림을 띄운다.
+// 입력하는 동안 6초마다 updated_at 만 갱신(heartbeat)하고, blur·저장·탭 이동·페이지 종료 시 active:false 로 그 행을 지운다.
+// 20초가 지난 행은 만료로 보고 조회에서 빼며(앱이 비정상 종료된 잔여 행), 실제 삭제는 드물게(2%) 한 번씩만 청소한다 — D1 쓰기 한도 보호.
+const PRESENCE_TABS = ["electroless", "silver", "loading", "chem", "defects", "calendar"];
+const PRESENCE_TTL_MS = 20000;
+const PRESENCE_SWEEP_MS = 10 * 60 * 1000;
+const PRESENCE_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS editing_presence (tab TEXT NOT NULL, device_id TEXT NOT NULL, name TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(tab, device_id))",
+  "CREATE INDEX IF NOT EXISTS idx_presence_updated ON editing_presence(updated_at)",
+];
+let presenceSchemaReady = false;
+let presenceSchemaPromise = null;
+async function ensurePresenceSchema(env) {
+  if (!dbReady(env)) return false;
+  if (presenceSchemaReady) return true;
+  if (!presenceSchemaPromise) {
+    presenceSchemaPromise = (async () => {
+      for (const sql of PRESENCE_D1_SCHEMA) await env.DB.prepare(sql).run();
+      presenceSchemaReady = true;
+      return true;
+    })().catch(() => { presenceSchemaPromise = null; return false; });
+  }
+  return presenceSchemaPromise;
+}
+function normPresenceTab(v) {
+  const t = String(v === null || v === undefined ? "" : v).trim().toLowerCase();
+  return PRESENCE_TABS.includes(t) ? t : "";
+}
+function normPresenceDevice(v) {
+  const d = String(v === null || v === undefined ? "" : v).trim();
+  return /^[A-Za-z0-9_-]{4,64}$/.test(d) ? d : "";
+}
+function presenceNameOf(v) {
+  const n = cleanStr(v, 20);
+  return n || "누군가";
+}
+async function presenceActiveRows(env, now) {
+  if (!dbReady(env)) return [];
+  try {
+    if (!(await ensurePresenceSchema(env))) return [];
+    const r = await env.DB.prepare("SELECT tab, device_id, name, updated_at FROM editing_presence WHERE updated_at > ? ORDER BY updated_at DESC LIMIT 100").bind(Number(now) - PRESENCE_TTL_MS).all();
+    return (r && r.results) || [];
+  } catch (e) { return []; }
 }
 /* ---------- D1 app_settings(key/value) + KV 미러 · 라인장 PIN ---------- */
 async function getAppSetting(env, key) {
@@ -3599,9 +3644,52 @@ export default {
     }
 
     // 2026-12-29.3: 실시간 동기화용 경량 리비전 — 15초 폴링은 이 작은 응답만 읽고, 값이 바뀌었을 때만 /api/data 를 다시 받는다.
+    // 2026-12-30.5: 같은 폴링에 '입력 중' 목록(presence)도 함께 실어 보너스 요청 없이 인스턴트 감지한다.
     if (p === "/api/sync-rev" && request.method === "GET") {
       const r = await getSyncRev(env);
-      return jsonResp({ ok: true, rev: r.rev, updatedAt: r.updatedAt, serverNow: Date.now() });
+      const now = Date.now();
+      const rows = await presenceActiveRows(env, now);
+      return jsonResp({
+        ok: true, rev: r.rev, updatedAt: r.updatedAt, serverNow: now,
+        presence: rows.map((x) => ({ tab: x.tab, deviceId: x.device_id, name: String(x.name || ""), updatedAt: Number(x.updated_at) || 0 })),
+      });
+    }
+
+    /* ---------- 2026-12-30.5: 페이지별 '이름 입력 중' (D1 editing_presence · 20초 만료 · 본인 제외) ---------- */
+    if (p === "/api/presence" && (request.method === "POST" || request.method === "PUT")) {
+      const body = await request.json().catch(() => ({}));
+      const tab = normPresenceTab(body && body.tab);
+      const deviceId = normPresenceDevice((body && body.deviceId) || (body && body.device_id));
+      if (!tab) return jsonResp({ ok: false, message: "탭 정보가 올바르지 않습니다" }, 400);
+      if (!deviceId) return jsonResp({ ok: false, message: "기기 정보가 올바르지 않습니다" }, 400);
+      const rawActive = body && body.active;
+      const active = !(rawActive === false || rawActive === 0 || rawActive === "false" || rawActive === "0");
+      if (!(await ensurePresenceSchema(env))) return jsonResp({ ok: false, message: "저장소를 사용할 수 없어요" }, 503);
+      const now = Date.now();
+      try {
+        if (active) {
+          const name = presenceNameOf(body && body.name);
+          await env.DB.prepare("INSERT INTO editing_presence (tab, device_id, name, updated_at) VALUES (?,?,?,?) ON CONFLICT(tab, device_id) DO UPDATE SET name = excluded.name, updated_at = excluded.updated_at")
+            .bind(tab, deviceId, name, now).run();
+          if (Math.random() < 0.02) { try { await env.DB.prepare("DELETE FROM editing_presence WHERE updated_at < ?").bind(now - PRESENCE_SWEEP_MS).run(); } catch (e) {} }
+        } else {
+          await env.DB.prepare("DELETE FROM editing_presence WHERE tab = ? AND device_id = ?").bind(tab, deviceId).run();
+        }
+      } catch (e) {
+        return jsonResp({ ok: false, message: "입력 상태를 저장하지 못했어요" }, 500);
+      }
+      return jsonResp({ ok: true, tab, active, serverNow: now });
+    }
+    if (p === "/api/presence" && request.method === "GET") {
+      const tab = normPresenceTab(url.searchParams.get("tab"));
+      const deviceId = normPresenceDevice(url.searchParams.get("deviceId") || url.searchParams.get("device_id"));
+      if (!tab) return jsonResp({ ok: false, message: "탭 정보가 올바르지 않습니다" }, 400);
+      const now = Date.now();
+      const rows = await presenceActiveRows(env, now);
+      const list = rows
+        .filter((r) => String(r.tab) === tab && String(r.device_id) !== deviceId)
+        .map((r) => ({ tab: r.tab, deviceId: r.device_id, name: String(r.name || ""), updatedAt: Number(r.updated_at) || 0, ageMs: Math.max(0, now - (Number(r.updated_at) || 0)) }));
+      return jsonResp({ ok: true, tab, serverNow: now, ttlMs: PRESENCE_TTL_MS, list });
     }
 
     // 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 로그인·PIN 없이 읽기 전용(팀원·라인장·관리자 모두 같은 목록)
