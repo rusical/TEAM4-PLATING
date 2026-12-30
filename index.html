@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.9">
+<meta name="team4-version" content="2026-12-30.10">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1567,6 +1567,20 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-table tbody tr:last-child td{border-bottom:none;}
 .att-table .att-empty-row td{text-align:center;color:var(--muted);font-weight:600;padding:10px 4px;}
 .att-table td:nth-child(5){font-weight:800;}
+.att-table td.att-ot{font-weight:800;color:var(--muted);}
+.att-table td.att-ot.has{color:var(--warn);}
+/* 2026-12-30.10: 잔업 계산 · 주 52h/64h 잔여시간 · 특별연장근무 */
+.att-week-main{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.att-week-meta{font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.att-week-rem{font-size:13px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.att-week-rem.neg{color:var(--danger);}
+.att-special-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:7px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:10px;font-weight:800;white-space:nowrap;flex:0 0 auto;}
+.att-special-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;}
+.att-special-note{font-size:10.5px;font-weight:700;color:var(--muted);min-width:0;}
+.att-special-btn{flex:0 0 auto;height:28px;padding:0 9px;border-radius:8px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--btn-text);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.att-special-btn.on{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn);}
+.att-work-preview{margin-top:4px;}
+.att-work-preview b{color:var(--text);}
 
 /* ===== 2026-12-30.6: 약품·은판 CSS ===== */
 .chem-silver-btn{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:12px;font-weight:800;white-space:nowrap;flex:0 0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;}
@@ -1577,18 +1591,17 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .chem-tank-hd-row2 .chem-tank-hd-actions{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;}
 .chem-tank-addchem-btn{height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .chem-tank-addchem-btn:active{transform:scale(.94);}
-/* 3D LED 점멸 이벤트 점 + 범례 점 */
-@keyframes chemLedPulse{0%,100%{opacity:1;}50%{opacity:.58;}}
-.chem-legend i.chem-led{width:10px;height:10px;border:none;box-shadow:none;background:radial-gradient(circle at 34% 30%,#ffffff 0%,rgba(255,255,255,.55) 22%,var(--led-c) 55%,var(--led-d) 100%);box-shadow:0 0 5px 0 var(--led-c),inset 0 -1px 2px rgba(0,0,0,.35);animation:chemLedPulse 1.7s ease-in-out infinite;vertical-align:middle;}
-.chem-led-bath{--led-c:#ef4444;--led-d:#991b1b;}
-.chem-led-half_bath{--led-c:#f97316;--led-d:#9a3412;}
-.chem-led-replenish{--led-c:#2563eb;--led-d:#1e3a8a;}
-.chem-led-rinse_bath{--led-c:#7c3aed;--led-d:#4c1d95;}
-.chem-led-dose{--led-c:#0d9488;--led-d:#134e4a;}
-.chem-led-issue{--led-c:#ea580c;--led-d:#7c2d12;}
+/* 2026-12-30.10: 이벤트 점 = 일반 단색 점(깜빡임 유지) — 3D LED 그라데이션·광택·glow 제거 */
+@keyframes chemLedPulse{0%,100%{opacity:1;}50%{opacity:.55;}}
+.chem-legend i.chem-led{width:8px;height:8px;background:var(--led-c);border:1px solid rgba(255,255,255,.85);box-shadow:0 0 0 .5px rgba(14,26,36,.18);animation:chemLedPulse 1.7s ease-in-out infinite;vertical-align:middle;}
+.chem-led-bath{--led-c:#ef4444;}
+.chem-led-half_bath{--led-c:#f97316;}
+.chem-led-replenish{--led-c:#2563eb;}
+.chem-led-rinse_bath{--led-c:#7c3aed;}
+.chem-led-dose{--led-c:#0d9488;}
+.chem-led-issue{--led-c:#ea580c;}
 .chem-ev-dot .chem-ev-circle{animation:chemLedPulse 1.5s ease-in-out infinite;transform-origin:center;}
-.chem-ev-dot .chem-ev-glow{animation:chemLedPulse 1.5s ease-in-out infinite;}
-@media (prefers-reduced-motion: reduce){ .chem-ev-dot .chem-ev-circle,.chem-ev-dot .chem-ev-glow,.chem-legend i.chem-led{animation:none;} }
+@media (prefers-reduced-motion: reduce){ .chem-ev-dot .chem-ev-circle,.chem-legend i.chem-led{animation:none;} }
 .chem-ev-date{fill:#1f2937!important;}
 :root[data-theme="dark"] .chem-ev-date{fill:#e5e7eb!important;}
 .chem-ev-lead{stroke:#64748b!important;}
@@ -1919,7 +1932,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.9';   // 2026-12-30.9: 로딩바 평균 카드 토글 라벨 [월|년] → [주|월] 교체
+const TEAM4_VERSION = '2026-12-30.10';   // 2026-12-30.10: 근퇴 기록 17:00 퇴근 시 식사X 체크해도 17:00 그대로 표시·저장
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -9363,7 +9376,6 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   if (nonNeg) lo = Math.max(0, lo);
   const yAt = v => T + (1 - (v - lo) / (hi - lo)) * ph;
   let out = `<svg class="chem-graph" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(item.item_name)} 추이 그래프" data-chem-graph="${esc(item.item_key)}" data-chem-from="${esc(dom.from)}" data-chem-to="${esc(dom.to)}">`;
-  out += chemLedDefsSVG();
   // X·Y 축 (CMTS 스타일)
   out += `<line class="chem-axis chem-axis-y" x1="${L}" y1="${T}" x2="${L}" y2="${T + ph}" stroke="var(--muted)" stroke-width="1.1"/>`;
   out += `<line class="chem-axis chem-axis-x" x1="${L}" y1="${T + ph}" x2="${W - R}" y2="${T + ph}" stroke="var(--muted)" stroke-width="1.1"/>`;
@@ -9431,11 +9443,9 @@ function chemGraphSvg(item, tank, pts, evs, dom){
     placed.push({ x: cx, y: cy });
     dots.push({ id: e.id, type: e.event_type, date: e.event_date, x: cx, y: cy });
     const col = CHEM_EV_COLOR[e.event_type] || '#64748b';
-    const gradId = 'chemLedGrad-' + e.event_type;
     out += `<g class="chem-ev-mk chem-ev-dot ev-${esc(e.event_type)}" data-chem-ev="${esc(e.id)}" data-chem-etype="${esc(e.event_type)}" data-chem-date="${esc(e.event_date)}">`
       + `<circle class="chem-ev-hit" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="11" fill="transparent"/>`
-      + `<circle class="chem-ev-glow" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(CHEM_DOT_R + 2.6).toFixed(1)}" fill="${col}" opacity=".42" filter="url(#chemLedGlow)"/>`
-      + `<circle class="chem-ev-circle" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${CHEM_DOT_R}" fill="url(#${gradId})" stroke="rgba(15,23,42,.35)" stroke-width=".6"/>`
+      + `<circle class="chem-ev-circle" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${CHEM_DOT_R}" fill="${col}" stroke="#ffffff" stroke-width="1.2"/>`
       + `</g>`;
   }
   /* 2026-12-29.12: 건욕(bath) 점 상단에 날짜(MM/DD) 라벨 — x축 라벨과 같은 글자 크기(EV_LABEL_FS 7.5)
@@ -9532,18 +9542,9 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   out += `</svg>`;
   return out;
 }
-/* 2026-12-30.6: 3D LED 점멸 이벤트 점 — 신호등 불빛 느낌의 방사형 그라데이션 + 광택 하이라이트 + 부드러운 발광 + 은은한 점멸 */
+/* 2026-12-30.6: 3D LED 점멸 이벤트 점 — 2026-12-30.10: 3D LED(방사형 그라데이션·광택·glow) 삭제 · 일반 단색 점 + 깜빡임 유지 */
 function chemLedDefsSVG(){
-  const g = (id, hi, mid, lo) => `<radialGradient id="${id}" cx="34%" cy="30%" r="78%"><stop offset="0%" stop-color="#ffffff"/><stop offset="26%" stop-color="${hi}"/><stop offset="62%" stop-color="${mid}"/><stop offset="100%" stop-color="${lo}"/></radialGradient>`;
-  return `<defs>`
-    + g('chemLedGrad-bath', '#fecaca', '#ef4444', '#7f1d1d')
-    + g('chemLedGrad-half_bath', '#fed7aa', '#f97316', '#7c2d12')
-    + g('chemLedGrad-replenish', '#bfdbfe', '#2563eb', '#1e3a8a')
-    + g('chemLedGrad-rinse_bath', '#ddd6fe', '#7c3aed', '#3b0764')
-    + g('chemLedGrad-dose', '#99f6e4', '#0d9488', '#134e4a')
-    + g('chemLedGrad-issue', '#fed7aa', '#ea580c', '#7c2d12')
-    + `<filter id="chemLedGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
-    + `</defs>`;
+  return `<defs></defs>`;
 }
 /* 2026-12-30.6: 용액 분석 경고등/이탈 판정 단일 규칙 (서버 worker_template.js chemSpecStatus 와 동일)
    · 유효 상한 = max(spec_max, control_line) — 둘 다 있을 때 control_line 이 규격상보다 바깥이면 그 값까지 정상
@@ -11124,7 +11125,11 @@ async function deleteSilverModal(id){
    · 옵션 → 내 이름 자동 선택(별도 입력칸 없음 · 미등록 시 안내 + 옵션 열기 버튼) · 라인은 명단(authors) 매핑
    · 출근(기본 08:00): 수동(0800/08:00) + 시(06~08)/분(00~50) 양방향 동기화
    · 퇴근(기본 17:00): 수동(1900/19:00) + 시(17~22)/분(00~50) 양방향 동기화
-   · 식사X 체크: 17:00 → 18:00, 그 외 +30분 (최대 23:59) · 보정된 퇴근 시간 미리보기
+   · 식사X 체크: 17:00은 그대로, 그 외 +30분 (최대 23:59) · 보정된 퇴근 시간 미리보기
+   · 2026-12-30.10: 근무 = (퇴근−출근) − 점심 1시간(12:00~13:00 겹친 만큼) · 08:00 이전 출근은 그 차이만큼 근무에 포함
+   · 잔업 = max(0, 근무 − 480분: 08:00~17:00 점심 1시간 제외 8시간 정규) · 예상 근무·잔업 미리보기 · 표 잔업 열
+   · 주간: 주 근무 / 잔업 합계 / 기준 한도(주 52h · 관리자 특별연장근무 주는 64h) / 잔여(한도−주 근무, 음수 빨강)
+   · 일반 팀원은 본인 주간 행만, 관리자·라인장은 전원 / 관리자만 이 주 특별연장 64시간 토글
    · 최상단 인원별 주간 근무시간(관리자·라인장 전용 · 기본 접힘), 표 6열(날짜|라인|이름|출근 시간|퇴근 시간|식사), 하단 이전 기록(기본 접힘 · 날짜 역순)
    ============================================================ */
 const ATT_IN_HOURS = ['06','07','08'];
@@ -11133,9 +11138,9 @@ const ATT_OUT_HOURS = ['17','18','19','20','21','22'];
 const ATT_OUT_MINS = ['00','10','20','30','40','50'];
 const ATT = {
   loaded: false, loading: false, busy: false, error: '', reqSeq: 0, lastLoadAt: 0,
-  records: [], weeklyTotals: [], mode: 'self',
+  records: [], weeklyTotals: [], specialWeeks: [], mode: 'self',
   date: '', inTime: '08:00', outTime: '17:00', noMeal: false, editingId: 0,
-  weekRef: '', weekOpen: false, prevOpen: false, msg: ''
+  weekRef: '', weekOpen: false, weekInit: false, prevOpen: false, specBusy: false, msg: ''
 };
 window.__team4Att = { state: ATT, render: () => { try { renderAttendance(); } catch(e){} }, load: (f) => attLoad(f) };
 function attKstToday(){ return calKstToday(); }
@@ -11155,9 +11160,28 @@ function attOutTime(rawOut, noMeal){
   const r = attParseTime(rawOut);
   if (!r) return '';
   if (!noMeal) return r;
-  if (r === '17:00') return '18:00';
+  if (r === '17:00') return r;   // 2026-12-30.10: 17:00 퇴근은 식사X 체크 실수여도 그대로 17:00
   return attFromMin(attToMin(r) + 30);
 }
+/* 2026-12-30.10: 근무·잔업 계산 — 점심 1시간(12:00~13:00) 제외, 08:00 이전 출근은 그 차이만큼 근무 포함, 8시간 초과분 = 잔업 */
+const ATT_LUNCH_START = 12 * 60, ATT_LUNCH_END = 13 * 60;
+const ATT_STD_WORK_MIN = 8 * 60;        // 08:00~17:00 − 점심 1시간 = 8시간 정규
+const ATT_WEEK_LIMIT_HOURS = 52;        // 주 52시간 기준
+const ATT_SPECIAL_LIMIT_HOURS = 64;     // 관리자 특별연장근무제도 지정 주차 64시간
+function attWorkMinutes(inT, outT){
+  const a = attToMin(attParseTime(inT)), b = attToMin(attParseTime(outT));
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  const span = Math.max(0, b - a);
+  const lunch = Math.max(0, Math.min(b, ATT_LUNCH_END) - Math.max(a, ATT_LUNCH_START));
+  return Math.max(0, span - lunch);
+}
+function attOvertimeMinutes(inT, outT){ return Math.max(0, attWorkMinutes(inT, outT) - ATT_STD_WORK_MIN); }
+function attFmtH(mins){ const m = Math.max(0, Number(mins) || 0); return (Math.round(m / 6) / 10).toFixed(1) + 'h'; }
+function attSpecialForWeek(ws){
+  const w = (ATT.specialWeeks || []).find(x => x && x.week_start === ws);
+  return w ? { week_start: w.week_start, limit_hours: Number(w.limit_hours) || ATT_SPECIAL_LIMIT_HOURS } : null;
+}
+function attWeekLimitMinutes(ws){ const sp = attSpecialForWeek(ws); return (sp ? sp.limit_hours : ATT_WEEK_LIMIT_HOURS) * 60; }
 function attMinutes(inT, outT){ const a = attToMin(attParseTime(inT)), b = attToMin(attParseTime(outT)); if (!Number.isFinite(a) || !Number.isFinite(b)) return 0; return Math.max(0, b - a); }
 function attFmtMinutes(mins){ const m = Math.max(0, Math.round(Number(mins) || 0)); return Math.floor(m / 60) + '시간 ' + (m % 60) + '분'; }
 function attWeekStart(dateStr){
@@ -11179,17 +11203,30 @@ function attAuthHeaders(){
 function attWeekTotals(records, weekStart){
   if (!weekStart) return [];
   const end = attAddDays(weekStart, 6);
+  const limitMin = attWeekLimitMinutes(weekStart);
+  const sp = attSpecialForWeek(weekStart);
   const agg = new Map();
   for (const r of (records || [])){
     if (!r || r.work_date < weekStart || r.work_date > end) continue;
     let a = agg.get(r.name);
-    if (!a){ a = { name: r.name, line: r.line || '', minutes: 0, days: 0 }; agg.set(r.name, a); }
+    if (!a){ a = { name: r.name, line: r.line || '', minutes: 0, work_minutes: 0, overtime_minutes: 0, days: 0 }; agg.set(r.name, a); }
     a.minutes += attMinutes(r.in_time, r.out_time);
+    a.work_minutes += attWorkMinutes(r.in_time, r.out_time);
+    a.overtime_minutes += attOvertimeMinutes(r.in_time, r.out_time);
     a.days += 1;
     if (!a.line && r.line) a.line = r.line;
   }
-  const out = Array.from(agg.values()).map(a => Object.assign({}, a, { text: attFmtMinutes(a.minutes) }));
-  out.sort((x, y) => (y.minutes - x.minutes) || String(x.name).localeCompare(String(y.name)));
+  const out = Array.from(agg.values()).map(a => {
+    const rem = limitMin - a.work_minutes;
+    return Object.assign({}, a, {
+      limit_minutes: limitMin, limit_hours: Math.round(limitMin / 60 * 10) / 10,
+      remaining_minutes: rem, remaining_negative: rem < 0,
+      remaining_h: (rem < 0 ? '-' : '') + attFmtH(Math.abs(rem)),
+      work_h: attFmtH(a.work_minutes), overtime_h: attFmtH(a.overtime_minutes),
+      special: !!sp, text: attFmtMinutes(a.work_minutes)
+    });
+  });
+  out.sort((x, y) => (y.work_minutes - x.work_minutes) || String(x.name).localeCompare(String(y.name)));
   return out;
 }
 function attFindRecord(date, name){ return (ATT.records || []).find(r => r.work_date === date && r.name === name) || null; }
@@ -11207,6 +11244,7 @@ async function attLoad(force){
     if (!res.ok || !j.ok) throw new Error((j && j.message) || '근퇴 기록을 불러오지 못했어요');
     ATT.records = Array.isArray(j.records) ? j.records : [];
     ATT.weeklyTotals = Array.isArray(j.weeklyTotals) ? j.weeklyTotals : [];
+    ATT.specialWeeks = Array.isArray(j.specialWeeks) ? j.specialWeeks : [];
     ATT.mode = j.mode || 'self';
     ATT.loaded = true; ATT.lastLoadAt = Date.now();
   } catch(e){ ATT.error = (e && e.message) || '불러오기 실패'; }
@@ -11237,18 +11275,20 @@ function attOptList(list, cur, title){
   return l.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
 }
 function attRecordRowHTML(r){
+  const ot = attOvertimeMinutes(r.in_time, r.out_time);
   return `<tr data-att-id="${Number(r.id) || 0}" data-att-row="${esc(r.work_date)}">`
     + `<td>${esc(String(r.work_date || '').slice(5).replace('-', '/'))}</td>`
     + `<td>${esc(r.line || '-')}</td>`
     + `<td>${esc(r.name || '')}</td>`
     + `<td>${esc(r.in_time || '')}</td>`
     + `<td>${esc(r.out_time || '')}</td>`
-    + `<td>${r.no_meal ? 'X' : 'O'}</td></tr>`;
+    + `<td>${r.no_meal ? 'X' : 'O'}</td>`
+    + `<td class="att-ot${ot > 0 ? ' has' : ''}">${esc(attFmtH(ot))}</td></tr>`;
 }
 function attTableHTML(rows, emptyMsg, tableId){
   return `<div class="att-table-wrap"><table class="att-table" id="${tableId || 'attTodayTable'}">`
-    + `<thead><tr><th>날짜</th><th>라인</th><th>이름</th><th>출근 시간</th><th>퇴근 시간</th><th>식사</th></tr></thead>`
-    + `<tbody>${rows.length ? rows.map(attRecordRowHTML).join('') : `<tr class="att-empty-row"><td colspan="6">${esc(emptyMsg || '기록이 없어요')}</td></tr>`}</tbody></table></div>`;
+    + `<thead><tr><th>날짜</th><th>라인</th><th>이름</th><th>출근</th><th>퇴근</th><th>식사</th><th>잔업</th></tr></thead>`
+    + `<tbody>${rows.length ? rows.map(attRecordRowHTML).join('') : `<tr class="att-empty-row"><td colspan="7">${esc(emptyMsg || '기록이 없어요')}</td></tr>`}</tbody></table></div>`;
 }
 function renderAttendance(){
   markPaneFresh('attendance');
@@ -11273,17 +11313,24 @@ function renderAttendance(){
   const records = ATT.records || [];
   let html = `<div id="attRoot">`;
 
-  // 1) 최상단 — 인원별 주간 근무시간 (관리자·라인장 전용 · 기본 접힘)
-  if (priv){
+  // 1) 최상단 — 주간 근무시간 (관리자·라인장 전원 표시 · 일반 팀원은 본인 것만 표시, 기본 펼침)
+  if (!ATT.weekInit){ ATT.weekInit = true; ATT.weekOpen = !priv; }
+  {
     const ws = attWeekStart(ATT.weekRef || today) || attWeekStart(today);
     const we = attAddDays(ws, 6);
     const totals = attWeekTotals(records, ws);
     const isThisWeek = ws === attWeekStart(today);
-    html += `<div class="card att-week-card" id="attWeekCard" data-open="${ATT.weekOpen ? '1' : '0'}">
-      <button type="button" class="att-card-toggle" id="attWeekToggle" aria-expanded="${ATT.weekOpen ? 'true' : 'false'}" aria-controls="attWeekBody">
-        <span class="att-card-title">인원별 주간 근무시간</span>
+    const sp = attSpecialForWeek(ws);
+    const spOn = !!sp;
+    const limitH = sp ? sp.limit_hours : ATT_WEEK_LIMIT_HOURS;
+    const isAdmin = !!adminHashGet();
+    const wOpen = ATT.weekOpen;
+    html += `<div class="card att-week-card" id="attWeekCard" data-open="${wOpen ? '1' : '0'}" data-limit-hours="${limitH}" data-special="${spOn ? '1' : '0'}">
+      <button type="button" class="att-card-toggle" id="attWeekToggle" aria-expanded="${wOpen ? 'true' : 'false'}" aria-controls="attWeekBody">
+        <span class="att-card-title">${priv ? '인원별 주간 근무시간' : '내 주간 근무시간'}</span>
+        ${spOn ? `<span class="att-special-badge" id="attSpecialBadge">특별연장 ${esc(String(limitH))}h</span>` : ''}
         <span class="att-cnt">${totals.length}명</span>
-        <span class="att-caret" aria-hidden="true">${ATT.weekOpen ? '▾' : '▸'}</span>
+        <span class="att-caret" aria-hidden="true">${wOpen ? '▾' : '▸'}</span>
       </button>
       <div class="att-week-nav">
         <button type="button" class="att-week-btn" data-att-week="-1">◀ 이전주</button>
@@ -11291,8 +11338,9 @@ function renderAttendance(){
         <button type="button" class="att-week-btn" data-att-week="0"${isThisWeek ? ' disabled' : ''}>이번 주</button>
         <button type="button" class="att-week-btn" data-att-week="1">다음주 ▶</button>
       </div>
-      <div class="att-week-body" id="attWeekBody"${ATT.weekOpen ? '' : ' hidden'}>
-        ${totals.length ? totals.map(t => `<div class="att-week-row" data-att-name="${esc(t.name)}"><span class="att-week-name">${esc(t.name)}${t.line ? `<em class="att-week-line">${esc(t.line)}</em>` : ''}</span><span class="att-week-time">${esc(t.text)}</span></div>`).join('') : '<div class="att-empty">이 주에 기록이 없어요.</div>'}
+      ${isAdmin ? `<div class="att-special-row"><span class="att-special-note">관리자 · 이 주 기준 ${esc(String(limitH))}h${spOn ? ' (특별연장근무)' : ' (주 52시간)'}</span><button type="button" class="att-special-btn${spOn ? ' on' : ''}" id="attSpecialBtn" aria-pressed="${spOn ? 'true' : 'false'}">특별연장 64시간 ${spOn ? 'ON' : 'OFF'}</button></div>` : ''}
+      <div class="att-week-body" id="attWeekBody"${wOpen ? '' : ' hidden'}>
+        ${totals.length ? totals.map(t => `<div class="att-week-row" data-att-name="${esc(t.name)}" data-remaining-minutes="${Number(t.remaining_minutes) || 0}"><div class="att-week-main"><span class="att-week-name">${esc(t.name)}${t.line ? `<em class="att-week-line">${esc(t.line)}</em>` : ''}</span><span class="att-week-meta">주 ${esc(t.work_h)} · 잔업 ${esc(t.overtime_h)} · 기준 ${esc(String(t.limit_hours))}h</span></div><span class="att-week-rem${t.remaining_negative ? ' neg' : ''}">잔여 ${esc(t.remaining_h)}</span></div>`).join('') : '<div class="att-empty">이 주에 기록이 없어요.</div>'}
       </div>
     </div>`;
   }
@@ -11307,6 +11355,7 @@ function renderAttendance(){
     const inH = (ATT.inTime || '08:00').slice(0, 2), inM = (ATT.inTime || '08:00').slice(3, 5);
     const outH = (ATT.outTime || '17:00').slice(0, 2), outM = (ATT.outTime || '17:00').slice(3, 5);
     const cooked = attOutTime(ATT.outTime, ATT.noMeal);
+    const wMin = attWorkMinutes(ATT.inTime, cooked), wOt = Math.max(0, wMin - ATT_STD_WORK_MIN);
     html += `<div class="card att-form-card" id="attFormCard">
       <div class="att-form-hd"><b>근퇴 기록</b><span class="att-me">내 이름 · <em>${esc(myName)}</em>${attMyLine(myName) ? ' · ' + esc(attMyLine(myName)) : ''}</span></div>
       <div class="att-field"><label for="attDate">날짜</label><input type="date" id="attDate" value="${esc(ATT.date)}"></div>
@@ -11326,9 +11375,10 @@ function renderAttendance(){
           <select id="attOutM" aria-label="퇴근 분">${attOptList(ATT_OUT_MINS, outM, '분')}</select>
           <label class="att-nomeal"><input type="checkbox" id="attNoMeal"${ATT.noMeal ? ' checked' : ''}><span>식사X</span></label>
         </div>
-        <div class="att-hint">식사X: 17:00→18:00, 그 외 +30분</div>
+        <div class="att-hint">식사X: 17:00은 그대로, 그 외 +30분</div>
       </div>
       <div class="att-preview"><span>기록 퇴근 시간</span><b id="attOutPreview">${esc(cooked)}</b></div>
+      <div class="att-preview att-work-preview"><span>예상 근무 · 잔업</span><b id="attWorkPreview">${esc(attFmtH(wMin) + ' · 잔업 ' + attFmtH(wOt))}</b></div>
       <div class="df-form-msg${ATT.msg ? ' err' : ''}" id="attMsg">${esc(ATT.msg || '')}</div>
       <div class="att-actions">
         ${ATT.editingId ? '<button type="button" class="btn btn-sm" id="attDeleteBtn">삭제</button>' : ''}
@@ -11362,7 +11412,28 @@ function renderAttendance(){
   try { navSync(); } catch(e){}
 }
 function attUpdatePreview(){
-  const pv = $('#attOutPreview'); if (pv) pv.textContent = attOutTime(ATT.outTime, ATT.noMeal) || '';
+  const cooked = attOutTime(ATT.outTime, ATT.noMeal);
+  const pv = $('#attOutPreview'); if (pv) pv.textContent = cooked || '';
+  const wp = $('#attWorkPreview');
+  if (wp){ const w = attWorkMinutes(ATT.inTime, cooked), ot = Math.max(0, w - ATT_STD_WORK_MIN); wp.textContent = attFmtH(w) + ' · 잔업 ' + attFmtH(ot); }
+}
+async function attToggleSpecialWeek(){
+  if (ATT.specBusy) return;
+  const ws = attWeekStart(ATT.weekRef || attKstToday()) || attWeekStart(attKstToday());
+  const cur = attSpecialForWeek(ws);
+  ATT.specBusy = true;
+  try {
+    const res = await fetch('/api/attendance/special-week', {
+      method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, attAuthHeaders()),
+      body: JSON.stringify({ weekStart: ws, enabled: !cur, limitHours: ATT_SPECIAL_LIMIT_HOURS, by: getUserName() || '관리자' })
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
+    ATT.specialWeeks = Array.isArray(j.specialWeeks) ? j.specialWeeks : ATT.specialWeeks;
+    ATT.specBusy = false;
+    toast(cur ? '특별연장 64시간 해제' : '특별연장 64시간 적용');
+    renderAttendance();
+  } catch(err){ ATT.specBusy = false; ATT.msg = (err && err.message) || '특별연장 설정 실패'; renderAttendance(); }
 }
 function attSetTime(which, hhmm){
   const t = attParseTime(hhmm); if (!t) return false;
@@ -11433,6 +11504,7 @@ function bindAttendanceShell(){
       return;
     }
     if (e.target.closest('#attOpenOptBtn')){ goTab('options'); return; }
+    if (e.target.closest('#attSpecialBtn')){ attToggleSpecialWeek(); return; }
     if (e.target.closest('#attSaveBtn')){ attSave(); return; }
     if (e.target.closest('#attDeleteBtn')){ attDelete(); return; }
   });

@@ -218,7 +218,14 @@ CREATE INDEX IF NOT EXISTS idx_silver_plate_logs_date ON silver_plate_logs(log_d
 -- 2026-12-30.6: chem_events.chem_name(약품명)·chem_tanks.group_name(탱크 그룹) — worker_template.js ensureChemSchema()가 ALTER TABLE 로 추가한다.
 
 -- 2026-12-30.6: 근퇴 기록 — worker_template.js ensureAttendanceSchema()가 첫 요청 시 동일 문장을 실행한다.
--- 식사X 보정: 17:00 → 18:00, 그 외 +30분(최대 23:59) · GET 은 admin/lead 만 전체+weeklyTotals, 일반은 본인만.
+-- 식사X 보정: 17:00은 그대로, 그 외 +30분(최대 23:59) · GET 은 admin/lead 만 전체+weeklyTotals, 일반은 본인만.
+-- 2026-12-30.10: 관리자 특별연장근무제도 지정 주차 64시간 — PUT/POST /api/attendance/special-week (관리자 PIN).
+CREATE TABLE IF NOT EXISTS attendance_special_weeks (
+  week_start TEXT PRIMARY KEY,
+  limit_hours INTEGER NOT NULL DEFAULT 64,
+  updated_by TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS team_attendance (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   work_date TEXT NOT NULL,

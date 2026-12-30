@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.9";
-const TEAM4_UPDATE_NOTE = "로딩바 평균 카드 토글 라벨 주/월 변경";
+const TEAM4_VERSION = "2026-12-30.10";
+const TEAM4_UPDATE_NOTE = "근퇴 17:00 식사X 예외, 잔업 계산, 주 52h/64h(특별연장) 잔여시간 표시 · 용액 그래프 이벤트 점 단색 일반 점 교체(깜빡임 유지)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -3494,14 +3494,18 @@ async function handleChemApi(request, env, ctx, url, p) {
 
 /* ============================================================
    2026-12-30.6: 근퇴 기록 API (D1 team_attendance)
-   · GET    /api/attendance?name= — admin/lead 는 전체 + weeklyTotals, 일반 팀원은 name 기준 본인 기록만
+   · GET    /api/attendance?name= — admin/lead 는 전체 + weeklyTotals, 일반 팀원은 name 기준 본인 기록만 · specialWeeks 포함
    · PUT/POST /api/attendance — (work_date, name) UPSERT · 서버에서 out_time 보정(식사X) · bumpSyncRev
    · DELETE /api/attendance/:id — 본인 또는 admin/lead 만 삭제
-   · 식사X 보정: 미체크 out_time = raw_out_time / 체크 시 17:00 → 18:00, 그 외 +30분 (최대 23:59 clamp)
+   · PUT/POST /api/attendance/special-week — 관리자 PIN 전용 · 관리자 특별연장근무제도 지정 주차 64시간 (attendance_special_weeks)
+   · 식사X 보정: 미체크 out_time = raw_out_time / 체크 시 17:00은 그대로, 그 외 +30분 (최대 23:59 clamp)
+   · 2026-12-30.10: 근무 = (퇴근−출근) − 점심 1시간(12:00~13:00 겹친 만큼) · 08:00 이전 출근은 그 차이만큼 근무 포함
+   · 잔업 = max(0, 근무 − 480분) · 주간: 주 근무 / 잔업 합계 / 기준 한도(52h 또는 특별연장 64h) / 잔여(한도−주 근무, 음수 가능)
    ============================================================ */
 const ATTENDANCE_D1_SCHEMA = [
   "CREATE TABLE IF NOT EXISTS team_attendance (id INTEGER PRIMARY KEY AUTOINCREMENT, work_date TEXT NOT NULL, line TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, in_time TEXT NOT NULL, raw_out_time TEXT NOT NULL, out_time TEXT NOT NULL, no_meal INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(work_date, name))",
   "CREATE INDEX IF NOT EXISTS idx_attendance_date ON team_attendance(work_date)",
+  "CREATE TABLE IF NOT EXISTS attendance_special_weeks (week_start TEXT PRIMARY KEY, limit_hours INTEGER NOT NULL DEFAULT 64, updated_by TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)",
 ];
 let attendanceSchemaReady = false;
 let attendanceSchemaPromise = null;
@@ -3542,7 +3546,7 @@ function attOutTime(rawOut, noMeal) {
   const r = attParseTime(rawOut);
   if (!r) return "";
   if (!noMeal) return r;
-  if (r === "17:00") return "18:00";
+  if (r === "17:00") return r;   // 2026-12-30.10: 17:00 퇴근은 식사X 체크 실수여도 그대로 17:00
   return attFromMin(attToMin(r) + 30);
 }
 function attMinutes(inTime, outTime) {
@@ -3550,6 +3554,22 @@ function attMinutes(inTime, outTime) {
   if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
   return Math.max(0, b - a);
 }
+/* 2026-12-30.10: 근무·잔업 — 08:00~17:00 점심 1시간 제외 = 8시간 정규 · 08:00 이전 출근은 그 차이만큼 근무 포함 · 8시간 초과분 = 잔업 */
+const ATT_LUNCH_START = 12 * 60, ATT_LUNCH_END = 13 * 60;
+const ATT_STD_WORK_MIN = 8 * 60;
+const ATT_WEEK_LIMIT_HOURS = 52;
+const ATT_SPECIAL_LIMIT_HOURS = 64;
+function attWorkMinutes(inTime, outTime) {
+  const a = attToMin(attParseTime(inTime)), b = attToMin(attParseTime(outTime));
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+  const span = Math.max(0, b - a);
+  const lunch = Math.max(0, Math.min(b, ATT_LUNCH_END) - Math.max(a, ATT_LUNCH_START));
+  return Math.max(0, span - lunch);
+}
+function attOvertimeMinutes(inTime, outTime) {
+  return Math.max(0, attWorkMinutes(inTime, outTime) - ATT_STD_WORK_MIN);
+}
+function attHoursOf(mins) { return Math.round((Math.max(0, Number(mins) || 0) / 60) * 100) / 100; }
 function attFmtMinutes(mins) { const m = Math.max(0, Math.round(Number(mins) || 0)); return Math.floor(m / 60) + "시간 " + (m % 60) + "분"; }
 function attWeekBounds(dateStr) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
@@ -3572,24 +3592,56 @@ function normalizeAttendance(r) {
     out_time: String(r.out_time || ""),
     no_meal: !!Number(r.no_meal),
     minutes: attMinutes(r.in_time, r.out_time),
+    work_minutes: attWorkMinutes(r.in_time, r.out_time),
+    overtime_minutes: attOvertimeMinutes(r.in_time, r.out_time),
     created_at: String(r.created_at || ""),
     updated_at: String(r.updated_at || ""),
   };
 }
-function attWeeklyTotals(records, from, to) {
+function attSpecialLimitMap(rows) {
+  const m = new Map();
+  for (const r of (rows || [])) if (r && r.week_start) m.set(String(r.week_start), Math.max(1, Number(r.limit_hours) || ATT_SPECIAL_LIMIT_HOURS));
+  return m;
+}
+function attWeeklyTotals(records, from, to, specialMap) {
+  const spH = specialMap && specialMap.get(from) ? specialMap.get(from) : 0;
+  const limitH = spH || ATT_WEEK_LIMIT_HOURS;
+  const limitMin = limitH * 60;
   const agg = new Map();
   for (const r of (records || [])) {
     if (from && r.work_date < from) continue;
     if (to && r.work_date > to) continue;
     let a = agg.get(r.name);
-    if (!a) { a = { name: r.name, line: r.line || "", minutes: 0, days: 0 }; agg.set(r.name, a); }
+    if (!a) { a = { name: r.name, line: r.line || "", minutes: 0, work_minutes: 0, overtime_minutes: 0, days: 0 }; agg.set(r.name, a); }
     a.minutes += Number(r.minutes) || 0;
+    a.work_minutes += Number(r.work_minutes) || 0;
+    a.overtime_minutes += Number(r.overtime_minutes) || 0;
     a.days += 1;
     if (!a.line && r.line) a.line = r.line;
   }
-  const out = Array.from(agg.values()).map((a) => Object.assign({}, a, { hours: Math.round((a.minutes / 60) * 100) / 100, text: attFmtMinutes(a.minutes) }));
-  out.sort((x, y) => (y.minutes - x.minutes) || String(x.name).localeCompare(String(y.name)));
+  const out = Array.from(agg.values()).map((a) => {
+    const rem = limitMin - a.work_minutes;
+    return Object.assign({}, a, {
+      hours: attHoursOf(a.work_minutes),
+      overtime_hours: attHoursOf(a.overtime_minutes),
+      limit_hours: limitH, limit_minutes: limitMin,
+      remaining_minutes: rem, remaining_hours: Math.round((rem / 60) * 100) / 100, remaining_negative: rem < 0,
+      special: !!spH,
+      text: attFmtMinutes(a.work_minutes), overtime_text: attFmtMinutes(a.overtime_minutes),
+      remaining_text: (rem < 0 ? "-" : "") + attFmtMinutes(Math.abs(rem)),
+    });
+  });
+  out.sort((x, y) => (y.work_minutes - x.work_minutes) || String(x.name).localeCompare(String(y.name)));
   return out;
+}
+async function attReadSpecialWeeks(env) {
+  const res = await env.DB.prepare("SELECT * FROM attendance_special_weeks ORDER BY week_start DESC").all();
+  return ((res && res.results) || []).map((r) => ({
+    week_start: String(r.week_start || ""),
+    limit_hours: Math.max(1, Number(r.limit_hours) || ATT_SPECIAL_LIMIT_HOURS),
+    updated_by: String(r.updated_by || ""),
+    updated_at: String(r.updated_at || ""),
+  }));
 }
 async function attLookupLine(env, name) {
   try {
@@ -3612,14 +3664,16 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
   if (p === "/api/attendance" && method === "GET") {
     const weekRef = validDateStr(sp.get("week")) ? cleanStr(sp.get("week"), 10) : kstDateStr();
     const wb = attWeekBounds(weekRef);
+    const specialWeeks = await attReadSpecialWeeks(env);
+    const smap = attSpecialLimitMap(specialWeeks);
     const res = await env.DB.prepare("SELECT * FROM team_attendance ORDER BY work_date DESC, id DESC").all();
     const all = ((res && res.results) || []).map(normalizeAttendance).filter(Boolean);
     if (privOk) {
-      return jsonResp({ ok: true, mode: "all", week: wb, records: all, weeklyTotals: attWeeklyTotals(all, wb.from, wb.to), serverNow: Date.now() });
+      return jsonResp({ ok: true, mode: "all", week: wb, records: all, weeklyTotals: attWeeklyTotals(all, wb.from, wb.to, smap), specialWeeks, serverNow: Date.now() });
     }
     const name = cleanStr(sp.get("name") || request.headers.get("X-User-Name") || "", 20);
     const mine = name ? all.filter((r) => r.name === name) : [];
-    return jsonResp({ ok: true, mode: "self", name, week: wb, records: mine, weeklyTotals: attWeeklyTotals(mine, wb.from, wb.to), serverNow: Date.now() });
+    return jsonResp({ ok: true, mode: "self", name, week: wb, records: mine, weeklyTotals: attWeeklyTotals(mine, wb.from, wb.to, smap), specialWeeks, serverNow: Date.now() });
   }
 
   if (p === "/api/attendance" && (method === "PUT" || method === "POST")) {
@@ -3651,6 +3705,33 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     const row = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? AND name = ?").bind(work_date, name).first();
     await bumpSyncRev(env);
     return jsonResp({ ok: true, updated: !!cur, record: normalizeAttendance(row) }, cur ? 200 : 201);
+  }
+
+  if (p === "/api/attendance/special-week" && (method === "PUT" || method === "POST")) {
+    if (!adminOk) return jsonResp({ ok: false, message: "관리자 PIN이 필요해요" }, 401);
+    let body;
+    try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, message: "요청 형식이 올바르지 않습니다" }, 400); }
+    body = body || {};
+    const wIn = cleanStr(body.weekStart !== undefined ? body.weekStart : (body.week_start !== undefined ? body.week_start : body.week), 10);
+    if (!validDateStr(wIn)) return jsonResp({ ok: false, message: "주차 시작일 형식이 올바르지 않아요 (YYYY-MM-DD)" }, 400);
+    const ws = attWeekBounds(wIn).from;
+    const enRaw = body.enabled !== undefined ? body.enabled : body.enable;
+    const enabled = (enRaw === true || enRaw === 1 || enRaw === "1" || enRaw === "true");
+    const now = nowIso();
+    if (enabled) {
+      let lh = Number(body.limitHours !== undefined ? body.limitHours : (body.limit_hours !== undefined ? body.limit_hours : ATT_SPECIAL_LIMIT_HOURS));
+      if (!Number.isFinite(lh)) lh = ATT_SPECIAL_LIMIT_HOURS;
+      lh = Math.max(1, Math.min(168, Math.round(lh)));
+      const by = cleanStr(body.by !== undefined ? body.by : body.name, 20) || "관리자";
+      await env.DB.prepare("INSERT INTO attendance_special_weeks (week_start, limit_hours, updated_by, updated_at) VALUES (?,?,?,?) ON CONFLICT(week_start) DO UPDATE SET limit_hours = excluded.limit_hours, updated_by = excluded.updated_by, updated_at = excluded.updated_at").bind(ws, lh, by, now).run();
+    } else {
+      await env.DB.prepare("DELETE FROM attendance_special_weeks WHERE week_start = ?").bind(ws).run();
+    }
+    await bumpSyncRev(env);
+    const specialWeeks = await attReadSpecialWeeks(env);
+    const row = await env.DB.prepare("SELECT * FROM attendance_special_weeks WHERE week_start = ?").bind(ws).first();
+    const special = row ? { week_start: ws, limit_hours: Math.max(1, Number(row.limit_hours) || ATT_SPECIAL_LIMIT_HOURS), updated_by: String(row.updated_by || ""), updated_at: String(row.updated_at || "") } : null;
+    return jsonResp({ ok: true, week_start: ws, special, specialWeeks });
   }
 
   if (p.startsWith("/api/attendance/") && method === "DELETE") {
