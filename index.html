@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.7">
+<meta name="team4-version" content="2026-12-30.8">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -453,10 +453,12 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 
 /* 로딩바 전용 탭 */
 .lb-stats{padding:9px 11px 8px;margin-bottom:10px;cursor:pointer;}
-.lb-stats-hd{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;margin-bottom:5px;}
-.lb-stats-hd b{font-size:13px;font-weight:700;color:var(--accent);}
+/* 2026-12-30.8: 카드 헤더 = 제목·부제(왼쪽 세로 묶음) + [월|년] 토글(우측 상단) */
+.lb-stats-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:5px;}
+.lb-stats-hd-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;}
+.lb-stats-hd b{font-size:13px;font-weight:700;color:var(--accent);line-height:1.3;}
 .lb-stats-hd .lb-tgl{font-size:11px;font-weight:800;color:var(--muted);margin-left:2px;opacity:.85;}
-.lb-stats-hd span{font-size:11px;color:var(--muted);font-weight:600;line-height:1.3;}
+.lb-stats-hd-main span{font-size:11px;color:var(--muted);font-weight:600;line-height:1.3;}
 .lb-part-title{font-size:11.5px;font-weight:600;color:var(--muted);margin:8px 0 2px;letter-spacing:-.01em;}
 .lb-part-table{margin-bottom:0;}
 .lb-week-btns{display:flex;align-items:center;gap:2px;padding:3px;margin-bottom:6px;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
@@ -1232,8 +1234,9 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .agc-chk input{width:13px;height:13px;margin:0;accent-color:var(--accent);}
 .agc-chk.on{border-color:var(--accent);background:var(--tint-soft);color:var(--text);}
 .agc-close{flex:0 0 auto;width:26px;height:24px;margin-left:2px;padding:0;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:15px;font-weight:800;line-height:1;cursor:pointer;}
-/* 2026-12-30.7: 도형별 세로 다중 줄 — 2열 그리드(align-items:start) + .agc-rows 내부 스크롤(max-height)로 항목이 늘어도 화면·키보드를 덮지 않음 · 하단 .agc-direct 는 팝업 맨 아래 고정 */
-.agc-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:5px;max-height:min(232px,32vh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+/* 2026-12-30.7: 도형별 세로 다중 줄 — 2열 그리드(align-items:start) · 하단 .agc-direct 는 팝업 맨 아래 고정
+   2026-12-30.8: 내부 스크롤(max-height/overflow-y) 제거 — 줄을 추가하면 팝업이 아래로 자연스럽게 커진다 */
+.agc-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:5px;max-height:none;overflow-y:visible;}
 .agc-row{display:flex;flex-direction:column;gap:4px;min-width:0;padding:4px 5px 5px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--panel2);}
 .agc-line{display:flex;flex-direction:column;gap:3px;min-width:0;}
 .agc-line + .agc-line{margin-top:1px;padding-top:5px;border-top:1px dashed var(--line);}
@@ -1618,14 +1621,15 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .sp-table .sp-rowbtn{height:24px;padding:0 6px;border-radius:6px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:10.5px;font-weight:800;cursor:pointer;}
 .sp-table .sp-rowbtn.del{color:#dc2626;border-color:rgba(220,38,38,.4);}
 
-/* ===== 2026-12-30.6: 로딩바 평균 카드 월/년 토글 ===== */
+/* ===== 2026-12-30.6: 로딩바 평균 카드 월/년 토글 · 2026-12-30.8: 헤더 우측 상단 이동 + 1~12월 한 줄 ===== */
 .lb-scale-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
-.lb-scale-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:11px;background:var(--seg-track);border:1px solid var(--seg-line);flex:0 0 auto;}
-.lb-scale-btn{height:28px;min-height:28px;padding:0 10px;border:none;border-radius:9px;background:transparent;color:var(--seg-ink);font-size:12px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.lb-stats-hd .lb-scale-seg{margin-top:1px;}
+.lb-scale-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:11px;background:var(--seg-track);border:1px solid var(--seg-line);flex:0 0 auto;}
+.lb-scale-btn{height:26px;min-height:26px;padding:0 9px;border:none;border-radius:9px;background:transparent;color:var(--seg-ink);font-size:11.5px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .lb-scale-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:800;box-shadow:var(--seg-shadow);}
 .lb-scale-row .lb-week-btns{flex:1 1 auto;min-width:0;margin-bottom:0;}
-.lb-month-btns{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:3px;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
-.lb-month-btn{min-width:0;height:28px;min-height:28px;padding:0 2px;border-radius:9px;border:none;background:transparent;color:var(--seg-ink);font-size:11.5px;font-weight:700;line-height:1;white-space:nowrap;}
+.lb-month-btns{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;padding:2px;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
+.lb-month-btn{min-width:0;height:28px;min-height:28px;padding:0;border-radius:8px;border:none;background:transparent;color:var(--seg-ink);font-size:10px;font-weight:700;line-height:1;white-space:nowrap;letter-spacing:-.04em;font-variant-numeric:tabular-nums;}
 .lb-month-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);font-weight:800;box-shadow:var(--seg-shadow);}
 .lb-month-btn.future{opacity:.45;}
 </style>
@@ -1915,7 +1919,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.7';   // 2026-12-30.7: 은도금 dm² 간이 계산기 도형별 다중 사이즈 세로 추가(도형별 [+] 줄 추가 · [×] 줄 삭제 · 모든 도형·모든 줄 합계 자동 입력 · 행별 상태 저장)
+const TEAM4_VERSION = '2026-12-30.8';   // 2026-12-30.8: 로딩바 평균 카드 월/년 토글 헤더 우측 상단 이동 · 1~12월 한 줄 표시 · 간이 계산기 내부 스크롤 제거(하단으로 자연 확장)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3162,7 +3166,7 @@ window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e)
    · 위치: dm² 칸을 터치하면 선택한 행을 스크롤 최상단(#mainScroll 맨 위, 상단 헤더 바로 아래)으로 올리고 팝업은 그 행 바로 아래(row.bottom + 6px)에 붙는다(좌우 폭 = .tabbar-track)
    · 키보드가 올라와도 ① 대상 행 → ② 계산기 팝업 → ③ 키보드 순서로 보이게 — 닫을 때 임시 하단 여백 원복
    · 2026-12-30.7: 도형별 다중 줄 세로 추가 — 각 도형 첫 줄 헤더 [+] 로 원 2·측면 2… 추가, 줄별 [×] 삭제(도형별 최소 1줄)
-     · 1줄이면 '원' · 2줄 이상이면 '원 1/원 2' · 2열 그리드 align-items:start · .agc-rows max-height 내부 스크롤 · 하단 .agc-direct 고정
+     · 1줄이면 '원' · 2줄 이상이면 '원 1/원 2' · 2열 그리드 align-items:start · .agc-rows 내부 스크롤 없음(2026-12-30.8: 아래로 자연 확장) · 하단 .agc-direct 고정
      · 체크된 모든 도형의 모든 줄 합계 → dm² 자동 입력 · 행별 상태 localStorage team4_agc_state_v1 (구버전 단일 객체 → 배열 [item] 마이그레이션)
    ============================================================ */
 const AGC_STORE_KEY = 'team4_agc_state_v1';   // 2026-12-30.7: 행별 AGC 상태(도형 체크·도형별 다중 줄 치수/개수) 로컬 저장
@@ -4458,11 +4462,12 @@ function renderLoadingBars(){
 
   const curYmVal = tY + '-' + pad2(tM);
   const monthBtnsHTML = Array.from({ length: 12 }, (_, i) => i + 1).map(mm => `<button type="button" class="lb-month-btn${mm === m ? ' active' : ''}${(y + '-' + pad2(mm)) > curYmVal ? ' future' : ''}" data-lb-monthbtn="${mm}" aria-pressed="${mm === m}">${mm}월</button>`).join('');
+  // 2026-12-30.8: [월|년] 토글은 카드 헤더 우측 상단으로 이동 — 아래 줄은 주차 바 / 1~12월 바가 전체 폭을 채운다
+  const scaleSegHTML = `<div class="lb-scale-seg" role="group" aria-label="월/년 선택">
+      <button type="button" class="lb-scale-btn${scale === 'month' ? ' active' : ''}" data-lb-scale="month" aria-pressed="${scale === 'month'}">월</button>
+      <button type="button" class="lb-scale-btn${scale === 'year' ? ' active' : ''}" data-lb-scale="year" aria-pressed="${scale === 'year'}">년</button>
+    </div>`;
   const scaleRowHTML = `<div class="lb-scale-row">
-      <div class="lb-scale-seg" role="group" aria-label="월/년 선택">
-        <button type="button" class="lb-scale-btn${scale === 'month' ? ' active' : ''}" data-lb-scale="month" aria-pressed="${scale === 'month'}">월</button>
-        <button type="button" class="lb-scale-btn${scale === 'year' ? ' active' : ''}" data-lb-scale="year" aria-pressed="${scale === 'year'}">년</button>
-      </div>
       ${scale === 'year'
         ? `<div class="lb-month-btns" id="lbMonthBtns" role="group" aria-label="월 선택">${monthBtnsHTML}</div>`
         : `<div class="lb-week-btns" id="lbWeekBtns">${weeks.map(wk => `<button type="button" class="lb-week-btn${wk.week === w.week ? ' active' : ''}" data-lb-week="${wk.week}">${wk.week}주</button>`).join('')}</div>`}
@@ -4495,8 +4500,11 @@ function renderLoadingBars(){
   paneElFor('loading').innerHTML = `
     <div class="card lb-stats" id="lbStatsCard" role="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-label="로딩바 평균 카드 ${expanded ? '접기' : '펼치기'}" data-lb-scale="${scale}">
       <div class="lb-stats-hd">
-        <b>로딩바 평균 · 공표/작표 · ${y}년${scale === 'year' ? '' : ' ' + m + '월'} <span class="lb-tgl">${expanded ? '▴' : '▾'}</span></b>
-        <span>${scale === 'year' ? `선택 ${m}월 · 연간 ${y}년` : `주간 ${w.week}주차(${wkShort(w.start)}~${wkShort(w.end)}) · 월간 ${m}월 · 연간 ${y}년`}</span>
+        <div class="lb-stats-hd-main">
+          <b>로딩바 평균 · 공표/작표 · ${y}년${scale === 'year' ? '' : ' ' + m + '월'} <span class="lb-tgl">${expanded ? '▴' : '▾'}</span></b>
+          <span>${scale === 'year' ? `선택 ${m}월 · 연간 ${y}년` : `주간 ${w.week}주차(${wkShort(w.start)}~${wkShort(w.end)}) · 월간 ${m}월 · 연간 ${y}년`}</span>
+        </div>
+        ${scaleSegHTML}
       </div>
       ${scaleRowHTML}
       ${splitTableHTML}

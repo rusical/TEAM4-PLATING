@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.7";
-const TEAM4_UPDATE_NOTE = "은도금 dm² 간이 계산기 도형별 다중 사이즈 세로 추가 — 도형별 [+] 줄 추가·[×] 줄 삭제·줄별 합계 자동 입력·행별 상태 저장";
+const TEAM4_VERSION = "2026-12-30.8";
+const TEAM4_UPDATE_NOTE = "로딩바 평균 카드 월/년 토글 우측 상단 이동·1월~12월 한 줄 표시 및 간이 계산기 내부 스크롤 제거(하단 확장)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
