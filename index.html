@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.20">
+<meta name="team4-version" content="2026-12-30.21">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1770,17 +1770,6 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-week-sum-item b{font-size:12px;font-weight:900;}
 .att-week-sum-rem b{color:var(--accent);}
 .att-week-sum-rem.neg,.att-week-sum-rem.neg b{color:var(--danger);}
-/* 2026-12-30.20: 주간 요약·이전 기록 표 — 사람 행 아래 날짜별 출근·퇴근 시간 줄 (기본 표시 · 접기 없음 · 375/390px 줄바꿈) */
-.att-table tr.att-sum-row td{border-bottom:none;padding-bottom:3px;}
-.att-table tr.att-sum-days td{padding:0 4px 7px;border-bottom:1px solid var(--line-soft);white-space:normal;font-weight:600;}
-.att-days-list{display:flex;flex-wrap:wrap;gap:3px 5px;}
-.att-day-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:7px;background:var(--panel2);border:1px solid var(--line-soft);font-size:10.5px;font-weight:700;line-height:1.35;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;}
-.att-day-date{font-weight:800;color:var(--muted);}
-.att-day-in,.att-day-out{color:var(--muted);}
-.att-day-in b,.att-day-out b{font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;}
-.att-day-in b{color:var(--accent);}
-.att-day-tilde{color:var(--muted);font-weight:800;}
-.att-day-chip .att-leave-badge{margin-left:0;}
 .att-table tbody tr[data-att-row]{cursor:pointer;}
 .att-actions{display:flex;align-items:stretch;gap:8px;margin-top:8px;}
 .att-actions .btn{height:42px;min-height:42px;padding:0 18px;border-radius:10px;font-size:13.5px;font-weight:800;line-height:1;box-sizing:border-box;white-space:nowrap;}
@@ -1806,6 +1795,31 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 /* 2026-12-30.11: 권한별 주간 요약 표 — 잔여 음수 빨강(var(--danger)) */
 .att-sum-rem{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .att-sum-rem.neg{color:var(--danger);}
+/* 2026-12-30.21: 주간 요약(인원별·팀원) · 이전 기록 — 8열 병합(rowspan) 표 (이름·날짜·출근·퇴근·총근무·잔업·기준·잔여) */
+.att-table.att-merged-table{font-size:10.5px;table-layout:auto;}
+.att-table.att-merged-table th{font-size:10px;padding:4px 1.5px;text-align:center;letter-spacing:-.03em;}
+.att-table.att-merged-table td{padding:4px 1.5px;text-align:center;font-size:10.5px;line-height:1.25;border-bottom:1px solid var(--line-soft);}
+.att-merged-table td.att-merged{vertical-align:middle;}
+.att-merged-table td.att-name-cell{font-weight:800;text-align:left;padding-left:3px;white-space:nowrap;}
+.att-merged-table td.att-day-cell{white-space:nowrap;color:var(--text);font-weight:700;}
+.att-merged-table .att-day-date{display:block;font-weight:800;color:var(--muted);}
+.att-merged-table td.att-day-cell .att-leave-badge{display:inline-flex;margin:1px 0 0;height:15px;padding:0 4px;font-size:9px;border-radius:5px;}
+.att-merged-table td.att-in-cell,.att-merged-table td.att-out-cell{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.att-merged-table td.att-in-cell b{color:var(--accent);font-weight:800;}
+.att-merged-table td.att-work-cell,.att-merged-table td.att-ot,.att-merged-table td.att-limit-cell,.att-merged-table td.att-sum-rem{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.att-merged-table td.att-work-cell{font-weight:800;}
+.att-merged-table td.att-ot.has{color:var(--warn);font-weight:800;}
+.att-merged-table td.att-limit-cell{color:var(--muted);font-weight:700;}
+.att-merged-table td.att-sum-rem{font-weight:800;}
+.att-merged-table td.att-sum-rem.neg{color:var(--danger);}
+.att-merged-table tbody tr.att-sum-row > td{border-top:2px solid var(--line);}
+.att-merged-table tbody tr.att-sum-row:first-child > td{border-top:none;}
+@media (max-width:420px){
+  .att-table.att-merged-table{font-size:10px;}
+  .att-table.att-merged-table th{font-size:9.5px;padding:4px 1px;}
+  .att-table.att-merged-table td{padding:4px 1px;font-size:10px;}
+  .att-merged-table td.att-name-cell{padding-left:2px;}
+}
 .att-special-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:7px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:10px;font-weight:800;white-space:nowrap;flex:0 0 auto;}
 .att-special-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;}
 .att-special-note{font-size:10.5px;font-weight:700;color:var(--muted);min-width:0;}
@@ -2185,7 +2199,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.20';   // 2026-12-30.20: 근퇴 주간 근무시간·이전 기록 표에 날짜별 출근·퇴근 시간 표시
+const TEAM4_VERSION = '2026-12-30.21';   // 2026-12-30.21: 근퇴 주간·이전 기록 8열 병합(rowspan) 표
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -13438,29 +13452,40 @@ function attOptList(list, cur, title){
   l.sort();
   return l.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
 }
-// 2026-12-30.20: 날짜별 출근·퇴근 시간 칩(요약 표 메인 행 바로 아래 · 접기 없이 항상 표시)
+// 2026-12-30.21: 주간 요약·이전 기록 8열 병합(rowspan) 표 — 한 사람의 날짜별 행(날짜·출근·퇴근)을 세로로 묶는다
 function attWeekdayKor(dateStr){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '')); if (!m) return '';
   return ['일','월','화','수','목','금','토'][new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()];
 }
-function attDayChipHTML(d){
+function attDayCellsHTML(d){
   const lt = attNormLeave(d && d.leave_type);
   const md = String((d && d.work_date) || '').slice(5).replace('-', '/');
   const wd = attWeekdayKor(d && d.work_date);
-  const dateTxt = esc(md) + (wd ? '(' + esc(wd) + ')' : '');
+  const dateTxt = md ? (esc(md) + (wd ? '(' + esc(wd) + ')' : '')) : '-';
   const badge = lt ? `<span class="att-leave-badge">${esc(attLeaveLabel(lt))}</span>` : '';
-  const inT = lt === 'annual' ? '-' : (d.in_time || '-');
-  const outT = lt === 'annual' ? '-' : (d.out_time || '-');
-  return `<span class="att-day-chip${lt ? ' has-leave' : ''}" data-att-day="${esc(d && d.work_date)}" data-leave="${esc(lt)}">`
-    + `<span class="att-day-date">${dateTxt}</span> `
-    + `<span class="att-day-in">출근 <b>${esc(inT)}</b></span> `
-    + `<span class="att-day-tilde">~</span> `
-    + `<span class="att-day-out">퇴근 <b>${esc(outT)}</b></span>` + (badge ? ' ' + badge : '') + `</span>`;
+  const inT = lt === 'annual' ? '-' : ((d && d.in_time) || '-');
+  const outT = lt === 'annual' ? '-' : ((d && d.out_time) || '-');
+  return `<td class="att-day-cell" data-att-day="${esc(d && d.work_date)}" data-leave="${esc(lt)}"><span class="att-day-date">${dateTxt}</span>${badge}</td>`
+    + `<td class="att-in-cell"><b>${esc(inT)}</b></td>`
+    + `<td class="att-out-cell">${esc(outT)}</td>`;
 }
-function attSumDaysRowsHTML(t){
-  const list = (t && Array.isArray(t.dayList)) ? t.dayList : [];
-  if (!list.length) return '';
-  return `<tr class="att-sum-days" data-att-days-for="${esc(t.name)}" data-att-days="${list.length}"><td colspan="5"><div class="att-days-list">${list.map(attDayChipHTML).join('')}</div></td></tr>`;
+function attMergedRowsHTML(t, ws){
+  const list = (t && Array.isArray(t.dayList) && t.dayList.length) ? t.dayList : [{ work_date: '', in_time: '', out_time: '', leave_type: '' }];
+  const span = list.length;
+  const neg = !!t.remaining_negative;
+  const trAttrs = `data-att-name="${esc(t.name)}" data-att-week="${esc(ws || '')}" data-limit-hours="${esc(String(t.limit_hours))}" data-work-min="${t.work_minutes}" data-remaining-min="${t.remaining_minutes}" data-negative="${neg ? '1' : '0'}" data-rowspan="${span}"`;
+  let html = `<tr class="att-sum-row" ${trAttrs}>`
+    + `<td class="att-merged att-name-cell" rowspan="${span}">${esc(t.name)}</td>`
+    + attDayCellsHTML(list[0])
+    + `<td class="att-merged att-work-cell" rowspan="${span}">${esc(t.work_h)}</td>`
+    + `<td class="att-merged att-ot${t.overtime_minutes > 0 ? ' has' : ''}" rowspan="${span}">${esc(t.overtime_h)}</td>`
+    + `<td class="att-merged att-limit-cell" rowspan="${span}">${esc(String(t.limit_hours))}h</td>`
+    + `<td class="att-merged att-sum-rem${neg ? ' neg' : ''}" rowspan="${span}">${esc(t.remaining_h)}</td>`
+    + `</tr>`;
+  for (let i = 1; i < list.length; i++){
+    html += `<tr class="att-sum-more" data-att-for="${esc(t.name)}" data-att-week="${esc(ws || '')}" data-row-index="${i}">` + attDayCellsHTML(list[i]) + `</tr>`;
+  }
+  return html;
 }
 function attRecordRowHTML(r){
   const lt = attNormLeave(r.leave_type);
@@ -13501,21 +13526,16 @@ function attMyWeekTableHTML(rows, tableId){
   return `<div class="att-table-wrap"><table class="att-table att-my-table" id="${tableId}">`
     + `<thead><tr><th>날짜</th><th>출근</th><th>퇴근</th><th>식사</th><th>잔업</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
-function attSummaryTableHTML(totals, tableId, emptyMsg){
-  const body = totals.length ? totals.map(t => `<tr class="att-sum-row" data-att-name="${esc(t.name)}" data-limit-hours="${esc(String(t.limit_hours))}" data-work-min="${t.work_minutes}" data-remaining-min="${t.remaining_minutes}" data-negative="${t.remaining_negative ? '1' : '0'}">`
-    + `<td>${esc(t.name)}</td>`
-    + `<td>${esc(t.work_h)}</td>`
-    + `<td class="att-ot${t.overtime_minutes > 0 ? ' has' : ''}">${esc(t.overtime_h)}</td>`
-    + `<td>${esc(String(t.limit_hours))}h</td>`
-    + `<td class="att-sum-rem${t.remaining_negative ? ' neg' : ''}">${esc(t.remaining_h)}</td></tr>` + attSumDaysRowsHTML(t)).join('')
-    : `<tr class="att-empty-row"><td colspan="5">${esc(emptyMsg || '이 주에 기록이 없어요.')}</td></tr>`;
-  return `<div class="att-table-wrap"><table class="att-table att-sum-table" id="${tableId}">`
-    + `<thead><tr><th>이름</th><th>총 근무</th><th>잔업</th><th>기준</th><th>잔여</th></tr></thead><tbody>${body}</tbody></table></div>`;
+function attSummaryTableHTML(totals, tableId, emptyMsg, weekStart){
+  const body = totals.length ? totals.map(t => attMergedRowsHTML(t, weekStart || '')).join('')
+    : `<tr class="att-empty-row"><td colspan="8">${esc(emptyMsg || '이 주에 기록이 없어요.')}</td></tr>`;
+  return `<div class="att-table-wrap"><table class="att-table att-sum-table att-merged-table" id="${tableId}">`
+    + `<thead><tr><th>이름</th><th>날짜</th><th>출근</th><th>퇴근</th><th>총근무</th><th>잔업</th><th>기준</th><th>잔여</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
-// 2026-12-30.19: 이전 기록도 '인원별 주간 근무시간' 표와 똑같은 항목열(이름 · 총 근무 · 잔업 · 기준 · 잔여)로 — 주차별 최신순 그룹
+// 2026-12-30.21: 이전 기록도 '인원별 주간 근무시간' 표와 같은 8열 병합(rowspan) 구조 — 주차별 최신순 그룹
 function attPrevSummaryHTML(rows, emptyMsg){
-  const thead = `<thead><tr><th>이름</th><th>총 근무</th><th>잔업</th><th>기준</th><th>잔여</th></tr></thead>`;
-  if (!rows || !rows.length) return `<div class="att-table-wrap"><table class="att-table att-sum-table" id="attPrevTable">${thead}<tbody><tr class="att-empty-row"><td colspan="5">${esc(emptyMsg || '이전 기록이 없어요.')}</td></tr></tbody></table></div>`;
+  const thead = `<thead><tr><th>이름</th><th>날짜</th><th>출근</th><th>퇴근</th><th>총근무</th><th>잔업</th><th>기준</th><th>잔여</th></tr></thead>`;
+  if (!rows || !rows.length) return `<div class="att-table-wrap"><table class="att-table att-sum-table att-merged-table" id="attPrevTable">${thead}<tbody><tr class="att-empty-row"><td colspan="8">${esc(emptyMsg || '이전 기록이 없어요.')}</td></tr></tbody></table></div>`;
   const groups = new Map();
   for (const r of rows){
     const w = attWeekStart(r.work_date) || r.work_date;
@@ -13529,15 +13549,10 @@ function attPrevSummaryHTML(rows, emptyMsg){
     const we = attAddDays(ws, 6);
     const range = ws.slice(5).replace('-', '/') + '~' + we.slice(5).replace('-', '/');
     const lim = tList.length ? tList[0].limit_hours : Math.round(attWeekLimitMinutes(ws) / 60 * 10) / 10;
-    body += `<tr class="att-prev-week"><td colspan="5">${esc(range)} · 기준 ${esc(String(lim))}h${tList.length && tList[0].special ? ' · 특별연장' : ''}</td></tr>`;
-    body += tList.map(t => `<tr class="att-sum-row" data-att-name="${esc(t.name)}" data-att-week="${esc(ws)}" data-limit-hours="${esc(String(t.limit_hours))}" data-work-min="${t.work_minutes}" data-remaining-min="${t.remaining_minutes}" data-negative="${t.remaining_negative ? '1' : '0'}">`
-      + `<td>${esc(t.name)}</td>`
-      + `<td>${esc(t.work_h)}</td>`
-      + `<td class="att-ot${t.overtime_minutes > 0 ? ' has' : ''}">${esc(t.overtime_h)}</td>`
-      + `<td>${esc(String(t.limit_hours))}h</td>`
-      + `<td class="att-sum-rem${t.remaining_negative ? ' neg' : ''}">${esc(t.remaining_h)}</td></tr>` + attSumDaysRowsHTML(t)).join('');
+    body += `<tr class="att-prev-week"><td colspan="8">${esc(range)} · 기준 ${esc(String(lim))}h${tList.length && tList[0].special ? ' · 특별연장' : ''}</td></tr>`;
+    body += tList.map(t => attMergedRowsHTML(t, ws)).join('');
   }
-  return `<div class="att-table-wrap"><table class="att-table att-sum-table" id="attPrevTable">${thead}<tbody>${body}</tbody></table></div>`;
+  return `<div class="att-table-wrap"><table class="att-table att-sum-table att-merged-table" id="attPrevTable">${thead}<tbody>${body}</tbody></table></div>`;
 }
 function attWeekNavHTML(ws, we, today){
   const isThisWeek = ws === attWeekStart(today);
@@ -13674,7 +13689,7 @@ function renderAttendance(){
       <div class="card-title"><span>인원별 주간 근무시간 (${esc(weekRange)})</span>${spOn ? `<span class="att-special-badge" id="attSpecialBadge">특별연장 ${esc(String(limitH))}h</span>` : ''}<span class="att-cnt">${totals.length}명</span></div>
       ${attWeekNavHTML(ws, we, today)}
       <div class="att-special-row"><span class="att-special-note">관리자 · 이 주 기준 ${esc(String(limitH))}h${spOn ? ' (특별연장근무)' : ' (주 52시간)'}</span><button type="button" class="att-special-btn${spOn ? ' on' : ''}" id="attSpecialBtn" aria-pressed="${spOn ? 'true' : 'false'}">특별연장 64시간 ${spOn ? 'ON' : 'OFF'}</button></div>
-      ${attSummaryTableHTML(totals, 'attWeekTable', '이 주에 기록이 없어요.')}
+      ${attSummaryTableHTML(totals, 'attWeekTable', '이 주에 기록이 없어요.', ws)}
     </div>`;
   } else if (isLead){
     const teamTotals = totals.filter(t => t.name !== myName);
@@ -13686,7 +13701,7 @@ function renderAttendance(){
     </div>`;
     html += `<div class="card att-table-card" id="attTeamCard" data-role="lead-team">
       <div class="card-title"><span>팀원 주간 근무시간 (${esc(weekRange)})</span><span class="att-cnt">${teamTotals.length}명</span></div>
-      ${attSummaryTableHTML(teamTotals, 'attTeamTable', '이 주에 팀원 기록이 없어요.')}
+      ${attSummaryTableHTML(teamTotals, 'attTeamTable', '이 주에 팀원 기록이 없어요.', ws)}
     </div>`;
   } else {
     html += `<div class="card att-table-card" id="attDayCard" data-role="member" data-limit-hours="${limitH}" data-special="${spOn ? '1' : '0'}">
