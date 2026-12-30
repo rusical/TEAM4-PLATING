@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.6">
+<meta name="team4-version" content="2026-12-30.7">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -1232,16 +1232,27 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .agc-chk input{width:13px;height:13px;margin:0;accent-color:var(--accent);}
 .agc-chk.on{border-color:var(--accent);background:var(--tint-soft);color:var(--text);}
 .agc-close{flex:0 0 auto;width:26px;height:24px;margin-left:2px;padding:0;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:15px;font-weight:800;line-height:1;cursor:pointer;}
-.agc-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
-.agc-row{display:flex;flex-direction:column;gap:3px;min-width:0;padding:4px 5px 5px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--panel2);}
-.agc-rowhd{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;height:15px;line-height:1;}
+/* 2026-12-30.7: 도형별 세로 다중 줄 — 2열 그리드(align-items:start) + .agc-rows 내부 스크롤(max-height)로 항목이 늘어도 화면·키보드를 덮지 않음 · 하단 .agc-direct 는 팝업 맨 아래 고정 */
+.agc-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:5px;max-height:min(232px,32vh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+.agc-row{display:flex;flex-direction:column;gap:4px;min-width:0;padding:4px 5px 5px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--panel2);}
+.agc-line{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.agc-line + .agc-line{margin-top:1px;padding-top:5px;border-top:1px dashed var(--line);}
+.agc-rowhd{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;height:18px;line-height:1;}
 .agc-sh{flex:0 0 auto;font-size:11px;font-weight:900;color:var(--accent);letter-spacing:-.02em;line-height:1;white-space:nowrap;}
+/* 2026-12-30.7: 줄 추가 [+] · 줄 삭제 [×] 작은 버튼 */
+.agc-add,.agc-rm{flex:0 0 auto;width:20px;height:18px;padding:0;border-radius:6px;line-height:1;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.agc-add{border:1px solid var(--accent);background:var(--tint-soft);color:var(--accent);}
+.agc-add:active{opacity:.72;}
+.agc-rm{border:1px solid rgba(220,38,38,.45);background:var(--panel);color:#dc2626;}
+.agc-rm:active{background:#fee2e2;}
+:root[data-theme="dark"] .agc-rm{color:#fb7185;border-color:rgba(251,113,133,.5);}
+:root[data-theme="dark"] .agc-rm:active{background:rgba(225,29,72,.22);}
 .agc-fields{display:grid;grid-template-columns:repeat(var(--agc-n,1),minmax(0,1fr));gap:3px;min-width:0;}
 .agc-in{width:100%;min-width:0;box-sizing:border-box;height:32px;padding:0 2px;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:700;text-align:center;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
 .agc-in::placeholder{font-size:10px;font-weight:700;color:var(--muted);opacity:1;letter-spacing:-.04em;}
 .agc-in:focus{border-color:var(--focus);box-shadow:0 0 0 1.5px var(--focus-ring);}
 .agc-in::-webkit-outer-spin-button,.agc-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
-.agc-sub{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;}
+.agc-sub{flex:0 0 auto;margin-left:auto;font-size:11px;font-weight:800;color:var(--text);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;}
 /* 2026-12-30.3: 380px 이하 초소형 폭 — 입력칸은 31px 높이 유지, 글자만 살짝 줄여 가로 넘침 0 */
 @media (max-width:380px){
   .agc-panel{padding:6px 4px 5px;}
@@ -1254,7 +1265,7 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
   .agc-direct-in{font-size:12px;}
 }
 .agc-empty{grid-column:1 / -1;padding:7px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);}
-.agc-direct{display:flex;align-items:center;gap:3px;margin-top:5px;min-height:34px;}
+.agc-direct{display:flex;align-items:center;gap:3px;margin-top:5px;min-height:34px;flex:0 0 auto;}
 .agc-direct-l{flex:0 0 auto;font-size:10px;font-weight:900;color:var(--accent);white-space:nowrap;padding:0 1px;}
 .agc-direct-in{flex:1 1 56px;min-width:52px;height:30px;box-sizing:border-box;padding:0 7px;border-radius:7px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:13px;font-weight:700;text-align:right;outline:none;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none;}
 .agc-direct-in::placeholder{font-size:10px;font-weight:600;color:var(--placeholder);}
@@ -1904,7 +1915,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.6';   // 2026-12-30.6: 하단 근퇴 탭(출근·퇴근·식사X·주간 근무시간·이전 기록) + 약품·은판 개편(은판 무게 기록 25건 시드·사용량·+약품·약품명·수세조 건욕 보라·3D LED 이벤트 점·전 점 날짜/말풍선·탱크 그룹 연결선·라인별 탱크 추가·관리기준 규격 확장·최신값 규격이탈·Y축 0 고정·지시서 6장 규격 교정) + 로딩바 평균 카드 월/년 토글
+const TEAM4_VERSION = '2026-12-30.7';   // 2026-12-30.7: 은도금 dm² 간이 계산기 도형별 다중 사이즈 세로 추가(도형별 [+] 줄 추가 · [×] 줄 삭제 · 모든 도형·모든 줄 합계 자동 입력 · 행별 상태 저장)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3150,26 +3161,53 @@ window.addEventListener('beforeunload', () => { try { agDraftFlush(); } catch(e)
    · 입력은 치수·수량만, 계산값(dm²)은 읽기 전용 표시 + 대상 행 .ag-dm 칸에 자동 입력(연쇄: A 계산 · 자동 저장)
    · 위치: dm² 칸을 터치하면 선택한 행을 스크롤 최상단(#mainScroll 맨 위, 상단 헤더 바로 아래)으로 올리고 팝업은 그 행 바로 아래(row.bottom + 6px)에 붙는다(좌우 폭 = .tabbar-track)
    · 키보드가 올라와도 ① 대상 행 → ② 계산기 팝업 → ③ 키보드 순서로 보이게 — 닫을 때 임시 하단 여백 원복
+   · 2026-12-30.7: 도형별 다중 줄 세로 추가 — 각 도형 첫 줄 헤더 [+] 로 원 2·측면 2… 추가, 줄별 [×] 삭제(도형별 최소 1줄)
+     · 1줄이면 '원' · 2줄 이상이면 '원 1/원 2' · 2열 그리드 align-items:start · .agc-rows max-height 내부 스크롤 · 하단 .agc-direct 고정
+     · 체크된 모든 도형의 모든 줄 합계 → dm² 자동 입력 · 행별 상태 localStorage team4_agc_state_v1 (구버전 단일 객체 → 배열 [item] 마이그레이션)
    ============================================================ */
-const AGC = { open: false, target: null, shapes: { circle: true, side: true, box: false, cylinder: false }, vals: {}, direct: '', directActive: false, padActive: false };
+const AGC_STORE_KEY = 'team4_agc_state_v1';   // 2026-12-30.7: 행별 AGC 상태(도형 체크·도형별 다중 줄 치수/개수) 로컬 저장
+const AGC = { open: false, target: null, rowKey: '', shapes: { circle: true, side: true, box: false, cylinder: false }, lines: {}, direct: '', directActive: false, padActive: false };
 const AGC_SHAPES = [
   { key: 'circle', name: '원', fields: [['r', '반지름'], ['q', '수량']] },
   { key: 'side', name: '측면', fields: [['d', '지름'], ['h', '높이'], ['q', '수량']] },
   { key: 'box', name: '직육면체', fields: [['w', '가로'], ['d', '세로'], ['h', '높이'], ['q', '수량']] },
   { key: 'cylinder', name: '원기둥', fields: [['d', '지름'], ['h', '높이'], ['q', '수량']] }
 ];
+function agcShapeDef(key){ return AGC_SHAPES.find(s => s.key === key) || null; }
+function agcBlankLine(key){
+  const sh = agcShapeDef(key); const o = {};
+  if (sh) for (const [f] of sh.fields) o[f] = '';
+  return o;
+}
+function agcDefLines(){
+  const o = {};
+  for (const sh of AGC_SHAPES) o[sh.key] = [agcBlankLine(sh.key)];
+  return o;
+}
+function agcDefShapes(){ return { circle: true, side: true, box: false, cylinder: false }; }
+AGC.lines = agcDefLines();
 function agcNum(v){ const n = Number(v); return Number.isFinite(n) ? Math.abs(n) : 0; }
 function agcNumMissing(v){ return v === undefined || v === null || String(v).trim() === ''; }
 function agcQty(v){ const t = String(v ?? '').trim(); if (t === '') return 1; const n = Math.abs(Number(t)); return Number.isFinite(n) ? n : 1; }
-function agcShapeArea(key){
-  const v = AGC.vals;
-  const q = agcQty(v[key + '.q']);
-  if (key === 'circle'){ const r = agcNum(v['circle.r']); return 3.14 * r * r * q / 10000; }
-  if (key === 'side'){ const d = agcNum(v['side.d']), h = agcNum(v['side.h']); return 3.14 * d * h * q / 10000; }
-  if (key === 'box'){ const w = agcNum(v['box.w']), d = agcNum(v['box.d']), h = agcNum(v['box.h']); const area = agcNumMissing(v['box.h']) ? w * d : 2 * (w * d + w * h + d * h); return area * q / 10000; }
-  if (key === 'cylinder'){ const d = agcNum(v['cylinder.d']), h = agcNum(v['cylinder.h']); const area = agcNumMissing(v['cylinder.h']) ? 0 : 3.14 * d * h + 2 * 3.14 * Math.pow(d / 2, 2); return area * q / 10000; }
+// 2026-12-30.7: 도형 한 줄의 면적(dm²) — Calc(SARC) 공식 유지
+//   원 3.14×r² ×q · 측면 3.14×d×h ×q · 직육면체(높이 있으면 6면) · 원기둥 3.14×d×h + 2×3.14×(d/2)² — mm²→dm² /10000 · 수량 미입력 = 1
+function agcLineArea(key, ln){
+  if (!ln) return 0;
+  const q = agcQty(ln.q);
+  if (key === 'circle'){ const r = agcNum(ln.r); return 3.14 * r * r * q / 10000; }
+  if (key === 'side'){ const d = agcNum(ln.d), h = agcNum(ln.h); return 3.14 * d * h * q / 10000; }
+  if (key === 'box'){ const w = agcNum(ln.w), d = agcNum(ln.d), h = agcNum(ln.h); const area = agcNumMissing(ln.h) ? w * d : 2 * (w * d + w * h + d * h); return area * q / 10000; }
+  if (key === 'cylinder'){ const d = agcNum(ln.d), h = agcNum(ln.h); const area = agcNumMissing(ln.h) ? 0 : 3.14 * d * h + 2 * 3.14 * Math.pow(d / 2, 2); return area * q / 10000; }
   return 0;
 }
+// 2026-12-30.7: 도형 합계 = 그 도형의 모든 줄(다중 사이즈) 면적 합
+function agcShapeArea(key){
+  const arr = AGC.lines[key] || [];
+  let s = 0;
+  for (const ln of arr) s += agcLineArea(key, ln);
+  return s;
+}
+// 체크된 모든 도형의 모든 줄 산출 dm² 합계
 function agcSum(){ let s = 0; for (const sh of AGC_SHAPES) if (AGC.shapes[sh.key]) s += agcShapeArea(sh.key); return s; }
 // 2026-12-30.2: 적용값 = 직접 입력값 우선(직접 타이핑 중), 비었으면 도형 합계값
 function agcEffective(){
@@ -3181,14 +3219,138 @@ function agcEffective(){
   if (d !== '' && Number.isFinite(dn) && dn > 0) return dn;
   return 0;
 }
+/* ---------- 2026-12-30.7: 행별 AGC 상태 저장(team4_agc_state_v1) + 구버전 단일 객체 → 배열 [item] 마이그레이션 ---------- */
+function agcStoreMap(){
+  try { const m = JSON.parse(localStorage.getItem(AGC_STORE_KEY) || '{}'); return (m && typeof m === 'object' && !Array.isArray(m)) ? m : {}; } catch(e){ return {}; }
+}
+function agcStoreWriteMap(map){ try { localStorage.setItem(AGC_STORE_KEY, JSON.stringify(map)); } catch(e){} }
+function agcNormLine(key, item, legacyVals){
+  const sh = agcShapeDef(key); const out = {};
+  if (!sh) return out;
+  for (const [f] of sh.fields){
+    let v = '';
+    if (item && typeof item === 'object' && item[f] !== undefined && item[f] !== null) v = String(item[f]);
+    else if (legacyVals && typeof legacyVals === 'object' && legacyVals[key + '.' + f] !== undefined && legacyVals[key + '.' + f] !== null) v = String(legacyVals[key + '.' + f]);
+    out[f] = v;
+  }
+  return out;
+}
+// 구버전 단일 객체({r,q})도 배열 [item] 으로, 평면 vals({"circle.r":"10"}) 도 1줄 배열로 자동 마이그레이션 · 항상 최소 1줄
+function agcNormLines(key, v, legacyVals){
+  const sh = agcShapeDef(key);
+  if (!sh) return [{}];
+  let arr;
+  if (Array.isArray(v)) arr = v.filter(x => x && typeof x === 'object');
+  else if (v && typeof v === 'object') arr = [v];
+  else if (legacyVals && typeof legacyVals === 'object'){
+    const has = sh.fields.some(([f]) => legacyVals[key + '.' + f] !== undefined && legacyVals[key + '.' + f] !== null);
+    arr = has ? [{}] : [];
+  } else arr = [];
+  if (!arr.length) arr = [{}];
+  return arr.map(it => agcNormLine(key, it, legacyVals));
+}
+// 저장 레코드 정규화 — {shapes, lines} 또는 구버전 {shapes, vals}
+function agcNormRowState(raw){
+  const shapes = agcDefShapes();
+  if (raw && raw.shapes && typeof raw.shapes === 'object'){
+    for (const sh of AGC_SHAPES) if (raw.shapes[sh.key] !== undefined) shapes[sh.key] = !!raw.shapes[sh.key];
+  }
+  const lines = {};
+  for (const sh of AGC_SHAPES){
+    if (raw && raw.lines && raw.lines[sh.key] !== undefined) lines[sh.key] = agcNormLines(sh.key, raw.lines[sh.key], null);
+    else if (raw && raw.vals && typeof raw.vals === 'object') lines[sh.key] = agcNormLines(sh.key, null, raw.vals);
+    else lines[sh.key] = [agcBlankLine(sh.key)];
+  }
+  return { shapes, lines };
+}
+function agcLoadRow(key){
+  if (!key) return null;
+  const raw = agcStoreMap()[key];
+  if (!raw || typeof raw !== 'object') return null;
+  return agcNormRowState(raw);
+}
+function agcPersistRow(){
+  if (!AGC.rowKey) return;
+  const map = agcStoreMap();
+  const lines = {};
+  for (const sh of AGC_SHAPES){
+    const arr = (AGC.lines[sh.key] && AGC.lines[sh.key].length) ? AGC.lines[sh.key] : [agcBlankLine(sh.key)];
+    lines[sh.key] = arr.map(ln => { const o = {}; for (const [f] of sh.fields) o[f] = String((ln && ln[f]) ?? ''); return o; });
+  }
+  map[AGC.rowKey] = { shapes: Object.assign({}, AGC.shapes), lines, updatedAt: Date.now() };
+  const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+  for (const k of Object.keys(map)){ const v = map[k]; if (!v || !v.updatedAt || v.updatedAt < cutoff) delete map[k]; }
+  agcStoreWriteMap(map);
+}
+function agcClearRow(key){
+  if (!key) return;
+  const map = agcStoreMap();
+  if (Object.prototype.hasOwnProperty.call(map, key)){ delete map[key]; agcStoreWriteMap(map); }
+}
+function agcRowKeyFor(dmInp){
+  if (!dmInp || !dmInp.closest) return '';
+  const row = dmInp.closest('.ag-row');
+  const idx = row ? String(row.dataset.row || '') : '';
+  if (!idx) return '';
+  const dateEl = $('#agDate');
+  const date = String((dateEl && dateEl.value) || (typeof state !== 'undefined' ? state.agDate : '') || '').trim();
+  return (date || 'na') + '#' + idx;
+}
+function agcLinesOf(key){ return (AGC.lines[key] && AGC.lines[key].length) ? AGC.lines[key] : [agcBlankLine(key)]; }
+// 2026-12-30.7: 도형 첫 줄 헤더 [+] → 그 도형 카드 안에 새 줄(원 2 · 측면 2…)을 세로로 추가
+function agcAddLine(key){
+  if (!agcShapeDef(key)) return;
+  if (!AGC.lines[key]) AGC.lines[key] = [agcBlankLine(key)];
+  AGC.lines[key].push(agcBlankLine(key));
+  const idx = AGC.lines[key].length - 1;
+  agcPersistRow();
+  agcRender();
+  agcApplyToTarget(true);
+  agcRevealLine(key, idx);
+}
+// 2026-12-30.7: 줄 우측 [×] → 그 줄만 삭제(도형별 최소 1줄 유지) + 합계 재계산 + 자동 저장
+function agcRemoveLine(key, idx){
+  const arr = AGC.lines[key];
+  if (!arr || arr.length <= 1) return;
+  const i = Number(idx);
+  if (!Number.isFinite(i) || i < 0 || i >= arr.length) return;
+  arr.splice(i, 1);
+  agcPersistRow();
+  agcRender();
+  agcApplyToTarget(true);
+  // 남은 줄 합계가 0이면(지운 줄에만 값이 있었으면) 대상 행 dm² 도 비운다 — 직접 입력 중이면 유지
+  if (agcSum() <= 0 && !AGC.directActive){
+    AGC.direct = '';
+    const din = $('#agCalcHost') && $('#agCalcHost').querySelector('#agcDirect');
+    if (din) din.value = '';
+    const tgt = AGC.target;
+    if (tgt && tgt.isConnected && String(tgt.value || '').trim() !== ''){
+      tgt.value = '';
+      tgt.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+}
+// 새로 추가한 줄이 .agc-rows 스크롤 영역 밖이면 안으로 보이게 스크롤
+function agcRevealLine(key, idx){
+  const host = $('#agCalcHost'); if (!host) return;
+  const rowsEl = host.querySelector('.agc-rows'); if (!rowsEl) return;
+  const lineEl = host.querySelector('.agc-row[data-agc-row="' + key + '"] .agc-line[data-agc-line="' + idx + '"]');
+  if (!lineEl) return;
+  const r = lineEl.getBoundingClientRect(), rr = rowsEl.getBoundingClientRect();
+  if (r.bottom > rr.bottom) rowsEl.scrollTop += (r.bottom - rr.bottom + 4);
+  else if (r.top < rr.top) rowsEl.scrollTop -= (rr.top - r.top + 4);
+}
 // 2026-12-30.5: 대상 행 번호 문구(자동입력 :N번)·합계 표시는 삭제 — 그 자리에 빨간 '삭제' 버튼을 넣어 버튼 공간을 만든다.
 // 2026-12-30.2: 실시간(input 이벤트) 자동 반영 — 도형 합계가 바뀌면 직접 입력칸에도 같은 값을 비춘다(mirrorSum)
 function agcApplyToTarget(mirrorSum){
   const host = $('#agCalcHost');
   const sum = agcSum();
   for (const sh of AGC_SHAPES){
-    const el = host && host.querySelector('[data-agc-sub="' + sh.key + '"]');
-    if (el) el.textContent = fmtNum(agcShapeArea(sh.key), 2);
+    const arr = AGC.lines[sh.key] || [];
+    arr.forEach((ln, li) => {
+      const el = host && host.querySelector('[data-agc-sub="' + sh.key + ':' + li + '"]');
+      if (el) el.textContent = fmtNum(agcLineArea(sh.key, ln), 2);
+    });
   }
   if (mirrorSum && sum > 0){
     AGC.direct = agFmtRaw(sum, 2);
@@ -3248,14 +3410,25 @@ function agcPosition(){
 }
 function agcRender(){
   const host = $('#agCalcHost'); if (!host) return;
+  const prevRowsEl = host.querySelector('.agc-rows');
+  const prevScroll = prevRowsEl ? prevRowsEl.scrollTop : 0;
   const checks = AGC_SHAPES.map(sh => `<label class="agc-chk${AGC.shapes[sh.key] ? ' on' : ''}"><input type="checkbox" data-agc-shape="${sh.key}"${AGC.shapes[sh.key] ? ' checked' : ''}><span>${sh.name}</span></label>`).join('');
   const rows = AGC_SHAPES.filter(sh => AGC.shapes[sh.key]).map(sh => {
-    const fields = sh.fields.map(([f, label]) => {
-      const k = sh.key + '.' + f;
-      const q = f === 'q';
-      return `<input class="agc-in${q ? ' agc-inq' : ''}" type="number" inputmode="${q ? 'numeric' : 'decimal'}" step="any" data-agc="${k}" value="${esc(AGC.vals[k] ?? '')}" placeholder="${q ? '수량' : label}" aria-label="${sh.name} ${label}${q ? '' : ' mm'}">`;
+    const lines = agcLinesOf(sh.key);
+    const multi = lines.length >= 2;   // 1줄이면 '원' · 2줄 이상이면 '원 1', '원 2'
+    const linesHTML = lines.map((ln, li) => {
+      const lbl = multi ? (sh.name + ' ' + (li + 1)) : sh.name;
+      const fields = sh.fields.map(([f, label]) => {
+        const k = sh.key + '.' + li + '.' + f;
+        const q = f === 'q';
+        return `<input class="agc-in${q ? ' agc-inq' : ''}" type="number" inputmode="${q ? 'numeric' : 'decimal'}" step="any" data-agc="${k}" value="${esc(ln[f] ?? '')}" placeholder="${q ? '수량' : label}" aria-label="${lbl} ${label}${q ? '' : ' mm'}">`;
+      }).join('');
+      const btn = li === 0
+        ? `<button type="button" class="agc-add" data-agc-add="${sh.key}" aria-label="${sh.name} 줄 추가" title="한 줄 더 추가">+</button>`
+        : `<button type="button" class="agc-rm" data-agc-rm="${sh.key}" data-agc-rm-idx="${li}" aria-label="${lbl} 줄 삭제" title="이 줄 삭제">×</button>`;
+      return `<div class="agc-line" data-agc-line="${li}"><div class="agc-rowhd"><span class="agc-sh">${lbl}</span><span class="agc-sub" data-agc-sub="${sh.key}:${li}" title="${lbl} dm²" aria-label="${lbl} dm²">${fmtNum(agcLineArea(sh.key, ln), 2)}</span>${btn}</div><div class="agc-fields" style="--agc-n:${sh.fields.length}">${fields}</div></div>`;
     }).join('');
-    return `<div class="agc-row" data-agc-row="${sh.key}"><div class="agc-rowhd"><span class="agc-sh">${sh.name}</span><span class="agc-sub" data-agc-sub="${sh.key}" title="${sh.name} dm²" aria-label="${sh.name} dm²">0.00</span></div><div class="agc-fields" style="--agc-n:${sh.fields.length}">${fields}</div></div>`;
+    return `<div class="agc-row" data-agc-row="${sh.key}">${linesHTML}</div>`;
   }).join('');
   host.innerHTML = `<div class="agc-panel" role="dialog" aria-label="간단 표면적 계산기">
     <div class="agc-head">
@@ -3270,17 +3443,28 @@ function agcRender(){
       <button type="button" class="agc-del" id="agcDelete" aria-label="입력값 삭제" title="이 줄의 dm²·A 입력값 삭제">삭제</button>
     </div>
   </div>`;
+  const rowsEl = host.querySelector('.agc-rows');
+  if (rowsEl && prevScroll) rowsEl.scrollTop = prevScroll;
   host.querySelectorAll('input[data-agc-shape]').forEach(cb => cb.addEventListener('change', () => {
     const k = cb.dataset.agcShape;
     if (!k) return;
     AGC.shapes[k] = !!cb.checked;
+    if (AGC.shapes[k] && !(AGC.lines[k] && AGC.lines[k].length)) AGC.lines[k] = [agcBlankLine(k)];
+    agcPersistRow();
     agcRender();
     agcApplyToTarget(true);
   }));
   host.querySelectorAll('input[data-agc]').forEach(inp => inp.addEventListener('input', () => {
-    AGC.vals[inp.dataset.agc] = inp.value;
+    const parts = String(inp.dataset.agc || '').split('.');
+    const k = parts[0], li = Number(parts[1]), f = parts[2];
+    if (!AGC.lines[k]) return;
+    if (!AGC.lines[k][li]) AGC.lines[k][li] = agcBlankLine(k);
+    AGC.lines[k][li][f] = inp.value;
+    agcPersistRow();
     agcApplyToTarget(true);
   }));
+  host.querySelectorAll('button[data-agc-add]').forEach(btn => btn.addEventListener('click', () => agcAddLine(btn.dataset.agcAdd)));
+  host.querySelectorAll('button[data-agc-rm]').forEach(btn => btn.addEventListener('click', () => agcRemoveLine(btn.dataset.agcRm, Number(btn.dataset.agcRmIdx))));
   const directInp = host.querySelector('#agcDirect');
   if (directInp) directInp.addEventListener('input', () => {
     AGC.direct = directInp.value;
@@ -3305,12 +3489,15 @@ function agcCommit(){
   agcClose();
 }
 /* 2026-12-30.5: 빨간 `삭제` 버튼 — 선택한 행의 dm²·A 칸과 그로부터 파생된 값(도형·수동입력)을 즉시 비우고
-   → 요약 5칸 갱신 → 자동 저장(PUT /api/silver flush) → 팝업 닫기 */
+   → 요약 5칸 갱신 → 자동 저장(PUT /api/silver flush) → 팝업 닫기
+   2026-12-30.7: 그 행의 도형별 다중 줄 저장 상태(team4_agc_state_v1)도 함께 초기화 */
 function agcDelete(){
   const tgt = AGC.target;
   const row = (tgt && tgt.closest) ? tgt.closest('.ag-row') : null;
-  // 도형·수동입력 값도 함께 초기화 (다시 열었을 때 지운 값이 되살아나지 않게)
-  AGC.vals = {};
+  // 도형·수동입력 값·다중 줄 저장 상태도 함께 초기화 (다시 열었을 때 지운 값이 되살아나지 않게)
+  agcClearRow(AGC.rowKey || agcRowKeyFor(tgt));
+  AGC.lines = agcDefLines();
+  AGC.shapes = agcDefShapes();
   AGC.direct = '';
   AGC.directActive = false;
   if (row){
@@ -3332,13 +3519,14 @@ function agcOpen(dmInp){
   if (!dmInp) return;
   const opening = !AGC.open;
   const targetChanged = AGC.target !== dmInp;
-  if (opening){
-    AGC.shapes = { circle: true, side: true, box: false, cylinder: false };   // 원·측면은 항상 기본 체크
-    AGC.vals = {};
-    AGC.open = true;
-  }
+  AGC.open = true;
   AGC.target = dmInp;
   if (opening || targetChanged){
+    // 2026-12-30.7: 그 행에 저장된 도형·다중 줄 상태가 있으면 복원(없으면 기본: 원·측면 1줄씩)
+    AGC.rowKey = agcRowKeyFor(dmInp);
+    const saved = agcLoadRow(AGC.rowKey);
+    if (saved){ AGC.shapes = saved.shapes; AGC.lines = saved.lines; }
+    else { AGC.shapes = agcDefShapes(); AGC.lines = agcDefLines(); }
     AGC.direct = String(dmInp.value ?? '').trim();   // 기존 dm² 값이 있으면 수동입력칸에 보여준다
     AGC.directActive = false;
   }
@@ -3352,7 +3540,7 @@ function agcOpen(dmInp){
 }
 function agcClose(){
   if (!AGC.open) return;
-  AGC.open = false; AGC.target = null;
+  AGC.open = false; AGC.target = null; AGC.rowKey = '';
   const host = $('#agCalcHost'); if (host) host.innerHTML = '';
   agcClearSpacer();   // 2026-12-30.3: 임시 하단 여백 원복
   try { presenceRecheck(); } catch(e){}   // 2026-12-30.5: 계산기를 닫으면 입력 중 표시 해제(다른 입력칸에 있으면 유지)
@@ -3371,6 +3559,8 @@ if (window.ResizeObserver){
   try { const _at = document.querySelector('.tabbar-track'); if (_at) new ResizeObserver(() => { try { agcPosition(); } catch(e){} }).observe(_at); } catch(e){}
 }
 window.__team4Agc = { open: agcOpen, close: agcClose, commit: agcCommit, del: agcDelete, state: AGC };
+// 2026-12-30.7: 다중 줄·저장·마이그레이션 헬퍼 노출 (단위·UI 검증용)
+window.__team4AgcLines = { addLine: agcAddLine, removeLine: agcRemoveLine, persistRow: agcPersistRow, clearRow: agcClearRow, loadRow: agcLoadRow, normRowState: agcNormRowState, normLines: agcNormLines, blankLine: agcBlankLine, lineArea: agcLineArea, shapeArea: agcShapeArea, sum: agcSum, rowKeyFor: agcRowKeyFor, storeKey: AGC_STORE_KEY };
 
 /* ============================================================
    3. 은도금 Ah 탭
