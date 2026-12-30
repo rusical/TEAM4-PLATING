@@ -10,7 +10,7 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
 const TEAM4_VERSION = "2026-12-30.16";
-const TEAM4_UPDATE_NOTE = "표면적 실시간 동기화 개선(낡은 자동 저장 초안 자동 정리·입력 완료 즉시 반영) · 불량 알림 터치 시 해당 상세·댓글 입력칸으로 바로 이동 보강";
+const TEAM4_UPDATE_NOTE = "표면적 실시간 동기화 개선(낡은 자동 저장 초안 자동 정리·입력 완료 즉시 반영) · 불량 알림 터치 시 해당 상세·댓글 입력칸으로 바로 이동 보강 · 주요 약품(설정값) 메인 카드 즉시 반영";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -2204,8 +2204,10 @@ async function runAppUpdateAlert(env) {
   try {
     const prev = await getNotifyState(env, KEY);
     const prevVer = prev && typeof prev === "object" ? String(prev.version || "") : String(prev || "");
-    if (prevVer === TEAM4_VERSION) return { sent: false, reason: "same_version", version: TEAM4_VERSION };
-    await setNotifyState(env, KEY, { version: TEAM4_VERSION, at: Date.now() });
+    // 2026-12-30.16: 같은 버전이라도 업데이트 요약(TEAM4_UPDATE_NOTE)이 바뀌었으면 공지(업데이트 탭)를 한 번 더 기록한다 — 여전히 푸시 0건
+    const prevNote = prev && typeof prev === "object" ? String(prev.note || "") : "";
+    if (prevVer === TEAM4_VERSION && prevNote === TEAM4_UPDATE_NOTE) return { sent: false, reason: "same_version", version: TEAM4_VERSION };
+    await setNotifyState(env, KEY, { version: TEAM4_VERSION, note: TEAM4_UPDATE_NOTE, at: Date.now() });
     const title = "🆕 TEAM 4 업데이트 (" + TEAM4_VERSION + ")";
     const body = TEAM4_UPDATE_NOTE + " · 앱을 다시 열어 주세요.";
     try { await addPushHistory(env, { kind: "app_update", title, body, sent: 0, failed: 0, excluded_admin: 0, member_count: 0 }); } catch (e) {}

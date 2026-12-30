@@ -9847,10 +9847,13 @@ function chemLatestEventChemName(tank){
   return best ? { name: best.name, date: best.date, type: best.type, src: best.src } : null;
 }
 function chemChemChipHTML(tank, extraCls, idAttr, withLabel){
-  const lc = chemLatestEventChemName(tank);
+  // 2026-12-30.16: 탱크 설정(⚙)의 '주유 약품'(default_chemical) 이 있으면 그것을 먼저 표시 — 저장 즉시 메인 카드·상세 헤더에 반영
+  //   default_chemical 이 비어 있을 때만 최근 이벤트의 약품명(latest_chem_name)으로 폴백
+  const mainChem = String((tank && tank.default_chemical) || '').trim();
+  const lc = mainChem ? { name: mainChem, date: '', type: '', src: 'default' } : chemLatestEventChemName(tank);
   if (!lc || !lc.name) return '';
   const tl = CHEM_TYPE_LABEL[lc.type] || lc.type || '';
-  const tip = '최근 약품명' + (lc.date ? ' · ' + String(lc.date).slice(5).replace('-', '/') : '') + (tl ? ' ' + tl : '');
+  const tip = (lc.src === 'default' ? '주요 약품(⚙ 설정)' : '최근 약품명') + (lc.date ? ' · ' + String(lc.date).slice(5).replace('-', '/') : '') + (tl ? ' ' + tl : '');
   const inner = (withLabel ? '<span class="chem-chem-lb">약품</span>' : '') + `<span class="chem-chem-nm">${esc(lc.name)}</span>`;
   return `<span class="chem-chem-chip ${extraCls}"${idAttr ? ` id="${idAttr}"` : ''} data-chem-tank-chem="${esc(lc.name)}" data-chem-chem-src="${esc(lc.src)}" title="${esc(tip)}">${inner}</span>`;
 }
@@ -11925,6 +11928,13 @@ async function saveChemTankModal(){
     CHEM.tankModalBusy = false;
     const saved = j.tank || {};
     closeChemTankModal();
+    // 2026-12-30.16: 저장된 탱크 설정(주요 약품 등)을 메모리 CHEM.tanks 에 바로 반영하고 다시 그린다 — 재불러오기를 기다리지 않고 메인 카드·상세 헤더 칩이 즉시 바뀐다
+    try {
+      const idx = (CHEM.tanks || []).findIndex(t => t && (t.tank_key === key || ('v2||' + t.tank_no) === key));
+      if (idx >= 0) CHEM.tanks[idx] = Object.assign({}, CHEM.tanks[idx], saved, { tank_key: key });
+      else if (saved.tank_no) CHEM.tanks = (CHEM.tanks || []).concat([Object.assign({ tank_key: key }, saved)]);
+      if (state.tab === 'chem' && !CHEM.tankModal) renderChem();
+    } catch(e){}
     if (m.isNew && saved.tank_no){ CHEM.line = saved.line_id || m.line; CHEM.tankNo = saved.tank_no; }
     toast(m.isNew ? '탱크를 추가했어요' : '탱크 설정을 저장했어요');
     chemLoad(true);
