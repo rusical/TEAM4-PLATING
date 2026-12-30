@@ -243,3 +243,19 @@ CREATE TABLE IF NOT EXISTS team_attendance (
 -- 2026-12-30.12: 기존 D1 테이블 마이그레이션 (이미 있으면 무시)
 -- ALTER TABLE team_attendance ADD COLUMN leave_type TEXT NOT NULL DEFAULT '';
 CREATE INDEX IF NOT EXISTS idx_attendance_date ON team_attendance(work_date);
+
+-- 2026-12-30.17: 💬 팀 채팅방 — worker_template.js ensureChatSchema() 가 첫 요청 시 동일 문장을 자동 실행한다.
+-- 전 팀원 읽기·쓰기(PIN 없음) · reply_to_* 는 카톡식 '답장' 인용(원본 메시지 id·작성자·요약) · client_id 는 중복 전송 방지 키.
+CREATE TABLE IF NOT EXISTS team_chat_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  author TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  client_id TEXT NOT NULL DEFAULT '',
+  sender_id TEXT NOT NULL DEFAULT '',
+  reply_to_id INTEGER,
+  reply_to_author TEXT NOT NULL DEFAULT '',
+  reply_to_text TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_team_chat_created ON team_chat_messages(created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_team_chat_client ON team_chat_messages(client_id);

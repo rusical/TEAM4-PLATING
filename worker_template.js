@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.16";
-const TEAM4_UPDATE_NOTE = "표면적 실시간 동기화 개선(낡은 자동 저장 초안 자동 정리·입력 완료 즉시 반영) · 불량 알림 터치 시 해당 상세·댓글 입력칸으로 바로 이동 보강 · 주요 약품(설정값) 메인 카드 즉시 반영";
+const TEAM4_VERSION = "2026-12-30.17";
+const TEAM4_UPDATE_NOTE = "알림 탭 팀 채팅방 개방(전 팀원 카톡식 대화·길게 눌러 답장·날짜 구분선·스크롤 기록) · 새 메시지는 전 팀원 알림으로 · 예약 메시지는 관리자만";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -723,6 +723,87 @@ async function ensureSchedSchema(env) {
     })().catch(() => { schedSchemaPromise = null; return false; });
   }
   return schedSchemaPromise;
+}
+/* ---------- 2026-12-30.17: 💬 팀 채팅방 (D1 team_chat_messages · 전 팀원 읽기/보내기 · 답장 인용) ---------- */
+// 알림 탭이 전 팀원에게 열리고, 팀원 누구나 카톡식 채팅방에서 메시지를 보낸다.
+// 저장: D1 team_chat_messages(첫 접근 때 자동 생성) · 푸시: 보낸 사람 기기(endpoint)만 빼고 전 활성 구독(관리자·라인장·팀원).
+// 예약 메시지(scheduled_pushes)는 종전처럼 관리자 PIN 전용이다.
+const CHAT_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS team_chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', client_id TEXT NOT NULL DEFAULT '', sender_id TEXT NOT NULL DEFAULT '', reply_to_id INTEGER, reply_to_author TEXT NOT NULL DEFAULT '', reply_to_text TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT '')",
+  "CREATE INDEX IF NOT EXISTS idx_team_chat_created ON team_chat_messages(created_at DESC, id DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_team_chat_client ON team_chat_messages(client_id)",
+];
+let chatSchemaReady = false;
+let chatSchemaPromise = null;
+async function ensureChatSchema(env) {
+  if (!dbReady(env)) return false;
+  if (chatSchemaReady) return true;
+  if (!chatSchemaPromise) {
+    chatSchemaPromise = (async () => {
+      for (const sql of CHAT_D1_SCHEMA) await env.DB.prepare(sql).run();
+      chatSchemaReady = true;
+      return true;
+    })().catch((e) => { chatSchemaPromise = null; throw e; });
+  }
+  return chatSchemaPromise;
+}
+const CHAT_BODY_MAX = 1000;
+const CHAT_KEEP_MAX = 5000;
+const CHAT_REPLY_SNIPPET = 120;
+function chatRowToJson(r) {
+  if (!r) return null;
+  return {
+    id: Number(r.id), author: String(r.author || ""), body: String(r.body || ""),
+    client_id: String(r.client_id || ""), sender_id: String(r.sender_id || ""),
+    reply_to_id: (r.reply_to_id === null || r.reply_to_id === undefined) ? null : Number(r.reply_to_id),
+    reply_to_author: String(r.reply_to_author || ""), reply_to_text: String(r.reply_to_text || ""),
+    created_at: String(r.created_at || ""),
+  };
+}
+async function readChatMessages(env, opts) {
+  opts = opts || {};
+  const limit = Math.max(1, Math.min(200, Math.round(Number(opts.limit) || 60)));
+  if (opts.after_id) {
+    const res = await env.DB.prepare("SELECT * FROM team_chat_messages WHERE id > ? ORDER BY id ASC LIMIT ?").bind(opts.after_id, limit).all();
+    return ((res && res.results) || []).map(chatRowToJson);
+  }
+  if (opts.before_id) {
+    const res = await env.DB.prepare("SELECT * FROM team_chat_messages WHERE id < ? ORDER BY id DESC LIMIT ?").bind(opts.before_id, limit).all();
+    return ((res && res.results) || []).reverse().map(chatRowToJson);
+  }
+  const res = await env.DB.prepare("SELECT * FROM team_chat_messages ORDER BY id DESC LIMIT ?").bind(limit).all();
+  return ((res && res.results) || []).reverse().map(chatRowToJson);
+}
+// 팀 채팅 알림: 보낸 사람 기기(endpoint · deviceKey)는 빼고 모든 활성 구독(관리자·라인장·팀원)에게 병렬 발송.
+// payload.type = "team_chat" · url = "/?tab=chat" → sw.js 가 알림 클릭 때 채팅방으로 바로 연다.
+async function sendChatPush(env, msg, opts) {
+  opts = opts || {};
+  const all = await readPushSubs(env);
+  const excludeEp = String(opts.excludeEndpoint || "").trim();
+  const excludeHash = String(opts.excludeDeviceKeyHash || "");
+  const targets = all.filter((s) => {
+    if (!s || !s.endpoint) return false;
+    if (excludeEp && s.endpoint === excludeEp) return false;
+    if (excludeHash && s.deviceKeyHash && s.deviceKeyHash === excludeHash) return false;
+    return true;
+  });
+  if (!targets.length) return { targetCount: 0, sent: 0, failed: 0 };
+  const author = String(msg.author || "").slice(0, 30);
+  const text = String(msg.body || "").replace(/\s+/g, " ").trim();
+  const replyPrefix = msg.reply_to_id ? ("↩ " + truncateText(msg.reply_to_text || "", 40) + " · ") : "";
+  const payload = {
+    title: "💬 " + author,
+    body: (replyPrefix + text).slice(0, 500),
+    url: "/?tab=chat",
+    tag: "team4-chat-" + msg.id,
+    icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+    type: "team_chat",
+    chatId: Number(msg.id),
+    ts: Date.now(),
+  };
+  const results = await sendPushToSubsParallel(env, targets, payload, { ttl: 86400, urgency: "high" });
+  const sent = results.filter((r) => r.ok).length;
+  return { targetCount: targets.length, sent, failed: results.length - sent };
 }
 /* ---------- 달력(일정) · 라인장 PIN · 앱 설정 (D1 team_calendar_events · app_settings) ---------- */
 // 2026-12-29: 달력 일정은 팀원 모두 등록/수정/삭제할 수 있고, 라인장 PIN 은 엑셀 내보내기만 허용한다.
@@ -4259,6 +4340,80 @@ export default {
         .map((r) => ({ tab: r.tab, deviceId: r.device_id, name: String(r.name || ""), updatedAt: Number(r.updated_at) || 0, ageMs: Math.max(0, now - (Number(r.updated_at) || 0)) }));
       const holder = list.length ? list.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a)) : null;
       return jsonResp({ ok: true, tab, serverNow: now, ttlMs: PRESENCE_TTL_MS, list, holder });
+    }
+
+    /* ---------- 2026-12-30.17: 💬 팀 채팅방 — 전 팀원이 읽고 보낸다 (PIN 없음 · 예약 메시지는 종전처럼 관리자 PIN 전용) ---------- */
+    if (p === "/api/chat/messages" && request.method === "GET") {
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      try { if (!(await ensureChatSchema(env))) return jsonResp({ ok: false, message: "채팅 저장소를 사용할 수 없어요" }, 503); } catch (e) { return jsonResp({ ok: false, message: "채팅 저장소를 사용할 수 없어요" }, 503); }
+      const numQ = (k) => { const raw = url.searchParams.get(k); const n = Number(raw); return (raw !== null && raw !== "" && Number.isFinite(n) && n > 0) ? Math.round(n) : 0; };
+      const afterId = numQ("after_id"), beforeId = numQ("before_id");
+      const limit = Math.max(1, Math.min(200, Math.round(Number(url.searchParams.get("limit")) || 60)));
+      let messages = [];
+      try { messages = await readChatMessages(env, { after_id: afterId, before_id: beforeId, limit }); }
+      catch (e) { return jsonResp({ ok: false, message: "채팅을 불러오지 못했어요" }, 500); }
+      let latestId = 0, hasMore = false;
+      try {
+        const maxRow = await env.DB.prepare("SELECT MAX(id) AS m FROM team_chat_messages").first();
+        latestId = Number((maxRow && maxRow.m) || 0);
+        if (!afterId && messages.length === limit) {
+          const older = await env.DB.prepare("SELECT id FROM team_chat_messages WHERE id < ? LIMIT 1").bind(messages[0].id).first();
+          hasMore = !!(older && older.id);
+        }
+      } catch (e) {}
+      return jsonResp({ ok: true, messages, latestId, hasMore, serverNow: Date.now() });
+    }
+    if (p === "/api/chat/messages" && request.method === "POST") {
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      try { if (!(await ensureChatSchema(env))) return jsonResp({ ok: false, message: "채팅 저장소를 사용할 수 없어요" }, 503); } catch (e) { return jsonResp({ ok: false, message: "채팅 저장소를 사용할 수 없어요" }, 503); }
+      const body = await request.json().catch(() => ({}));
+      const author = cleanStr(body && body.author, 30);
+      if (!author) return jsonResp({ ok: false, message: "옵션 → 내 이름을 먼저 설정해 주세요" }, 400);
+      const text = cleanStr(body && body.body, CHAT_BODY_MAX);
+      if (!text) return jsonResp({ ok: false, message: "메시지 내용을 입력해 주세요" }, 400);
+      const rawClient = String((body && body.clientId) || "").trim();
+      const clientId = /^[A-Za-z0-9_-]{6,80}$/.test(rawClient) ? rawClient : "";
+      const senderId = cleanStr(body && body.senderId, 64);
+      if (clientId) {
+        const dup = await env.DB.prepare("SELECT * FROM team_chat_messages WHERE client_id = ? ORDER BY id ASC LIMIT 1").bind(clientId).first().catch(() => null);
+        if (dup) return jsonResp({ ok: true, duplicate: true, message: chatRowToJson(dup), pushed: false });
+      }
+      let replyToId = null, replyToAuthor = "", replyToText = "";
+      const rid = Number(body && body.replyToId);
+      if (Number.isFinite(rid) && rid > 0) {
+        const orig = await env.DB.prepare("SELECT * FROM team_chat_messages WHERE id = ?").bind(Math.round(rid)).first().catch(() => null);
+        if (orig) {
+          replyToId = Number(orig.id);
+          replyToAuthor = cleanStr(orig.author, 30);
+          replyToText = truncateText(orig.body || "", CHAT_REPLY_SNIPPET);
+        }
+      }
+      const createdAt = new Date().toISOString();
+      let ins;
+      try {
+        ins = await env.DB.prepare("INSERT INTO team_chat_messages (author, body, client_id, sender_id, reply_to_id, reply_to_author, reply_to_text, created_at) VALUES (?,?,?,?,?,?,?,?)")
+          .bind(author, text, clientId, senderId, replyToId, replyToAuthor, replyToText, createdAt).run();
+      } catch (e) {
+        return jsonResp({ ok: false, message: "메시지를 저장하지 못했어요" }, 500);
+      }
+      const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
+      const row = id ? await env.DB.prepare("SELECT * FROM team_chat_messages WHERE id = ?").bind(id).first() : null;
+      const msg = chatRowToJson(row) || { id, author, body: text, client_id: clientId, sender_id: senderId, reply_to_id: replyToId, reply_to_author: replyToAuthor, reply_to_text: replyToText, created_at: createdAt };
+      if (id && id % 50 === 0) {
+        try { await env.DB.prepare("DELETE FROM team_chat_messages WHERE id NOT IN (SELECT id FROM team_chat_messages ORDER BY id DESC LIMIT ?)").bind(CHAT_KEEP_MAX).run(); } catch (e) {}
+      }
+      // 알림 발송: 응답을 막지 않고 waitUntil 로 병렬 발송(보낸 사람 기기 endpoint · deviceKey 제외)
+      const excludeEndpoint = String((body && body.excludeEndpoint) || "").trim();
+      const rawDevKey = String((body && body.excludeDeviceKey) || "").trim();
+      const pushTask = (async () => {
+        try {
+          const excludeDeviceKeyHash = rawDevKey ? await sha256Hex(rawDevKey) : "";
+          return await sendChatPush(env, msg, { excludeEndpoint, excludeDeviceKeyHash });
+        } catch (e) { return { targetCount: 0, sent: 0, failed: 0 }; }
+      })();
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(pushTask);
+      else await pushTask;
+      return jsonResp({ ok: true, message: msg });
     }
 
     // 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 로그인·PIN 없이 읽기 전용(팀원·라인장·관리자 모두 같은 목록)

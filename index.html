@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-30.16">
+<meta name="team4-version" content="2026-12-30.17">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -960,6 +960,75 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .al-rs-unnamed{padding:8px 10px;border-radius:10px;border:1px dashed var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:11.5px;font-weight:700;margin-bottom:8px;}
 .al-rs-empty{font-size:11.5px;font-weight:600;color:var(--muted);padding:2px 0;}
 .al-hist-time{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;flex:0 0 auto;padding-top:2px;}
+
+/* ===== 2026-12-30.17: 💬 팀 채팅방 (알림 탭 — 카톡식 말풍선 · 답장 인용 · 날짜 구분선 · 스크롤 기록) ===== */
+.chat-room{display:flex;flex-direction:column;height:calc(100vh - var(--topbar-total-h) - var(--tabbar-total) - 26px);height:calc(100dvh - var(--topbar-total-h) - var(--tabbar-total) - 26px);min-height:320px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#b2c7d9;box-shadow:var(--shadow);margin-bottom:10px;}
+:root[data-theme="dark"] .chat-room{background:#0d1721;}
+.chat-room-hd{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;height:42px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);}
+.chat-room-title{font-size:13px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;}
+.chat-room-sub{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.chat-room-me{flex:0 0 auto;max-width:44%;font-weight:700;color:var(--accent);}
+.chat-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:10px 10px 14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:rgba(14,26,36,.4) rgba(255,255,255,.18);}
+.chat-list::-webkit-scrollbar{width:7px;-webkit-appearance:none;display:block;}
+.chat-list::-webkit-scrollbar-track{background:rgba(255,255,255,.18);border-radius:99px;}
+.chat-list::-webkit-scrollbar-thumb{background:rgba(14,26,36,.4);border-radius:99px;}
+:root[data-theme="dark"] .chat-list{scrollbar-color:rgba(255,255,255,.32) rgba(255,255,255,.06);}
+:root[data-theme="dark"] .chat-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.32);}
+.chat-date{display:flex;justify-content:center;margin:2px 0;flex:0 0 auto;}
+.chat-date span{display:inline-flex;align-items:center;height:24px;padding:0 11px;border-radius:999px;background:rgba(14,26,36,.28);color:#f8fafc;font-size:11px;font-weight:700;letter-spacing:-.01em;}
+:root[data-theme="dark"] .chat-date span{background:rgba(255,255,255,.14);color:#dbe6f0;}
+.chat-empty{flex:1 1 auto;display:flex;align-items:center;justify-content:center;text-align:center;color:rgba(14,26,36,.62);font-size:12.5px;font-weight:700;line-height:1.6;padding:20px 10px;}
+:root[data-theme="dark"] .chat-empty{color:rgba(231,238,245,.6);}
+.chat-older{flex:0 0 auto;align-self:center;height:28px;padding:0 12px;border-radius:999px;border:1px solid rgba(14,26,36,.16);background:rgba(255,255,255,.72);color:#1f2d3a;font-size:11.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chat-msg{display:flex;align-items:flex-start;gap:7px;position:relative;flex:0 0 auto;}
+.chat-msg.out{flex-direction:row-reverse;}
+.chat-av{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#ffffff;font-size:13.5px;font-weight:800;margin-top:1px;-webkit-user-select:none;user-select:none;}
+.chat-col{display:flex;flex-direction:column;min-width:0;max-width:calc(100% - 78px);}
+.chat-msg.out .chat-col{align-items:flex-end;}
+.chat-name{font-size:11px;font-weight:700;color:#1f2d3a;margin:0 2px 3px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+:root[data-theme="dark"] .chat-name{color:#c7d5e3;}
+.chat-bubble-row{display:flex;align-items:flex-end;gap:5px;max-width:100%;}
+.chat-msg.out .chat-bubble-row{flex-direction:row-reverse;}
+.chat-bubble{min-width:0;padding:8px 11px;border-radius:14px;background:#ffffff;color:#111827;font-size:13.5px;font-weight:500;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;box-shadow:0 1px 1px rgba(14,26,36,.14);transition:transform .12s ease,box-shadow .15s ease;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+.chat-msg.in .chat-bubble{border-top-left-radius:4px;}
+.chat-msg.out .chat-bubble{background:#fee500;color:#1a1a1a;border-top-right-radius:4px;}
+:root[data-theme="dark"] .chat-msg.in .chat-bubble{background:#1d2a36;color:#e7eef5;}
+:root[data-theme="dark"] .chat-msg.out .chat-bubble{background:#f2d94e;color:#1a1a1a;}
+.chat-msg.pressing .chat-bubble{transform:scale(.97);filter:brightness(.95);}
+.chat-msg.replying .chat-bubble{box-shadow:0 0 0 2px rgba(59,130,246,.85);}
+.chat-msg.hl .chat-bubble{animation:chatHl 1.4s ease-out;}
+@keyframes chatHl{0%{box-shadow:0 0 0 3px rgba(59,130,246,.95);}55%{box-shadow:0 0 0 3px rgba(59,130,246,.85);}100%{box-shadow:0 1px 1px rgba(14,26,36,.14);}}
+.chat-time{flex:0 0 auto;font-size:10px;font-weight:600;color:rgba(14,26,36,.62);white-space:nowrap;line-height:1.2;}
+:root[data-theme="dark"] .chat-time{color:rgba(231,238,245,.62);}
+.chat-quote{display:block;width:100%;text-align:left;border:none;border-left:3px solid rgba(14,26,36,.35);cursor:pointer;margin:0 0 5px;padding:5px 8px;border-radius:9px;background:rgba(14,26,36,.08);color:#334155;font-size:11.5px;line-height:1.35;-webkit-tap-highlight-color:transparent;}
+.chat-msg.out .chat-quote{background:rgba(0,0,0,.09);border-left-color:rgba(0,0,0,.32);color:#3f3a1a;}
+.chat-quote-hd{font-weight:800;font-size:11px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chat-quote-txt{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8;margin-top:1px;}
+:root[data-theme="dark"] .chat-msg.in .chat-quote{background:rgba(255,255,255,.09);color:#c7d5e3;border-left-color:rgba(255,255,255,.35);}
+.chat-reply-btn{position:absolute;top:0;right:0;z-index:2;height:26px;padding:0 8px;border-radius:999px;border:1px solid rgba(14,26,36,.18);background:rgba(255,255,255,.86);color:#1f2d3a;font-size:11px;font-weight:800;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s ease;-webkit-tap-highlight-color:transparent;}
+.chat-msg.out .chat-reply-btn{right:auto;left:0;}
+.chat-msg:hover .chat-reply-btn{opacity:1;pointer-events:auto;}
+@media (hover:none){.chat-reply-btn{display:none;}}
+.chat-inputbar{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);padding:7px 8px;display:flex;flex-direction:column;gap:6px;}
+.chat-namebar{display:none;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn-line);}
+.chat-namebar.show{display:flex;}
+.chat-nb-hd{flex:0 0 100%;font-size:11px;font-weight:800;color:var(--warn);}
+.chat-nb-input{flex:1 1 auto;min-width:0;height:34px;border-radius:9px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 10px;font-size:13px;font-weight:600;outline:none;}
+.chat-nb-save{flex:0 0 auto;height:34px;padding:0 12px;border-radius:9px;border:none;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:800;cursor:pointer;}
+.chat-replybar{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:10px;background:var(--tint-10);border:1px solid var(--tint-line);min-width:0;}
+.chat-replybar.hidden{display:none!important;}
+.chat-rb-main{flex:1 1 auto;min-width:0;}
+.chat-rb-hd{font-size:11px;font-weight:800;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chat-rb-txt{font-size:11.5px;font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chat-rb-x{flex:0 0 auto;width:28px;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font-size:13px;font-weight:800;cursor:pointer;}
+.chat-err{font-size:11px;font-weight:700;color:var(--danger);padding:0 4px;}
+.chat-err:empty{display:none;}
+.chat-inrow{display:flex;align-items:center;gap:6px;}
+.chat-input{flex:1 1 auto;min-width:0;height:40px;border-radius:18px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 13px;font-size:14px;font-weight:500;outline:none;line-height:1.3;}
+.chat-input:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
+.chat-send{flex:0 0 auto;height:40px;padding:0 14px;border-radius:18px;border:none;background:#fee500;color:#1a1a1a;font-size:13px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.chat-send:disabled{opacity:.5;}
+:root[data-theme="dark"] .chat-send{background:#f2d94e;color:#1a1a1a;}
 
 /* ===== 2026-12-29: 옵션 강조 색상 — 한 줄 직각 스트립 (구분선·여백·둥근 모서리 없음) ===== */
 .accent-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;}
@@ -2030,7 +2099,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-30.16';   // 2026-12-30.16: 표면적 실시간 동기화 개선(낡은 자동 저장 초안 정리·입력 완료 즉시 반영) · 불량 알림 딥링크 보강
+const TEAM4_VERSION = '2026-12-30.17';   // 2026-12-30.17: 알림 탭 팀 채팅방 개방(전 팀원 카톡식 대화·길게 눌러 답장·날짜 구분선·스크롤 기록) · 예약 메시지는 관리자만
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2733,6 +2802,9 @@ function goTab(tab, opts){
   // 2026-12-30.6: 근퇴 탭 — 처음 열거나 10초 이상 지난 뒤 다시 불러온다
   if (tab === 'attendance' && (!ATT.loaded || Date.now() - ATT.lastLoadAt > 10000)) attLoad();
   if (tab === 'alerts' && typeof alertsState === 'object' && alertsState && alertsState.error){ alertsState.error = ''; alertsState.loading = false; }
+  // 2026-12-30.17: 팀 채팅방 — 알림 탭에 들어오면 3초 폴링 시작·새 메시지 확인, 나가면 중지
+  if (tab !== 'alerts'){ try { chatStopPoll(); } catch(e){} }
+  if (tab === 'alerts'){ try { chatEnsureLoaded(); chatStartPoll(); chatPollNow(); } catch(e){} }
   // 하단바 상태(활성 아이콘·깜빡임) 먼저 반영
   renderTabChrome();
   // 스크롤은 새 화면 맨 위부터
@@ -3003,21 +3075,21 @@ window.addEventListener('orientationchange', () => setTimeout(() => { positionTa
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { positionTabIndicator(_indReady); updateTabbarScroll(false); }).catch(() => {});
 if (window.ResizeObserver){ try { const _tt = document.querySelector('.tabbar-track'); if (_tt) new ResizeObserver(() => { positionTabIndicator(_indReady); updateTabbarScroll(false); }).observe(_tt); } catch(e){} }
 
-// 7번째 '알림' 탭은 관리자 인증(옵션 PIN 해제 = team4_admin_hash) 상태에서만 보인다.
-// 6탭 ↔ 7탭 전환 시 탭 폭·슬라이딩 인디케이터를 다시 계산한다.
+// 2026-12-30.17: '알림' 탭은 전 팀원(member·lead·admin)에게 열린다 — 안에 팀 채팅방이 있다.
+// 관리자 전용 예약 메시지·발송 기록은 알림 탭 안에서 관리자 인증(team4_admin_hash) 시에만 보인다.
 function syncAlertsTab(){
-  const on = !!adminHashGet();
-  const track = document.querySelector('.tabbar-track');
   const btn = document.querySelector('.tabbtn[data-tab="alerts"]');
   if (btn){
-    btn.classList.toggle('hidden', !on);
-    btn.hidden = !on;
-    btn.setAttribute('aria-hidden', on ? 'false' : 'true');
+    btn.classList.remove('hidden');
+    btn.hidden = false;
+    btn.setAttribute('aria-hidden', 'false');
+    btn.setAttribute('aria-label', '알림 · 팀 채팅');
+    btn.setAttribute('title', '알림 · 팀 채팅');
   }
-  if (track){ track.classList.add('tabs-7'); track.classList.toggle('tabs-8', on); }
-  if (!on && state.tab === 'alerts') state.tab = 'loading';
+  const track = document.querySelector('.tabbar-track');
+  if (track){ track.classList.remove('tabs-7'); track.classList.add('tabs-8'); }
   try { if (typeof updateTabbarScroll === 'function') updateTabbarScroll(false); } catch(e){}
-  return on;
+  return true;
 }
 function render(){
   RENDER_VER++;   // 2026-12-29.10: 전체 재렌더 요청 — 다음 방문 때 다른 탭도 한 번 다시 그리게
@@ -6780,126 +6852,576 @@ function alCloseRosterModal(){
   alertsState.rosterOpen = false;
   const host = $('#alRosterHost'); if (host) host.innerHTML = '';
 }
+/* ============================================================
+   4-6C. 💬 팀 채팅방 (2026-12-30.17) — 알림 탭 · 전 팀원
+   · 카톡식 대화: 날짜 구분선(가운데 알약) · 받은 말풍선(왼쪽·이름 위·시간 오른쪽) · 내 말풍선(오른쪽·노랑·시간 왼쪽)
+   · 길게 누르기(400ms)·PC 우클릭·호버 ↩ 답장 → 입력칸 위 답장 막대 → 보내면 인용 상자(누르면 원본으로 스크롤 + 강조)
+   · 3초 폴링 + SW team4-push-sync(chat) · 사진 첨부는 보류(대화만)
+   · 관리자 전용 예약 메시지·발송 기록은 알림 탭 안에서 관리자 인증 시에만 그린다(서버도 PIN 검증 유지)
+   ============================================================ */
+const CHAT_POLL_MS = 3000;
+const CHAT_LIMIT = 200;
+const CHAT_AVATAR_COLORS = ['#e11d48', '#2563eb', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#4f46e5', '#0d9488', '#b45309'];
+const CHAT = {
+  loaded: false, loading: false, error: '', loadingOlder: false,
+  messages: [], latestId: 0, hasMore: false,
+  pollTimer: 0, polling: false, lastLoadAt: 0,
+  draft: '', replyTo: null, sending: false, sendErr: '', clientId: '',
+  nameDraft: '', highlightTimer: 0,
+  pendingBottom: true   // 맨 아래(최신) 고정 요청 — 패널이 숨겨진 채 먼저 그려졌으면 보이게 된 뒤 적용
+};
+function chatKstParts(iso){
+  const t = Date.parse(iso || '');
+  if (!isFinite(t)) return null;
+  const d = new Date(t + 9 * 3600 * 1000);
+  const y = d.getUTCFullYear(), m = d.getUTCMonth() + 1, day = d.getUTCDate();
+  return { y, m, d: day, dow: d.getUTCDay(), hh: d.getUTCHours(), mi: d.getUTCMinutes(), key: y + '-' + pad2(m) + '-' + pad2(day) };
+}
+function chatDateLabel(iso){
+  const p = chatKstParts(iso);
+  if (!p) return '';
+  return p.y + '년 ' + p.m + '월 ' + p.d + '일 ' + (DOW_KO[p.dow] || '') + '요일';
+}
+function chatTimeLabel(iso){
+  const p = chatKstParts(iso);
+  if (!p) return '';
+  const ampm = p.hh < 12 ? '오전' : '오후';
+  let h = p.hh % 12; if (h === 0) h = 12;
+  return ampm + ' ' + h + ':' + pad2(p.mi);
+}
+function chatInitial(name){
+  const s = String(name || '').trim();
+  return s ? s.slice(0, 1).toUpperCase() : '?';
+}
+function chatAvatarColor(name){
+  const s = String(name || '');
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return CHAT_AVATAR_COLORS[h % CHAT_AVATAR_COLORS.length];
+}
+function chatMerge(list){
+  if (!Array.isArray(list) || !list.length) return 0;
+  const byId = new Map();
+  for (const m of CHAT.messages) if (m && m.id) byId.set(Number(m.id), m);
+  let added = 0;
+  for (const m of list){
+    if (!m || !m.id) continue;
+    const id = Number(m.id);
+    if (!byId.has(id)) added++;
+    byId.set(id, m);
+    if (id > CHAT.latestId) CHAT.latestId = id;
+  }
+  CHAT.messages = Array.from(byId.values()).sort((a, b) => Number(a.id) - Number(b.id));
+  return added;
+}
+function chatMsgHTML(m, me){
+  const mine = !!me && String(m.author || '') === me;
+  const quote = m.reply_to_id
+    ? `<button type="button" class="chat-quote" data-chat-goto="${Number(m.reply_to_id)}" title="원래 메시지로 이동"><div class="chat-quote-hd">↩ ${esc(m.reply_to_author || '')}에게 답장</div><div class="chat-quote-txt">${esc(m.reply_to_text || '')}</div></button>`
+    : '';
+  const av = mine ? '' : `<span class="chat-av" style="background:${chatAvatarColor(m.author)}" aria-hidden="true">${esc(chatInitial(m.author))}</span>`;
+  const name = mine ? '' : `<div class="chat-name">${esc(m.author || '이름 없음')}</div>`;
+  return `<div class="chat-msg ${mine ? 'out' : 'in'}" data-chat-id="${Number(m.id)}" data-chat-author="${esc(m.author || '')}">
+    ${av}
+    <div class="chat-col">
+      ${name}
+      <div class="chat-bubble-row">
+        <div class="chat-bubble">${quote}${esc(m.body || '')}</div>
+        <span class="chat-time">${esc(chatTimeLabel(m.created_at))}</span>
+      </div>
+    </div>
+    <button type="button" class="chat-reply-btn" data-chat-reply="${Number(m.id)}" aria-label="이 메시지에 답장">↩ 답장</button>
+  </div>`;
+}
+function chatListHTML(messages, me){
+  const myName = me === undefined ? getUserName() : me;
+  let html = CHAT.hasMore ? `<button type="button" class="chat-older" id="chatOlder">↑ 이전 메시지 불러오기</button>` : '';
+  if (!messages.length){
+    html += `<div class="chat-empty">${CHAT.error ? esc(CHAT.error) : (CHAT.loaded ? '아직 메시지가 없어요.<br>첫 메시지를 보내 보세요.' : '불러오는 중…')}</div>`;
+    return html;
+  }
+  let lastDay = '';
+  for (const m of messages){
+    const p = chatKstParts(m.created_at);
+    const day = p ? p.key : '';
+    if (day && day !== lastDay){
+      lastDay = day;
+      html += `<div class="chat-date" data-chat-date="${esc(day)}"><span>${esc(chatDateLabel(m.created_at))}</span></div>`;
+    }
+    html += chatMsgHTML(m, myName);
+  }
+  return html;
+}
+function chatNameBarHTML(){
+  return `<div class="chat-nb-hd">✏️ 보내는 사람 이름을 먼저 정해 주세요</div><input type="text" class="chat-nb-input" id="chatNameInput" maxlength="20" placeholder="이름 입력" autocomplete="off" value="${esc(CHAT.nameDraft || '')}"><button type="button" class="chat-nb-save" id="chatNameSave">저장</button>`;
+}
+function chatReplyBarHTML(){
+  const r = CHAT.replyTo;
+  if (!r) return '';
+  return `<div class="chat-rb-main"><div class="chat-rb-hd">↩ ${esc(r.author || '')}에게 답장</div><div class="chat-rb-txt">${esc(String(r.text || '').replace(/\s+/g, ' '))}</div></div><button type="button" class="chat-rb-x" id="chatReplyCancel" aria-label="답장 취소">✕</button>`;
+}
+function chatRoomHTML(){
+  const myName = getUserName();
+  const cnt = CHAT.messages.length;
+  const sub = CHAT.error && !CHAT.loaded ? '불러오기 실패' : (cnt ? (cnt + '개 메시지') : '메시지는 전 팀원 알림으로');
+  return `<div class="chat-room" id="chatRoom" data-chat-room="1">
+    <div class="chat-room-hd">
+      <div class="chat-room-title">💬 팀 채팅방<span class="chat-room-sub" id="chatRoomSub">${esc(sub)}</span></div>
+      <div class="chat-room-sub chat-room-me" id="chatRoomName">${myName ? ('나: ' + esc(myName)) : ''}</div>
+    </div>
+    <div class="chat-list" id="chatList" role="log" aria-live="polite" aria-label="팀 채팅 기록">${chatListHTML(CHAT.messages, myName)}</div>
+    <div class="chat-inputbar" id="chatInputBar">
+      <div class="chat-namebar${myName ? '' : ' show'}" id="chatNameBar">${myName ? '' : chatNameBarHTML()}</div>
+      <div class="chat-replybar hidden" id="chatReplyBar"></div>
+      <div class="chat-err" id="chatErr">${esc(CHAT.sendErr || '')}</div>
+      <div class="chat-inrow">
+        <input type="text" class="chat-input" id="chatInput" maxlength="1000" placeholder="메시지 입력" autocomplete="off" enterkeyhint="send" aria-label="메시지 입력" value="${esc(CHAT.draft || '')}">
+        <button type="button" class="chat-send" id="chatSend"${CHAT.sending ? ' disabled' : ''}>전송</button>
+      </div>
+    </div>
+  </div>`;
+}
+function chatBindScroll(){
+  const list = $('#chatList');
+  if (!list) return;
+  list.onscroll = () => { chatPressCancel(); CHAT.pendingBottom = false; };
+}
+function chatPatchReplyBar(){
+  const bar = $('#chatReplyBar'); if (!bar) return;
+  const r = CHAT.replyTo;
+  bar.innerHTML = r ? chatReplyBarHTML() : '';
+  bar.classList.toggle('hidden', !r);
+}
+function chatPatchNameBar(){
+  const bar = $('#chatNameBar'); if (!bar) return;
+  const cur = getUserName();
+  bar.classList.toggle('show', !cur);
+  if (cur){ if (bar.innerHTML) bar.innerHTML = ''; return; }
+  if (!bar.querySelector('#chatNameInput')) bar.innerHTML = chatNameBarHTML();
+}
+function chatRenderMessages(listEl, toBottom){
+  const prevTop = listEl.scrollTop;
+  listEl.innerHTML = chatListHTML(CHAT.messages);
+  if (toBottom){
+    CHAT.pendingBottom = true;
+    if (listEl.clientHeight > 0){ listEl.scrollTop = listEl.scrollHeight; CHAT.pendingBottom = false; }
+  } else {
+    listEl.scrollTop = prevTop;
+  }
+}
+function chatRefreshDom(stickBottom){
+  const list = $('#chatList'); if (!list) return;
+  const wasAtBottom = CHAT.pendingBottom || list.clientHeight === 0 || (list.scrollHeight - list.scrollTop - list.clientHeight) < 60;
+  chatRenderMessages(list, !!(stickBottom || wasAtBottom));
+  const sub = $('#chatRoomSub');
+  if (sub) sub.textContent = CHAT.messages.length ? (CHAT.messages.length + '개 메시지') : '메시지는 전 팀원 알림으로';
+  const nm = $('#chatRoomName');
+  if (nm){ const my = getUserName(); nm.textContent = my ? ('나: ' + my) : ''; }
+  chatPatchNameBar();
+  chatPatchReplyBar();
+  chatBindScroll();
+}
+async function chatLoad(force){
+  if (CHAT.loading) return;
+  if (CHAT.loaded && !force) return;
+  CHAT.loading = true; CHAT.error = '';
+  try {
+    const res = await fetch('/api/chat/messages?limit=' + CHAT_LIMIT, { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
+    const list = Array.isArray(j.messages) ? j.messages : [];
+    CHAT.messages = list.slice().sort((a, b) => Number(a.id) - Number(b.id));
+    CHAT.latestId = Number(j.latestId) || (list.length ? Number(list[list.length - 1].id) : 0);
+    CHAT.hasMore = !!j.hasMore;
+    CHAT.loaded = true; CHAT.lastLoadAt = Date.now();
+  } catch(e){
+    CHAT.error = '채팅 불러오기 실패: ' + ((e && e.message) || e);
+  }
+  CHAT.loading = false;
+  if (state.tab === 'alerts'){
+    if (paneElFor('alerts').querySelector('#chatRoom')) chatRefreshDom(false);
+    else renderAlerts();
+  }
+}
+function chatEnsureLoaded(){
+  if (!CHAT.loaded && !CHAT.loading) chatLoad();
+}
+async function chatPollNow(){
+  if (CHAT.polling || state.tab !== 'alerts') return;
+  if (document.visibilityState && document.visibilityState !== 'visible') return;
+  if (!CHAT.loaded){ chatEnsureLoaded(); return; }
+  CHAT.polling = true;
+  try {
+    const res = await fetch('/api/chat/messages?after_id=' + (Number(CHAT.latestId) || 0) + '&limit=200', { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j && j.ok){
+      const list = Array.isArray(j.messages) ? j.messages : [];
+      const added = chatMerge(list);
+      if (Number(j.latestId) > CHAT.latestId) CHAT.latestId = Number(j.latestId);
+      if (added) chatRefreshDom(false);
+      CHAT.lastLoadAt = Date.now();
+    }
+  } catch(e){}
+  CHAT.polling = false;
+}
+function chatStartPoll(){
+  if (CHAT.pollTimer) return;
+  CHAT.pollTimer = setInterval(() => {
+    try { if (state.tab === 'alerts' && document.visibilityState === 'visible') chatPollNow(); } catch(e){}
+  }, CHAT_POLL_MS);
+}
+function chatStopPoll(){
+  if (CHAT.pollTimer){ clearInterval(CHAT.pollTimer); CHAT.pollTimer = 0; }
+}
+async function chatLoadOlder(){
+  if (CHAT.loadingOlder || !CHAT.hasMore || !CHAT.messages.length) return false;
+  CHAT.loadingOlder = true;
+  const listEl = $('#chatList');
+  const before = listEl ? listEl.scrollHeight : 0;
+  let ok = false;
+  try {
+    const res = await fetch('/api/chat/messages?before_id=' + Number(CHAT.messages[0].id) + '&limit=100', { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j && j.ok){
+      const list = Array.isArray(j.messages) ? j.messages : [];
+      CHAT.hasMore = !!j.hasMore;
+      if (list.length){
+        chatMerge(list);
+        ok = true;
+        if (listEl){
+          chatRenderMessages(listEl, false);
+          listEl.scrollTop += (listEl.scrollHeight - before);
+        }
+        const sub = $('#chatRoomSub'); if (sub) sub.textContent = CHAT.messages.length + '개 메시지';
+      }
+    }
+  } catch(e){}
+  CHAT.loadingOlder = false;
+  return ok;
+}
+function chatStartReply(id){
+  const m = CHAT.messages.find(x => Number(x.id) === Number(id));
+  if (!m) return;
+  CHAT.replyTo = { id: Number(m.id), author: m.author || '', text: m.body || '' };
+  CHAT.sendErr = '';
+  const errEl = $('#chatErr'); if (errEl) errEl.textContent = '';
+  try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
+  document.querySelectorAll('.chat-msg.replying').forEach(e => e.classList.remove('replying'));
+  const el = document.querySelector('.chat-msg[data-chat-id="' + Number(m.id) + '"]');
+  if (el) el.classList.add('replying');
+  chatPatchReplyBar();
+  const inp = $('#chatInput');
+  if (inp){ try { inp.focus(); } catch(e){} }
+}
+function chatCancelReply(){
+  CHAT.replyTo = null;
+  document.querySelectorAll('.chat-msg.replying').forEach(e => e.classList.remove('replying'));
+  chatPatchReplyBar();
+}
+async function chatGotoMessage(id){
+  id = Number(id); if (!id) return;
+  let el = document.querySelector('.chat-msg[data-chat-id="' + id + '"]');
+  let tries = 0;
+  while (!el && CHAT.hasMore && tries < 6){
+    const ok = await chatLoadOlder();
+    if (!ok) break;
+    el = document.querySelector('.chat-msg[data-chat-id="' + id + '"]');
+    tries++;
+  }
+  if (!el){ toast('원래 메시지를 찾을 수 없어요'); return; }
+  try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e){ try { el.scrollIntoView(); } catch(e2){} }
+  el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl');
+  clearTimeout(CHAT.highlightTimer);
+  CHAT.highlightTimer = setTimeout(() => { try { el.classList.remove('hl'); } catch(e){} }, 1500);
+}
+function chatNewClientId(){
+  let r = '';
+  try { if (window.crypto && crypto.randomUUID) r = crypto.randomUUID().replace(/-/g, ''); } catch(e){}
+  if (!r) r = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  return 'c_' + r.slice(0, 40);
+}
+async function chatSaveName(){
+  const inp = $('#chatNameInput');
+  const v = String((inp ? inp.value : CHAT.nameDraft) || '').trim().slice(0, 20);
+  if (!v){ toast('이름을 입력해 주세요'); return; }
+  setUserName(v);
+  try { await syncUserNameToServer(v); } catch(e){}
+  CHAT.nameDraft = '';
+  toast('보내는 이름: ' + v);
+  if (state.tab === 'alerts') renderAlerts();
+}
+async function chatSend(){
+  if (CHAT.sending) return;
+  const inp = $('#chatInput');
+  const text = String((inp ? inp.value : CHAT.draft) || '').trim();
+  const errEl = $('#chatErr');
+  if (!text){ if (errEl) errEl.textContent = '메시지 내용을 입력해 주세요'; return; }
+  const myName = getUserName();
+  if (!myName){
+    const bar = $('#chatNameBar'); if (bar) bar.classList.add('show');
+    const ni = $('#chatNameInput'); if (ni){ try { ni.focus(); } catch(e){} }
+    if (errEl) errEl.textContent = '보내는 사람 이름을 먼저 정해 주세요';
+    return;
+  }
+  if (!CHAT.clientId) CHAT.clientId = chatNewClientId();
+  const reply = CHAT.replyTo;
+  const payload = {
+    author: myName, body: text, clientId: CHAT.clientId,
+    senderId: (typeof presenceDeviceId === 'function') ? presenceDeviceId() : '',
+    replyToId: reply ? Number(reply.id) : null,
+    excludeEndpoint: (pushState && pushState.endpoint) || (typeof savedPushEndpoint === 'function' ? savedPushEndpoint() : '')
+  };
+  CHAT.sending = true;
+  if (errEl) errEl.textContent = '';
+  const sendBtn = $('#chatSend'); if (sendBtn) sendBtn.disabled = true;
+  try {
+    const res = await fetch('/api/chat/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || ('전송 실패 (HTTP ' + res.status + ')'));
+    if (j.message) chatMerge([j.message]);
+    CHAT.clientId = '';
+    CHAT.draft = ''; CHAT.replyTo = null; CHAT.sendErr = '';
+    if (inp) inp.value = '';
+    CHAT.sending = false;
+    if (sendBtn) sendBtn.disabled = false;
+    document.querySelectorAll('.chat-msg.replying').forEach(e => e.classList.remove('replying'));
+    chatRefreshDom(true);
+  } catch(e){
+    CHAT.sending = false;
+    if (sendBtn) sendBtn.disabled = false;
+    CHAT.sendErr = '전송 실패: ' + ((e && e.message) || e);
+    if (errEl) errEl.textContent = CHAT.sendErr;
+  }
+}
+/* 길게 누르기(400ms) — 10px 넘게 움직이거나 스크롤되면 취소 · PC 우클릭도 답장 */
+const CHAT_PRESS = { timer: 0, id: 0, x: 0, y: 0, el: null, firedAt: 0, pointerId: null };
+function chatPressCancel(){
+  if (CHAT_PRESS.timer){ clearTimeout(CHAT_PRESS.timer); CHAT_PRESS.timer = 0; }
+  if (CHAT_PRESS.el){ try { CHAT_PRESS.el.classList.remove('pressing'); } catch(e){} }
+  CHAT_PRESS.el = null; CHAT_PRESS.pointerId = null;
+}
+function chatPressStart(el, x, y, pid){
+  chatPressCancel();
+  const id = Number(el.dataset.chatId);
+  if (!id) return;
+  CHAT_PRESS.id = id; CHAT_PRESS.x = x; CHAT_PRESS.y = y; CHAT_PRESS.el = el; CHAT_PRESS.pointerId = pid;
+  el.classList.add('pressing');
+  CHAT_PRESS.timer = setTimeout(() => {
+    CHAT_PRESS.timer = 0;
+    const targetId = CHAT_PRESS.id;
+    if (CHAT_PRESS.el){ try { CHAT_PRESS.el.classList.remove('pressing'); } catch(e){} }
+    CHAT_PRESS.firedAt = Date.now();
+    chatStartReply(targetId);
+  }, 400);
+}
+function bindChatDelegation(){
+  const pane = $('#pane-alerts'); if (!pane || pane._chatBound) return;
+  pane._chatBound = true;
+  pane.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const msg = e.target && e.target.closest ? e.target.closest('#chatList .chat-msg') : null;
+    if (!msg) return;
+    chatPressStart(msg, e.clientX || 0, e.clientY || 0, e.pointerId);
+  });
+  pane.addEventListener('pointermove', (e) => {
+    if (!CHAT_PRESS.timer) return;
+    if (CHAT_PRESS.pointerId !== null && e.pointerId !== CHAT_PRESS.pointerId) return;
+    const dx = (e.clientX || 0) - CHAT_PRESS.x, dy = (e.clientY || 0) - CHAT_PRESS.y;
+    if (dx * dx + dy * dy > 100) chatPressCancel();   // 10px 초과 이동 = 스크롤/드래그 → 취소
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => pane.addEventListener(ev, () => { if (CHAT_PRESS.timer) chatPressCancel(); }));
+  pane.addEventListener('contextmenu', (e) => {
+    const msg = e.target && e.target.closest ? e.target.closest('#chatList .chat-msg') : null;
+    if (!msg) return;
+    e.preventDefault();
+    chatStartReply(Number(msg.dataset.chatId));
+  });
+  pane.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const replyBtn = t.closest('[data-chat-reply]');
+    if (replyBtn){ chatStartReply(Number(replyBtn.dataset.chatReply)); return; }
+    const quote = t.closest('[data-chat-goto]');
+    if (quote){
+      if (Date.now() - CHAT_PRESS.firedAt < 700) return;   // 방금 길게 누르기로 답장 시작한 경우 무시
+      chatGotoMessage(Number(quote.dataset.chatGoto)); return;
+    }
+    if (t.closest('#chatSend')){ chatSend(); return; }
+    if (t.closest('#chatReplyCancel')){ chatCancelReply(); return; }
+    if (t.closest('#chatNameSave')){ chatSaveName(); return; }
+    if (t.closest('#chatOlder')){ chatLoadOlder(); return; }
+  });
+  pane.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === 'chatInput'){ CHAT.draft = t.value; const err = $('#chatErr'); if (err && err.textContent) err.textContent = ''; }
+    else if (t.id === 'chatNameInput'){ CHAT.nameDraft = t.value; }
+  });
+  pane.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (!t || e.key !== 'Enter' || e.isComposing) return;
+    if (t.id === 'chatInput'){ e.preventDefault(); chatSend(); }
+    else if (t.id === 'chatNameInput'){ e.preventDefault(); chatSaveName(); }
+  });
+}
+// SW 팀 채팅 알림 클릭(team4-open-chat) · URL(/?tab=chat) → 알림 탭 채팅방을 맨 아래(최신)로 열기
+function openChatRoom(){
+  if (state.tab !== 'alerts') goTab('alerts');
+  else renderAlerts();
+  if (!CHAT.loaded && !CHAT.loading) chatLoad();
+  chatStartPoll();
+  setTimeout(() => { const list = $('#chatList'); if (list) list.scrollTop = list.scrollHeight; }, 80);
+}
+window.__team4Chat = { state: CHAT, send: chatSend, startReply: chatStartReply, cancelReply: chatCancelReply, goto: chatGotoMessage, load: chatLoad, poll: chatPollNow, refresh: chatRefreshDom, roomHTML: chatRoomHTML, listHTML: chatListHTML, open: openChatRoom, press: CHAT_PRESS };
+window.__team4OpenChat = openChatRoom;
+
 function renderAlerts(){
   markPaneFresh('alerts');
-  if (!adminHashGet()){ state.tab = 'loading'; render(); return; }
-  if (!alertsState.loaded && !alertsState.loading && !alertsState.error){ alLoad(); }
-  const f = alertsState.form, b = alertsState.bcast;
-  const isEdit = alertsState.editingId !== null && alertsState.editingId !== undefined;
-  const isInterval = f.repeat_type === 'interval_days';
-  const isOnce = f.repeat_type === 'once';
-  const schedules = alertsState.schedules || [], history = alertsState.history || [];
-
-  const listHTML = schedules.length ? schedules.map(s => {
-    const off = !s.enabled;
-    const noNext = !Number(s.next_run_at);
-    const statusChip = off ? '<span class="al-chip off">꺼짐</span>' : (noNext ? '<span class="al-chip warn">종료됨</span>' : '<span class="al-chip">켜짐</span>');
-    const nextLine = off ? '꺼짐 상태' : (noNext ? '다음 발송 없음' : '다음 발송 · <b>' + esc(alKst(s.next_run_at)) + ' KST</b>');
-    const busy = alertsState.busyId === s.id;
-    const customTitle = (s.title && s.title !== ALERT_DEFAULT_TITLE) ? String(s.title) : '';
-    return `<div class="al-item" data-al-id="${s.id}">
-      <div class="al-item-hd">
-        <span class="al-item-lead">${esc(s.body || s.title || '')}</span>
-        <button type="button" class="al-sw${s.enabled ? ' on' : ''}" role="switch" aria-checked="${s.enabled ? 'true' : 'false'}" aria-label="예약 메시지 켜기/끄기" data-al-toggle="${s.id}" ${busy ? 'disabled' : ''}></button>
-      </div>
-      ${customTitle ? `<div class="al-item-subtle">${esc(customTitle)}</div>` : ''}
-      <div class="al-meta">
-        <span class="al-chip">${esc(alRepeatLabel(s))}</span>
-        ${statusChip}
-        <span class="al-chip off">${s.end_date ? '종료 ' + esc(s.end_date) : '종료 없음'}</span>
-      </div>
-      <div class="al-next">${nextLine}</div>
-      <div class="al-item-actions">
-        <button type="button" class="al-btn" data-al-edit="${s.id}" ${busy ? 'disabled' : ''}>수정</button>
-        <button type="button" class="al-btn al-danger" data-al-del="${s.id}" ${busy ? 'disabled' : ''}>삭제</button>
-      </div>
-    </div>`;
-  }).join('') : `<div class="al-empty">등록된 예약 메시지가 없어요.</div>`;
-
-  const AL_KIND_MAP = {
-    scheduled: ['예약', false], immediate: ['즉시', false],
-    lb: ['로딩바', true], briefing1830: ['18:30 브리핑', true], edu0800: ['교육·시험', false], exambrief: ['시험 브리핑', true],
-    siren: ['🚨 긴급', true]
-  };
-  // 최근 발송 기록: 기본 최대 10건 · '이전 기록 보기' 버튼으로 나머지 펼침
-  const HIST_PAGE = 10;
-  const histShown = alertsState.histExpanded ? history : history.slice(0, HIST_PAGE);
-  const histHTML = histShown.length ? histShown.map(h => {
-    const kd = AL_KIND_MAP[h.kind] || ['자동', true];
-    const kind = kd[0];
-    const adminTarget = kd[1];
-    const sub = adminTarget
-      ? ('관리자 발송 ' + (Number(h.sent) || 0) + '명' + (Number(h.failed) ? ' · 실패 ' + Number(h.failed) + '명' : ''))
-      : ('발송 ' + (Number(h.sent) || 0) + '명 · 실패 ' + (Number(h.failed) || 0) + '명 · 관리자 ' + (Number(h.excluded_admin) || 0) + '명 제외');
-    const customTitle = (h.title && h.title !== ALERT_DEFAULT_TITLE) ? String(h.title) : '';
-    return `<div class="al-hist-item">
-      <div class="al-hist-main">
-        <div class="al-hist-title"><span class="al-chip${h.kind === 'scheduled' ? ' off' : ''}" style="margin-right:4px;">${kind}</span>${customTitle ? esc(customTitle) : ''}</div>
-        <div class="al-hist-body lead">${esc(h.body || h.title || '')}</div>
-        <div class="al-hist-sub">${sub}</div>
-      </div>
-      <div class="al-hist-time">${esc(alKstShort(h.created_at))}</div>
-    </div>`;
-  }).join('') : `<div class="al-empty">발송 기록이 없어요.</div>`;
-  const histRemain = Math.max(0, history.length - HIST_PAGE);
-  const moreBtnHTML = histRemain > 0
-    ? `<button type="button" class="al-hist-more" id="alHistMore">${alertsState.histExpanded ? '접기' : '이전 기록 보기 (' + histRemain + '건)'}</button>`
-    : '';
-
-  // 2026-12-29.4: 알림 활성 현황 — 탭은 깔끔하게 '알림 N/10명 켬' 필 하나만, 누르면 명단 팝업
-  const rs = alertsState.rosterStatus;
-  const rsRoster = rs && Array.isArray(rs.roster) ? rs.roster.filter(x => x && x.name) : [];
-  const rsTotal = rsRoster.length || Number(rs && rs.total) || 0;
-  const rsActive = (rs && rs.activeCount !== undefined && rs.activeCount !== null) ? (Number(rs.activeCount) || 0) : rsRoster.filter(x => x.active).length;
-  const rsUnnamed = Number(rs && rs.unnamedCount) || 0;
-  let rsNamedDev = 0;
-  if (rs && typeof rs === 'object'){
-    for (const x of rsRoster) if (x.active) rsNamedDev += Number(x.count) || 1;
-    for (const x of (Array.isArray(rs.custom) ? rs.custom : [])) rsNamedDev += Number(x && x.count) || 1;
+  const pane = paneElFor('alerts');
+  const built = pane.querySelector('#chatRoom');
+  const ae = document.activeElement;
+  // 채팅 입력 중에는 전체를 다시 그리지 않는다 — 입력 포커스·커서·키보드 유지(목록·답장 막대만 갱신)
+  if (built && ae && pane.contains(ae) && ae.closest && ae.closest('#chatInputBar')){
+    try { chatRefreshDom(false); } catch(e){}
+    return;
   }
-  const rsTotalDev = rsNamedDev + rsUnnamed;
-  const rosterPillHTML = `<div class="al-roster-bar"><button type="button" class="al-roster-pill" id="alRosterBtn" aria-haspopup="dialog" aria-label="알림 활성 현황 보기">🔔 알림 켬 ${rsTotalDev}대 <span class="al-rp-sub">· 이름 확인 ${rsNamedDev}${rsUnnamed > 0 ? ' · 미등록 ' + rsUnnamed : ''}${rsTotal ? ' (명단 ' + rsActive + '/' + rsTotal + ')' : ''}</span><span class="al-rp-chev" aria-hidden="true">›</span></button></div>`;
+  const isAdmin = !!adminHashGet();
+  if (isAdmin){ if (!alertsState.loaded && !alertsState.loading && !alertsState.error) alLoad(); }
+  try { chatEnsureLoaded(); chatStartPoll(); } catch(e){}
+  const prevList = pane.querySelector('#chatList');
+  const prevHadLayout = !!(prevList && prevList.clientHeight > 0);
+  const prevListAtBottom = !prevList || !prevHadLayout || CHAT.pendingBottom || (prevList.scrollHeight - prevList.scrollTop - prevList.clientHeight) < 60;
+  const prevListTop = prevList ? prevList.scrollTop : 0;
 
-  paneElFor('alerts').innerHTML = `
-    ${rosterPillHTML}
-    <div class="card al-card" id="alBroadcastCard">
-      <div class="card-title"><span>팀원·라인장 알림 보내기</span><span class="al-sub" id="alSubInfo">팀원·라인장 ${alertsState.memberCount + alertsState.leadCount}명 · 관리자 ${alertsState.adminCount}명 제외</span></div>
-      <div class="al-field"><label for="alBBody">메시지 내용</label><textarea id="alBBody" rows="3" maxlength="500" placeholder="팀원에게 보낼 내용을 입력하세요">${esc(b.body)}</textarea></div>
-      <div class="al-actions"><button type="button" class="al-btn primary" id="alBSend" ${b.busy ? 'disabled' : ''}>${b.busy ? '발송 중…' : '팀원·라인장 전체 발송'}</button></div>
-      <div class="al-result ${b.err ? 'err' : ''}" id="alBResult">${esc(b.result || '')}</div>
-      <div class="al-note">관리자 기기에는 보내지 않고, 알림을 켠 일반 팀원·라인장에게만 즉시 발송돼요.</div>
-    </div>
+  let adminHTML = '';
+  if (isAdmin){
+    const f = alertsState.form;
+    const isEdit = alertsState.editingId !== null && alertsState.editingId !== undefined;
+    const isInterval = f.repeat_type === 'interval_days';
+    const isOnce = f.repeat_type === 'once';
+    const schedules = alertsState.schedules || [], history = alertsState.history || [];
 
-    <div class="card al-card" id="alFormCard">
-      <div class="card-title"><span>${isEdit ? '예약 메시지 수정' : '예약 메시지 등록'}</span><span class="al-sub">시작 날짜·시간은 KST(한국시간) 기준</span></div>
-      <div class="al-field"><label for="alBody">메시지 내용</label><textarea id="alBody" rows="3" maxlength="500" placeholder="반복해서 보낼 메시지를 입력하세요">${esc(f.body)}</textarea></div>
-      <div class="al-field"><label for="alRepeat">반복 주기</label>
-        <select id="alRepeat">${AL_REPEAT_OPTS.map(([v, l]) => `<option value="${v}"${f.repeat_type === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
-      </div>
-      <div class="al-field${isInterval ? '' : ' hidden'}" id="alIntervalRow"><label for="alInterval">N일 간격</label>
-        <div class="al-inline"><input type="number" id="alInterval" min="1" max="365" step="1" inputmode="numeric" value="${esc(f.interval_days)}"><span>일마다 반복</span></div>
-      </div>
-      <div class="al-grid2">
-        <div class="al-field"><label for="alStartDate">시작 날짜</label><input type="date" id="alStartDate" value="${esc(f.start_date)}"></div>
-        <div class="al-field"><label for="alStartTime">시작 시간</label><input type="time" id="alStartTime" value="${esc(f.start_time)}"></div>
-      </div>
-      <div class="al-field${isOnce ? ' hidden' : ''}" id="alEndRow"><label for="alEndDate">반복 종료 날짜 <span class="al-opt">(선택 · 비우면 계속)</span></label><input type="date" id="alEndDate" value="${esc(f.end_date || '')}"></div>
-      <div class="al-actions${isEdit ? ' al-split' : ''}">
-        ${isEdit ? '<button type="button" class="al-btn" id="alCancelEdit">취소</button>' : ''}
-        <button type="button" class="al-btn primary" id="alSave" ${alertsState.saving ? 'disabled' : ''}>${alertsState.saving ? '저장 중…' : (isEdit ? '수정 저장' : '예약 등록')}</button>
-      </div>
-      <div class="al-result ${alertsState.formErr ? 'err' : ''}" id="alFormMsg">${esc(alertsState.formMsg || '')}</div>
-    </div>
+    const listHTML = schedules.length ? schedules.map(s => {
+      const off = !s.enabled;
+      const noNext = !Number(s.next_run_at);
+      const statusChip = off ? '<span class="al-chip off">꺼짐</span>' : (noNext ? '<span class="al-chip warn">종료됨</span>' : '<span class="al-chip">켜짐</span>');
+      const nextLine = off ? '꺼짐 상태' : (noNext ? '다음 발송 없음' : '다음 발송 · <b>' + esc(alKst(s.next_run_at)) + ' KST</b>');
+      const busy = alertsState.busyId === s.id;
+      const customTitle = (s.title && s.title !== ALERT_DEFAULT_TITLE) ? String(s.title) : '';
+      return `<div class="al-item" data-al-id="${s.id}">
+        <div class="al-item-hd">
+          <span class="al-item-lead">${esc(s.body || s.title || '')}</span>
+          <button type="button" class="al-sw${s.enabled ? ' on' : ''}" role="switch" aria-checked="${s.enabled ? 'true' : 'false'}" aria-label="예약 메시지 켜기/끄기" data-al-toggle="${s.id}" ${busy ? 'disabled' : ''}></button>
+        </div>
+        ${customTitle ? `<div class="al-item-subtle">${esc(customTitle)}</div>` : ''}
+        <div class="al-meta">
+          <span class="al-chip">${esc(alRepeatLabel(s))}</span>
+          ${statusChip}
+          <span class="al-chip off">${s.end_date ? '종료 ' + esc(s.end_date) : '종료 없음'}</span>
+        </div>
+        <div class="al-next">${nextLine}</div>
+        <div class="al-item-actions">
+          <button type="button" class="al-btn" data-al-edit="${s.id}" ${busy ? 'disabled' : ''}>수정</button>
+          <button type="button" class="al-btn al-danger" data-al-del="${s.id}" ${busy ? 'disabled' : ''}>삭제</button>
+        </div>
+      </div>`;
+    }).join('') : `<div class="al-empty">등록된 예약 메시지가 없어요.</div>`;
 
-    <div class="card al-card" id="alListCard">
-      <div class="card-title"><span>등록된 예약</span><span class="al-sub">${schedules.length}개</span><button type="button" class="al-collapse-btn" id="alListToggle" aria-expanded="${alertsState.schedOpen ? 'true' : 'false'}" aria-controls="alList">${alertsState.schedOpen ? '접기' : '펼치기'}</button></div>
-      <div id="alList" class="al-collapse-body${alertsState.schedOpen ? '' : ' hidden'}">${alertsState.loading && !alertsState.loaded ? '<div class="al-empty">불러오는 중…</div>' : (alertsState.error ? `<div class="al-result err" id="alErrorMsg">${esc(alertsState.error)}</div><div class="al-actions" style="margin-top:6px;"><button type="button" class="al-btn" id="alRetry">다시 불러오기</button></div>` : listHTML)}</div>
-    </div>
+    const AL_KIND_MAP = {
+      scheduled: ['예약', false], immediate: ['즉시', false],
+      lb: ['로딩바', true], briefing1830: ['18:30 브리핑', true], edu0800: ['교육·시험', false], exambrief: ['시험 브리핑', true],
+      siren: ['🚨 긴급', true]
+    };
+    const HIST_PAGE = 10;
+    const histShown = alertsState.histExpanded ? history : history.slice(0, HIST_PAGE);
+    const histHTML = histShown.length ? histShown.map(h => {
+      const kd = AL_KIND_MAP[h.kind] || ['자동', true];
+      const kind = kd[0];
+      const adminTarget = kd[1];
+      const sub = adminTarget
+        ? ('관리자 발송 ' + (Number(h.sent) || 0) + '명' + (Number(h.failed) ? ' · 실패 ' + Number(h.failed) + '명' : ''))
+        : ('발송 ' + (Number(h.sent) || 0) + '명 · 실패 ' + (Number(h.failed) || 0) + '명 · 관리자 ' + (Number(h.excluded_admin) || 0) + '명 제외');
+      const customTitle = (h.title && h.title !== ALERT_DEFAULT_TITLE) ? String(h.title) : '';
+      return `<div class="al-hist-item">
+        <div class="al-hist-main">
+          <div class="al-hist-title"><span class="al-chip${h.kind === 'scheduled' ? ' off' : ''}" style="margin-right:4px;">${kind}</span>${customTitle ? esc(customTitle) : ''}</div>
+          <div class="al-hist-body lead">${esc(h.body || h.title || '')}</div>
+          <div class="al-hist-sub">${sub}</div>
+        </div>
+        <div class="al-hist-time">${esc(alKstShort(h.created_at))}</div>
+      </div>`;
+    }).join('') : `<div class="al-empty">발송 기록이 없어요.</div>`;
+    const histRemain = Math.max(0, history.length - HIST_PAGE);
+    const moreBtnHTML = histRemain > 0
+      ? `<button type="button" class="al-hist-more" id="alHistMore">${alertsState.histExpanded ? '접기' : '이전 기록 보기 (' + histRemain + '건)'}</button>`
+      : '';
 
-    <div class="card al-card" id="alHistCard">
-      <div class="card-title"><span>최근 발송 기록</span><span class="al-sub">${history.length > HIST_PAGE ? ('최근 ' + HIST_PAGE + '건 · 전체 ' + history.length + '건') : ('최근 ' + history.length + '건')}</span><button type="button" class="al-collapse-btn" id="alHistToggle" aria-expanded="${alertsState.histOpen ? 'true' : 'false'}" aria-controls="alHist">${alertsState.histOpen ? '접기' : '펼치기'}</button></div>
-      <div id="alHist" class="al-collapse-body${alertsState.histOpen ? '' : ' hidden'}">${histHTML}${moreBtnHTML}</div>
+    const rs = alertsState.rosterStatus;
+    const rsRoster = rs && Array.isArray(rs.roster) ? rs.roster.filter(x => x && x.name) : [];
+    const rsTotal = rsRoster.length || Number(rs && rs.total) || 0;
+    const rsActive = (rs && rs.activeCount !== undefined && rs.activeCount !== null) ? (Number(rs.activeCount) || 0) : rsRoster.filter(x => x.active).length;
+    const rsUnnamed = Number(rs && rs.unnamedCount) || 0;
+    let rsNamedDev = 0;
+    if (rs && typeof rs === 'object'){
+      for (const x of rsRoster) if (x.active) rsNamedDev += Number(x.count) || 1;
+      for (const x of (Array.isArray(rs.custom) ? rs.custom : [])) rsNamedDev += Number(x && x.count) || 1;
+    }
+    const rsTotalDev = rsNamedDev + rsUnnamed;
+    const rosterPillHTML = `<div class="al-roster-bar"><button type="button" class="al-roster-pill" id="alRosterBtn" aria-haspopup="dialog" aria-label="알림 활성 현황 보기">🔔 알림 켬 ${rsTotalDev}대 <span class="al-rp-sub">· 이름 확인 ${rsNamedDev}${rsUnnamed > 0 ? ' · 미등록 ' + rsUnnamed : ''}${rsTotal ? ' (명단 ' + rsActive + '/' + rsTotal + ')' : ''}</span><span class="al-rp-chev" aria-hidden="true">›</span></button></div>`;
+
+    adminHTML = `
+    <div id="alAdminArea" data-alerts-admin="1">
+      ${rosterPillHTML}
+      <div class="card al-card" id="alFormCard">
+        <div class="card-title"><span>${isEdit ? '예약 메시지 수정' : '예약 메시지 등록'}</span><span class="al-sub">관리자 전용 · 시작 날짜·시간은 KST(한국시간) 기준</span></div>
+        <div class="al-field"><label for="alBody">메시지 내용</label><textarea id="alBody" rows="3" maxlength="500" placeholder="반복해서 보낼 메시지를 입력하세요">${esc(f.body)}</textarea></div>
+        <div class="al-field"><label for="alRepeat">반복 주기</label>
+          <select id="alRepeat">${AL_REPEAT_OPTS.map(([v, l]) => `<option value="${v}"${f.repeat_type === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        </div>
+        <div class="al-field${isInterval ? '' : ' hidden'}" id="alIntervalRow"><label for="alInterval">N일 간격</label>
+          <div class="al-inline"><input type="number" id="alInterval" min="1" max="365" step="1" inputmode="numeric" value="${esc(f.interval_days)}"><span>일마다 반복</span></div>
+        </div>
+        <div class="al-grid2">
+          <div class="al-field"><label for="alStartDate">시작 날짜</label><input type="date" id="alStartDate" value="${esc(f.start_date)}"></div>
+          <div class="al-field"><label for="alStartTime">시작 시간</label><input type="time" id="alStartTime" value="${esc(f.start_time)}"></div>
+        </div>
+        <div class="al-field${isOnce ? ' hidden' : ''}" id="alEndRow"><label for="alEndDate">반복 종료 날짜 <span class="al-opt">(선택 · 비우면 계속)</span></label><input type="date" id="alEndDate" value="${esc(f.end_date || '')}"></div>
+        <div class="al-actions${isEdit ? ' al-split' : ''}">
+          ${isEdit ? '<button type="button" class="al-btn" id="alCancelEdit">취소</button>' : ''}
+          <button type="button" class="al-btn primary" id="alSave" ${alertsState.saving ? 'disabled' : ''}>${alertsState.saving ? '저장 중…' : (isEdit ? '수정 저장' : '예약 등록')}</button>
+        </div>
+        <div class="al-result ${alertsState.formErr ? 'err' : ''}" id="alFormMsg">${esc(alertsState.formMsg || '')}</div>
+      </div>
+
+      <div class="card al-card" id="alListCard">
+        <div class="card-title"><span>등록된 예약</span><span class="al-sub">${schedules.length}개</span><button type="button" class="al-collapse-btn" id="alListToggle" aria-expanded="${alertsState.schedOpen ? 'true' : 'false'}" aria-controls="alList">${alertsState.schedOpen ? '접기' : '펼치기'}</button></div>
+        <div id="alList" class="al-collapse-body${alertsState.schedOpen ? '' : ' hidden'}">${alertsState.loading && !alertsState.loaded ? '<div class="al-empty">불러오는 중…</div>' : (alertsState.error ? `<div class="al-result err" id="alErrorMsg">${esc(alertsState.error)}</div><div class="al-actions" style="margin-top:6px;"><button type="button" class="al-btn" id="alRetry">다시 불러오기</button></div>` : listHTML)}</div>
+      </div>
+
+      <div class="card al-card" id="alHistCard">
+        <div class="card-title"><span>최근 발송 기록</span><span class="al-sub">${history.length > HIST_PAGE ? ('최근 ' + HIST_PAGE + '건 · 전체 ' + history.length + '건') : ('최근 ' + history.length + '건')}</span><button type="button" class="al-collapse-btn" id="alHistToggle" aria-expanded="${alertsState.histOpen ? 'true' : 'false'}" aria-controls="alHist">${alertsState.histOpen ? '접기' : '펼치기'}</button></div>
+        <div id="alHist" class="al-collapse-body${alertsState.histOpen ? '' : ' hidden'}">${histHTML}${moreBtnHTML}</div>
+      </div>
     </div>`;
+  } else {
+    adminHTML = '<div id="alAdminArea" data-alerts-admin="0"></div>';
+  }
+
+  pane.innerHTML = `${chatRoomHTML()}${adminHTML}`;
+
+  // 채팅 목록 스크롤 위치 복원(맨 아래 고정 / 읽던 위치 유지) — 숨겨진 패널이면 pendingBottom 으로 남겨 보이면 적용
+  const listEl = pane.querySelector('#chatList');
+  if (listEl){
+    if (prevListAtBottom){
+      CHAT.pendingBottom = true;
+      if (listEl.clientHeight > 0){ listEl.scrollTop = listEl.scrollHeight; CHAT.pendingBottom = false; }
+    } else {
+      listEl.scrollTop = prevListTop;
+    }
+  }
+  try { chatBindScroll(); chatPatchReplyBar(); } catch(e){}
+
+  if (!isAdmin) return;
 
   const histMore = $('#alHistMore');
   if (histMore) histMore.addEventListener('click', () => { alertsState.histExpanded = !alertsState.histExpanded; renderAlerts(); });
@@ -6907,8 +7429,6 @@ function renderAlerts(){
   if (listToggle) listToggle.addEventListener('click', () => { alertsState.schedOpen = !alertsState.schedOpen; renderAlerts(); });
   const histToggle = $('#alHistToggle');
   if (histToggle) histToggle.addEventListener('click', () => { alertsState.histOpen = !alertsState.histOpen; renderAlerts(); });
-  const bBody = $('#alBBody');
-  if (bBody) bBody.addEventListener('input', () => { alertsState.bcast.body = bBody.value; alertsState.bcast.result = ''; alertsState.bcast.err = false; const r = $('#alBResult'); if (r){ r.textContent = ''; r.classList.remove('err'); } });
   const repeatSel = $('#alRepeat');
   if (repeatSel) repeatSel.addEventListener('change', () => {
     alReadForm();
@@ -6924,8 +7444,6 @@ function renderAlerts(){
     alertsState.formMsg = ''; alertsState.formErr = false;
     renderAlerts();
   });
-  const sendBtn = $('#alBSend');
-  if (sendBtn) sendBtn.addEventListener('click', alSendBroadcast);
   const retryBtn = $('#alRetry');
   if (retryBtn) retryBtn.addEventListener('click', () => { alertsState.error = ''; alertsState.loading = false; renderAlerts(); });
   const listBox = $('#alList');
@@ -12906,7 +13424,13 @@ function initRealtimeSync(){
       const d = ev && ev.data;
       if (!d) return;
       if (d.type === 'team4-push-sync'){
+        // 2026-12-30.17: 팀 채팅 알림 → 채팅방이 열려 있으면 즉시 새 메시지 확인(3초 폴링을 기다리지 않음)
+        try { if (d.kind === 'team_chat' && state.tab === 'alerts') chatPollNow(); } catch(e){}
         setTimeout(() => { silentCheck({ force: true }); }, 350);
+      } else if (d.type === 'team4-open-chat'){
+        // 2026-12-30.17: 팀 채팅 알림 클릭 → 알림 탭 채팅방 직행 + ack(새로고침 없이 끝냄)
+        try { openChatRoom(); } catch(e){}
+        try { if (ev.ports && ev.ports[0]) ev.ports[0].postMessage({ type: 'team4-open-chat-ack', chatId: String(d.chatId || ''), at: Date.now() }); } catch(e){}
       } else if (d.type === 'team4-open-defect' && (d.defectId || d.defect_id)){
         openDefectDeepLink(d.defectId || d.defect_id, d.focus || 'comment', d.commentId || d.comment_id || '');
         // 2026-12-30.16: 서비스 워커에 '열었음' 확인을 보낸다 — 확인이 오면 sw 는 새로고침(navigate) 없이 끝낸다
@@ -12915,8 +13439,8 @@ function initRealtimeSync(){
     });
   }
   // 2026-12-30.16: 잠든 PWA 가 다시 보일 때(visibilitychange · pageshow) URL 에 남은 불량 딥링크를 다시 확인해 연다
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ try { recheckDefectDeepLinkFromUrl(); } catch(e){} } });
-  window.addEventListener('pageshow', () => { try { recheckDefectDeepLinkFromUrl(); } catch(e){} });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ try { recheckDefectDeepLinkFromUrl(); } catch(e){} try { if (state.tab === 'alerts') chatPollNow(); } catch(e){} } });
+  window.addEventListener('pageshow', () => { try { recheckDefectDeepLinkFromUrl(); } catch(e){} try { if (state.tab === 'alerts') chatPollNow(); } catch(e){} });
   // 2026-12-29.5: 콘솔·다른 스크립트에서도 같은 딥링크 핸들러를 부를 수 있게 노출(단일 진입점)
   window.__team4OpenDefect = openDefectDeepLink;
   // 2026-12-30.16: 실시간 동기화 검증용 훅
@@ -13331,6 +13855,7 @@ try {
   const qtab = sp.get('tab');
   const allowed = ['electroless','silver','chem','sarc','loading','defects','edu','options','alerts','attendance'];
   if (qtab === 'bath'){ state.tab = 'electroless'; state.elView = 'stats'; }
+  else if (qtab === 'chat'){ state.tab = 'alerts'; }
   else if (qtab && allowed.includes(qtab)) state.tab = qtab;
   const dl0 = defectDeepLinkFromUrl();
   if (dl0){
@@ -13343,6 +13868,7 @@ try {
 syncHeaderButtons();
 syncAdminExcelBtn();
 syncAlertsTab();
+try { bindChatDelegation(); } catch(e){}   // 2026-12-30.17: 팀 채팅방 위임(길게 누르기·답장·전송)
 bindCalEditHost();
 try { loadUserNameRoster(); } catch(e){}
 try { loadDfAuthors(); } catch(e){}

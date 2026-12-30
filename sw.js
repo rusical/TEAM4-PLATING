@@ -1,5 +1,5 @@
-// TEAM 4 서비스 워커 (v2026-12-30.16) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 불량 딥링크(team4-open-defect, ack 시 새로고침 없음 · ack 없으면 navigate 폴백) + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
-const SW_VERSION = 'v2026-12-30.16';
+// TEAM 4 서비스 워커 (v2026-12-30.17) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 불량 딥링크(team4-open-defect) + 팀 채팅 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+const SW_VERSION = 'v2026-12-30.17';
 const DEFECT_ACK_MS = 700;   // 2026-12-30.16: 열린 창이 team4-open-defect-ack 를 보내기를 기다리는 시간(한 번 → 두 번까지 보냄)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
@@ -23,6 +23,7 @@ self.addEventListener('push', (event) => {
       defectId: (data.defectId !== undefined && data.defectId !== null) ? String(data.defectId) : '',
       commentId: (data.commentId !== undefined && data.commentId !== null) ? String(data.commentId) : '',
       focus: data.focus || ((data.type === 'defect_comment' || data.type === 'defect_created' || data.type === 'defect_approved') ? 'comment' : ''),
+      chatId: (data.chatId !== undefined && data.chatId !== null) ? String(data.chatId) : '',
       tag: data.tag || ''
     },
     tag: data.tag || 'team4-briefing',
@@ -37,7 +38,7 @@ self.addEventListener('push', (event) => {
     if (isSiren) return;
     try {
       const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      const msg = { type: 'team4-push-sync', kind: data.type || data.kind || '', tag: data.tag || '', url: data.url || '', defectId: (data.defectId !== undefined && data.defectId !== null) ? String(data.defectId) : '', commentId: (data.commentId !== undefined && data.commentId !== null) ? String(data.commentId) : '' };
+      const msg = { type: 'team4-push-sync', kind: data.type || data.kind || '', tag: data.tag || '', url: data.url || '', defectId: (data.defectId !== undefined && data.defectId !== null) ? String(data.defectId) : '', commentId: (data.commentId !== undefined && data.commentId !== null) ? String(data.commentId) : '', chatId: (data.chatId !== undefined && data.chatId !== null) ? String(data.chatId) : '' };
       for (const c of clientList) {
         try { c.postMessage(msg); } catch (e) {}
       }
@@ -72,7 +73,9 @@ self.addEventListener('pushsubscriptionchange', (event) => {
 // iOS PWA(백그라운드에서 깨어나는 창)·일부 Android Chrome 은 잠든 창이 postMessage 를 놓칠 수 있으므로,
 // 페이지가 team4-open-defect-ack 를 보내지 않으면 한 번 더 보내고, 그래도 없으면 해당 주소로 직접 이동(navigate)한다.
 // 창이 없으면(콜드 스타트) openWindow(url) 로 연다 — 앱이 주소의 defectId 로 파라미터를 읽어 상세를 연다.
-function swPostOpenDefect(client, msg, timeoutMs) {
+// 2026-12-30.17: ackType 을 받아 불량(team4-open-defect-ack) · 팀 채팅(team4-open-chat-ack) 모두 같은 방식으로 확인한다.
+function swPostOpenDefect(client, msg, timeoutMs, ackType) {
+  const wantAck = ackType || 'team4-open-defect-ack';
   return new Promise((resolve) => {
     let done = false;
     let ch = null;
@@ -88,7 +91,7 @@ function swPostOpenDefect(client, msg, timeoutMs) {
       if (typeof MessageChannel === 'function') {
         ch = new MessageChannel();
         ch.port1.onmessage = (ev) => {
-          try { if (ev && ev.data && ev.data.type === 'team4-open-defect-ack') finish(true); } catch (e) {}
+          try { if (ev && ev.data && ev.data.type === wantAck) finish(true); } catch (e) {}
         };
         client.postMessage(msg, [ch.port2]);
       } else {
@@ -108,6 +111,9 @@ self.addEventListener('notificationclick', (event) => {
   const defectId = (nd.defectId !== undefined && nd.defectId !== null) ? String(nd.defectId) : '';
   const commentId = (nd.commentId !== undefined && nd.commentId !== null) ? String(nd.commentId) : '';
   const focus = nd.focus || (defectId ? 'comment' : '');
+  // 2026-12-30.17: 팀 채팅 알림(type team_chat · url /?tab=chat · chatId) — 채팅방으로 바로 연다
+  const chatId = (nd.chatId !== undefined && nd.chatId !== null) ? String(nd.chatId) : '';
+  const isChat = nd.type === 'team_chat' || chatId !== '' || String(target).indexOf('tab=chat') >= 0;
   event.waitUntil((async () => {
     const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     // 같은 출처 창 우선 · 포커스된 창이 있으면 그 창
@@ -121,6 +127,17 @@ self.addEventListener('notificationclick', (event) => {
     }
     if (client) {
       try { if ('focus' in client) await client.focus(); } catch (e) {}
+      if (isChat) {
+        const cmsg = { type: 'team4-open-chat', chatId: chatId, url: target };
+        let cacked = await swPostOpenDefect(client, cmsg, DEFECT_ACK_MS, 'team4-open-chat-ack');
+        if (!cacked) cacked = await swPostOpenDefect(client, cmsg, DEFECT_ACK_MS, 'team4-open-chat-ack');   // 깨어나는 중인 창에 한 번 더
+        if (!cacked) {
+          let cmoved = false;
+          if ('navigate' in client) { try { await client.navigate(target); cmoved = true; } catch (e) {} }
+          if (!cmoved && self.clients.openWindow) { try { await self.clients.openWindow(target); } catch (e) {} }
+        }
+        return;
+      }
       if (defectId) {
         const msg = { type: 'team4-open-defect', defectId: defectId, commentId: commentId, focus: focus || 'comment', url: target };
         let acked = await swPostOpenDefect(client, msg, DEFECT_ACK_MS);
