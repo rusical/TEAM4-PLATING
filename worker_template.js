@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-30.14";
-const TEAM4_UPDATE_NOTE = "약품 메인 카드·탱크 상세 기본정보에 약품명 표시 추가 · 약품 메인 그룹핑 배경 카드 표시";
+const TEAM4_VERSION = "2026-12-30.15";
+const TEAM4_UPDATE_NOTE = "모바일 키패드 회피 자동 스크롤 적용(입력칸 가림 방지·닫히면 원복) · 근퇴 출근(05~11시)·퇴근(13~22시) 드롭다운 확충 및 기본 08:00/17:00 · 약품 그룹핑 배경 카드 직선 외곽선 정리(그룹명 제목 줄·그룹 간격·규격 이탈 카드 불투명)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
