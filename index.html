@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.6">
+<meta name="team4-version" content="2026-12-31.7">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -96,7 +96,7 @@
   --seg-active-bg:#0f9d50; --seg-active-ink:#ffffff; --seg-shadow:0 1px 2px rgba(14,26,36,.12);
   --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:50px;
   /* 입체 플로팅 알약 = 1단 50px(탭 43px + 상하 패딩 7px) + 알약 상하 보더 2px + 상단 여유 8px + 하단 safe-area 패딩 */
-  --tab-row-pad-x:6px; --tab-chev-w:20px; --tab-track-offset:calc(var(--tab-row-pad-x) + var(--tab-chev-w));   /* 2026-12-31.6: 확장 그리드가 1단 트랙과 같은 X 에서 시작하도록 */
+  --tab-row-pad-x:3px; --tab-chev-w:14px; --tab-track-offset:calc(var(--tab-row-pad-x) + var(--tab-chev-w));   /* 2026-12-31.7: 좌우 여백·화살표 칸 축소(6→3 · 20→14) — 확장 그리드도 1단 트랙과 같은 X(17px) 에서 시작 */
   --tabexpand-h:20px;   /* 2026-12-31.6: 알약 우상단 일체형 확장 손잡이 높이(2026-12-29.15 원본 20px) */
   --tabbar-total:calc(var(--tabbar-h) + 8px + var(--tabbar-safe-b) + var(--tabexpand-h));
   --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
@@ -338,7 +338,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   border-radius:0;margin:0;
   background:transparent;border-top:none;box-shadow:none;pointer-events:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;
-  padding:0 8px var(--tabbar-safe-b);
+  padding:0 6px var(--tabbar-safe-b);
 }
 .tabbar-pill{
   position:relative;isolation:isolate;
@@ -351,7 +351,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 :root[data-theme="dark"] .tabbar-pill{border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);}
 /* 2026-12-31.6: 확장 손잡이가 붙을 때 알약 우상단 모서리는 각지게(2026-12-29.15 L자 실루엣 그대로) */
 .tabbar-pill.has-expand{border-top-right-radius:0;}
-.tabbar-row{position:relative;display:flex;align-items:stretch;gap:0;width:100%;min-width:0;min-height:var(--tabbar-h);padding:4px var(--tab-row-pad-x,6px) 3px;}
+.tabbar-row{position:relative;display:flex;align-items:stretch;gap:0px;width:100%;min-width:0;min-height:var(--tabbar-h);padding:4px var(--tab-row-pad-x,3px) 3px;}
 /* 2026-12-31.6: 1단 가로 트랙 — 알약 안에서 [‹][트랙][›] 로 나란히 선다 · 칸 단위 스냅 스크롤(well-clipped 없음) */
 .tabbar-track{
   position:relative;isolation:isolate;
@@ -391,13 +391,18 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 /* 2026-12-31.6: 알약 안 전용 좌/우 화살표 칸 — 박스 테두리·배경·그림자 없이 아이콘만(알약에 자연스럽게 통합) · 자리(20px)는 항상 유지하고 disabled 일 때만 투명(숨김)
    · 스크롤 위치에 따라 자동 표시: 왼쪽 끝 → › 만 · 중간 → ‹ › 둘 다 · 오른쪽 끝 → ‹ 만 · 넘침 없음 → 둘 다 숨김 */
 .tabbar-chev{
-  flex:0 0 var(--tab-chev-w,20px);width:var(--tab-chev-w,20px);align-self:stretch;
+  position:relative;
+  flex:0 0 var(--tab-chev-w,14px);width:var(--tab-chev-w,14px);align-self:stretch;
   display:flex;align-items:center;justify-content:center;padding:0;margin:0;
   border:0;border-radius:0;background:transparent;box-shadow:none;
-  color:var(--accent);font-size:19px;font-weight:900;line-height:1;font-family:inherit;
+  color:var(--accent);font-size:18px;font-weight:900;line-height:1;font-family:inherit;
   pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;
   transition:transform .12s ease;
 }
+/* 2026-12-31.7: 화살표를 트랙 쪽에 바짝 붙인다(이전 ‹ = 오른쪽 정렬 · 다음 › = 왼쪽 정렬) · 손가락 닿는 영역은 ::after 로 넓힘 */
+#tabbarPrevHint{justify-content:flex-end;padding-right:1px;}
+#tabbarNextHint{justify-content:flex-start;padding-left:1px;}
+.tabbar-chev::after{content:'';position:absolute;left:-3px;right:-3px;top:-6px;bottom:-6px;}
 .tabbar-chev:active{transform:scale(.9);}
 .tabbar-chev[disabled]{visibility:hidden;pointer-events:none;}
 :root[data-theme="dark"] .tabbar-chev{color:#7dd3a8;}
@@ -405,7 +410,7 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .tabbar-expand-area{display:grid;grid-template-rows:0fr;opacity:0;pointer-events:none;min-height:0;overflow:hidden;border-radius:12px 12px 0 0;transition:grid-template-rows .22s ease-out, opacity .22s ease-out;}
 .tabbar-expand-area.open{grid-template-rows:1fr;opacity:1;pointer-events:auto;}
 .tabbar-expand-clip{min-height:0;overflow:hidden;}
-.tabbar-expand-grid{display:grid;grid-template-columns:repeat(var(--tab-cols,7), var(--tab-slot-w,45px));align-items:center;gap:0;margin:0 0 0 var(--tab-track-offset,26px);padding:4px 0 2px;border-bottom:1px solid var(--line-soft);}
+.tabbar-expand-grid{display:grid;grid-template-columns:repeat(var(--tab-cols,7), var(--tab-slot-w,45px));align-items:center;gap:0;margin:0 0 0 var(--tab-track-offset,17px);padding:4px 0 2px;border-bottom:1px solid var(--line-soft);}
 /* 확장 칸 버튼 — 1단 .tabbtn 과 같은 아이콘 크기(24px · ≤380px 22px)·같은 글자 크기·같은 높이(43px) */
 .tabexpand-item{
   position:relative;z-index:1;
@@ -1992,26 +1997,58 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .chem-edit-group{flex:0 0 58px;min-width:0;height:34px;border-radius:8px;border:1px solid var(--input-line);background:var(--input);color:var(--text);padding:0 6px;font-size:12px;font-weight:700;text-align:center;outline:none;}
 .chem-edit-group:focus{border-color:var(--focus);box-shadow:0 0 0 2px var(--focus-ring);}
 /* 은판 무게 기록 모달 */
-.sp-form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;}
-.sp-form-grid .field{margin-bottom:0;}
-.sp-calc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px;}
-.sp-usage-box{display:flex;align-items:center;justify-content:space-between;height:42px;border-radius:10px;border:1px solid var(--tint-line);background:var(--tint-soft);padding:0 10px;font-size:12px;font-weight:700;color:var(--text);}
-.sp-usage-box b{font-size:14px;font-weight:800;color:var(--accent);}
+/* 2026-12-31.7: 은판 무게 기록 모달 정리 — 입력칸 넘침 방지 · 고정 6열 표(가로 스크롤 0) · 10행 고정 페이지 · 자동 증가분은 추가 열 */
+.sp-form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;}
+.sp-form-grid .field{margin-bottom:0;min-width:0;max-width:100%;}
+.sp-form-grid .field input{display:block;min-width:0;width:100%;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;}
+.sp-form-grid .field input[type="date"]{text-align:left;overflow:hidden;}
+.sp-calc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px;min-width:0;}
+.sp-usage-box{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;height:42px;border-radius:10px;border:1px solid var(--tint-line);background:var(--tint-soft);padding:0 10px;font-size:12px;font-weight:800;color:var(--text);}
+.sp-usage-box span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sp-usage-box b{flex:0 0 auto;font-size:14px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;}
+.sp-actions{flex-wrap:wrap;}
+#spSaveBtn{flex:1 1 100%;width:100%;}
+.sp-pager{display:flex;align-items:center;justify-content:center;gap:14px;height:28px;margin-top:6px;}
+.sp-pager-btn{width:34px;height:24px;padding:0;border:0;background:transparent;color:var(--accent);font-size:11px;font-weight:900;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.sp-pager-btn:disabled{opacity:.25;cursor:default;}
+.sp-pager-btn:active:not(:disabled){transform:scale(.92);}
+.sp-pager-info{min-width:52px;text-align:center;font-size:11.5px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;}
 .sp-table-wrap{max-height:38vh;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line-soft);border-radius:10px;margin-top:4px;}
-.sp-table{width:100%;border-collapse:collapse;font-size:11px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
-.sp-table th{position:sticky;top:0;background:var(--panel2);font-size:10.5px;font-weight:800;color:var(--muted);padding:5px 4px;text-align:right;white-space:nowrap;}
+.sp-records-wrap{max-height:none;overflow:visible;}
+.sp-table{width:100%;max-width:100%;border-collapse:collapse;font-size:11px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;}
+.sp-table th{position:sticky;top:0;background:var(--panel2);font-size:10.5px;font-weight:800;color:var(--muted);padding:5px 4px;text-align:right;white-space:nowrap;overflow:hidden;}
 .sp-table th:first-child,.sp-table td:first-child{text-align:left;}
-.sp-table th:nth-child(6),.sp-table td:nth-child(6){text-align:left;}
-.sp-table td{padding:5px 4px;border-bottom:1px solid var(--line-soft);text-align:right;white-space:nowrap;}
-.sp-table td.sp-note{white-space:normal;word-break:break-word;max-width:110px;}
+.sp-table th:nth-child(6),.sp-table td:nth-child(6){text-align:center;}
+.sp-table td{padding:5px 4px;border-bottom:1px solid var(--line-soft);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:clip;}
 .sp-table tr.is-sel{background:var(--tint-soft);}
 .sp-table .sp-rowbtn{height:24px;padding:0 6px;border-radius:6px;border:1px solid var(--btn-line);background:var(--btn-bg);color:var(--text);font-size:10.5px;font-weight:800;cursor:pointer;}
 .sp-table .sp-rowbtn.del{color:#dc2626;border-color:rgba(220,38,38,.4);}
 /* 2026-12-30.12: 은판 무게 기록 단순화 — 은판 1개 기준 안내 · 증가(추가) 표시 · 월별 사용량 */
 .sp-guide{margin:0 0 8px;padding:6px 9px;border-radius:8px;border:1px solid var(--tint-line);background:var(--tint-soft);font-size:11px;font-weight:800;color:var(--accent);text-align:center;font-variant-numeric:tabular-nums;}
-.sp-usage-add{display:inline-flex;align-items:center;height:15px;padding:0 4px;margin-left:2px;border-radius:5px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:9px;font-weight:800;line-height:1;vertical-align:middle;}
+.sp-auto-add{display:inline-block;padding:1px 3px;border-radius:5px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn);font-size:9.5px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;}
+.sp-rec-table{table-layout:fixed;width:100%;}
+.sp-rec-table col.c-date{width:18%;} .sp-rec-table col.c-weight{width:15%;} .sp-rec-table col.c-add{width:15%;}
+.sp-rec-table col.c-total{width:15%;} .sp-rec-table col.c-usage{width:16%;} .sp-rec-table col.c-act{width:21%;}
+.sp-rec-table th{padding:5px 2px;}
+.sp-rec-table td{height:32px;padding:3px 2px;font-size:10.5px;}
+.sp-rec-table tbody tr{height:32px;}
+.sp-rec-table td.sp-date{font-size:10px;letter-spacing:-.02em;}
+.sp-rec-table td.sp-pad-cell{padding:0;}
+.sp-rec-table .sp-d-short{display:none;}
+.sp-rec-table .sp-rowbtn{height:22px;padding:0 4px;font-size:10px;margin:0;}
+.sp-rec-table td.sp-acts{text-align:center;font-size:0;white-space:nowrap;}
+.sp-rec-table td.sp-acts .sp-rowbtn{display:inline-block;vertical-align:middle;}
+.sp-rec-table td.sp-acts .sp-rowbtn + .sp-rowbtn{margin-left:2px;}
+@media (max-width:700px){
+  .sp-rec-table th{font-size:9px;padding:5px 1px;letter-spacing:-.04em;}
+  .sp-rec-table td{padding:3px 1px;}
+  .sp-rec-table .sp-d-full{display:none;}
+  .sp-rec-table .sp-d-short{display:inline;}
+}
 .sp-monthly-hd{margin:12px 2px 4px;font-size:12px;font-weight:800;color:var(--text);}
 .sp-monthly-wrap{max-height:24vh;}
+.sp-month-table{table-layout:fixed;width:100%;}
+.sp-month-table col.c-m1{width:40%;} .sp-month-table col.c-m2{width:34%;} .sp-month-table col.c-m3{width:26%;}
 .sp-month-table td{text-align:right;}
 .sp-month-table td:first-child,.sp-month-table th:first-child{text-align:left;}
 .sp-month-table tr.sp-total-row td{font-weight:900;color:var(--accent);border-top:1px solid var(--line);background:var(--tint-soft);}
@@ -2339,7 +2376,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.6';   // 2026-12-31.6: 하단 메뉴바 개편 — 바 내부 좌/우 화살표 통합 · 칸 단위 스냅 스크롤(잘림 방지) · 메뉴바 자체 확장(1단 외 숨겨진 메뉴만 동일 크기·간격으로 표시 · 알약 우상단 일체형 ▲ 원본 스타일) · 홈 인디케이터 여유 1회만
+const TEAM4_VERSION = '2026-12-31.7';   // 2026-12-31.7: 은판 무게 기록 모달 정리(설명 삭제 · 저장 풀폭 · 자동 증가분 추가 열 · 가로 스크롤 제거 · 10행 고정 페이지) · 달력 목록 보기 상태 기억 · 하단 메뉴 좌우 여백·화살표 간격 축소
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -11038,6 +11075,13 @@ const CAL_CONTENT_OPTS = ['오전반차', '오후반차', '연차', '조퇴', '�
 const CAL_LEGACY_CONTENT_OPTS = ['반차'];   // 2026-12-31.3: 분할 전 '반차' 일정 — 예전 값 그대로 표시·수정 보존(새 일정 선택지에는 없음)
 const CAL_CUSTOM_OPT = '__custom__';
 const CAL_DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const CAL_VIEW_KEY = 'team4_cal_view_mode_v1';   // 2026-12-31.7: 달력 달력/목록 보기 선택 기억
+function calSavedView(){
+  try { return localStorage.getItem(CAL_VIEW_KEY) === 'list' ? 'list' : 'month'; } catch(e){ return 'month'; }
+}
+function calSaveView(view){
+  try { localStorage.setItem(CAL_VIEW_KEY, view === 'list' ? 'list' : 'calendar'); } catch(e){}
+}
 const CAL = {
   open: false, view: 'month', searchOpen: false, searchQ: '', searchLoading: false, searchError: '',
   y: 0, m: 0, selected: '', events: [], searchEvents: [], loading: false, error: '', seq: 0, searchSeq: 0, searchTimer: null,
@@ -11280,7 +11324,7 @@ function calOnClick(e){
   const ev = t.closest('[data-cal-ev]');
   if (ev){ const found = calFindEvent(ev.dataset.calEv); if (found) openCalEdit(found); return; }
   if (t.closest('#calAddBtn')){ openCalEdit(null); return; }
-  if (t.closest('#calListBtn')){ if (CAL.searchOpen && CAL.searchQ.trim()){ CAL.searchOpen = false; updateCalToolbar(); } CAL.view = CAL.view === 'list' ? 'month' : 'list'; renderCalMain(); return; }
+  if (t.closest('#calListBtn')){ if (CAL.searchOpen && CAL.searchQ.trim()){ CAL.searchOpen = false; updateCalToolbar(); } CAL.view = CAL.view === 'list' ? 'month' : 'list'; calSaveView(CAL.view); renderCalMain(); return; }
   if (t.closest('#calSearchBtn')){ CAL.searchOpen = !CAL.searchOpen; updateCalToolbar(); if (CAL.searchOpen){ setTimeout(() => { const i = $('#calSearchInput'); if (i) try{ i.focus(); }catch(err){} }, 40); } renderCalMain(); return; }
   if (t.closest('#calPrevMonth')){ calShiftMonth(-1); return; }
   if (t.closest('#calNextMonth')){ calShiftMonth(1); return; }
@@ -11326,7 +11370,7 @@ function openCalendar(dateStr){
   const ds = (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) ? String(dateStr) : calKstToday();
   const p = calDateParts(ds);
   CAL.open = true; CAL.selected = ds; CAL.y = p[0]; CAL.m = p[1];
-  CAL.view = 'month'; CAL.searchOpen = false; CAL.searchQ = ''; CAL.searchEvents = []; CAL.searchError = ''; CAL.searchLoading = false;
+  CAL.view = calSavedView(); CAL.searchOpen = false; CAL.searchQ = ''; CAL.searchEvents = []; CAL.searchError = ''; CAL.searchLoading = false;
   CAL.events = []; CAL.error = ''; CAL.loading = true; CAL.seq++; CAL.searchSeq++; clearTimeout(CAL.searchTimer);
   CAL.editing = null; CAL.editMsg = ''; CAL.editErr = false; CAL.editBusy = false;
   const eh = $('#calEditHost'); if (eh) eh.innerHTML = '';
@@ -14349,8 +14393,9 @@ async function saveChemTankModal(){
 function spFmt(v){ const n = Number(v); if (v === null || v === undefined || v === '' || !Number.isFinite(n)) return '—'; return String(Math.round(n * 1000) / 1000); }
 function spFmt2(v){ const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) : '0.00'; }
 function spUsageFor(logs, date, weight){
-  // 2026-12-30.12: 반환 { usage, increased } 또는 null(가장 오래된 날 · 빈값)
-  //   diff = round2(prevBase − weight) · diff >= 0 → 사용량 diff · diff < 0(증가=은판 추가) → 사용량 0 · increased=true
+  // 2026-12-30.12: 반환 { usage, increased, increase } 또는 null(가장 오래된 날 · 빈값)
+  //   diff = round2(prevBase − weight) · diff >= 0 → 사용량 diff · diff < 0(증가=은판 추가) → 사용량 0 · increased=true · increase=증가분
+  //   2026-12-31.7: 증가분(increase)은 사용량 계산에 쓰지 않고 '추가' 열의 자동 증가 표시(+20.79)에만 사용 — 합계 100% 그대로
   const w = Number(weight);
   if (!date || String(weight) === '' || !Number.isFinite(w)) return null;
   let prev = null;
@@ -14362,9 +14407,11 @@ function spUsageFor(logs, date, weight){
   const base = (prev.total_kg !== null && prev.total_kg !== undefined && Number(prev.total_kg) > 0) ? Number(prev.total_kg) : Number(prev.weight_kg);
   if (!Number.isFinite(base)) return null;
   const diff = Math.round((base - w) * 100) / 100;
-  if (diff >= 0) return { usage: diff, increased: false };
-  return { usage: 0, increased: true };
+  if (diff >= 0) return { usage: diff, increased: false, increase: 0 };
+  return { usage: 0, increased: true, increase: Math.round((w - base) * 100) / 100 };
 }
+const SP_PAGE_SIZE = 10;   // 2026-12-31.7: 은판 무게 기록 10행 고정 페이지
+function spShortDate(ds){ const s = String(ds || ''); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(2) : s; }
 function spMonthly(logs){
   // 서버 monthly 우선 · 없으면 로그에서 월별 합계 계산 (최신 월 우선)
   if (Array.isArray(CHEM.silverMonthly) && CHEM.silverMonthly.length){
@@ -14398,6 +14445,7 @@ async function silverLoad(force){
 }
 function openSilverPlateModal(){
   CHEM.silverModal = { id: 0, log_date: chemToday(), weight_kg: '', added_kg: '', total_kg: '', totalTouched: false };
+  CHEM.silverPage = 1;   // 2026-12-31.7: 새로 열면 첫 페이지
   CHEM.silverErr = ''; CHEM.silverBusy = false;
   drawSilverPlateModal();
   silverLoad(true);
@@ -14419,7 +14467,7 @@ function spGrab(){
 function spRefreshPreview(){
   const m = CHEM.silverModal; if (!m) return;
   const u = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
-  const uv = $('#spUsageVal'); if (uv) uv.textContent = (u === null) ? '—' : (spFmt2(u.usage) + ' kg' + (u.increased ? ' · 추가(증가)' : ''));
+  const uv = $('#spUsageVal'); if (uv) uv.textContent = (u === null) ? '—' : (spFmt2(u.usage) + ' kg');
   const w = Number(m.weight_kg), a = Number(m.added_kg);
   const tot = $('#spTotal');
   if (tot && !m.totalTouched){
@@ -14430,23 +14478,43 @@ function drawSilverPlateModal(){
   const host = $('#chemModalHost'); const m = CHEM.silverModal; if (!host || !m) return;
   const logs = (CHEM.silverLogs || []).slice().sort((a, b) => String(b.log_date).localeCompare(String(a.log_date)));
   const u0 = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
-  const rowsHTML = logs.length ? logs.map(l => {
+  // 2026-12-31.7: 10행 고정 페이지네이션 — 안쪽 세로 스크롤 없이 ◀ 1 / N ▶ 으로 넘긴다
+  const pageCount = Math.max(1, Math.ceil(logs.length / SP_PAGE_SIZE));
+  const page = Math.min(Math.max(1, Number(CHEM.silverPage) || 1), pageCount);
+  CHEM.silverPage = page;
+  const pageLogs = logs.slice((page - 1) * SP_PAGE_SIZE, page * SP_PAGE_SIZE);
+  const spRow = l => {
     let usage = (l.usage_kg === null || l.usage_kg === undefined) ? null : Number(l.usage_kg);
     let inc = !!l.usage_increased;
     if (l.usage_kg === undefined){
       const cu = spUsageFor(CHEM.silverLogs, l.log_date, l.weight_kg);
       usage = cu ? cu.usage : null; inc = !!(cu && cu.increased);
     }
-    const usageCell = usage === null ? '—' : (esc(spFmt2(usage)) + (inc ? ' <span class="sp-usage-add">추가</span>' : ''));
+    let incKg = 0;
+    if (inc){
+      const cu = spUsageFor(CHEM.silverLogs, l.log_date, l.weight_kg);
+      if (cu && cu.increased && cu.increase > 0) incKg = cu.increase;
+    }
+    const hasAdded = !(l.added_kg === null || l.added_kg === undefined);
+    // 2026-12-31.7: 수동 추가 무게가 없고 무게가 늘었으면(은판 추가) 증가분을 '추가' 열에 +20.79 로 표시 · 사용량은 0.00 그대로
+    const addCell = hasAdded ? esc(spFmt(l.added_kg)) : (incKg > 0 ? `<span class="sp-auto-add">+${esc(spFmt2(incKg))}</span>` : '—');
+    const usageCell = usage === null ? '—' : esc(spFmt2(usage));
     return `<tr data-sp-id="${Number(l.id) || 0}" class="${Number(m.id) === Number(l.id) ? 'is-sel' : ''}">`
-      + `<td>${esc(l.log_date)}</td>`
+      + `<td class="sp-date"><span class="sp-d-full">${esc(l.log_date)}</span><span class="sp-d-short">${esc(spShortDate(l.log_date))}</span></td>`
       + `<td>${esc(spFmt(l.weight_kg))}</td>`
-      + `<td>${l.added_kg === null || l.added_kg === undefined ? '—' : esc(spFmt(l.added_kg))}</td>`
+      + `<td class="sp-add">${addCell}</td>`
       + `<td>${l.total_kg === null || l.total_kg === undefined ? '—' : esc(spFmt(l.total_kg))}</td>`
       + `<td class="sp-usage">${usageCell}</td>`
-      + `<td><button type="button" class="sp-rowbtn" data-sp-edit="${Number(l.id) || 0}">수정</button> <button type="button" class="sp-rowbtn del" data-sp-del="${Number(l.id) || 0}">삭제</button></td></tr>`;
-  }).join('')
-    : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px 4px">${CHEM.silverLoading ? '불러오는 중…' : '기록이 없어요'}</td></tr>`;
+      + `<td class="sp-acts"><button type="button" class="sp-rowbtn" data-sp-edit="${Number(l.id) || 0}">수정</button><button type="button" class="sp-rowbtn del" data-sp-del="${Number(l.id) || 0}">삭제</button></td></tr>`;
+  };
+  let rowsHTML = pageLogs.map(spRow).join('');
+  // 2026-12-31.7: 마지막 페이지도 항상 10행 높이 — 빈 행으로 채워 페이지를 넘겨도 모달 높이·월별 표가 흔들리지 않는다
+  if (!logs.length){
+    rowsHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:6px 4px;height:32px">${CHEM.silverLoading ? '불러오는 중…' : '기록이 없어요'}</td></tr>`;
+    for (let i = 1; i < SP_PAGE_SIZE; i++) rowsHTML += '<tr class="sp-pad-row" aria-hidden="true"><td class="sp-pad-cell" colspan="6">&nbsp;</td></tr>';
+  } else {
+    for (let i = pageLogs.length; i < SP_PAGE_SIZE; i++) rowsHTML += '<tr class="sp-pad-row" aria-hidden="true"><td class="sp-pad-cell" colspan="6">&nbsp;</td></tr>';
+  }
   const sm = spMonthly(CHEM.silverLogs);
   const monthRows = sm.monthly.map(x => `<tr data-sp-ym="${esc(x.ym)}"><td>${esc(x.ym)}</td><td>${esc(spFmt2(x.usage_kg))}</td><td>${Number(x.count) || 0}건</td></tr>`).join('')
     + `<tr class="sp-total-row" id="spMonthTotal"><td>총합</td><td>${esc(spFmt2(sm.total.usage_kg))}</td><td>${Number(sm.total.count) || 0}건</td></tr>`;
@@ -14465,28 +14533,43 @@ function drawSilverPlateModal(){
         <div class="field"><label for="spAdded">추가 무게</label><input type="number" id="spAdded" inputmode="decimal" step="any" min="0" placeholder="예: 9.25" value="${esc(m.added_kg)}"></div>
         <div class="field"><label for="spTotal">총 무게 (자동/직접)</label><input type="number" id="spTotal" inputmode="decimal" step="any" min="0" placeholder="자동 계산" value="${esc(m.total_kg)}"></div>
       </div>
-      <div class="sp-calc-row"><div class="sp-usage-box" style="grid-column:1/-1"><span>사용량 = 직전 총무게(없으면 무게) − 이 날 무게 · 늘면(은판 추가) 0.00</span><b id="spUsageVal">${u0 === null ? '—' : esc(spFmt2(u0.usage) + ' kg' + (u0.increased ? ' · 추가(증가)' : ''))}</b></div></div>
+      <div class="sp-calc-row"><div class="sp-usage-box" style="grid-column:1/-1"><span>예상 사용량</span><b id="spUsageVal">${u0 === null ? '—' : esc(spFmt2(u0.usage) + ' kg')}</b></div></div>
       <div class="df-form-msg${CHEM.silverErr ? ' err' : ''}" id="spMsg">${esc(CHEM.silverErr || '')}</div>
-      <div class="cal-sheet-actions">
+      <div class="cal-sheet-actions sp-actions">
         ${m.id ? '<button type="button" class="btn btn-sm" id="spDeleteBtn">삭제</button>' : ''}
-        <button type="button" class="btn btn-sm" id="spCancel">닫기</button>
         <button type="button" class="btn btn-primary cal-save-btn" id="spSaveBtn">${m.id ? '수정 저장' : '저장'}</button>
       </div>
-      <div class="sp-table-wrap"><table class="sp-table" id="spTable">
+      <div class="sp-pager" role="group" aria-label="은판 기록 페이지">
+        <button type="button" class="sp-pager-btn" id="spPagePrev" aria-label="이전 페이지" ${page <= 1 ? 'disabled' : ''}>◀</button>
+        <span class="sp-pager-info" id="spPageInfo">${page} / ${pageCount}</span>
+        <button type="button" class="sp-pager-btn" id="spPageNext" aria-label="다음 페이지" ${page >= pageCount ? 'disabled' : ''}>▶</button>
+      </div>
+      <div class="sp-table-wrap sp-records-wrap"><table class="sp-table sp-rec-table" id="spTable">
+        <colgroup><col class="c-date"><col class="c-weight"><col class="c-add"><col class="c-total"><col class="c-usage"><col class="c-act"></colgroup>
         <thead><tr><th>날짜</th><th>무게(kg)</th><th>추가</th><th>총무게</th><th>사용량(kg)</th><th></th></tr></thead>
         <tbody>${rowsHTML}</tbody>
       </table></div>
       <div class="sp-monthly-hd">월별 사용량</div>
       <div class="sp-table-wrap sp-monthly-wrap"><table class="sp-table sp-month-table" id="spMonthTable">
+        <colgroup><col class="c-m1"><col class="c-m2"><col class="c-m3"></colgroup>
         <thead><tr><th>월</th><th>사용량(kg)</th><th>측정 건수</th></tr></thead>
         <tbody>${monthRows}</tbody>
       </table></div>
     </div>`;
   if ($('#spBackdrop')) $('#spBackdrop').addEventListener('click', closeSilverPlateModal);
   if ($('#spClose')) $('#spClose').addEventListener('click', closeSilverPlateModal);
-  if ($('#spCancel')) $('#spCancel').addEventListener('click', closeSilverPlateModal);
   if ($('#spSaveBtn')) $('#spSaveBtn').addEventListener('click', saveSilverModal);
   if ($('#spDeleteBtn')) $('#spDeleteBtn').addEventListener('click', () => deleteSilverModal(m.id));
+  for (const pair of [['spPagePrev', -1], ['spPageNext', 1]]){
+    const b = $('#' + pair[0]); if (!b) continue;
+    b.addEventListener('click', () => {
+      const np = page + pair[1];
+      if (np < 1 || np > pageCount) return;
+      spGrab();
+      CHEM.silverPage = np;
+      drawSilverPlateModal();
+    });
+  }
   for (const id of ['spWeight', 'spAdded', 'spTotal']){
     const el = $('#' + id); if (!el) continue;
     el.addEventListener('input', () => {
@@ -14526,6 +14609,7 @@ async function saveSilverModal(){
     if (!res.ok || !j.ok) throw new Error(j.message || ('HTTP ' + res.status));
     CHEM.silverBusy = false;
     toast(isEdit ? '은판 기록을 수정했어요' : '은판 기록을 저장했어요');
+    if (!isEdit) CHEM.silverPage = 1;   // 2026-12-31.7: 새 기록은 첫 페이지에서 바로 보이게
     CHEM.silverModal = { id: 0, log_date: m.log_date, weight_kg: '', added_kg: '', total_kg: '', totalTouched: false };
     CHEM.silverLogs = []; CHEM.silverMonthly = [];
     await silverLoad(true);
