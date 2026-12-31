@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.19">
+<meta name="team4-version" content="2026-12-31.20">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -468,10 +468,11 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 /* 2026-12-29.13: 하단 메뉴 아이콘 = 컬러 채움 SVG (글자 위 · 24px / ≤380px 22px) — 2026-12-31.6 확장 칸(.tabexpand-item)도 같은 크기 */
 .tabbtn svg,.tabexpand-item svg{width:24px;height:24px;flex:0 0 auto;display:block;overflow:visible;stroke-width:1.3;}
 @media (max-width:380px){ .tabbtn svg,.tabexpand-item svg{width:22px;height:22px;} }
-/* 2026-12-31.15: 하단 알림(팀 채팅) 탭 파랑 배지(#2563eb) — 아이콘 우상단 · 1열 .tabbtn 과 확장 패널 .tabexpand-item 둘 다 동일 · 0 이면 hidden */
-.tabbtn .tab-chat-badge,.tabexpand-item .tab-chat-badge{position:absolute;top:2px;left:calc(50% + 5px);min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#2563eb;color:#ffffff;border:1.5px solid var(--tabbar-bg);font-size:9.5px;font-weight:900;line-height:12px;text-align:center;letter-spacing:-.02em;pointer-events:none;font-variant-numeric:tabular-nums;z-index:2;display:block;}
+/* 2026-12-31.20: 하단 알림(팀 채팅) 배지 — 노란 배경(#facc15) + 검은 글자(#111827) · 아이콘 우상단 · 1열 .tabbtn 과 확장 패널 .tabexpand-item 둘 다 동일 · 0 이면 hidden
+   · 부모(.tabbtn.active span · .tabexpand-item.active span · .alerts-active span) 색·굵기 규칙이 이기지 않도록 color/font-weight !important */
+.tabbtn .tab-chat-badge,.tabexpand-item .tab-chat-badge{position:absolute;top:2px;left:calc(50% + 5px);min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#facc15;color:#111827 !important;border:1.5px solid var(--tabbar-bg);font-size:9.5px;font-weight:800 !important;line-height:12px;text-align:center;letter-spacing:-.02em;pointer-events:none;font-variant-numeric:tabular-nums;z-index:2;display:block;}
 .tabbtn .tab-chat-badge.hidden,.tabexpand-item .tab-chat-badge.hidden{display:none!important;}
-.tabbtn.active .tab-chat-badge,.tabexpand-item.active .tab-chat-badge{color:#ffffff;font-weight:900;}
+.tabbtn.active .tab-chat-badge,.tabexpand-item.active .tab-chat-badge{background:#facc15 !important;color:#111827 !important;font-weight:800 !important;}
 @media (prefers-reduced-motion: reduce){ .tabbtn:active{transform:none;} .tabexpand-item:active{transform:none;} }
 
 /* 2026-12-30.2: 옵션 — 하단 메뉴 1열 표시 개수(1~7 · 기본 7) 사용자 설정 */
@@ -973,14 +974,19 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 
 /* ===== v2026-12-28.4 → 2026-12-29.13: 하단 탭(관리자 '알림' 포함) — 투명 아이콘 버튼 + 글자(아이콘 위) · 기본 7개 꽉 참 =====
    2026-12-29.13: 아이콘 테두리 박스 삭제 · 글자 복구 · flex 0 0 100%/7 (8개 이상이면 트랙이 가로 스와이프 · 끝에서 멈춤) */
-.tabbtn[data-tab="alerts"] svg{color:#e11d48;}
-:root[data-theme="dark"] .tabbtn[data-tab="alerts"] svg{color:#fb7185;}
-/* 2026-12-29.13: 알림 탭 활성 시 — 배경·테두리 박스 없이 빨간(다크 분홍) 글자·아이콘 강조 */
-.tabbar-track.alerts-active .tabbtn.active{background:transparent;border:0;color:#dc2626;}
-.tabbar-track.alerts-active .tabbtn.active span{color:#dc2626;}
+/* 2026-12-31.20: 하단 알림 탭 아이콘 = 회색 (라이트 #64748b / 다크 #94a3b8 · 활성 라이트 #475569 / 다크 #cbd5e1 · 배지는 #facc15 노란 배경 + #111827 검은 글자) — 1열 .tabbtn + 확장 패널 .tabexpand-item 공통 · 빨강/파랑 금지 */
+.tabbtn[data-tab="alerts"],.tabexpand-item[data-tab="alerts"],.tabbtn[data-tab="alerts"] svg,.tabexpand-item[data-tab="alerts"] svg,.tabbtn[data-tab="alerts"] span:not(.tab-chat-badge),.tabexpand-item[data-tab="alerts"] span:not(.tab-chat-badge){color:#64748b;}
+.tabbtn[data-tab="alerts"].active,.tabexpand-item[data-tab="alerts"].active,.tabbtn[data-tab="alerts"].active svg,.tabexpand-item[data-tab="alerts"].active svg,.tabbtn[data-tab="alerts"].active span:not(.tab-chat-badge),.tabexpand-item[data-tab="alerts"].active span:not(.tab-chat-badge){color:#475569;}
+:root[data-theme="dark"] .tabbtn[data-tab="alerts"],:root[data-theme="dark"] .tabexpand-item[data-tab="alerts"],:root[data-theme="dark"] .tabbtn[data-tab="alerts"] svg,:root[data-theme="dark"] .tabexpand-item[data-tab="alerts"] svg,:root[data-theme="dark"] .tabbtn[data-tab="alerts"] span:not(.tab-chat-badge),:root[data-theme="dark"] .tabexpand-item[data-tab="alerts"] span:not(.tab-chat-badge){color:#94a3b8;}
+:root[data-theme="dark"] .tabbtn[data-tab="alerts"].active,:root[data-theme="dark"] .tabexpand-item[data-tab="alerts"].active,:root[data-theme="dark"] .tabbtn[data-tab="alerts"].active svg,:root[data-theme="dark"] .tabexpand-item[data-tab="alerts"].active svg,:root[data-theme="dark"] .tabbtn[data-tab="alerts"].active span:not(.tab-chat-badge),:root[data-theme="dark"] .tabexpand-item[data-tab="alerts"].active span:not(.tab-chat-badge){color:#cbd5e1;}
+/* 2026-12-29.13 → 2026-12-31.20: 알림 탭 활성 시 — 배경·테두리 박스 없이 회색 글자·아이콘 강조 (빨강 제거) */
+.tabbar-track.alerts-active .tabbtn.active{background:transparent;border:0;color:#475569;}
+.tabbar-track.alerts-active .tabbtn.active span:not(.tab-chat-badge){color:#475569;}
+.tabbar-track.alerts-active .tabbtn.active svg{color:#475569;}
 .tabbar-track.alerts-active .tab-indicator{background:transparent;box-shadow:none;opacity:0;}
-:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:transparent;border:0;color:#fb7185;}
-:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active span{color:#fb7185;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active{background:transparent;border:0;color:#cbd5e1;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active span:not(.tab-chat-badge){color:#cbd5e1;}
+:root[data-theme="dark"] .tabbar-track.alerts-active .tabbtn.active svg{color:#cbd5e1;}
 :root[data-theme="dark"] .tabbar-track.alerts-active .tab-indicator{background:transparent;box-shadow:none;opacity:0;}
 /* 2026-12-29.7: 미확인 탭 표시 — 빨간 점 삭제 · 아이콘이 깜빡거리게 (활성 탭은 확인한 것이므로 깜빡이지 않음)
    2026-12-29.8: 알림(alerts) 탭은 깜빡이지 않는다 (관리자 전용 알림 탭 — 깜빡임 제외)
@@ -1184,9 +1190,9 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .sc-room-tabs[data-room="self"] .sc-thumb{transform:translateX(100%);}
 .sc-room-tabs .subtab{position:relative;z-index:1;flex:none;height:26px;min-height:26px;padding:0 10px;border-radius:9px;background:transparent;box-shadow:none;font-size:11.5px;font-weight:700;letter-spacing:-.02em;}
 .sc-room-tabs .subtab.active{background:transparent;box-shadow:none;color:var(--seg-active-ink);font-weight:800;}
-/* 2026-12-31.19: '나에게' 탭 안 미확인 메모 배지 + 미확인 일 때만 켜지는 전송 좌측 '확인' 버튼 */
+/* 2026-12-31.19/20: '나에게' 탭 안 미확인 메모 배지(노란 배경 #facc15 + 검은 글자 #111827) + 미확인 일 때만 켜지는 전송 좌측 '확인' 버튼 */
 .sc-room-tabs .subtab{white-space:nowrap;}
-.sc-room-tabs .subtab .sc-self-badge{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;margin-left:4px;box-sizing:border-box;border-radius:999px;background:#2563eb;color:#ffffff;font-size:9.5px;font-weight:900;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;vertical-align:middle;}
+.sc-room-tabs .subtab .sc-self-badge{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;margin-left:4px;box-sizing:border-box;border-radius:999px;background:#facc15;color:#111827 !important;box-shadow:0 0 0 1.5px var(--seg-track);font-size:9.5px;font-weight:800 !important;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;vertical-align:middle;}
 .sc-room-tabs .subtab .sc-self-badge.hidden{display:none!important;}
 .self-ack-btn{flex:0 0 auto;height:40px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12.5px;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .self-ack-btn.on{border-color:#2563eb;background:#2563eb;color:#ffffff;box-shadow:0 2px 8px rgba(37,99,235,.28);}
@@ -2210,7 +2216,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
     <span>EDU</span>
   </button>
   <button class="tabbtn hidden" data-tab="alerts" id="tabAlerts" hidden aria-hidden="true" aria-label="알림" title="알림">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 3.4h15.2a2.8 2.8 0 0 1 2.8 2.8v8.6a2.8 2.8 0 0 1-2.8 2.8H10.6l-4.8 3.5c-.8.5-1.8-.1-1.8-1v-2.5h-.2a2.8 2.8 0 0 1-2.2-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.8 7.8h10.4M6.8 10.8h10.4M6.8 13.8h6.4" stroke="#fff1f2" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.4" cy="13.8" r="1.25" fill="#fde047"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 3.4h15.2a2.8 2.8 0 0 1 2.8 2.8v8.6a2.8 2.8 0 0 1-2.8 2.8H10.6l-4.8 3.5c-.8.5-1.8-.1-1.8-1v-2.5h-.2a2.8 2.8 0 0 1-2.2-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8z" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M6.8 7.8h10.4M6.8 10.8h10.4M6.8 13.8h6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.4" cy="13.8" r="1.25" fill="currentColor"/></svg>
     <span>알림</span>
     <span class="tab-chat-badge hidden" id="tabAlertsBadge" data-tab-chat-badge="1" aria-hidden="true">0</span>
   </button>
@@ -2417,7 +2423,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.19';   // 2026-12-31.19: 나에게 방 보낸 기기 포함 알림 무조건 발송 · 전송 좌측 확인 버튼 전까지 배지 유지
+const TEAM4_VERSION = '2026-12-31.20';   // 2026-12-31.20: 하단 알림 아이콘 회색 · 배지 노란색(#facc15)+검은 글자(#111827)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }

@@ -3,6 +3,10 @@
 모바일(iPhone Safari PWA) 및 PC에서 무전해 턴수(`DDDA`)와 은도금 `Ah`·표면적(`dm²`)을 실시간으로 기입·조회·엑셀 내보내기할 수 있는 TEAM 4 공정 관리 앱입니다.
 
 ## 주요 기능
+- **🟡 TEAM 4 2026-12-31.20 — 하단 `알림` 탭 아이콘 회색 · 배지 노란색(`#facc15`) + 검은 글자(`#111827`)** — 앱 업데이트 요약: `하단 알림 아이콘 회색 · 배지 노란색(#facc15)+검은 글자(#111827) 변경 · 앱을 다시 열어 주세요.`
+  - **알림 탭 아이콘 회색**: 하단 1열 `.tabbtn[data-tab="alerts"]` 와 확장 패널 클론 `.tabexpand-item[data-tab="alerts"]` 의 SVG 를 `currentColor` 단색 아이콘으로 바꾸고 라이트 `#64748b`(비활성) · `#475569`(활성), 다크 `#94a3b8`(비활성) · `#cbd5e1`(활성) 회색으로 지정(기존 빨강 `#e11d48`·`#fb7185`·`#dc2626` 제거). 라벨 글자도 같은 회색.
+  - **배지 노란 배경 + 검은 글자**: 하단 `알림` 탭 배지(`#tabAlertsBadge` · `.tab-chat-badge`), 확장 패널 클론 배지, `나에게` 탭 안 `#scSelfBadge`(`.sc-self-badge`) 모두 `background:#facc15` · `color:#111827 !important` · `font-weight:800 !important` — 활성 탭(`.tabbtn.active span` · `.tabexpand-item.active span` · `.alerts-active span`)의 초록/빨강 글자색·굵기 규칙에 덮이지 않는다(`#111827` on `#facc15` 대비 12:1+). 이전 파랑 `#2563eb` + 흰 글자 제거.
+  - **기존 유지**: `.19` 나에게 확인 버튼·근퇴표 색 · `.18` 채팅 헤더 1줄 · `.17` 나에게 방 · `.16` 근퇴 8열 · `.15` 확성기 빨강 배지/알림 배지 요소 전부 그대로. `schema.sql` 변경 없음. 공지(업데이트 탭) 전용 · 업데이트 푸시 0건 · 테스트 푸시 0건.
 - **🔔 TEAM 4 2026-12-31.19 — `나에게` 방 알림 무조건 발송(보낸 기기·앱 화면 포함) + `전송` 좌측 `확인` 버튼 전까지 배지 유지** — 앱 업데이트 요약: `나에게 방 보낸 기기 포함 알림 무조건 발송 · 전송 좌측 확인 버튼 전까지 배지 유지 · 근퇴표 잔여 주 48/52h(64h 동일 비율) 주황·빨강 표시 · 앱을 다시 열어 주세요.`
   - **보낸 기기 포함 무조건 발송**: `POST /api/self-chat` 푸시가 `sendMemberOnly(..., { onlyAdmin: true })` 에서 `excludeEndpoint`·`excludeDeviceKeyHash` 제외를 빼고 모든 `role === "admin"` 기기(보낸 기기 포함)로 간다. `sw.js` 는 `type === 'self_chat'` 이면 창 포커스·열림 여부와 무관하게 `showNotification` 을 먼저 무조건 호출한다(`silent:false` · `renotify:true` · 메모별 tag `team4-self-<id>`). 알림 받기 OFF(조용한 메모)면 푸시 0 그대로.
   - **미확인 배지 + 확인 버튼**: D1 `self_chat_messages.acked_at` 추가(기존 표 멱등 ALTER) — 알림 받기 메모는 `acked_at=0`(미확인), 조용한 메모는 저장 시 `acked_at=now`. `GET /api/self-chat` 와 관리자 PIN 해시가 맞는 `GET /api/notices` 에만 `unackedCount` 를 내려주고(비관리자·무PIN 응답에는 필드 없음 · `/api/self-chat` 401) `POST /api/self-chat/ack`(관리자 PIN 필수 · 무PIN/라인장 401)이 미확인 행 전체를 확인 처리한다. 방을 보거나 보내는 것만으로는 확인 처리되지 않는다.
