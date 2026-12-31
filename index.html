@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.18">
+<meta name="team4-version" content="2026-12-31.19">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -1184,6 +1184,16 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .sc-room-tabs[data-room="self"] .sc-thumb{transform:translateX(100%);}
 .sc-room-tabs .subtab{position:relative;z-index:1;flex:none;height:26px;min-height:26px;padding:0 10px;border-radius:9px;background:transparent;box-shadow:none;font-size:11.5px;font-weight:700;letter-spacing:-.02em;}
 .sc-room-tabs .subtab.active{background:transparent;box-shadow:none;color:var(--seg-active-ink);font-weight:800;}
+/* 2026-12-31.19: '나에게' 탭 안 미확인 메모 배지 + 미확인 일 때만 켜지는 전송 좌측 '확인' 버튼 */
+.sc-room-tabs .subtab{white-space:nowrap;}
+.sc-room-tabs .subtab .sc-self-badge{display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px;padding:0 4px;margin-left:4px;box-sizing:border-box;border-radius:999px;background:#2563eb;color:#ffffff;font-size:9.5px;font-weight:900;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;vertical-align:middle;}
+.sc-room-tabs .subtab .sc-self-badge.hidden{display:none!important;}
+.self-ack-btn{flex:0 0 auto;height:40px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:12.5px;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.self-ack-btn.on{border-color:#2563eb;background:#2563eb;color:#ffffff;box-shadow:0 2px 8px rgba(37,99,235,.28);}
+.self-ack-btn:disabled{opacity:.45;cursor:default;}
+.self-ack-btn .self-ack-n{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#2563eb;color:#ffffff;font-size:10px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;}
+.self-ack-btn.on .self-ack-n{background:#ffffff;color:#2563eb;}
+.self-ack-btn .self-ack-n.hidden{display:none!important;}
 .self-notify-btn{flex:0 0 auto;height:26px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
 .self-notify-btn.on{border-color:var(--tint-line);background:var(--tint-12);color:var(--accent);}
 .self-msg-actions{display:flex;justify-content:flex-end;gap:4px;margin-top:4px;}
@@ -1919,6 +1929,15 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-week-meta{font-size:10.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .att-week-rem{font-size:13px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .att-week-rem.neg{color:var(--danger);}
+/* 2026-12-31.19: 근퇴표 잔여 색상 — 한도의 48/52 이상(52h 기준 48.0h · 64h 기준 3840×48/52≈3544.6분 = 59.08h) 사용이면 주황, 한도 초과(음수)면 빨강 */
+.att-sum-rem.warn{color:#ea580c;font-weight:700;}
+.att-week-sum-rem.warn,.att-week-sum-rem.warn b{color:#ea580c;}
+.att-week-rem.warn{color:#ea580c;}
+.att-merged-table td.att-sum-rem.warn{color:#ea580c;}
+:root[data-theme="dark"] .att-sum-rem.warn{color:#fb923c;}
+:root[data-theme="dark"] .att-week-sum-rem.warn,:root[data-theme="dark"] .att-week-sum-rem.warn b{color:#fb923c;}
+:root[data-theme="dark"] .att-week-rem.warn{color:#fb923c;}
+:root[data-theme="dark"] .att-merged-table td.att-sum-rem.warn{color:#fb923c;}
 /* 2026-12-30.11: 권한별 주간 요약 표 — 잔여 음수 빨강(var(--danger)) */
 .att-sum-rem{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .att-sum-rem.neg{color:var(--danger);}
@@ -2398,7 +2417,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.18';   // 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소
+const TEAM4_VERSION = '2026-12-31.19';   // 2026-12-31.19: 나에게 방 보낸 기기 포함 알림 무조건 발송 · 전송 좌측 확인 버튼 전까지 배지 유지
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3520,9 +3539,10 @@ function renderTabExpandArea(){
     const on = b.classList.contains('active');
     const today = b.classList.contains('has-today');
     // 2026-12-31.15: 확장 패널에도 알림(팀 채팅) 파랑 배지를 1열 탭과 똑같이 붙인다
-    const chatN = (tab === 'alerts' && typeof noticeChatUnread === 'function') ? noticeChatUnread() : 0;
+    // 2026-12-31.19: 배지 숫자 = 팀 채팅 안 읽음 + '나에게' 미확인(관리자)
+    const chatN = (tab === 'alerts' && typeof noticeTabBadgeTotal === 'function') ? noticeTabBadgeTotal() : 0;
     const chatBadge = (tab === 'alerts' && typeof chatTabBadgeHTML === 'function') ? chatTabBadgeHTML() : '';
-    const lblFull = (tab === 'alerts' && chatN > 0) ? (lbl + ' · 팀 채팅 (새 채팅 ' + (typeof chatTabBadgeCountText === 'function' ? chatTabBadgeCountText() : String(chatN)) + '건)') : (tab === 'alerts' ? '알림 · 팀 채팅' : lbl);
+    const lblFull = (tab === 'alerts' && chatN > 0) ? (lbl + ' · 새 알림 ' + (typeof chatTabBadgeCountText === 'function' ? chatTabBadgeCountText() : String(chatN)) + '건') : (tab === 'alerts' ? '알림 · 팀 채팅' : lbl);
     return '<button type="button" class="tabexpand-item' + (on ? ' active' : '') + (today ? ' has-today' : '') + (tab === 'alerts' && chatN > 0 ? ' has-chat-unread' : '') + '" data-tab="' + esc(tab) + '" aria-label="' + esc(lblFull) + '"' + (on ? ' aria-current="page"' : '') + '>' + svg + '<span>' + esc(lbl) + '</span>' + chatBadge + '</button>';
   }).join('');
   TAB_EXP_LASTKEY = tabExpandKey();
@@ -8301,13 +8321,14 @@ window.__team4OpenChat = openChatRoom;
    4-6D. 📝 '나에게' 분할 방 (2026-12-31.17) — 관리자(admin) 전용 · 나만 보임
    · 알림 탭 상단 [ 팀 채팅 | 나에게 ] 알약 토글 (관리자 인증 시에만 보임 · 라인장·일반 팀원은 토글 자체가 안 보임)
    · 저장: D1 self_chat_messages (/api/self-chat · 관리자 PIN 해시 필수 · 팀 채팅과 완전 분리 · 공지/엑셀/팀 채팅 어디에도 안 섞임)
-   · 알림 받기 토글 기본 ON → 보내면 role === 'admin' 기기로만 Web Push (내가 보낸 기기는 제외) · OFF 면 조용한 메모
+   · 2026-12-31.19: 알림 받기 토글 기본 ON → 보내면 role === 'admin' 기기 '전부'(보낸 기기·화면을 보는 중인 기기 포함)에 Web Push 무조건 발송 · OFF 면 조용한 메모
+   · 2026-12-31.19: 알림 받기 메모는 '확인' 버튼(전송 좌측)을 누르기 전까지 미확인 배지 유지(나에게 탭 · 하단 알림 탭 파랑 배지) — 방을 보거나 보내는 것만으로는 지워지지 않는다
    · 관리자 잠금/로그아웃 시 자동으로 팀 채팅으로 복귀 + self_chat_messages DOM·메모리 사본 삭제
    ============================================================ */
 const SELF = {
   room: 'team', loaded: false, loading: false, error: '', loadingOlder: false,
   messages: [], latestId: 0, hasMore: false,
-  draft: '', replyTo: null, sending: false, sendErr: '', notifyPush: true,
+  draft: '', replyTo: null, sending: false, sendErr: '', notifyPush: true, acking: false,
   photos: [], photoBusy: false, plusOpen: false,
   polling: false, lastLoadAt: 0, pendingBottom: true,
   blobUrls: {}, photoLoading: {}, photoFailed: {}
@@ -8325,6 +8346,10 @@ function selfChatReset(){
   SELF.photos = []; SELF.photoBusy = false; SELF.plusOpen = false;
   SELF.polling = false; SELF.pendingBottom = true; SELF.loadingOlder = false;
   try { const el = $('#selfRoom'); if (el) el.remove(); } catch(e){}
+  // 2026-12-31.19: 관리자 잠금 → 미확인 배지·확인 버튼 상태도 초기화(비관리자 화면에 남지 않게)
+  SELF.acking = false;
+  try { NOTICES.selfUnacked = 0; } catch(e){}
+  try { if (typeof chatTabBadgeUpdate === 'function') chatTabBadgeUpdate(); } catch(e){}
 }
 function selfMerge(list){
   if (!Array.isArray(list) || !list.length) return 0;
@@ -8434,20 +8459,23 @@ function selfReplyBarHTML(){
 function selfRoomTabsHTML(room){
   if (!adminHashGet()) return '';   // 비관리자(라인장·일반 팀원)에게는 '나에게' 방 토글 자체를 그리지 않는다
   const r = room === 'self' ? 'self' : 'team';
+  // 2026-12-31.19: '나에게' 탭 안 미확인 메모 배지(확인 버튼 누르기 전까지 유지 · 0 이면 hidden)
+  const su = noticeSelfUnacked();
   // 2026-12-31.18: 바깥 #scRoomBar 행 삭제 — 채팅 카드 헤더(.chat-room-hd) 왼쪽 안에 컴팩트 슬라이딩 알약으로 통합
   return `<div class="sc-room-tabs" id="scRoomTabs" data-room="${r}" data-room-toggle="1" role="tablist" aria-label="채팅방 전환">
       <span class="sc-thumb" aria-hidden="true"></span>
       <button type="button" class="subtab${r === 'team' ? ' active' : ''}" role="tab" aria-selected="${r === 'team' ? 'true' : 'false'}" data-sc-room="team">팀 채팅</button>
-      <button type="button" class="subtab${r === 'self' ? ' active' : ''}" role="tab" aria-selected="${r === 'self' ? 'true' : 'false'}" data-sc-room="self">나에게</button>
+      <button type="button" class="subtab${r === 'self' ? ' active' : ''}" role="tab" aria-selected="${r === 'self' ? 'true' : 'false'}" data-sc-room="self">나에게<span class="sc-self-badge${su > 0 ? '' : ' hidden'}" id="scSelfBadge" aria-hidden="true">${su > 99 ? '99+' : String(su)}</span></button>
     </div>`;
 }
 function selfRoomHTML(){
   const cnt = SELF.messages.length;
   const sub = SELF.error && !SELF.loaded ? '불러오기 실패' : (cnt + '개');
+  const unacked = noticeSelfUnacked();
   return `<div class="chat-room self-room" id="selfRoom" data-self-room="1" data-admin-only="1" aria-label="나에게 — 관리자 전용 · 나만 보임" title="관리자 전용 · 나만 보임">
     <div class="chat-room-hd chat-room-hd-admin" id="selfRoomHd">
       ${selfRoomTabsHTML('self')}
-      <div class="chat-room-meta" id="selfRoomMeta"><button type="button" class="self-notify-btn${SELF.notifyPush ? ' on' : ''}" id="selfNotifyBtn" role="switch" aria-checked="${SELF.notifyPush ? 'true' : 'false'}" aria-label="보내면 알림 받기" title="보내면 관리자 기기로만 알림 (지금 쓰는 기기 제외)">${SELF.notifyPush ? '🔔 알림' : '🔕 조용히'}</button> <span class="crm-sep">·</span> <span class="crm-count" id="selfRoomSub">${esc(sub)}</span></div>
+      <div class="chat-room-meta" id="selfRoomMeta"><button type="button" class="self-notify-btn${SELF.notifyPush ? ' on' : ''}" id="selfNotifyBtn" role="switch" aria-checked="${SELF.notifyPush ? 'true' : 'false'}" aria-label="보내면 알림 받기" title="보내면 관리자 기기 전부에 알림 (지금 쓰는 기기 포함)">${SELF.notifyPush ? '🔔 알림' : '🔕 조용히'}</button> <span class="crm-sep">·</span> <span class="crm-count" id="selfRoomSub">${esc(sub)}</span></div>
     </div>
     <div class="chat-list" id="selfList" role="log" aria-live="polite" aria-label="나에게 보낸 메모">${selfListHTML()}</div>
     <div class="chat-inputbar" id="selfInputBar">
@@ -8463,6 +8491,7 @@ function selfRoomHTML(){
         <input type="file" id="selfCamInput" accept="image/*" capture="environment" style="display:none;">
         <input type="file" id="selfLibInput" accept="image/*" multiple style="display:none;">
         <input type="text" class="chat-input" id="selfInput" maxlength="1000" placeholder="나에게 메모…" autocomplete="off" enterkeyhint="send" aria-label="나에게 메모 입력" value="${esc(SELF.draft || '')}">
+        <button type="button" class="self-ack-btn${unacked > 0 ? ' on' : ''}" id="selfAckBtn" aria-label="${unacked > 0 ? ('나에게 알림 확인 (' + unacked + '건)') : '나에게 알림 확인'}"${unacked > 0 ? '' : ' disabled'}>확인<span class="self-ack-n${unacked > 0 ? '' : ' hidden'}" id="selfAckN" aria-hidden="true">${unacked > 99 ? '99+' : String(unacked)}</span></button>
         <button type="button" class="chat-send" id="selfSend"${SELF.sending ? ' disabled' : ''}>전송</button>
       </div>
     </div>
@@ -8494,6 +8523,34 @@ function selfPatchNotifyBtn(){
   nb.setAttribute('aria-checked', SELF.notifyPush ? 'true' : 'false');
   nb.textContent = SELF.notifyPush ? '🔔 알림' : '🔕 조용히';
 }
+// 2026-12-31.19: '확인' 버튼(전송 좌측) 상태 — 미확인 > 0 이면 파란 활성(+숫자 배지), 0 이면 회색 비활성
+function selfAckPatch(){
+  const btn = $('#selfAckBtn'); if (!btn) return;
+  const n = noticeSelfUnacked();
+  btn.classList.toggle('on', n > 0);
+  btn.disabled = (n <= 0) || !!SELF.acking;
+  const badge = $('#selfAckN');
+  if (badge){ badge.textContent = n > 99 ? '99+' : String(n); badge.classList.toggle('hidden', n <= 0); }
+  btn.setAttribute('aria-label', n > 0 ? ('나에게 알림 확인 (' + n + '건)') : '나에게 알림 확인');
+}
+// 2026-12-31.19: '확인' 버튼 — 누르기 전까지 '나에게' 미확인 배지 유지 · 팀 채팅 안 읽음은 건드리지 않는다
+async function selfAck(){
+  if (SELF.acking || !adminHashGet()) return false;
+  if (noticeSelfUnacked() <= 0){ selfAckPatch(); return false; }
+  SELF.acking = true; selfAckPatch();
+  let ok = false;
+  try {
+    const res = await fetch('/api/self-chat/ack', { method: 'POST', headers: pushHeaders(), body: '{}' });
+    if (res.status === 401){ adminHashSet(''); toast('관리자 인증이 필요해요'); SELF.acking = false; return false; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || ('확인 실패 (HTTP ' + res.status + ')'));
+    ok = true;
+    selfUnackedSet(Number(j.unackedCount) || 0);   // 즉시 0 → 나에게 배지·확인 버튼 비활성 · 팀 채팅 안 읽음은 그대로
+    toast('나에게 알림을 확인했어요');
+  } catch(e){ toast('확인 실패: ' + ((e && e.message) || e)); }
+  SELF.acking = false; selfAckPatch();
+  return ok;
+}
 function selfListRefresh(){
   const list = $('#selfList'); if (!list) return;
   const atBottom = SELF.pendingBottom || list.clientHeight === 0 || (list.scrollHeight - list.scrollTop - list.clientHeight) < 60;
@@ -8501,7 +8558,7 @@ function selfListRefresh(){
   const sub = $('#selfRoomSub');
   if (sub) sub.textContent = SELF.error && !SELF.loaded ? '불러오기 실패' : (SELF.messages.length + '개');
   if (atBottom){ SELF.pendingBottom = true; if (list.clientHeight > 0){ list.scrollTop = list.scrollHeight; SELF.pendingBottom = false; } }
-  selfPatchReplyBar(); selfPatchPhotoStrip(); selfPatchNotifyBtn();
+  selfPatchReplyBar(); selfPatchPhotoStrip(); selfPatchNotifyBtn(); selfAckPatch();
   selfEnsurePhotos();
 }
 async function selfAddPhotoFiles(files){
@@ -8540,6 +8597,8 @@ async function selfLoad(force){
     SELF.messages = list.slice().sort((a, b) => Number(a.id) - Number(b.id));
     SELF.latestId = Number(j.latestId) || (list.length ? Number(list[list.length - 1].id) : 0);
     SELF.hasMore = !!j.hasMore;
+    // 2026-12-31.19: 서버가 알려준 미확인 수 반영(보는 것만으로는 확인 처리되지 않는다)
+    if (typeof j.unackedCount === 'number') selfUnackedSet(j.unackedCount);
     SELF.loaded = true; SELF.lastLoadAt = Date.now();
   } catch(e){
     SELF.error = '나에게 불러오기 실패: ' + ((e && e.message) || e);
@@ -8563,6 +8622,7 @@ async function selfPollNow(){
       const added = selfMerge(list);
       if (Number(j.latestId) > SELF.latestId) SELF.latestId = Number(j.latestId);
       if (added) selfListRefresh();
+      if (typeof j.unackedCount === 'number') selfUnackedSet(j.unackedCount);
       SELF.lastLoadAt = Date.now();
     }
   } catch(e){}
@@ -8626,8 +8686,6 @@ async function selfSend(){
   const payload = {
     body: text, notifyPush: !!SELF.notifyPush,
     replyToId: SELF.replyTo ? Number(SELF.replyTo.id) : null,
-    excludeEndpoint: (pushState && pushState.endpoint) || (typeof savedPushEndpoint === 'function' ? savedPushEndpoint() : ''),
-    excludeDeviceKey: (typeof presenceDeviceId === 'function') ? presenceDeviceId() : '',
     photos: photos.map(p => p.dataUrl)
   };
   try {
@@ -8636,6 +8694,8 @@ async function selfSend(){
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) throw new Error((j && j.message) || ('전송 실패 (HTTP ' + res.status + ')'));
     if (j.message) selfMerge([j.message]);
+    // 2026-12-31.19: 보낸 직후 미확인 수 반영 — notifyPush ON 이면 배지 +1 · 확인 버튼 전까지 유지
+    if (typeof j.unackedCount === 'number') selfUnackedSet(j.unackedCount);
     SELF.draft = ''; SELF.replyTo = null; SELF.sendErr = ''; SELF.photos = []; SELF.plusOpen = false;
     if (inp) inp.value = '';
     SELF.sending = false;
@@ -8686,7 +8746,7 @@ function bindSelfDelegation(){
     if (roomBtn){ selfSwitchRoom(roomBtn.dataset.scRoom); return; }
     if (t.closest('#selfNotifyBtn')){
       SELF.notifyPush = !SELF.notifyPush; selfPatchNotifyBtn();
-      toast(SELF.notifyPush ? '메모를 보내면 관리자 기기로만 알림이 와요' : '알림 없이 조용히 저장해요');
+      toast(SELF.notifyPush ? '메모를 보내면 관리자 기기 전부에 알림이 와요' : '알림 없이 조용히 저장해요');
       return;
     }
     if (t.closest('#selfPlusBtn')){ SELF.plusOpen = !SELF.plusOpen; selfPatchPlusPop(); return; }
@@ -8699,6 +8759,7 @@ function bindSelfDelegation(){
     const delBtn = t.closest('[data-self-del]'); if (delBtn){ selfDelete(Number(delBtn.dataset.selfDel)); return; }
     const quote = t.closest('[data-self-goto]'); if (quote){ selfGotoMessage(Number(quote.dataset.selfGoto)); return; }
     if (t.closest('#selfSend')){ selfSend(); return; }
+    if (t.closest('#selfAckBtn')){ selfAck(); return; }
     if (t.closest('#selfReplyCancel')){ selfCancelReply(); return; }
     if (t.closest('#selfOlder')){ selfLoadOlder(); return; }
   });
@@ -8720,7 +8781,7 @@ function bindSelfDelegation(){
   });
   pane.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'selfList') SELF.pendingBottom = false; }, true);
 }
-window.__team4Self = { state: SELF, reset: selfChatReset, switchRoom: selfSwitchRoom, send: selfSend, load: selfLoad, poll: selfPollNow, delete: selfDelete, roomHTML: selfRoomHTML, listHTML: selfListHTML, tabsHTML: selfRoomTabsHTML, toggleHTML: selfRoomTabsHTML, viewing: () => !!(adminHashGet() && SELF.room === 'self') };
+window.__team4Self = { state: SELF, reset: selfChatReset, switchRoom: selfSwitchRoom, send: selfSend, load: selfLoad, poll: selfPollNow, delete: selfDelete, ack: selfAck, unacked: () => noticeSelfUnacked(), roomHTML: selfRoomHTML, listHTML: selfListHTML, tabsHTML: selfRoomTabsHTML, toggleHTML: selfRoomTabsHTML, viewing: () => !!(adminHashGet() && SELF.room === 'self') };
 
 function renderAlerts(){
   markPaneFresh('alerts');
@@ -8883,7 +8944,7 @@ function renderAlerts(){
     if (selfListEl.clientHeight > 0){ selfListEl.scrollTop = selfListEl.scrollHeight; SELF.pendingBottom = false; }
     try { selfEnsurePhotos(); } catch(e){}
   }
-  try { selfPatchReplyBar(); selfPatchPhotoStrip(); selfPatchNotifyBtn(); } catch(e){}
+  try { selfPatchReplyBar(); selfPatchPhotoStrip(); selfPatchNotifyBtn(); selfAckPatch(); } catch(e){}
   try { chatBindScroll(); chatPatchReplyBar(); } catch(e){}
   // 2026-12-31.11: 알림 · 팀 채팅 탭을 열면 채팅방이 보이므로 최신 메시지까지 읽음 처리 → 헤더 배지에서 채팅 몫 제거
   try { if (chatIsViewing()) chatMarkSeen(); } catch(e){}
@@ -8950,6 +9011,7 @@ const NOTICES = {
   shown: { alerts: 10, updates: 10 },
   latestTs: { alerts: 0, updates: 0 }, latestIds: { alerts: 0, updates: 0 },
   chatUnread: 0, chatLatestTs: 0, chatLatestId: 0,   // 2026-12-31.11: 팀 채팅 안 읽은 메시지 수 · 서버 최신 시각/ID (/api/notices?chat_since=)
+  selfUnacked: 0,   // 2026-12-31.19: '나에게' 미확인 메모 수(관리자 PIN 요청에만 서버가 내려줌) — 확인 버튼 누르기 전까지 유지
   chatToasted: 0,   // 2026-12-31.15: 이번에 토스트로 알린 팀 채팅 안 읽은 수(중복 토스트 방지)
   detail: null, detailTab: 'alerts',
   openSeen: {}, snapshotUnread: { alerts: 0, updates: 0 },
@@ -8993,6 +9055,15 @@ function chatSetSeenTs(ts){
   return chatSeenTs();
 }
 function noticeChatUnread(){ const n = Number(NOTICES.chatUnread) || 0; return n > 0 ? Math.round(n) : 0; }
+/* 2026-12-31.19: '나에게' 미확인 메모 수 — 관리자 PIN 해시를 보낸 요청(/api/notices · /api/self-chat)에만 서버가 내려준다(비관리자·무PIN 은 0) */
+function noticeSelfUnacked(){ const n = Number(NOTICES.selfUnacked) || 0; return n > 0 ? Math.round(n) : 0; }
+// 하단 알림 탭 파랑 배지 = 팀 채팅 안 읽음 + '나에게' 미확인(관리자만) — 공지 빨간 배지(#noticeBadge)는 건드리지 않는다
+function noticeTabBadgeTotal(){ return noticeChatUnread() + noticeSelfUnacked(); }
+function selfUnackedSet(n){
+  NOTICES.selfUnacked = Math.max(0, Math.round(Number(n) || 0));
+  noticeBadgeUpdate();   // 하단 알림 탭 파랑 배지 + '나에게' 탭 안 #scSelfBadge 갱신
+  try { selfAckPatch(); } catch(e){}
+}
 function chatMsgTs(m){ const t = Date.parse((m && m.created_at) || ''); return Number.isFinite(t) ? t : 0; }
 function chatLatestLoadedTs(){ let mx = 0; for (const m of (CHAT.messages || [])) mx = Math.max(mx, chatMsgTs(m)); return mx; }
 // 채팅방이 실제로 화면에 보이는 중인가 — 알림 탭이 활성이고 앱이 앞에 있으며 #chatRoom 이 그려져 있을 때
@@ -9013,7 +9084,7 @@ function chatMarkSeen(ts){
   noticeBadgeUpdate();
   return chatSeenTs();
 }
-function noticeUnreadTotal(){ return noticeUnread('alerts') + noticeChatUnread(); }   // 2026-12-31.11: 알림 + 팀 채팅 안 읽은 메시지 — '업데이트'(app_update)는 계속 제외(.2)
+function noticeUnreadTotal(){ return noticeUnread('alerts') + noticeTabBadgeTotal(); }   // 2026-12-31.11: 알림 + 팀 채팅 안 읽은 메시지(2026-12-31.19: + 나에게 미확인) — '업데이트'(app_update)는 계속 제외(.2)
 function noticeMarkSeen(tab){
   let mx = NOTICES.open && NOTICES.tab === tab && NOTICES.snapshotUnread ? 0 : 0;
   for (const it of noticeTabItems(tab)) mx = Math.max(mx, noticeItemTs(it));
@@ -9034,19 +9105,20 @@ function noticeDisplayUnread(tab){
 /* 2026-12-31.15: 색상 분리 — 상단 확성기(#noticeBtn/#noticeBadge) = 공지(alerts) 안 읽음만 빨강(#ef4444) · '업데이트'(app_update) 제외
    · 팀 채팅 안 읽음은 상단 확성기에 절대 표시하지 않고 하단 알림(팀 채팅) 탭 버튼에 파랑(#2563eb) 배지로만 표시한다
    · 공지 모달을 열면 alerts 만 읽음 → 빨간 배지 즉시 0(사라짐) · 알림 탭을 열면 chatMarkSeen → 파란 배지 즉시 0(사라짐) */
-function chatTabBadgeCountText(){ const n = noticeChatUnread(); return n > 99 ? '99+' : String(n); }
+function chatTabBadgeCountText(){ const n = noticeTabBadgeTotal(); return n > 99 ? '99+' : String(n); }
 function chatTabBadgeHTML(){
-  const n = noticeChatUnread();
+  const n = noticeTabBadgeTotal();
   return '<span class="tab-chat-badge' + (n > 0 ? '' : ' hidden') + '" data-tab-chat-badge="1" aria-hidden="true">' + chatTabBadgeCountText() + '</span>';
 }
 function chatTabBadgeUpdate(){
-  const n = noticeChatUnread();
+  const n = noticeTabBadgeTotal();   // 2026-12-31.19: 팀 채팅 안 읽음 + '나에게' 미확인(관리자)
+  const selfN = noticeSelfUnacked();
   const txt = chatTabBadgeCountText();
   const badge = $('#tabAlertsBadge'); const btn = document.querySelector('.tabbtn[data-tab="alerts"]');
   if (badge){ badge.textContent = txt; badge.classList.toggle('hidden', n <= 0); }
   if (btn){
     btn.classList.toggle('has-chat-unread', n > 0);
-    const lbl = n > 0 ? ('알림 · 팀 채팅 (새 채팅 ' + txt + '건)') : '알림 · 팀 채팅';
+    const lbl = n > 0 ? ('알림 · 새 알림 ' + txt + '건') : '알림 · 팀 채팅';
     btn.setAttribute('aria-label', lbl); btn.setAttribute('title', lbl);
   }
   $$('.tabexpand-item[data-tab="alerts"]').forEach(el => {
@@ -9054,6 +9126,11 @@ function chatTabBadgeUpdate(){
     if (b){ b.textContent = txt; b.classList.toggle('hidden', n <= 0); }
     el.classList.toggle('has-chat-unread', n > 0);
   });
+  // 2026-12-31.19: '나에게' 탭 안 미확인 배지 — 확인 버튼 누르기 전까지 이 숫자가 남는다(0 이면 숨김)
+  const sb = $('#scSelfBadge');
+  if (sb){ sb.textContent = selfN > 99 ? '99+' : String(selfN); sb.classList.toggle('hidden', selfN <= 0); }
+  const sbBtn = document.querySelector('#scRoomTabs [data-sc-room="self"]');
+  if (sbBtn){ sbBtn.classList.toggle('has-self-unacked', selfN > 0); if (selfN > 0) sbBtn.setAttribute('aria-label', '나에게 — 미확인 메모 ' + selfN + '건'); else sbBtn.removeAttribute('aria-label'); }
 }
 function noticeBadgeUpdate(){
   const total = noticeUnread('alerts');   // 2026-12-31.15: 상단 확성기 빨간 배지 = 공지(alerts)만 · 팀 채팅은 하단 알림 탭 파랑 배지
@@ -9267,7 +9344,9 @@ async function noticeLoad(force){
       '&updates_limit=' + (Number(NOTICES.shown.updates) || NOTICE_PAGE_SIZE) +
       '&alerts_since=' + sinceA + '&updates_since=' + sinceU +
       '&chat_since=' + chatSeenTs();   // 2026-12-31.11: 팀 채팅 안 읽은 메시지 수(chat_since 이후 created_at)
-    const res = await fetch('/api/notices?' + qs, { cache: 'no-store' });
+    // 2026-12-31.19: 관리자 PIN 해시를 함께 보내면 서버가 '나에게' 미확인 수(unackedCount)를 내려준다 — 비관리자는 헤더 없음 → 필드 없음
+    const admH = adminHashGet();
+    const res = await fetch('/api/notices?' + qs, admH ? { headers: { 'X-Admin-Pin-Hash': admH }, cache: 'no-store' } : { cache: 'no-store' });
     const j = await res.json().catch(() => ({}));
     if (seq !== NOTICES.seq) return;
     if (!res.ok || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
@@ -9286,6 +9365,8 @@ async function noticeLoad(force){
       NOTICES.chatLatestTs = Number(j.chat.latestTs) || 0;
       NOTICES.chatLatestId = Number(j.chat.latestId) || 0;
     } else { NOTICES.chatUnread = 0; NOTICES.chatLatestTs = 0; NOTICES.chatLatestId = 0; }
+    // 2026-12-31.19: '나에게' 미확인 수 — 관리자 PIN 요청에만 서버가 준다. 없으면(비관리자·구버전) 0
+    NOTICES.selfUnacked = (adminHashGet() && typeof j.unackedCount === 'number') ? Math.max(0, Math.round(j.unackedCount)) : 0;
     NOTICES.loaded = true; NOTICES.error = '';
     const nextKey = JSON.stringify([NOTICES.alerts.map(x => x && x.id), NOTICES.updates.map(x => x && x.id)]);
     if (NOTICES.open && (prevKey !== nextKey || force)){
@@ -9300,6 +9381,7 @@ async function noticeLoad(force){
     // 2026-12-31.11: 지금 팀 채팅 탭을 보고 있으면 서버가 센 안 읽은 채팅도 즉시 읽음으로 올린다(보는 중 배지 깜빡임 방지)
     try { if (chatIsViewing()) chatMarkSeen(); } catch(e){}
     noticeBadgeUpdate();
+    try { selfAckPatch(); } catch(e){}
     noticeMaybeToast();
   } catch(e){
     if (seq === NOTICES.seq && !NOTICES.loaded){ NOTICES.error = '공지를 불러오지 못했어요'; drawNoticeModal(); }
@@ -10485,7 +10567,7 @@ async function ensureExcelJS(){
   if (!window.ExcelJS) throw new Error('엑셀 생성 라이브러리(ExcelJS)를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
   return true;
 }
-const EX_STYLE = { font: 'Pretendard', headerFill: 'FF0F766E', headerBorder: 'FF0D5E58', cellBorder: 'FFCBD5E1', zebra: 'FFF8FAFC', text: 'FF0F172A', headerText: 'FFFFFFFF', danger: 'FFC62828' };
+const EX_STYLE = { font: 'Pretendard', headerFill: 'FF0F766E', headerBorder: 'FF0D5E58', cellBorder: 'FFCBD5E1', zebra: 'FFF8FAFC', text: 'FF0F172A', headerText: 'FFFFFFFF', danger: 'FFC62828', warn: 'FFC2410C' };
 const EX_MAX_TOTAL_WIDTH = 150;   // 2026-12-30.22: 시트 전체 열 너비 합 상한(엑셀 문자 단위) — 좌우 스크롤 없이 한 화면 · 가로 A4 한 장
 function exTextWidth(v){
   const s = String(v === null || v === undefined ? '' : v);
@@ -11094,7 +11176,15 @@ function addStyledSheet(wb, name, header, rows, specs, opts){
       cell.value = v;
       if (typeof v === 'number' && spec.numFmt) cell.numFmt = spec.numFmt;
       const negRed = !!spec.redWhenNegative && typeof v === 'number' && v < 0;
-      cell.font = { name: EX_STYLE.font, size: 9.5, color: { argb: negRed ? EX_STYLE.danger : EX_STYLE.text }, bold: negRed };
+      // 2026-12-31.19: 잔여(h) 열 — 한도의 48/52 이상 사용이면 주황, 한도 초과면 빨강 (웹 근퇴표 잔여 색과 같은 규칙)
+      //   기준 열(remWarnWithLimitCol)의 '52h'/'64h(특별연장)' 에서 한도 시간을 읽어 비교한다
+      let warnOrange = false;
+      if (spec.remWarnWithLimitCol !== undefined && typeof v === 'number' && !negRed){
+        const mm = /(\d+(?:\.\d+)?)/.exec(String(r[spec.remWarnWithLimitCol] || ''));
+        const limH = mm ? Number(mm[1]) : ATT_WEEK_LIMIT_HOURS;
+        if (limH > 0 && (limH - v) * ATT_REM_WARN_DEN >= limH * ATT_REM_WARN_NUM) warnOrange = true;
+      }
+      cell.font = { name: EX_STYLE.font, size: 9.5, color: { argb: negRed ? EX_STYLE.danger : (warnOrange ? EX_STYLE.warn : EX_STYLE.text) }, bold: negRed || warnOrange };
       cell.border = border;
       cell.alignment = { horizontal: spec.align || 'center', vertical: 'middle', wrapText: spec.wrap !== false };
       if (zebra) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EX_STYLE.zebra } };
@@ -11191,7 +11281,7 @@ const EX_SPECS = {
   attWeekly: [
     { align: 'center', minWidth: 9 }, { align: 'center', minWidth: 9 }, { align: 'center', minWidth: 7 }, { align: 'center', minWidth: 6 },
     { align: 'right', numFmt: '#,##0.0', minWidth: 5 }, { align: 'right', numFmt: '#,##0.0', minWidth: 5 },
-    { align: 'right', numFmt: '#,##0.0', minWidth: 5, redWhenNegative: true },
+    { align: 'right', numFmt: '#,##0.0', minWidth: 5, redWhenNegative: true, remWarnWithLimitCol: 2 },
     { align: 'left', minWidth: 24, maxWidth: 52 }
   ],
   chat: [
@@ -16024,17 +16114,30 @@ function attDayCellsHTML(d){
     + `<td class="att-in-cell">${noTime ? '-' : `<b>${esc(inT)}</b>`}</td>`
     + `<td class="att-out-cell">${esc(outT)}</td>`;
 }
+// 2026-12-31.19: 근퇴표 잔여 색상 판정 — 한도 초과(remain<0)=빨강('over'), 한도의 48/52(92.31%) 이상 사용=주황('warn'), 그 아래는 기본('')
+//   정확한 비율 비교(used×52 >= limit×48) — 52h(3120분)=48.0h(2880분) 이상 주황 / 64h(3840분)=3544.6분(59.08h) 이상 주황
+//   (attDayCellsHTML~attMergedRowsHTML 테스트 슬라이스에 포함되도록 이 위치에 둔다 — attWeekSumHTML·엑셀도 같은 헬퍼 사용)
+const ATT_REM_WARN_NUM = 48; const ATT_REM_WARN_DEN = 52;
+function attRemainState(remainMin, limitMin){
+  const rem = Number(remainMin); const lim = Number(limitMin);
+  if (!Number.isFinite(rem) || !Number.isFinite(lim) || lim <= 0) return '';
+  if (rem < 0) return 'over';
+  if ((lim - rem) * ATT_REM_WARN_DEN >= lim * ATT_REM_WARN_NUM) return 'warn';
+  return '';
+}
 function attMergedRowsHTML(t, ws){
   const list = (t && Array.isArray(t.dayList) && t.dayList.length) ? t.dayList : [{ work_date: '', in_time: '', out_time: '', leave_type: '' }];
   const span = list.length;
   const neg = !!t.remaining_negative;
+  // 2026-12-31.19: 한도의 48/52 이상 사용이면 주황(warn) — 64h 도 같은 비율
+  const remState = attRemainState(t.remaining_minutes, Number(t.limit_minutes) || (Number(t.limit_hours) * 60));
   const trAttrs = `data-att-name="${esc(t.name)}" data-att-week="${esc(ws || '')}" data-limit-hours="${esc(String(t.limit_hours))}" data-work-min="${t.work_minutes}" data-remaining-min="${t.remaining_minutes}" data-negative="${neg ? '1' : '0'}" data-rowspan="${span}"`;
   let html = `<tr class="att-sum-row" ${trAttrs}>`
     + `<td class="att-merged att-name-cell" rowspan="${span}">${esc(t.name)}</td>`
     + attDayCellsHTML(list[0])
     + `<td class="att-merged att-work-cell" rowspan="${span}">${esc(t.work_h)}</td>`
     + `<td class="att-merged att-ot${t.overtime_minutes > 0 ? ' has' : ''}" rowspan="${span}">${esc(t.overtime_h)}</td>`
-    + `<td class="att-merged att-sum-rem${neg ? ' neg' : ''}" rowspan="${span}">${esc(t.remaining_h)}</td>`
+    + `<td class="att-merged att-sum-rem${neg ? ' neg' : ''}${remState === 'warn' ? ' warn' : ''}" rowspan="${span}">${esc(t.remaining_h)}</td>`
     + `</tr>`;
   for (let i = 1; i < list.length; i++){
     html += `<tr class="att-sum-more" data-att-for="${esc(t.name)}" data-att-week="${esc(ws || '')}" data-row-index="${i}">` + attDayCellsHTML(list[i]) + `</tr>`;
@@ -16123,12 +16226,14 @@ function attWeekNavHTML(ws, we, today){
 }
 function attWeekSumHTML(label, sumWork, sumOt, limitH, remMin){
   const neg = remMin < 0;
-  return `<div class="att-week-sum" id="attWeekSum" data-label="${esc(label)}" data-work-min="${sumWork}" data-limit-hours="${limitH}" data-remaining-min="${remMin}" data-negative="${neg ? '1' : '0'}">`
+  // 2026-12-31.19: 한도의 48/52 이상 사용이면 주황(warn) · 한도 초과면 빨강(neg) — 표 셀과 같은 규칙
+  const remState = attRemainState(remMin, Number(limitH) * 60);
+  return `<div class="att-week-sum" id="attWeekSum" data-label="${esc(label)}" data-work-min="${sumWork}" data-limit-hours="${limitH}" data-remaining-min="${remMin}" data-negative="${neg ? '1' : '0'}" data-rem-state="${remState || 'normal'}">`
     + `<span class="att-week-sum-label">${esc(label)}</span>`
     + `<span class="att-week-sum-item">총 근무 <b>${esc(attFmtH(sumWork))}</b></span>`
     + `<span class="att-week-sum-item">잔업 <b>${esc(attFmtH(sumOt))}</b></span>`
     + `<span class="att-week-sum-item">기준 <b>${esc(String(limitH))}h</b></span>`
-    + `<span class="att-week-sum-item att-week-sum-rem${neg ? ' neg' : ''}">잔여 <b>${esc((neg ? '-' : '') + attFmtH(Math.abs(remMin)))}</b></span>`
+    + `<span class="att-week-sum-item att-week-sum-rem${neg ? ' neg' : ''}${remState === 'warn' ? ' warn' : ''}">잔여 <b>${esc((neg ? '-' : '') + attFmtH(Math.abs(remMin)))}</b></span>`
     + `</div>`;
 }
 function renderAttendance(){
@@ -16679,6 +16784,8 @@ function initRealtimeSync(){
         try { if (d.kind === 'team_chat' && state.tab === 'alerts') chatPollNow(); } catch(e){}
         // 2026-12-31.17: '나에게' 알림 → 관리자·'나에게' 방을 보고 있을 때만 즉시 새 메모 확인
         try { if (d.kind === 'self_chat' && state.tab === 'alerts' && adminHashGet() && SELF.room === 'self') selfPollNow(); } catch(e){}
+        // 2026-12-31.19: '나에게' 알림이면 방에 있든 아니든 미확인 수 배지를 즉시 갱신
+        try { if (d.kind === 'self_chat' && adminHashGet()) noticeLoad(); } catch(e){}
         setTimeout(() => { silentCheck({ force: true }); }, 350);
       } else if (d.type === 'team4-siren-alert'){
         // 2026-12-31.4: 열려 있는 앱에서도 위옹위옹 사이렌 소리 + 빨간 테두리·비차단 배너 (새로고침·데이터 다시 불러오기 없음)

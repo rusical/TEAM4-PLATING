@@ -1,5 +1,6 @@
-// TEAM 4 서비스 워커 (v2026-12-31.18) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
-const SW_VERSION = 'v2026-12-31.18';
+// TEAM 4 서비스 워커 (v2026-12-31.19) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// 2026-12-31.19: '나에게'(self_chat) 알림은 앱 창이 열려 있고 포커스 중이어도·보낸 기기여도 절대 생략하지 않고 무조건 showNotification 을 호출한다.
+const SW_VERSION = 'v2026-12-31.19';
 const DEFECT_ACK_MS = 700;   // 2026-12-30.16: 열린 창이 team4-open-defect-ack 를 보내기를 기다리는 시간(한 번 → 두 번까지 보냄)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
@@ -13,6 +14,7 @@ self.addEventListener('push', (event) => {
   }
   const title = data.title || 'TEAM 4 브리핑';
   const isSiren = data.type === 'siren';
+  const isSelf = data.type === 'self_chat';
   const options = {
     body: data.body || '',
     icon: data.icon || '/icon-512.png?v=2026123114',
@@ -37,8 +39,15 @@ self.addEventListener('push', (event) => {
     options.renotify = true;
     options.requireInteraction = true;
   }
+  // 2026-12-31.19: '나에게'(self_chat) — 화면을 보고 있거나 보낸 기기여도 무조건 알림을 띄운다(무음 아님 · 다시 알림 · 메모별 고유 tag)
+  if (isSelf) {
+    options.silent = false;
+    options.renotify = true;
+    options.tag = data.tag || ('team4-self-' + String((data.selfId !== undefined && data.selfId !== null) ? data.selfId : Date.now()));
+  }
   // 2026-12-29.3: 알림을 먼저 바로 띄워 지연을 줄이고, 그 다음 열려 있는 앱 창에 신호를 보낸다.
   // 🚨 사이렌은 새로고침 신호(team4-push-sync) 대신 가벼운 team4-siren-alert 만 보내 열린 창에서 위옹위옹 소리·빨간 테두리를 띄운다(데이터 다시 불러오기 없음).
+  // 2026-12-31.19: '나에게'(isSelf)는 앱 창의 열림·포커스 여부와 상관없이 showNotification 을 먼저 무조건 호출한다(숨김·생략 분기 없음).
   event.waitUntil((async () => {
     await self.registration.showNotification(title, options);
     try {

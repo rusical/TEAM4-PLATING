@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.18";
-const TEAM4_UPDATE_NOTE = "팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소";
+const TEAM4_VERSION = "2026-12-31.19";
+const TEAM4_UPDATE_NOTE = "나에게 방 보낸 기기 포함 알림 무조건 발송 · 전송 좌측 확인 버튼 전까지 배지 유지 · 근퇴표 잔여 주 48/52h(64h 동일 비율) 주황·빨강 표시";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -942,8 +942,11 @@ async function sendChatPush(env, msg, opts) {
 // 팀 채팅(team_chat_messages)과 완전히 분리된 표 — /api/chat · /api/notices · 엑셀(팀_채팅기록) 어디에도 섞이지 않는다.
 // 모든 /api/self-chat* 요청은 isAdminPin(관리자 PIN 해시) 필수 → 라인장·일반 팀원은 401. 푸시도 role === "admin" 기기로만(onlyAdmin: true).
 // 사진은 R2 selfchat/... 에 저장하고 GET /api/self-chat/photo/<key> 도 관리자 PIN 이 있어야 내려준다(공개 /api/chat/photo/ 경로로는 절대 서빙하지 않음).
+// 2026-12-31.19: acked_at 추가 — 알림 받기(notifyPush) 메모는 acked_at=0 으로 저장(미확인 배지 +1), '확인' 버튼(POST /api/self-chat/ack)을 눌러야만 acked_at=now 로 정리된다.
+//   · 조용한 메모(notifyPush:false)는 저장 시 acked_at=now → 배지를 올리지 않는다.
+//   · 보낸 기기를 포함한 모든 role==='admin' 기기로 푸시한다(2026-12-31.19 부터 보낸 기기 제외 없음).
 const SELF_CHAT_D1_SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS self_chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL DEFAULT '', photos_json TEXT NOT NULL DEFAULT '[]', reply_to_id INTEGER, reply_to_text TEXT NOT NULL DEFAULT '', notify_push INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS self_chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL DEFAULT '', photos_json TEXT NOT NULL DEFAULT '[]', reply_to_id INTEGER, reply_to_text TEXT NOT NULL DEFAULT '', notify_push INTEGER NOT NULL DEFAULT 0, acked_at INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_self_chat_created ON self_chat_messages(created_at DESC, id DESC)",
 ];
 let selfChatSchemaReady = false;
@@ -954,11 +957,22 @@ async function ensureSelfChatSchema(env) {
   if (!selfChatSchemaPromise) {
     selfChatSchemaPromise = (async () => {
       for (const sql of SELF_CHAT_D1_SCHEMA) await env.DB.prepare(sql).run();
+      // 2026-12-31.19: 기존 표(.17/.18 생성분)에는 acked_at 컬럼이 없다 → 멱등 ALTER 로 추가(이미 있으면 중복 컬럼 오류를 무시)
+      try { await env.DB.prepare("ALTER TABLE self_chat_messages ADD COLUMN acked_at INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
       selfChatSchemaReady = true;
       return true;
     })().catch((e) => { selfChatSchemaPromise = null; throw e; });
   }
   return selfChatSchemaPromise;
+}
+// 2026-12-31.19: '나에게' 미확인 메모 수 — 알림 받기(notify_push=1) 이면서 아직 확인(acked_at)하지 않은 행만 센다.
+async function countSelfUnacked(env) {
+  if (!dbReady(env)) return 0;
+  try {
+    if (!(await ensureSelfChatSchema(env))) return 0;
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM self_chat_messages WHERE acked_at = 0 AND notify_push = 1").first();
+    return Number((row && row.n) || 0);
+  } catch (e) { return 0; }
 }
 const SELF_CHAT_BODY_MAX = 1000;
 const SELF_CHAT_KEEP_MAX = 2000;
@@ -972,6 +986,7 @@ function selfChatRowToJson(r) {
     reply_to_id: (r.reply_to_id === null || r.reply_to_id === undefined) ? null : Number(r.reply_to_id),
     reply_to_text: String(r.reply_to_text || ""),
     notify_push: Number(r.notify_push) ? 1 : 0,
+    acked_at: Number(r.acked_at) || 0,
     created_at: String(r.created_at || ""),
   };
 }
@@ -1464,7 +1479,7 @@ async function sendMemberOnly(env, title, body, extra, opts) {
   const all = await readPushSubs(env);
   const onlyAdmin = !!(opts && opts.onlyAdmin);
   let members = onlyAdmin ? all.filter((s) => s.role === "admin") : all.filter((s) => s.role === "member" || s.role === "lead");
-  // 2026-12-31.17: 보낸 사람 기기 제외(선택) — '나에게' 방도 내가 보낸 기기에는 중복 알림을 보내지 않는다(관리자 역할 필터는 그대로 유지)
+  // 2026-12-31.17: 보낸 사람 기기 제외(선택) — 2026-12-31.19 부터 '나에게' 방은 이 옵션을 쓰지 않는다(보낸 기기 포함 관리자 기기 전부로 무조건 발송). 일반 호출용 옵션만 남겨 둔다(관리자 역할 필터는 그대로 유지)
   const exEp = String((opts && opts.excludeEndpoint) || "").trim();
   const exHash = String((opts && opts.excludeDeviceKeyHash) || "").trim();
   if (exEp || exHash) members = members.filter((s) => { if (exEp && s.endpoint === exEp) return false; if (exHash && s.deviceKeyHash && s.deviceKeyHash === exHash) return false; return true; });
@@ -4970,7 +4985,23 @@ export default {
           hasMore = !!(older && older.id);
         }
       } catch (e) {}
-      return jsonResp({ ok: true, messages, latestId, hasMore, serverNow: Date.now() });
+      // 2026-12-31.19: 미확인 메모 수(확인 버튼 전까지 배지 유지) — 관리자 PIN 요청에만 내려준다
+      const unackedCount = await countSelfUnacked(env);
+      return jsonResp({ ok: true, messages, latestId, hasMore, unackedCount, serverNow: Date.now() });
+    }
+    // 2026-12-31.19: '확인' 버튼 — 미확인 '나에게' 메모를 전부 확인 처리(acked_at=now) · 관리자 PIN 필수(라인장·팀원 401)
+    if (p === "/api/self-chat/ack" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      try { if (!(await ensureSelfChatSchema(env))) return jsonResp({ ok: false, message: "나에게 저장소를 사용할 수 없어요" }, 503); } catch (e) { return jsonResp({ ok: false, message: "나에게 저장소를 사용할 수 없어요" }, 503); }
+      const ackedAt = Date.now();
+      let acked = 0;
+      try {
+        const r = await env.DB.prepare("UPDATE self_chat_messages SET acked_at = ? WHERE acked_at = 0").bind(ackedAt).run();
+        acked = Number((r && r.meta && r.meta.changes) || 0);
+      } catch (e) { return jsonResp({ ok: false, message: "확인 처리하지 못했어요" }, 500); }
+      return jsonResp({ ok: true, acked, ackedAt, unackedCount: 0 });
     }
     if (p === "/api/self-chat" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
@@ -5004,36 +5035,38 @@ export default {
       const np = body ? body.notifyPush : undefined;
       const notifyPush = !(np === false || np === 0 || np === "0" || np === "false" || np === "off");
       const createdAt = new Date().toISOString();
+      // 2026-12-31.19: 알림 받기 메모는 acked_at=0(미확인 → 배지 +1 · 확인 버튼 전까지 유지) · 조용한 메모는 저장 시점에 확인 처리(배지 0)
+      const ackedAt = notifyPush ? 0 : Date.now();
       let ins;
       try {
-        ins = await env.DB.prepare("INSERT INTO self_chat_messages (body, photos_json, reply_to_id, reply_to_text, notify_push, created_at) VALUES (?,?,?,?,?,?)")
-          .bind(text, JSON.stringify(photoKeys), replyToId, replyToText, notifyPush ? 1 : 0, createdAt).run();
+        ins = await env.DB.prepare("INSERT INTO self_chat_messages (body, photos_json, reply_to_id, reply_to_text, notify_push, acked_at, created_at) VALUES (?,?,?,?,?,?,?)")
+          .bind(text, JSON.stringify(photoKeys), replyToId, replyToText, notifyPush ? 1 : 0, ackedAt, createdAt).run();
       } catch (e) {
         if (photoKeys.length) { try { await env.DEFECTS_R2.delete(photoKeys); } catch (e2) {} }
         return jsonResp({ ok: false, message: "메시지를 저장하지 못했어요" }, 500);
       }
       const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
       const row = id ? await env.DB.prepare("SELECT * FROM self_chat_messages WHERE id = ?").bind(id).first() : null;
-      const msg = selfChatRowToJson(row) || { id, body: text, photos: photoKeys.map((k) => ({ key: k, url: selfChatPhotoUrl(k) })), reply_to_id: replyToId, reply_to_text: replyToText, notify_push: notifyPush ? 1 : 0, created_at: createdAt };
+      const msg = selfChatRowToJson(row) || { id, body: text, photos: photoKeys.map((k) => ({ key: k, url: selfChatPhotoUrl(k) })), reply_to_id: replyToId, reply_to_text: replyToText, notify_push: notifyPush ? 1 : 0, acked_at: ackedAt, created_at: createdAt };
       if (id && id % 50 === 0) {
         try { await env.DB.prepare("DELETE FROM self_chat_messages WHERE id NOT IN (SELECT id FROM self_chat_messages ORDER BY id DESC LIMIT ?)").bind(SELF_CHAT_KEEP_MAX).run(); } catch (e) {}
       }
-      // 알림: 관리자(role === "admin") 기기로만 — 라인장·일반 팀원 절대 제외 · 공개 공지(push_history)에 기록하지 않음
+      // 알림: 관리자(role === "admin") 기기 전부 — 2026-12-31.19 부터 보낸 기기(endpoint·deviceKey)도 제외하지 않는다(화면을 보고 있어도·보낸 기기여도 무조건 도착)
+      //   라인장·일반 팀원 절대 제외 · 공개 공지(push_history)에 기록하지 않음
       if (notifyPush) {
-        const excludeEndpoint = String((body && body.excludeEndpoint) || "").trim();
-        const rawDevKey = String((body && body.excludeDeviceKey) || "").trim();
         const pushText = Array.isArray(msg.photos) && msg.photos.length ? (text ? ("📷 사진 · " + text) : "📷 사진") : text;
         const pushBody = ((replyToId ? ("↩ " + truncateText(replyToText, 40) + " · ") : "") + pushText).slice(0, 500);
         const pushTask = (async () => {
           try {
-            const excludeDeviceKeyHash = rawDevKey ? await sha256Hex(rawDevKey) : "";
-            return await sendMemberOnly(env, "📝 나에게", pushBody, { tag: "team4-self-" + id, url: "/?tab=chat&room=self", type: "self_chat", selfId: id, chatId: id }, { onlyAdmin: true, excludeEndpoint, excludeDeviceKeyHash });
+            return await sendMemberOnly(env, "📝 나에게", pushBody, { tag: "team4-self-" + id, url: "/?tab=chat&room=self", type: "self_chat", selfId: id, chatId: id }, { onlyAdmin: true });
           } catch (e) { return { sent: 0, failed: 0 }; }
         })();
         if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(pushTask);
         else await pushTask;
       }
-      return jsonResp({ ok: true, message: msg, pushed: notifyPush });
+      // 2026-12-31.19: 미확인 수를 응답에 함께 — 보낸 직후 배지 즉시 +1(notifyPush ON) / 조용한 메모는 변화 없음
+      const unackedCount = await countSelfUnacked(env);
+      return jsonResp({ ok: true, message: msg, pushed: notifyPush, unackedCount });
     }
     const selfChatM = /^\/api\/self-chat\/(\d+)$/.exec(p);
     if (selfChatM && request.method === "DELETE") {
@@ -5051,8 +5084,11 @@ export default {
     }
 
     // 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 로그인·PIN 없이 읽기 전용(팀원·라인장·관리자 모두 같은 목록)
+    // 2026-12-31.19: 관리자 PIN 해시(X-Admin-Pin-Hash)가 맞는 요청에만 '나에게' 미확인 수(unackedCount)를 함께 내려준다 — 비관리자·무PIN 응답에는 이 필드가 없다
     if (p === "/api/notices" && request.method === "GET") {
-      return jsonResp(await buildNoticesPayload(env, url.searchParams));
+      const payload = await buildNoticesPayload(env, url.searchParams);
+      try { if (await isAdminPin(request, env)) payload.unackedCount = await countSelfUnacked(env); } catch (e) {}
+      return jsonResp(payload);
     }
 
     if (p === "/api/settings" && request.method === "POST") {
