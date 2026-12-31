@@ -344,3 +344,26 @@ CREATE TABLE IF NOT EXISTS admin_maint_items (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_maint_sort ON admin_maint_items(sort_order, id);
+
+
+-- 2027-01-01.1: 관리자 요약 '근퇴 미입력 개별 알림' 발송 기록 — worker_template.js ensureAttRemindSchema() 가 첫 요청 시 동일 문장을 자동 실행한다.
+-- (work_date, member_name) 당 1행 · 재발송 시 sent_at 갱신 · 발송에 성공한 경우에만 기록(구독 기기 0대면 기록 안 함) · sent_by 는 'admin' 고정
+-- POST /api/admin/attendance-remind (관리자 PIN 해시 isAdminPin 필수 · 해당 이름의 알림 구독 기기로만 웹 푸시 · alerts/team_chat 기록 없음)
+CREATE TABLE IF NOT EXISTS att_remind_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  work_date TEXT NOT NULL,
+  member_name TEXT NOT NULL,
+  sent_at TEXT NOT NULL,
+  sent_by TEXT NOT NULL DEFAULT 'admin',
+  device_count INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (work_date, member_name)
+);
+CREATE INDEX IF NOT EXISTS idx_att_remind_date ON att_remind_logs(work_date);
+
+-- 2027-01-01.1: 관리자 전용 '연차' — 팀원별 입사일(연도 공통 1행). granted_days 자동 계산은 worker_template.js calcAnnualLeaveFromHireDate 가 수행한다.
+-- admin_leave_allocations.is_manual 컬럼이 추가된다(멱등 ALTER · 1 = 관리자가 직접 넣은 수동 부여, 0 = 입사일 자동 계산 사용).
+CREATE TABLE IF NOT EXISTS admin_leave_profiles (
+  member TEXT PRIMARY KEY,
+  hire_date TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL
+);

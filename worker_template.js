@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.23";
-const TEAM4_UPDATE_NOTE = "관리자 전용 연차(잔여 자동 차감)·점검(설비·약품 교체 주기 D-day) 메뉴 추가";
+const TEAM4_VERSION = "2027-01-01.1";
+const TEAM4_UPDATE_NOTE = "요약 개편(어제·오늘 근퇴 미입력 개별 알림·약품 탱크명) · 연차 입사일 자동 계산·달력 차감";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -5037,7 +5037,8 @@ async function handleAdminAuditRevert(request, env, body, id) {
    · 연차 부여 변경·점검 추가/수정/완료/삭제는 audit_logs(target 'leave' / 'maint') 에 best-effort 기록
    ============================================================ */
 const ADMIN_EXTRA_D1_SCHEMA = [
-  "CREATE TABLE IF NOT EXISTS admin_leave_allocations (year INTEGER NOT NULL, member TEXT NOT NULL, granted_days REAL NOT NULL DEFAULT 15, note TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, PRIMARY KEY (year, member))",
+  "CREATE TABLE IF NOT EXISTS admin_leave_allocations (year INTEGER NOT NULL, member TEXT NOT NULL, granted_days REAL NOT NULL DEFAULT 15, note TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, is_manual INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (year, member))",
+  "CREATE TABLE IF NOT EXISTS admin_leave_profiles (member TEXT PRIMARY KEY, hire_date TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS admin_maint_items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, area TEXT DEFAULT '', cycle_days INTEGER NOT NULL, last_done_date TEXT DEFAULT '', note TEXT DEFAULT '', sort_order INTEGER DEFAULT 0, updated_at INTEGER NOT NULL, created_at INTEGER NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_maint_sort ON admin_maint_items(sort_order, id)",
 ];
@@ -5049,6 +5050,8 @@ async function ensureAdminExtraSchema(env) {
   if (!adminExtraSchemaPromise) {
     adminExtraSchemaPromise = (async () => {
       for (const sql of ADMIN_EXTRA_D1_SCHEMA) await env.DB.prepare(sql).run();
+      // 2027-01-01.1: 기존 admin_leave_allocations(.23)에 is_manual 컬럼이 없으면 추가 (있으면 오류 무시)
+      try { await env.DB.prepare("ALTER TABLE admin_leave_allocations ADD COLUMN is_manual INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
       adminExtraSchemaReady = true;
       return true;
     })().catch(() => { adminExtraSchemaPromise = null; return false; });
@@ -5056,7 +5059,7 @@ async function ensureAdminExtraSchema(env) {
   return adminExtraSchemaPromise;
 }
 
-/* ---------- 연차 · 휴가 잔여 (연도별) ---------- */
+/* ---------- 연차 · 휴가 잔여 (연도별 · 입사일 자동 계산 · 근퇴+달력 차감) ---------- */
 const ADM_LEAVE_DEFAULT_GRANTED = 15;
 /* 연차에서 차감하는 근태 구분 — 연차 1일 · 반차(오전/오후 · legacy '반차') 0.5일. 휴가·조퇴·기타는 otherLeave 로 분리 */
 const ADM_LEAVE_WEIGHT = { annual: 1, "연차": 1, am_half: 0.5, pm_half: 0.5, "반차": 0.5, "오전반차": 0.5, "오후반차": 0.5 };
@@ -5069,18 +5072,75 @@ function admParseYear(v) {
   const y = Math.round(n);
   return (y >= 2000 && y <= 2100) ? y : 0;
 }
+function admYmdParts(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "").trim());
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return { y: y, m: mo, d: d };
+}
+/* 근로기준법 제60조 기준 자동 연차 일수
+   · 1년 미만: 완료 개월 수만큼(최대 11일)
+   · 1년 이상: 15일 + (완료 연수 - 1)/2 마다 1일 가산(최대 25일)
+   · refDate: 지난 해 = 12-31 · 올해 = 오늘 · 다음 해 = 01-01 */
+function calcAnnualLeaveFromHireDate(hireDate, yearRaw, todayStr) {
+  const hs = String(hireDate || "").trim();
+  const hire = admYmdParts(hs);
+  const year = admParseYear(yearRaw);
+  if (!hire || !year) return null;
+  const ts = String(todayStr || "").trim();
+  const today = admYmdParts(ts) ? ts : kstDateStr();
+  const curYear = Number(today.slice(0, 4));
+  const yearEnd = year + "-12-31";
+  if (hs > yearEnd) return null;
+  const refDate = year < curYear ? yearEnd : (year === curYear ? today : (year + "-01-01"));
+  const ref = admYmdParts(refDate);
+  if (!ref) return null;
+  if (hs > refDate) return { days: 0, completedYears: 0, completedMonths: 0, rule: "입사 전" };
+  let completedYears = ref.y - hire.y;
+  if (ref.m < hire.m || (ref.m === hire.m && ref.d < hire.d)) completedYears -= 1;
+  let completedMonths = (ref.y - hire.y) * 12 + (ref.m - hire.m);
+  if (ref.d < hire.d) completedMonths -= 1;
+  if (completedMonths < 0) completedMonths = 0;
+  if (completedYears < 1) {
+    const days = Math.min(11, Math.max(0, completedMonths));
+    return { days: days, completedYears: 0, completedMonths: completedMonths, rule: "만 " + completedMonths + "개월 · " + days + "일 (1년 미만 월차)" };
+  }
+  const days = Math.min(25, 15 + Math.floor((completedYears - 1) / 2));
+  const extra = days - 15;
+  const rule = "만 " + completedYears + "년 · " + days + "일 (기본 15" + (extra > 0 ? " + 가산 " + extra : "") + ")";
+  return { days: days, completedYears: completedYears, completedMonths: completedMonths, rule: rule };
+}
 function admDaysBetween(fromStr, toStr) {
-  const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fromStr || ""));
-  const b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(toStr || ""));
+  const a = admYmdParts(fromStr), b = admYmdParts(toStr);
   if (!a || !b) return null;
-  const da = Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]));
-  const db = Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3]));
-  return Math.round((db - da) / 86400000);
+  return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000);
 }
 function admLeaveRawType(r) { return String((r && r.leave_type) || "").trim(); }
 function admLeaveKey(r) { return admLeaveRawType(r).toLowerCase(); }
 function admLeaveDaysOf(r) { const k = admLeaveKey(r); return Object.prototype.hasOwnProperty.call(ADM_LEAVE_WEIGHT, k) ? ADM_LEAVE_WEIGHT[k] : 0; }
 function admLeaveLabelOf(r) { const k = admLeaveKey(r); return ADM_LEAVE_LABEL[k] || admLeaveRawType(r) || "기타"; }
+/* 달력 일정 제목 → 연차/반차/휴가 구분 (제목에 '연차' 등이 들어가면 인정 — 예: '배현혁 연차') */
+function admCalLeaveInfo(ev) {
+  const title = String((ev && ev.title) || "").replace(/\s+/g, "");
+  if (!title) return null;
+  if (title.indexOf("오전반차") >= 0) return { type: "am_half", label: "오전반차", days: 0.5 };
+  if (title.indexOf("오후반차") >= 0) return { type: "pm_half", label: "오후반차", days: 0.5 };
+  if (title.indexOf("연차") >= 0) return { type: "annual", label: "연차", days: 1 };
+  if (title.indexOf("반차") >= 0) return { type: "반차", label: "반차", days: 0.5 };
+  if (title.indexOf("휴가") >= 0) return { type: "vacation", label: "휴가", days: 0 };
+  if (title.indexOf("조퇴") >= 0) return { type: "early", label: "조퇴", days: 0 };
+  return null;
+}
+function admExpandDateRange(fromStr, toStr, minStr, maxStr) {
+  const out = [];
+  let cur = (fromStr && fromStr > minStr) ? fromStr : minStr;
+  const end = (toStr && toStr < maxStr) ? toStr : maxStr;
+  let guard = 0;
+  while (cur <= end && guard++ < 400) { out.push(cur); cur = chemAddDays(cur, 1); }
+  return out;
+}
 
 async function buildAdminLeave(env, yearRaw) {
   const today = kstDateStr();
@@ -5090,45 +5150,92 @@ async function buildAdminLeave(env, yearRaw) {
   try { const r = await env.DB.prepare("SELECT * FROM admin_leave_allocations WHERE year = ?").bind(year).all(); allocs = (r && r.results) || []; } catch (e) {}
   const allocMap = new Map();
   for (const a of allocs) { const nm = String(a.member || "").trim(); if (nm) allocMap.set(nm, a); }
+  let profiles = [];
+  try { const r = await env.DB.prepare("SELECT * FROM admin_leave_profiles").all(); profiles = (r && r.results) || []; } catch (e) {}
+  const profileMap = new Map();
+  for (const p of profiles) { const nm = String((p && p.member) || "").trim(); if (nm) profileMap.set(nm, String((p && p.hire_date) || "").trim()); }
   let attRows = [];
   try {
     await ensureAttendanceSchema(env);
     const r = await env.DB.prepare("SELECT work_date, name, leave_type FROM team_attendance WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, id ASC").bind(from, to).all();
     attRows = (r && r.results) || [];
   } catch (e) {}
-  /* 명단 = 활성 로스터(불량 작성자 동기화) → 부여 기록 → 근퇴 기록 순 — 어느 쪽도 빠지지 않게 합친다 */
+  let calRows = [];
+  try {
+    await ensureCalendarSchema(env);
+    const r = await env.DB.prepare("SELECT * FROM team_calendar_events WHERE event_date <= ? AND COALESCE(NULLIF(end_date, ''), event_date) >= ? ORDER BY event_date ASC, id ASC").bind(to, from).all();
+    calRows = ((r && r.results) || []).map(normalizeCalendarEvent).filter(Boolean);
+  } catch (e) {}
+  /* 명단 = 활성 로스터(불량 작성자 동기화) → 부여 기록 → 입사일 프로필 → 근퇴 기록 → 달력 작성자 순 — 어느 쪽도 빠지지 않게 합친다 */
   const order = [];
   const lineOf = new Map();
   const addName = (nm, line) => { const n = String(nm || "").trim(); if (!n || lineOf.has(n)) return; lineOf.set(n, String(line || "")); order.push(n); };
   try { const au = await readDefectAuthors(env); for (const a of ((au && au.authors) || [])) addName(a && a.name, a && a.line); } catch (e) {}
   for (const a of allocs) addName(a.member, "");
+  for (const p of profiles) addName(p && p.member, "");
   for (const r of attRows) addName(r.name, "");
+  for (const ev of calRows) { if (admCalLeaveInfo(ev)) addName(ev.author, ""); }
   const byName = new Map();
   for (const nm of order) byName.set(nm, { name: nm, line: lineOf.get(nm) || "", alloc: allocMap.get(nm) || null, used: 0, records: [], other: [] });
+  const attKeys = new Set();
   for (const r of attRows) {
+    const nm = String(r.name || "").trim();
+    const date = String(r.work_date || "");
+    if (!nm || !date) continue;
+    attKeys.add(date + "|" + nm);
     const raw = admLeaveRawType(r);
     if (!raw) continue;
-    const m = byName.get(String(r.name || "").trim());
+    const m = byName.get(nm);
     if (!m) continue;
-    const date = String(r.work_date || "");
     const days = admLeaveDaysOf(r);
     if (days > 0) {
       m.used = admRound2(m.used + days);
-      m.records.push({ date, type: admLeaveKey(r), label: admLeaveLabelOf(r), days });
+      m.records.push({ date: date, type: admLeaveKey(r), label: admLeaveLabelOf(r), days: days });
     } else {
-      m.other.push({ date, type: admLeaveKey(r), label: admLeaveLabelOf(r) });
+      m.other.push({ date: date, type: admLeaveKey(r), label: admLeaveLabelOf(r) });
+    }
+  }
+  /* 달력 일정도 차감 — 같은 날 같은 사람이 근퇴에 이미 기록돼 있으면 근퇴를 우선하고 달력은 건너뛴다(중복 차감 금지) */
+  const calSeen = new Set();
+  for (const ev of calRows) {
+    const info = admCalLeaveInfo(ev);
+    if (!info) continue;
+    const nm = String(ev.author || "").trim();
+    const m = byName.get(nm);
+    if (!m) continue;
+    const dates = admExpandDateRange(ev.event_date, ev.end_date || ev.event_date, from, to);
+    for (const d of dates) {
+      const key = d + "|" + nm;
+      if (attKeys.has(key) || calSeen.has(key)) continue;
+      calSeen.add(key);
+      if (info.days > 0) {
+        m.used = admRound2(m.used + info.days);
+        m.records.push({ date: d, type: info.type, label: info.label, days: info.days });
+      } else {
+        m.other.push({ date: d, type: info.type, label: info.label });
+      }
     }
   }
   const members = order.map((nm) => {
     const m = byName.get(nm);
     const alloc = m.alloc;
-    const granted = (alloc && Number.isFinite(Number(alloc.granted_days))) ? admRound2(Number(alloc.granted_days)) : ADM_LEAVE_DEFAULT_GRANTED;
+    const hireDate = profileMap.get(nm) || "";
+    const autoCalc = hireDate ? calcAnnualLeaveFromHireDate(hireDate, year, today) : null;
+    const manual = !!(alloc && Number(alloc.is_manual) === 1);
+    let granted, isAuto = false;
+    if (hireDate && autoCalc && !manual) {
+      granted = admRound2(autoCalc.days); isAuto = true;
+    } else {
+      granted = (alloc && Number.isFinite(Number(alloc.granted_days))) ? admRound2(Number(alloc.granted_days)) : ADM_LEAVE_DEFAULT_GRANTED;
+    }
+    const tenureLabel = autoCalc ? (autoCalc.rule === "입사 전" ? "입사 전" : (autoCalc.completedYears >= 1 ? ("만 " + autoCalc.completedYears + "년") : ("만 " + autoCalc.completedMonths + "개월"))) : "";
     const used = admRound2(m.used);
     m.records.sort((a, b) => (a.date < b.date ? 1 : (a.date > b.date ? -1 : 0)));
     m.other.sort((a, b) => (a.date < b.date ? 1 : (a.date > b.date ? -1 : 0)));
     return {
       name: m.name, line: m.line, granted, used, remaining: admRound2(granted - used),
       note: alloc ? String(alloc.note || "") : "", hasAllocation: !!alloc,
+      hireDate, autoCalc, tenureLabel, isAuto, isManual: manual,
       records: m.records, otherLeave: m.other.length, otherLeaveRecords: m.other,
     };
   });
@@ -5145,31 +5252,73 @@ async function handleAdminLeavePut(request, env, body) {
   if (!year) return jsonResp({ ok: false, message: "연도를 확인해 주세요" }, 400);
   const member = cleanStr(b.member, 30);
   if (!member) return jsonResp({ ok: false, message: "이름을 확인해 주세요" }, 400);
-  const gRaw = Number(b.grantedDays !== undefined ? b.grantedDays : b.granted_days);
-  if (!Number.isFinite(gRaw) || gRaw < 0 || gRaw > 366) return jsonResp({ ok: false, message: "부여 일수는 0~366 사이 숫자로 넣어 주세요" }, 400);
-  const granted = admRound2(gRaw);
-  const note = cleanStr(b.note, 200);
+  const now = Date.now();
+  const today = kstDateStr();
+  /* 입사일 (선택) — "" 이면 입사일 비움(수동/기본값 복귀) */
+  const hasHireField = Object.prototype.hasOwnProperty.call(b, "hireDate") || Object.prototype.hasOwnProperty.call(b, "hire_date");
+  let hireProvided = false, hireDate = "";
+  if (hasHireField) {
+    const raw = b.hireDate !== undefined ? b.hireDate : b.hire_date;
+    hireDate = String(raw === null || raw === undefined ? "" : raw).trim();
+    if (hireDate && !admYmdParts(hireDate)) return jsonResp({ ok: false, message: "입사일 형식이 올바르지 않아요 (YYYY-MM-DD)" }, 400);
+    hireProvided = true;
+  }
+  let prevProfile = null;
+  try { prevProfile = await env.DB.prepare("SELECT * FROM admin_leave_profiles WHERE member = ?").bind(member).first(); } catch (e) {}
+  const prevHire = String((prevProfile && prevProfile.hire_date) || "").trim();
+  const effectiveHire = hireProvided ? hireDate : prevHire;
+  if (hireProvided) {
+    if (prevProfile) await env.DB.prepare("UPDATE admin_leave_profiles SET hire_date = ?, updated_at = ? WHERE member = ?").bind(hireDate, now, member).run();
+    else await env.DB.prepare("INSERT INTO admin_leave_profiles (member, hire_date, updated_at) VALUES (?,?,?)").bind(member, hireDate, now).run();
+  }
+  const useAuto = b.useAuto === true || b.useAuto === "true" || b.use_auto === true || b.use_auto === "true";
+  const gProvided = b.grantedDays !== undefined || b.granted_days !== undefined;
   let prev = null;
   try { prev = await env.DB.prepare("SELECT * FROM admin_leave_allocations WHERE year = ? AND member = ?").bind(year, member).first(); } catch (e) {}
-  const now = Date.now();
-  if (prev) {
-    await env.DB.prepare("UPDATE admin_leave_allocations SET granted_days = ?, note = ?, updated_at = ? WHERE year = ? AND member = ?").bind(granted, note, now, year, member).run();
-  } else {
-    await env.DB.prepare("INSERT INTO admin_leave_allocations (year, member, granted_days, note, updated_at) VALUES (?,?,?,?,?)").bind(year, member, granted, note, now).run();
+  const prevG = prev ? admRound2(Number(prev.granted_days)) : ADM_LEAVE_DEFAULT_GRANTED;
+  const prevManual = !!(prev && Number(prev.is_manual) === 1);
+  let note = (b.note === undefined || b.note === null) ? (prev ? String(prev.note || "") : "") : cleanStr(b.note, 200);
+  const autoCalc = effectiveHire ? calcAnnualLeaveFromHireDate(effectiveHire, year, today) : null;
+  let granted = prevG, isManual = prevManual, writeAlloc = false;
+  if (useAuto) {
+    if (!effectiveHire || !autoCalc) return jsonResp({ ok: false, message: "입사일을 먼저 넣어 주세요 (자동 계산은 입사일이 필요해요)" }, 400);
+    granted = admRound2(autoCalc.days); isManual = 0; writeAlloc = true;
+  } else if (gProvided) {
+    const gRaw = Number(b.grantedDays !== undefined ? b.grantedDays : b.granted_days);
+    if (!Number.isFinite(gRaw) || gRaw < 0 || gRaw > 366) return jsonResp({ ok: false, message: "부여 일수는 0~366 사이 숫자로 넣어 주세요" }, 400);
+    granted = admRound2(gRaw); isManual = 1; writeAlloc = true;
+  } else if (prev) {
+    // 부여 일수 없이 입사일·메모만 바뀐 경우 — 기존 부여/수동 여부는 그대로 두고 메모만 갱신
+    if (b.note !== undefined && note !== String(prev.note || "")) writeAlloc = true;
+  } else if (!hireProvided) {
+    return jsonResp({ ok: false, message: "부여 일수 또는 입사일을 넣어 주세요" }, 400);
   }
-  const before = prev ? { granted: admRound2(Number(prev.granted_days)), note: String(prev.note || "") } : null;
-  const after = { granted, note };
-  const prevG = before ? before.granted : ADM_LEAVE_DEFAULT_GRANTED;
-  try {
-    await recordAudit(env, request, body, {
-      action: prev ? "update" : "create", target: "leave", targetId: year + ":" + member,
-      summary: "연차 " + member + " " + year + " 부여 " + admFmtDays(prevG) + "→" + admFmtDays(granted) + "일" + (note ? (" · " + note) : ""),
-      before, after,
-    });
-  } catch (e) {}
+  if (writeAlloc) {
+    if (prev) {
+      await env.DB.prepare("UPDATE admin_leave_allocations SET granted_days = ?, note = ?, is_manual = ?, updated_at = ? WHERE year = ? AND member = ?").bind(granted, note, isManual ? 1 : 0, now, year, member).run();
+    } else {
+      await env.DB.prepare("INSERT INTO admin_leave_allocations (year, member, granted_days, note, is_manual, updated_at) VALUES (?,?,?,?,?,?)").bind(year, member, granted, note, isManual ? 1 : 0, now).run();
+    }
+  }
   const data = await buildAdminLeave(env, year);
-  const item = (data.members || []).find((m) => m.name === member) || { name: member, granted, used: 0, remaining: granted, note, hasAllocation: true, records: [], otherLeave: 0, otherLeaveRecords: [] };
-  return jsonResp({ ok: true, year, member, granted, note, item });
+  const item = (data.members || []).find((m) => m.name === member) || null;
+  const finalGranted = item ? item.granted : granted;
+  const hireChanged = hireProvided && hireDate !== prevHire;
+  if (writeAlloc || hireChanged) {
+    const before = { granted: prev ? prevG : null, note: prev ? String(prev.note || "") : "", isManual: prev ? prevManual : false, hireDate: prevHire };
+    const after = { granted: finalGranted, note: note, isManual: !!(item ? item.isManual : isManual), hireDate: effectiveHire, isAuto: !!(item && item.isAuto) };
+    let summary = "연차 " + member + " " + year + " 부여 " + admFmtDays(prevG) + "→" + admFmtDays(finalGranted) + "일" + (note ? (" · " + note) : "");
+    if (hireChanged) summary += " · 입사일 " + (prevHire || "미등록") + "→" + (hireDate || "미등록");
+    if (item && item.isAuto) summary += " · 자동 계산";
+    else if (isManual) summary += " · 수동";
+    try {
+      await recordAudit(env, request, b, {
+        action: prev ? "update" : "create", target: "leave", targetId: year + ":" + member,
+        summary: summary, before: before, after: after,
+      });
+    } catch (e) {}
+  }
+  return jsonResp({ ok: true, year, member, granted: finalGranted, note: note, isAuto: !!(item && item.isAuto), hireDate: effectiveHire, autoCalc: item ? item.autoCalc : autoCalc, item: item || { name: member, granted: finalGranted, used: 0, remaining: finalGranted, note: note, hasAllocation: true, hireDate: effectiveHire, autoCalc: autoCalc, isAuto: false, records: [], otherLeave: 0, otherLeaveRecords: [] } });
 }
 
 /* ---------- 설비 점검 · 교체 주기 (타이머 · D-day) ---------- */
@@ -5307,30 +5456,94 @@ async function handleAdminMaintDelete(request, env, body, id) {
 }
 
 /* ---------- /api/admin/summary — 실시간 1화면 요약 ---------- */
+// 2027-01-01.1: 근퇴 미입력 개별 알림 기록(att_remind_logs) — 발송에 성공한 경우에만 기록 · 하루 1명 1행(재발송 시 sent_at 갱신)
+const ATT_REMIND_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS att_remind_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, work_date TEXT NOT NULL, member_name TEXT NOT NULL, sent_at TEXT NOT NULL, sent_by TEXT NOT NULL DEFAULT 'admin', device_count INTEGER NOT NULL DEFAULT 0, UNIQUE(work_date, member_name))",
+  "CREATE INDEX IF NOT EXISTS idx_att_remind_date ON att_remind_logs(work_date)",
+];
+async function ensureAttRemindSchema(env) {
+  if (!dbReady(env)) return false;
+  try { for (const sql of ATT_REMIND_D1_SCHEMA) await env.DB.prepare(sql).run(); return true; } catch (e) { return false; }
+}
+async function attRemindedMap(env, dateStr) {
+  const out = {};
+  try {
+    const r = await env.DB.prepare("SELECT member_name, sent_at, device_count FROM att_remind_logs WHERE work_date = ?").bind(dateStr).all();
+    for (const row of ((r && r.results) || [])) {
+      const nm = String((row && row.member_name) || "").trim();
+      if (nm) out[nm] = { sentAt: String((row && row.sent_at) || ""), deviceCount: Number((row && row.device_count) || 0) };
+    }
+  } catch (e) {}
+  return out;
+}
+function attDayDigest(dateStr, recs, teamNames, reminded) {
+  const recByName = new Map();
+  const presentNames = [], leaveNames = [];
+  for (const r of recs) { recByName.set(r.name, r); if (r.leave_type) leaveNames.push(r.name); else presentNames.push(r.name); }
+  const missingNames = teamNames.filter((n) => !recByName.has(n));
+  return {
+    date: dateStr, isOffDay: isKoreanOffDay(dateStr), total: teamNames.length,
+    present: presentNames.length, leave: leaveNames.length, missing: missingNames.length,
+    presentNames, leaveNames, missingNames, reminded: reminded || {},
+  };
+}
+/* 근퇴 미입력 개별 알림 — 해당 이름으로 등록된 알림 구독 기기에게만 보낸다(전체 방송 · 관리자/라인장 대체 발송 절대 없음) */
+async function handleAttendanceRemind(request, env, body) {
+  if (!(await ensureAttRemindSchema(env))) return jsonResp({ ok: false, message: "알림 기록 저장소를 사용할 수 없어요" }, 503);
+  const b = body || {};
+  const date = cleanStr(b.date, 10);
+  if (!validDateStr(date)) return jsonResp({ ok: false, message: "날짜 형식이 올바르지 않아요 (YYYY-MM-DD)" }, 400);
+  const name = cleanStr(b.name, 30);
+  if (!name) return jsonResp({ ok: false, message: "이름을 확인해 주세요" }, 400);
+  try { await ensurePushSchema(env); } catch (e) {}
+  const all = await readPushSubs(env);
+  const want = name.trim().toLowerCase();
+  const subs = (all || []).filter((sub) => String((sub && sub.memberName) || "").trim().toLowerCase() === want);
+  if (!subs.length) {
+    return jsonResp({ ok: false, noSub: true, date, name, message: name + "님의 알림 구독 기기가 없어요 (옵션 → 내 이름·알림 설정 필요)" }, 200);
+  }
+  const payload = {
+    title: "근퇴 입력 안내",
+    body: date + " 근퇴를 입력해 주세요.",
+    url: "/?tab=attendance",
+    tag: "team4-att-remind-" + date + "-" + name,
+    type: "att_remind",
+  };
+  let results = [];
+  try { results = await sendPushToSubsParallel(env, subs, payload, { urgency: "high", ttl: 86400 }); } catch (e) { results = []; }
+  const sent = results.filter((r) => r && r.ok).length;
+  const failed = results.length - sent;
+  if (sent < 1) {
+    return jsonResp({ ok: false, sent: 0, failed, date, name, message: "알림 발송에 실패했어요 (구독 기기 만료 등)" }, 200);
+  }
+  const sentAt = nowIso();
+  await env.DB.prepare("INSERT INTO att_remind_logs (work_date, member_name, sent_at, sent_by, device_count) VALUES (?,?,?,?,?) ON CONFLICT(work_date, member_name) DO UPDATE SET sent_at = excluded.sent_at, sent_by = excluded.sent_by, device_count = excluded.device_count")
+    .bind(date, name, sentAt, "admin", sent).run();
+  return jsonResp({ ok: true, sent, failed, date, name, sentAt, deviceCount: sent });
+}
 async function buildAdminSummary(env) {
   const today = kstDateStr();
   const yesterday = chemAddDays(today, -1);
-  /* 1) 오늘 근퇴 */
+  /* 1) 오늘 · 어제 근퇴 (휴일·주말 포함 판별 · reminded = 그날 그 이름에게 알림 보낸 기록) */
   try { await ensureAttendanceSchema(env); } catch (e) {}
-  let todayRecs = [], weekRecs = [];
+  try { await ensureAttRemindSchema(env); } catch (e) {}
+  let todayRecs = [], yesterdayRecs = [], weekRecs = [];
   const wb = attWeekBounds(today);
   try { const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? ORDER BY id ASC").bind(today).all(); todayRecs = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean); } catch (e) {}
+  try { const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? ORDER BY id ASC").bind(yesterday).all(); yesterdayRecs = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean); } catch (e) {}
   try { const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, id ASC").bind(wb.from, wb.to).all(); weekRecs = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean); } catch (e) {}
   let rosterNames = [];
   try { const au = await readDefectAuthors(env); rosterNames = ((au && au.authors) || []).map((a) => String((a && a.name) || "").trim()).filter(Boolean); } catch (e) {}
   const teamNameSet = new Set(rosterNames);
   for (const r of weekRecs) if (r && r.name) teamNameSet.add(r.name);
+  for (const r of yesterdayRecs) if (r && r.name) teamNameSet.add(r.name);
   for (const r of todayRecs) if (r && r.name) teamNameSet.add(r.name);
   const teamNames = Array.from(teamNameSet);
-  const presentNames = [], leaveNames = [];
-  const recByName = new Map();
-  for (const r of todayRecs) { recByName.set(r.name, r); if (r.leave_type) leaveNames.push(r.name); else presentNames.push(r.name); }
-  const missingNames = teamNames.filter((n) => !recByName.has(n));
-  const attendance = {
-    date: today, isOffDay: isKoreanOffDay(today), total: teamNames.length,
-    present: presentNames.length, leave: leaveNames.length, missing: missingNames.length,
-    presentNames, leaveNames, missingNames,
-  };
+  const todayReminded = await attRemindedMap(env, today);
+  const yesterdayReminded = await attRemindedMap(env, yesterday);
+  const todayAtt = attDayDigest(today, todayRecs, teamNames, todayReminded);
+  const yesterdayAtt = attDayDigest(yesterday, yesterdayRecs, teamNames, yesterdayReminded);
+  const attendance = Object.assign({}, todayAtt, { yesterday: yesterdayAtt });
   /* 2) 로딩바 확정 (오늘 · 어제) */
   let ag = { days: [] }, el = { records: [] };
   try { ag = await getAg(env); } catch (e) {}
@@ -5343,7 +5556,7 @@ async function buildAdminSummary(env) {
     return { date: d, silver: mk("silver"), electroless: mk("electroless") };
   };
   const loadingBar = { today: lbOf(today), yesterday: lbOf(yesterday) };
-  /* 3) 약품 규격 이탈 (항목별 최신 분석값 vs 규격) */
+  /* 3) 약품 규격 이탈 (항목별 최신 분석값 vs 규격 · 탱크 표시명 = display_name || tank_name) */
   let chem = { checked: 0, outOfSpecCount: 0, items: [] };
   try {
     if (await ensureChemSchema(env)) {
@@ -5352,6 +5565,17 @@ async function buildAdminSummary(env) {
       for (const r of ((itemRes && itemRes.results) || [])) {
         const it = normalizeChemItem(r);
         if (it) itemsByKey.set(String(it.tank_no || "").toLowerCase() + "|" + chemSlug(it.item_name), it);
+      }
+      const tankRes = await env.DB.prepare("SELECT tank_key, line_id, tank_no, tank_name, display_name FROM chem_tanks").all();
+      const tankByLineNo = new Map(), tankByNo = new Map();
+      for (const t of ((tankRes && tankRes.results) || [])) {
+        const no = String((t && t.tank_no) || "").trim().toLowerCase();
+        const dispRaw = String((t && t.display_name) || "").trim();
+        const nameRaw = String((t && t.tank_name) || "").trim();
+        const disp = dispRaw || nameRaw;
+        if (!no || !disp) continue;
+        if (t.line_id) tankByLineNo.set(String(t.line_id) + "|" + no, disp);
+        if (!tankByNo.has(no) || dispRaw) tankByNo.set(no, disp);
       }
       const anRes = await env.DB.prepare("SELECT a.line_id, a.tank_no, a.item_name, a.unit, a.measured_at, a.value, a.source FROM chem_analyses a JOIN (SELECT line_id, tank_no, item_name, MAX(measured_at) AS mx FROM chem_analyses GROUP BY line_id, tank_no, item_name) b ON a.line_id = b.line_id AND a.tank_no = b.tank_no AND a.item_name = b.item_name AND a.measured_at = b.mx ORDER BY a.measured_at DESC, a.id DESC").all();
       const seen = new Set();
@@ -5363,7 +5587,12 @@ async function buildAdminSummary(env) {
         if (!it) continue;
         checked++;
         const st = chemSpecStatus(it, r.value);
-        if (st.out) oos.push({ line_id: String(r.line_id || it.line_id || "silver"), tank_no: String(r.tank_no || ""), item_name: String(r.item_name || it.item_name || ""), unit: String(r.unit || it.unit || ""), value: Number(r.value), measured_at: String(r.measured_at || ""), dir: st.dir, label: st.label, spec_min: it.spec_min, spec_max: it.spec_max, control_line: it.control_line });
+        if (st.out) {
+          const tNo = String(r.tank_no || "").trim().toLowerCase();
+          const tLine = String(r.line_id || it.line_id || "silver");
+          const tankDisplay = tankByLineNo.get(tLine + "|" + tNo) || tankByNo.get(tNo) || "";
+          oos.push({ line_id: tLine, tank_no: String(r.tank_no || ""), tank_name: tankDisplay, tank_display_name: tankDisplay, item_name: String(r.item_name || it.item_name || ""), unit: String(r.unit || it.unit || ""), value: Number(r.value), measured_at: String(r.measured_at || ""), dir: st.dir, label: st.label, spec_min: it.spec_min, spec_max: it.spec_max, control_line: it.control_line });
+        }
       }
       chem = { checked, outOfSpecCount: oos.length, items: oos };
     }
@@ -6688,6 +6917,13 @@ export default {
       return await handleDefectsApi(request, env, ctx, url, p);
     }
 
+    /* ---------- 2027-01-01.1: 관리자 전용 근퇴 미입력 개별 알림 — 관리자 PIN 필수(무PIN · 틀린 PIN · 라인장 401) · 해당 인원 기기로만 발송(전체 방송 0) ---------- */
+    if (p === "/api/admin/attendance-remind" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return await handleAttendanceRemind(request, env, body);
+    }
     /* ---------- 2026-12-31.22: 관리자(admin) 전용 요약 · 그래프 · 로그 API — 전부 관리자 PIN 해시 필수(무PIN · 틀린 PIN · 라인장 401) ---------- */
     if (p === "/api/admin/summary" && request.method === "GET") {
       if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
@@ -6778,4 +7014,4 @@ export default {
 };
 
 // 2026-12-29.18: 단일 규격 판정 함수 (단위 테스트에서 직접 검증 · 프론트 chemSpecStatus 와 동일 규칙)
-export { chemSpecStatus };
+export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay };
