@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.16";
-const TEAM4_UPDATE_NOTE = "근퇴 표 기준(52h) 삭제·근퇴 열 추가(1줄 표시) · 라인장 PIN 재인증 시 라인장 역할(lead)로 정상 전환";
+const TEAM4_VERSION = "2026-12-31.17";
+const TEAM4_UPDATE_NOTE = "팀 채팅 내 관리자 전용 '나에게' 분할 방 추가 · 예약 메시지 나에게 보내기 옵션 삭제";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -825,7 +825,8 @@ const PUSH_SCHED_D1_SCHEMA = [
   // 2026-12-31.1: only_admin(관리자 전용 '나에게 보내기') — 1 이면 관리자(role=admin) 기기로만 발송 · 기존 예약 행은 0(전체)
   "CREATE TABLE IF NOT EXISTS scheduled_pushes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT NOT NULL, repeat_type TEXT NOT NULL DEFAULT 'once', interval_days INTEGER NOT NULL DEFAULT 3, start_date TEXT NOT NULL, start_time TEXT NOT NULL, end_date TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, next_run_at INTEGER NOT NULL DEFAULT 0, last_sent_at TEXT NOT NULL DEFAULT '', last_sent_key TEXT NOT NULL DEFAULT '', only_admin INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_sched_push_due ON scheduled_pushes(enabled, next_run_at)",
-  "CREATE TABLE IF NOT EXISTS push_history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'immediate', schedule_id INTEGER, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, excluded_admin INTEGER NOT NULL DEFAULT 0, member_count INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+  // 2026-12-31.17: only_admin(1 = 관리자 전용으로 나간 기록) — 공개 공지(/api/notices → alerts)에서 절대 보이지 않게 거른다
+  "CREATE TABLE IF NOT EXISTS push_history (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL DEFAULT 'immediate', schedule_id INTEGER, title TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, excluded_admin INTEGER NOT NULL DEFAULT 0, member_count INTEGER NOT NULL DEFAULT 0, only_admin INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
   "CREATE INDEX IF NOT EXISTS idx_push_history_created ON push_history(created_at DESC, id DESC)",
   // 자동 알림 하루 1회 중복 방지 상태 (lb_notify_state:날짜 · briefing_1830:날짜 · edu_0800:날짜 · edu_exam_briefed:회차)
   "CREATE TABLE IF NOT EXISTS notify_state (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)",
@@ -841,6 +842,9 @@ async function ensureSchedSchema(env) {
       for (const sql of PUSH_SCHED_D1_SCHEMA) await env.DB.prepare(sql).run();
       // 2026-12-31.1: 기존 scheduled_pushes 테이블에도 only_admin 컬럼 안전 추가 (이미 있으면 오류 무시 · 기존 행은 기본값 0 = 전체 발송)
       try { await env.DB.prepare("ALTER TABLE scheduled_pushes ADD COLUMN only_admin INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+      // 2026-12-31.17: 기존 push_history 테이블에도 only_admin 컬럼 안전 추가 + 레거시 '나에게 보내기' 예약 발송 기록 2건(예약 8·9 — 이미 삭제된 관리자 전용 예약)을 숨김 표시(공개 공지 alerts 에서 제외)
+      try { await env.DB.prepare("ALTER TABLE push_history ADD COLUMN only_admin INTEGER NOT NULL DEFAULT 0").run(); } catch (e) {}
+      try { await env.DB.prepare("UPDATE push_history SET only_admin = 1 WHERE kind = 'scheduled' AND only_admin = 0 AND schedule_id IN (8, 9)").run(); } catch (e) {}
       schedSchemaReady = true;
       return true;
     })().catch(() => { schedSchemaPromise = null; return false; });
@@ -933,6 +937,73 @@ async function sendChatPush(env, msg, opts) {
   const results = await sendPushToSubsParallel(env, targets, payload, { ttl: 86400, urgency: "high" });
   const sent = results.filter((r) => r.ok).length;
   return { targetCount: targets.length, sent, failed: results.length - sent };
+}
+/* ---------- 2026-12-31.17: 📝 '나에게' 분할 방 (D1 self_chat_messages · 관리자 전용 · 나만 보임) ---------- */
+// 팀 채팅(team_chat_messages)과 완전히 분리된 표 — /api/chat · /api/notices · 엑셀(팀_채팅기록) 어디에도 섞이지 않는다.
+// 모든 /api/self-chat* 요청은 isAdminPin(관리자 PIN 해시) 필수 → 라인장·일반 팀원은 401. 푸시도 role === "admin" 기기로만(onlyAdmin: true).
+// 사진은 R2 selfchat/... 에 저장하고 GET /api/self-chat/photo/<key> 도 관리자 PIN 이 있어야 내려준다(공개 /api/chat/photo/ 경로로는 절대 서빙하지 않음).
+const SELF_CHAT_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS self_chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL DEFAULT '', photos_json TEXT NOT NULL DEFAULT '[]', reply_to_id INTEGER, reply_to_text TEXT NOT NULL DEFAULT '', notify_push INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_self_chat_created ON self_chat_messages(created_at DESC, id DESC)",
+];
+let selfChatSchemaReady = false;
+let selfChatSchemaPromise = null;
+async function ensureSelfChatSchema(env) {
+  if (!dbReady(env)) return false;
+  if (selfChatSchemaReady) return true;
+  if (!selfChatSchemaPromise) {
+    selfChatSchemaPromise = (async () => {
+      for (const sql of SELF_CHAT_D1_SCHEMA) await env.DB.prepare(sql).run();
+      selfChatSchemaReady = true;
+      return true;
+    })().catch((e) => { selfChatSchemaPromise = null; throw e; });
+  }
+  return selfChatSchemaPromise;
+}
+const SELF_CHAT_BODY_MAX = 1000;
+const SELF_CHAT_KEEP_MAX = 2000;
+const SELF_CHAT_REPLY_SNIPPET = 120;
+function selfChatPhotoUrl(key) { return "/api/self-chat/photo/" + key; }
+function selfChatRowToJson(r) {
+  if (!r) return null;
+  return {
+    id: Number(r.id), body: String(r.body || ""),
+    photos: parsePhotoKeys(r.photos_json).map((k) => ({ key: k, url: selfChatPhotoUrl(k) })),
+    reply_to_id: (r.reply_to_id === null || r.reply_to_id === undefined) ? null : Number(r.reply_to_id),
+    reply_to_text: String(r.reply_to_text || ""),
+    notify_push: Number(r.notify_push) ? 1 : 0,
+    created_at: String(r.created_at || ""),
+  };
+}
+async function readSelfChatMessages(env, opts) {
+  opts = opts || {};
+  const limit = Math.max(1, Math.min(200, Math.round(Number(opts.limit) || 60)));
+  if (opts.after_id) {
+    const res = await env.DB.prepare("SELECT * FROM self_chat_messages WHERE id > ? ORDER BY id ASC LIMIT ?").bind(opts.after_id, limit).all();
+    return ((res && res.results) || []).map(selfChatRowToJson);
+  }
+  if (opts.before_id) {
+    const res = await env.DB.prepare("SELECT * FROM self_chat_messages WHERE id < ? ORDER BY id DESC LIMIT ?").bind(opts.before_id, limit).all();
+    return ((res && res.results) || []).reverse().map(selfChatRowToJson);
+  }
+  const res = await env.DB.prepare("SELECT * FROM self_chat_messages ORDER BY id DESC LIMIT ?").bind(limit).all();
+  return ((res && res.results) || []).reverse().map(selfChatRowToJson);
+}
+async function storeSelfChatPhotosR2(env, photos) {
+  const ymd = kstDateStr().split("-");
+  const keys = [];
+  try {
+    for (const img of photos) {
+      const uid = (typeof crypto.randomUUID === "function") ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+      const key = "selfchat/" + ymd[0] + "/" + ymd[1] + "/" + uid + "." + img.ext;
+      await env.DEFECTS_R2.put(key, img.bytes, { httpMetadata: { contentType: img.contentType, cacheControl: "private, no-store" } });
+      keys.push(key);
+    }
+  } catch (e) {
+    try { if (keys.length) await env.DEFECTS_R2.delete(keys); } catch (e2) {}
+    throw e;
+  }
+  return keys;
 }
 /* ---------- 달력(일정) · 라인장 PIN · 앱 설정 (D1 team_calendar_events · app_settings) ---------- */
 // 2026-12-29: 달력 일정은 팀원 모두 등록/수정/삭제할 수 있고, 라인장 PIN 은 엑셀 내보내기만 허용한다.
@@ -1361,9 +1432,8 @@ function validateScheduleBody(body) {
     if (!validDateStr(end_date)) return { error: "종료 날짜 형식이 올바르지 않아요" };
     if (end_date < start_date) return { error: "종료 날짜는 시작 날짜보다 앞설 수 없어요" };
   }
-  // 2026-12-31.1: '나에게 보내기' — true/1/'1'/'true' → 1(관리자만 수신), 그 외 0(팀원·라인장 전체)
-  const only_admin = (srcBody.only_admin === true || srcBody.only_admin === 1 || srcBody.only_admin === "1" || srcBody.only_admin === "true") ? 1 : 0;
-  return { value: { title, body: text, repeat_type: repeat, interval_days: interval, start_date, start_time, end_date, only_admin } };
+  // 2026-12-31.17: 예약 메시지 '나에게 보내기' 옵션 삭제 — 예약은 항상 전체 발송(only_admin = 0) 전용이다(DB 컬럼은 기존 테이블 호환용으로만 유지)
+  return { value: { title, body: text, repeat_type: repeat, interval_days: interval, start_date, start_time, end_date, only_admin: 0 } };
 }
 function schedRowToJson(r) {
   if (!r) return null;
@@ -1393,7 +1463,11 @@ function schedRowToJson(r) {
 async function sendMemberOnly(env, title, body, extra, opts) {
   const all = await readPushSubs(env);
   const onlyAdmin = !!(opts && opts.onlyAdmin);
-  const members = onlyAdmin ? all.filter((s) => s.role === "admin") : all.filter((s) => s.role === "member" || s.role === "lead");
+  let members = onlyAdmin ? all.filter((s) => s.role === "admin") : all.filter((s) => s.role === "member" || s.role === "lead");
+  // 2026-12-31.17: 보낸 사람 기기 제외(선택) — '나에게' 방도 내가 보낸 기기에는 중복 알림을 보내지 않는다(관리자 역할 필터는 그대로 유지)
+  const exEp = String((opts && opts.excludeEndpoint) || "").trim();
+  const exHash = String((opts && opts.excludeDeviceKeyHash) || "").trim();
+  if (exEp || exHash) members = members.filter((s) => { if (exEp && s.endpoint === exEp) return false; if (exHash && s.deviceKeyHash && s.deviceKeyHash === exHash) return false; return true; });
   const leadCount = all.filter((s) => s.role === "lead").length;
   const adminCount = all.filter((s) => s.role === "admin").length;
   const payload = Object.assign({
@@ -1415,8 +1489,8 @@ async function addPushHistory(env, entry) {
   if (!dbReady(env)) return;
   try {
     if (!(await ensureSchedSchema(env))) return;
-    await env.DB.prepare("INSERT INTO push_history (kind, schedule_id, title, body, sent, failed, excluded_admin, member_count, created_at) VALUES (?,?,?,?,?,?,?,?,?)")
-      .bind(entry.kind || "immediate", (entry.schedule_id === undefined || entry.schedule_id === null) ? null : Number(entry.schedule_id), String(entry.title || "").slice(0, 120), String(entry.body || "").slice(0, 1500), Number(entry.sent) || 0, Number(entry.failed) || 0, Number(entry.excluded_admin) || 0, Number(entry.member_count) || 0, new Date().toISOString()).run();
+    await env.DB.prepare("INSERT INTO push_history (kind, schedule_id, title, body, sent, failed, excluded_admin, member_count, only_admin, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+      .bind(entry.kind || "immediate", (entry.schedule_id === undefined || entry.schedule_id === null) ? null : Number(entry.schedule_id), String(entry.title || "").slice(0, 120), String(entry.body || "").slice(0, 1500), Number(entry.sent) || 0, Number(entry.failed) || 0, Number(entry.excluded_admin) || 0, Number(entry.member_count) || 0, entry.only_admin ? 1 : 0, new Date().toISOString()).run();
     // 2026-12-29.9: 공지 팝업 기록이 계속 누적되도록 보존 한도를 200 → 2000건으로 늘린다(공지 팝업 페이징 대응)
     await env.DB.prepare("DELETE FROM push_history WHERE id NOT IN (SELECT id FROM push_history ORDER BY id DESC LIMIT 2000)").run();
   } catch (e) {}
@@ -1425,11 +1499,11 @@ async function readPushHistory(env, limit) {
   if (!dbReady(env)) return [];
   try {
     if (!(await ensureSchedSchema(env))) return [];
-    const res = await env.DB.prepare("SELECT id, kind, schedule_id, title, body, sent, failed, excluded_admin, member_count, created_at FROM push_history ORDER BY id DESC LIMIT ?").bind(Math.max(1, Math.min(50, Number(limit) || 12))).all();
+    const res = await env.DB.prepare("SELECT id, kind, schedule_id, title, body, sent, failed, excluded_admin, member_count, only_admin, created_at FROM push_history ORDER BY id DESC LIMIT ?").bind(Math.max(1, Math.min(50, Number(limit) || 12))).all();
     return ((res && res.results) || []).map((r) => ({
       id: Number(r.id), kind: r.kind, schedule_id: (r.schedule_id === null || r.schedule_id === undefined) ? null : Number(r.schedule_id),
       title: r.title, body: r.body, sent: Number(r.sent) || 0, failed: Number(r.failed) || 0,
-      excluded_admin: Number(r.excluded_admin) || 0, member_count: Number(r.member_count) || 0, created_at: r.created_at,
+      excluded_admin: Number(r.excluded_admin) || 0, member_count: Number(r.member_count) || 0, only_admin: Number(r.only_admin) ? 1 : 0, created_at: r.created_at,
     }));
   } catch (e) { return []; }
 }
@@ -1444,7 +1518,7 @@ async function readNoticePage(env, isUpdates, limit, offset) {
   if (!dbReady(env)) return { items: [], total: 0 };
   try {
     if (!(await ensureSchedSchema(env))) return { items: [], total: 0 };
-    const where = isUpdates ? "kind = 'app_update'" : "kind <> 'app_update'";
+    const where = isUpdates ? "kind = 'app_update'" : "kind <> 'app_update' AND only_admin = 0";
     const cnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_history WHERE " + where).first();
     const total = Number((cnt && cnt.n) || 0);
     const res = await env.DB.prepare("SELECT id, kind, title, body, created_at FROM push_history WHERE " + where + " ORDER BY id DESC LIMIT ? OFFSET ?").bind(limit, offset).all();
@@ -1465,7 +1539,7 @@ async function countNoticeUnread(env, isUpdates, sinceMs) {
   try {
     if (!(await ensureSchedSchema(env))) return 0;
     const iso = new Date(sinceMs).toISOString();
-    const where = isUpdates ? "kind = 'app_update'" : "kind <> 'app_update'";
+    const where = isUpdates ? "kind = 'app_update'" : "kind <> 'app_update' AND only_admin = 0";
     const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM push_history WHERE " + where + " AND created_at > ?").bind(iso).first();
     return Number((row && row.n) || 0);
   } catch (e) { return 0; }
@@ -1576,7 +1650,7 @@ async function runScheduledMessagePush(env, nowMs) {
       // 2026-12-31.1: only_admin === 1 이면 관리자(role === 'admin') 기기로만 발송 · 0 이면 기존 전체(팀원·라인장) 발송 그대로
       // 2026-12-31.15: only_admin=1 은 관리자 단독(라인장 완전 제외) — sendMemberOnly 가 role === "admin" 만 고른다
       const out = await sendMemberOnly(env, s.title, s.body, { tag: "team4-sched-" + s.id }, { onlyAdmin: Number(s.only_admin) === 1 });
-      await addPushHistory(env, { kind: "scheduled", schedule_id: s.id, title: s.title, body: s.body, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
+      await addPushHistory(env, { kind: "scheduled", schedule_id: s.id, title: s.title, body: s.body, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount, only_admin: Number(s.only_admin) === 1 ? 1 : 0 });
       const nextAt = s.repeat_type === "once" ? 0 : (schedNextOccurrence(s, Math.max(at, prevRun), false) || 0);
       await env.DB.prepare("UPDATE scheduled_pushes SET next_run_at = ?, enabled = ?, last_sent_at = ?, last_sent_key = ?, updated_at = ? WHERE id = ?")
         .bind(nextAt, nextAt ? 1 : 0, nowIsoStr, key, nowIsoStr, s.id).run();
@@ -4864,6 +4938,118 @@ export default {
       return jsonResp({ ok: true, message: msg });
     }
 
+    /* ---------- 2026-12-31.17: 📝 '나에게' 분할 방 — 관리자 PIN 전용 · self_chat_messages 별도 표 · 푸시는 role === "admin" 기기로만 ---------- */
+    if (p.startsWith("/api/self-chat/photo/") && request.method === "GET") {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!r2Ready(env)) return jsonResp({ ok: false, code: "STORAGE_NOT_READY", missing: ["R2"], message: "R2 저장소가 아직 연결되지 않았습니다" }, 503);
+      let key = "";
+      try { key = decodeURIComponent(p.slice("/api/self-chat/photo/".length)); } catch (e) { key = ""; }
+      if (!key.startsWith("selfchat/") || key.includes("..") || !/^selfchat\/[A-Za-z0-9_\-.\/]+$/.test(key)) return jsonResp({ ok: false, message: "잘못된 이미지 경로" }, 400);
+      let obj = null;
+      try { obj = await env.DEFECTS_R2.get(key); } catch (e) { obj = null; }
+      if (!obj) return new Response("Not Found", { status: 404, headers: { "Cache-Control": "no-store" } });
+      const meta = obj.httpMetadata || {};
+      return new Response(obj.body, { headers: { "Content-Type": meta.contentType || guessImageType(key), "Cache-Control": "private, no-store" } });
+    }
+    if (p === "/api/self-chat" && request.method === "GET") {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      try { if (!(await ensureSelfChatSchema(env))) return jsonResp({ ok: false, message: "나에게 저장소를 사용할 수 없어요" }, 503); } catch (e) { return jsonResp({ ok: false, message: "나에게 저장소를 사용할 수 없어요" }, 503); }
+      const numQ = (k) => { const raw = url.searchParams.get(k); const n = Number(raw); return (raw !== null && raw !== "" && Number.isFinite(n) && n > 0) ? Math.round(n) : 0; };
+      const afterId = numQ("after_id"), beforeId = numQ("before_id");
+      const limit = Math.max(1, Math.min(200, Math.round(Number(url.searchParams.get("limit")) || 60)));
+      let messages = [];
+      try { messages = await readSelfChatMessages(env, { after_id: afterId, before_id: beforeId, limit }); }
+      catch (e) { return jsonResp({ ok: false, message: "나에게 메시지를 불러오지 못했어요" }, 500); }
+      let latestId = 0, hasMore = false;
+      try {
+        const maxRow = await env.DB.prepare("SELECT MAX(id) AS m FROM self_chat_messages").first();
+        latestId = Number((maxRow && maxRow.m) || 0);
+        if (!afterId && messages.length === limit) {
+          const older = await env.DB.prepare("SELECT id FROM self_chat_messages WHERE id < ? LIMIT 1").bind(messages[0].id).first();
+          hasMore = !!(older && older.id);
+        }
+      } catch (e) {}
+      return jsonResp({ ok: true, messages, latestId, hasMore, serverNow: Date.now() });
+    }
+    if (p === "/api/self-chat" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      try { if (!(await ensureSelfChatSchema(env))) return jsonResp({ ok: false, message: "나에게 저장소를 사용할 수 없어요" }, 503); } catch (e) { return jsonResp({ ok: false, message: "나에게 저장소를 사용할 수 없어요" }, 503); }
+      const text = cleanStr(body && body.body, SELF_CHAT_BODY_MAX);
+      const parsedPhotos = parsePhotoPayload(body && body.photos);
+      if (parsedPhotos.error) return jsonResp({ ok: false, message: parsedPhotos.error }, 400);
+      const photoImgs = parsedPhotos.photos;
+      if (!text && !photoImgs.length) return jsonResp({ ok: false, message: "메시지 내용이나 사진을 첨부해 주세요" }, 400);
+      if (photoImgs.length && !r2Ready(env)) return jsonResp({ ok: false, code: "STORAGE_NOT_READY", missing: ["R2"], message: "R2 저장소가 아직 연결되지 않았습니다" }, 503);
+      let replyToId = null, replyToText = "";
+      const rid = Number(body && body.replyToId);
+      if (Number.isFinite(rid) && rid > 0) {
+        const orig = await env.DB.prepare("SELECT * FROM self_chat_messages WHERE id = ?").bind(Math.round(rid)).first().catch(() => null);
+        if (orig) {
+          replyToId = Number(orig.id);
+          const origBody = String(orig.body || "");
+          const origHasPhotos = parsePhotoKeys(orig.photos_json).length > 0;
+          const quoteSrc = origHasPhotos ? (origBody.trim() ? ("📷 사진 · " + origBody.trim()) : "📷 사진") : origBody;
+          replyToText = truncateText(quoteSrc, SELF_CHAT_REPLY_SNIPPET);
+        }
+      }
+      let photoKeys = [];
+      if (photoImgs.length) {
+        try { photoKeys = await storeSelfChatPhotosR2(env, photoImgs); }
+        catch (e) { return jsonResp({ ok: false, message: "사진 저장(R2) 실패: " + String((e && e.message) || e) }, 502); }
+      }
+      // 알림 받기 기본 ON — false/0/'false'/'0' 일 때만 조용한 메모(푸시 0)
+      const np = body ? body.notifyPush : undefined;
+      const notifyPush = !(np === false || np === 0 || np === "0" || np === "false" || np === "off");
+      const createdAt = new Date().toISOString();
+      let ins;
+      try {
+        ins = await env.DB.prepare("INSERT INTO self_chat_messages (body, photos_json, reply_to_id, reply_to_text, notify_push, created_at) VALUES (?,?,?,?,?,?)")
+          .bind(text, JSON.stringify(photoKeys), replyToId, replyToText, notifyPush ? 1 : 0, createdAt).run();
+      } catch (e) {
+        if (photoKeys.length) { try { await env.DEFECTS_R2.delete(photoKeys); } catch (e2) {} }
+        return jsonResp({ ok: false, message: "메시지를 저장하지 못했어요" }, 500);
+      }
+      const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
+      const row = id ? await env.DB.prepare("SELECT * FROM self_chat_messages WHERE id = ?").bind(id).first() : null;
+      const msg = selfChatRowToJson(row) || { id, body: text, photos: photoKeys.map((k) => ({ key: k, url: selfChatPhotoUrl(k) })), reply_to_id: replyToId, reply_to_text: replyToText, notify_push: notifyPush ? 1 : 0, created_at: createdAt };
+      if (id && id % 50 === 0) {
+        try { await env.DB.prepare("DELETE FROM self_chat_messages WHERE id NOT IN (SELECT id FROM self_chat_messages ORDER BY id DESC LIMIT ?)").bind(SELF_CHAT_KEEP_MAX).run(); } catch (e) {}
+      }
+      // 알림: 관리자(role === "admin") 기기로만 — 라인장·일반 팀원 절대 제외 · 공개 공지(push_history)에 기록하지 않음
+      if (notifyPush) {
+        const excludeEndpoint = String((body && body.excludeEndpoint) || "").trim();
+        const rawDevKey = String((body && body.excludeDeviceKey) || "").trim();
+        const pushText = Array.isArray(msg.photos) && msg.photos.length ? (text ? ("📷 사진 · " + text) : "📷 사진") : text;
+        const pushBody = ((replyToId ? ("↩ " + truncateText(replyToText, 40) + " · ") : "") + pushText).slice(0, 500);
+        const pushTask = (async () => {
+          try {
+            const excludeDeviceKeyHash = rawDevKey ? await sha256Hex(rawDevKey) : "";
+            return await sendMemberOnly(env, "📝 나에게", pushBody, { tag: "team4-self-" + id, url: "/?tab=chat&room=self", type: "self_chat", selfId: id, chatId: id }, { onlyAdmin: true, excludeEndpoint, excludeDeviceKeyHash });
+          } catch (e) { return { sent: 0, failed: 0 }; }
+        })();
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(pushTask);
+        else await pushTask;
+      }
+      return jsonResp({ ok: true, message: msg, pushed: notifyPush });
+    }
+    const selfChatM = /^\/api\/self-chat\/(\d+)$/.exec(p);
+    if (selfChatM && request.method === "DELETE") {
+      const id = Number(selfChatM[1]);
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      try { if (!(await ensureSelfChatSchema(env))) return jsonResp({ ok: false, message: "나에게 저장소를 사용할 수 없어요" }, 503); } catch (e) { return jsonResp({ ok: false, message: "나에게 저장소를 사용할 수 없어요" }, 503); }
+      const row = await env.DB.prepare("SELECT * FROM self_chat_messages WHERE id = ?").bind(id).first().catch(() => null);
+      if (!row) return jsonResp({ ok: false, message: "메시지를 찾을 수 없어요" }, 404);
+      await env.DB.prepare("DELETE FROM self_chat_messages WHERE id = ?").bind(id).run();
+      const keys = parsePhotoKeys(row.photos_json);
+      if (keys.length && r2Ready(env)) { try { await env.DEFECTS_R2.delete(keys); } catch (e) {} }
+      return jsonResp({ ok: true, deleted: id });
+    }
+
     // 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 로그인·PIN 없이 읽기 전용(팀원·라인장·관리자 모두 같은 목록)
     if (p === "/api/notices" && request.method === "GET") {
       return jsonResp(await buildNoticesPayload(env, url.searchParams));
@@ -5531,12 +5717,12 @@ export default {
       }
       const nowStr = new Date().toISOString();
       const ins = await env.DB.prepare("INSERT INTO scheduled_pushes (title, body, repeat_type, interval_days, start_date, start_time, end_date, enabled, next_run_at, last_sent_at, last_sent_key, only_admin, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-        .bind(s.title, s.body, s.repeat_type, s.interval_days, s.start_date, s.start_time, s.end_date, enabled, nextRunAt, immediate ? nowStr : "", "", Number(s.only_admin) === 1 ? 1 : 0, nowStr, nowStr).run();
+        .bind(s.title, s.body, s.repeat_type, s.interval_days, s.start_date, s.start_time, s.end_date, enabled, nextRunAt, immediate ? nowStr : "", "", 0, nowStr, nowStr).run();
       const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
       let sentCount = 0, failedCount = 0;
       if (immediate && id) {
-        // only_admin=1 이면 관리자(role === 'admin') 구독으로만 즉시 발송 · 0 이면 팀원·라인장 전체
-        const out = await sendMemberOnly(env, s.title, s.body, { tag: "team4-sched-" + id }, { onlyAdmin: Number(s.only_admin) === 1 });
+        // 2026-12-31.17: 예약 메시지는 항상 전체 발송(팀원·라인장 · 관리자 제외) — '나에게 보내기' 옵션은 삭제되어 only_admin=0 고정
+        const out = await sendMemberOnly(env, s.title, s.body, { tag: "team4-sched-" + id });
         sentCount = out.sent; failedCount = out.failed;
         await addPushHistory(env, { kind: "scheduled", schedule_id: id, title: s.title, body: s.body, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
         await env.DB.prepare("UPDATE scheduled_pushes SET last_sent_key = ?, last_sent_at = ?, updated_at = ? WHERE id = ?").bind(id + ":" + base, nowStr, nowStr, id).run();
@@ -5561,11 +5747,10 @@ export default {
       if (!curRaw) return jsonResp({ ok: false, message: "예약을 찾을 수 없어요" }, 404);
       const cur = schedRowToJson(curRaw);
       const hasContentEdit = ["title", "body", "repeat_type", "interval_days", "start_date", "start_time", "end_date"].some((k) => Object.prototype.hasOwnProperty.call(body, k));
-      // 2026-12-31.1: only_admin 은 다음 발송 시각(next_run_at)을 다시 계산하지 않는다 — 바뀐 발송 대상만 저장
-      const hasOnlyAdminEdit = Object.prototype.hasOwnProperty.call(body, "only_admin");
+      // 2026-12-31.17: 예약 메시지 '나에게 보내기' 옵션 삭제 — only_admin 은 항상 0(전체 발송)으로 저장한다(레거시 only_admin=1 행도 수정 시 전체로 정리)
       const wantEnabled = Object.prototype.hasOwnProperty.call(body, "enabled") ? (body.enabled === true || body.enabled === 1 || body.enabled === "true") : cur.enabled;
       const merged = Object.assign({}, cur, body);
-      const v = (hasContentEdit || hasOnlyAdminEdit) ? validateScheduleBody(merged) : { value: cur };
+      const v = hasContentEdit ? validateScheduleBody(merged) : { value: Object.assign({}, cur, { only_admin: 0 }) };
       if (v.error) return jsonResp({ ok: false, message: v.error }, 400);
       const next = v.value;
       const enabled = wantEnabled;
@@ -5580,7 +5765,7 @@ export default {
       }
       const upd = new Date().toISOString();
       await env.DB.prepare("UPDATE scheduled_pushes SET title=?, body=?, repeat_type=?, interval_days=?, start_date=?, start_time=?, end_date=?, only_admin=?, enabled=?, next_run_at=?, updated_at=? WHERE id=?")
-        .bind(next.title, next.body, next.repeat_type, next.interval_days, next.start_date, next.start_time, next.end_date, Number(next.only_admin) === 1 ? 1 : 0, enabled ? 1 : 0, nextRunAt, upd, id).run();
+        .bind(next.title, next.body, next.repeat_type, next.interval_days, next.start_date, next.start_time, next.end_date, 0, enabled ? 1 : 0, nextRunAt, upd, id).run();
       const row = await env.DB.prepare("SELECT * FROM scheduled_pushes WHERE id = ?").bind(id).first();
       return jsonResp({ ok: true, schedule: schedRowToJson(row) });
     }

@@ -48,8 +48,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.16">
-<!-- 2026-12-31.16: 근퇴 표 기준(52h) 열 삭제 · 출근 앞 근퇴 열 추가(오전반차·오후반차·연차·조퇴·휴가 1줄 배지) -->
+<meta name="team4-version" content="2026-12-31.17">
+<!-- 2026-12-31.17: 팀 채팅 내 관리자 전용 '나에게' 분할 방 추가 · 예약 메시지 나에게 보내기 옵션 삭제 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-light-512.png?v=2026123114">
@@ -1041,17 +1041,7 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .al-chip{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:999px;font-size:10.5px;font-weight:800;background:var(--tint-10);color:var(--accent);border:1px solid var(--tint-line);white-space:nowrap;}
 .al-chip.off{background:var(--panel);color:var(--muted);border-color:var(--line);}
 .al-chip.warn{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line);}
-/* 2026-12-31.1: 예약 메시지 관리자 전용 '나에게 보내기' — 체크박스 행 + '나에게만' 배지 */
-.al-chip.only-admin{background:#ede9fe;color:#4338ca;border-color:rgba(99,102,241,.45);}
-:root[data-theme="dark"] .al-chip.only-admin{background:rgba(129,140,248,.22);color:#c7d2fe;border-color:rgba(129,140,248,.5);}
-.al-only-admin{display:flex;align-items:center;gap:7px;min-height:38px;padding:5px 10px;margin:0 0 8px;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
-.al-only-admin input{width:17px;height:17px;margin:0;accent-color:var(--accent);flex:0 0 auto;}
-.al-only-admin span{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 5px;min-width:0;white-space:normal;line-height:1.3;}
-.al-only-admin em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);}
-.al-only-admin.on{border-color:rgba(99,102,241,.55);background:rgba(99,102,241,.08);color:#4338ca;}
-:root[data-theme="dark"] .al-only-admin.on{background:rgba(129,140,248,.16);color:#c7d2fe;}
-.al-only-admin.on em{color:inherit;opacity:.8;}
-/* 2026-12-31.3: '나에게 보내기' 체크 시 시작 날짜·시간=지금(KST) 자동 · 시작 시각이 지금/지난 시간이면 등록과 동시에 즉시 발송 안내 */
+/* 2026-12-31.17: 예약 메시지 '나에게 보내기' 옵션 삭제 — 시작 시각이 지금/지난 시간이면 등록과 동시에 즉시 발송 안내 */
 .al-past-hint{display:none;margin:-2px 0 8px;padding:7px 10px;border-radius:9px;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn);font-size:11.5px;font-weight:800;line-height:1.3;}
 .al-past-hint.show{display:block;}
 .al-next{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:6px;line-height:1.35;}
@@ -1182,6 +1172,21 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chat-photo-grid.n3{width:176px;}
 .chat-photo-cell{display:block;padding:0;border:none;background:transparent;cursor:zoom-in;border-radius:8px;overflow:hidden;aspect-ratio:1/1;-webkit-tap-highlight-color:transparent;}
 .chat-photo-cell img{display:block;width:100%;height:100%;object-fit:cover;border-radius:8px;background:var(--panel2);}
+
+/* ===== 2026-12-31.17: 알림 탭 상단 [팀 채팅 | 나에게] 분할 방 토글(관리자 전용) · '나에게' 개인 메모 방 ===== */
+.sc-room-bar{display:flex;align-items:center;gap:8px;margin:0 0 8px;}
+.sc-room-tabs{position:relative;flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:0;padding:3px;margin:0;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
+.sc-room-tabs .sc-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:10px;background:var(--seg-active-bg);box-shadow:var(--seg-shadow);transition:transform .18s ease;pointer-events:none;}
+.sc-room-tabs[data-room="self"] .sc-thumb{transform:translateX(100%);}
+.sc-room-tabs .subtab{position:relative;z-index:1;flex:none;height:32px;min-height:32px;background:transparent;box-shadow:none;}
+.sc-room-tabs .subtab.active{background:transparent;box-shadow:none;color:var(--seg-active-ink);font-weight:800;}
+.sc-room-badge{flex:0 0 auto;height:24px;padding:0 9px;display:inline-flex;align-items:center;border-radius:999px;background:var(--tint-10);border:1px solid var(--tint-line);color:var(--accent);font-size:10.5px;font-weight:800;white-space:nowrap;}
+.self-notify-btn{flex:0 0 auto;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+.self-notify-btn.on{border-color:var(--tint-line);background:var(--tint-12);color:var(--accent);}
+.self-msg-actions{display:flex;justify-content:flex-end;gap:4px;margin-top:4px;}
+.self-act-btn{height:22px;padding:0 7px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:10.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.self-act-btn.del{color:var(--danger);border-color:var(--warn-line);}
+.self-photo-loading{display:inline-flex;align-items:center;justify-content:center;width:120px;height:90px;border-radius:10px;background:var(--panel2);border:1px dashed var(--line);color:var(--muted);font-size:11px;font-weight:700;}
 
 /* ===== 2026-12-30.19: 💬 채팅/불량 사진 확대 라이트박스 (공용) ===== */
 .img-lb{position:fixed;inset:0;z-index:9999;background:rgba(4,10,16,.94);display:flex;flex-direction:column;align-items:stretch;justify-content:center;touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;}
@@ -2390,7 +2395,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.16';   // 2026-12-31.16: 근퇴 표 기준(52h) 열 삭제 · 출근 앞 근퇴 열 추가(오전반차·오후반차·연차·조퇴·휴가 1줄 표시)
+const TEAM4_VERSION = '2026-12-31.17';   // 2026-12-31.17: 팀 채팅 내 관리자 전용 '나에게' 분할 방 추가 · 예약 메시지 '나에게 보내기' 옵션 삭제
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -6370,6 +6375,8 @@ function adminHashSet(h){
   try { if (h) localStorage.setItem(ADMIN_HASH_KEY, h); else localStorage.removeItem(ADMIN_HASH_KEY); } catch(e){}
   try { sessionStorage.removeItem(PUSH_PIN_KEY); } catch(e){}
   if (typeof pushState === 'object' && pushState) pushState.hash = h;
+  // 2026-12-31.17: 관리자 잠금/로그아웃 → '나에게' 분할 방을 팀 채팅으로 돌리고 부른 메모 DOM·메모리 사본 삭제
+  if (typeof selfChatReset === 'function') selfChatReset();
   if (typeof syncHeaderButtons === 'function') syncHeaderButtons();
   if (typeof syncAdminExcelBtn === 'function') syncAdminExcelBtn();
   if (typeof notifyEduAdmin === 'function') notifyEduAdmin();
@@ -7169,12 +7176,7 @@ const AL_REPEAT_OPTS = [
   ['interval_days', '지정 기간 반복 (N일 간격)']
 ];
 function alNewForm(){
-  return { title: '', body: '', repeat_type: 'once', interval_days: 3, start_date: todayStr(), start_time: '09:00', end_date: '', only_admin: false };
-}
-// 2026-12-31.3: '나에게 보내기' 체크 시 시작 날짜·시간을 지금(KST)으로 자동 세팅 — 시작 시각이 지금/과거면 등록 즉시 발송 안내
-function alKstNow(){
-  const d = new Date(Date.now() + 9 * 3600 * 1000);
-  return { date: d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()), time: pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes()) };
+  return { title: '', body: '', repeat_type: 'once', interval_days: 3, start_date: todayStr(), start_time: '09:00', end_date: '' };
 }
 function alStartPast(){
   const dEl = $('#alStartDate'), tEl = $('#alStartTime'); if (!dEl || !tEl) return false;
@@ -7228,9 +7230,7 @@ function alReadForm(){
   alertsState.form = {
     title: prevTitle, body: v('alBody'), repeat_type: v('alRepeat') || 'once',
     interval_days: Math.max(1, Math.round(Number(v('alInterval')) || 3)),
-    start_date: v('alStartDate'), start_time: v('alStartTime'), end_date: v('alEndDate'),
-    // 2026-12-31.1: '나에게 보내기' — 체크하면 관리자 기기로만 발송(only_admin=1)
-    only_admin: !!(($('#alOnlyAdmin') || {}).checked)
+    start_date: v('alStartDate'), start_time: v('alStartTime'), end_date: v('alEndDate')
   };
   return alertsState.form;
 }
@@ -7306,8 +7306,7 @@ async function alSaveSchedule(){
     title, body: text, repeat_type: f.repeat_type,
     interval_days: Math.max(1, Math.round(Number(f.interval_days) || 3)),
     start_date: f.start_date, start_time: f.start_time,
-    end_date: f.repeat_type === 'once' ? '' : String(f.end_date || '').trim(),
-    only_admin: !!f.only_admin
+    end_date: f.repeat_type === 'once' ? '' : String(f.end_date || '').trim()
   };
   if (payload.end_date && payload.end_date < payload.start_date){
     alertsState.formMsg = '종료 날짜는 시작 날짜보다 앞설 수 없어요.'; alertsState.formErr = true; renderAlerts(); return;
@@ -7364,7 +7363,7 @@ function alStartEdit(id){
   alertsState.form = {
     title: s.title || '', body: s.body || '', repeat_type: s.repeat_type || 'once',
     interval_days: Number(s.interval_days) || 3, start_date: s.start_date || todayStr(),
-    start_time: s.start_time || '09:00', end_date: s.end_date || '', only_admin: Number(s.only_admin) === 1
+    start_time: s.start_time || '09:00', end_date: s.end_date || ''
   };
   alertsState.formMsg = ''; alertsState.formErr = false;
   renderAlerts();
@@ -8029,6 +8028,8 @@ function chatEnsureLoaded(){
   if (!CHAT.loaded && !CHAT.loading) chatLoad();
 }
 async function chatPollNow(){
+  // 2026-12-31.17: '나에게' 방을 보고 있으면 그 방만 새 메모 확인(팀 채팅 폴링은 잠시 멈춰 익명/누출 없음)
+  if (adminHashGet() && SELF.room === 'self') return selfPollNow();
   if (CHAT.polling || state.tab !== 'alerts') return;
   if (document.visibilityState && document.visibilityState !== 'visible') return;
   if (!CHAT.loaded){ chatEnsureLoaded(); return; }
@@ -8271,6 +8272,7 @@ function bindChatDelegation(){
 function openChatRoom(){
   if (state.tab !== 'alerts') goTab('alerts');
   else renderAlerts();
+  if (adminHashGet() && SELF.room === 'self'){ selfEnsureLoaded(); setTimeout(() => { const sl = $('#selfList'); if (sl) sl.scrollTop = sl.scrollHeight; }, 80); return; }
   if (!CHAT.loaded && !CHAT.loading) chatLoad();
   chatStartPoll();
   setTimeout(() => { const list = $('#chatList'); if (list) list.scrollTop = list.scrollHeight; }, 80);
@@ -8278,19 +8280,454 @@ function openChatRoom(){
 window.__team4Chat = { state: CHAT, send: chatSend, startReply: chatStartReply, cancelReply: chatCancelReply, goto: chatGotoMessage, load: chatLoad, poll: chatPollNow, refresh: chatRefreshDom, roomHTML: chatRoomHTML, listHTML: chatListHTML, open: openChatRoom, press: CHAT_PRESS, addPhotos: chatAddPhotoFiles, removePhoto: chatRemovePhoto, markSeen: chatMarkSeen, seenTs: chatSeenTs, viewing: chatIsViewing };
 window.__team4OpenChat = openChatRoom;
 
+/* ============================================================
+   4-6D. 📝 '나에게' 분할 방 (2026-12-31.17) — 관리자(admin) 전용 · 나만 보임
+   · 알림 탭 상단 [ 팀 채팅 | 나에게 ] 알약 토글 (관리자 인증 시에만 보임 · 라인장·일반 팀원은 토글 자체가 안 보임)
+   · 저장: D1 self_chat_messages (/api/self-chat · 관리자 PIN 해시 필수 · 팀 채팅과 완전 분리 · 공지/엑셀/팀 채팅 어디에도 안 섞임)
+   · 알림 받기 토글 기본 ON → 보내면 role === 'admin' 기기로만 Web Push (내가 보낸 기기는 제외) · OFF 면 조용한 메모
+   · 관리자 잠금/로그아웃 시 자동으로 팀 채팅으로 복귀 + self_chat_messages DOM·메모리 사본 삭제
+   ============================================================ */
+const SELF = {
+  room: 'team', loaded: false, loading: false, error: '', loadingOlder: false,
+  messages: [], latestId: 0, hasMore: false,
+  draft: '', replyTo: null, sending: false, sendErr: '', notifyPush: true,
+  photos: [], photoBusy: false, plusOpen: false,
+  polling: false, lastLoadAt: 0, pendingBottom: true,
+  blobUrls: {}, photoLoading: {}, photoFailed: {}
+};
+function selfRevokePhotos(){
+  try { Object.keys(SELF.blobUrls || {}).forEach(k => { try { URL.revokeObjectURL(SELF.blobUrls[k]); } catch(e){} }); } catch(e){}
+  SELF.blobUrls = {}; SELF.photoLoading = {}; SELF.photoFailed = {};
+}
+// 관리자 잠금/로그아웃 또는 비관리자 렌더 — '나에게' 방 상태·DOM 사본을 완전히 비운다
+function selfChatReset(){
+  selfRevokePhotos();
+  SELF.room = 'team'; SELF.loaded = false; SELF.loading = false; SELF.error = '';
+  SELF.messages = []; SELF.latestId = 0; SELF.hasMore = false;
+  SELF.draft = ''; SELF.replyTo = null; SELF.sending = false; SELF.sendErr = '';
+  SELF.photos = []; SELF.photoBusy = false; SELF.plusOpen = false;
+  SELF.polling = false; SELF.pendingBottom = true; SELF.loadingOlder = false;
+  try { const el = $('#selfRoom'); if (el) el.remove(); } catch(e){}
+}
+function selfMerge(list){
+  if (!Array.isArray(list) || !list.length) return 0;
+  const byId = new Map();
+  for (const m of SELF.messages) if (m && m.id) byId.set(Number(m.id), m);
+  let added = 0;
+  for (const m of list){
+    if (!m || !m.id) continue;
+    const id = Number(m.id);
+    if (!byId.has(id)) added++;
+    byId.set(id, m);
+    if (id > SELF.latestId) SELF.latestId = id;
+  }
+  SELF.messages = Array.from(byId.values()).sort((a, b) => Number(a.id) - Number(b.id));
+  return added;
+}
+function selfQuotePreviewText(m){
+  if (!m) return '';
+  const hasPhotos = Array.isArray(m.photos) && m.photos.length > 0;
+  const body = String(m.body || '').replace(/\s+/g, ' ').trim();
+  if (hasPhotos) return body ? ('📷 사진 · ' + body) : '📷 사진';
+  return String(m.body || '');
+}
+function selfPhotoBlobUrl(key){ return (SELF.blobUrls && SELF.blobUrls[key]) || ''; }
+async function selfFetchPhoto(key){
+  if (!key || !adminHashGet()) return;
+  if (SELF.blobUrls[key] || SELF.photoLoading[key] || SELF.photoFailed[key]) return;
+  SELF.photoLoading[key] = true;
+  try {
+    const res = await fetch('/api/self-chat/photo/' + encodeURIComponent(key), { headers: pushHeaders(), cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    SELF.photoLoading[key] = false;
+    if (!adminHashGet()){ return; }   // 잠금 사이 도착 → 버림
+    try { SELF.blobUrls[key] = URL.createObjectURL(blob); } catch(e){ SELF.photoFailed[key] = true; }
+  } catch(e){ SELF.photoLoading[key] = false; SELF.photoFailed[key] = true; }
+  try { if (state.tab === 'alerts' && adminHashGet() && SELF.room === 'self') selfListRefresh(); } catch(e){}
+}
+function selfEnsurePhotos(){
+  if (!adminHashGet()) return;
+  for (const m of (SELF.messages || [])){
+    for (const p of (m.photos || [])){
+      if (p && p.key && !SELF.blobUrls[p.key] && !SELF.photoLoading[p.key] && !SELF.photoFailed[p.key]) selfFetchPhoto(p.key);
+    }
+  }
+}
+function selfMsgPhotosHTML(m){
+  const photos = Array.isArray(m.photos) ? m.photos : [];
+  if (!photos.length) return '';
+  const cap = '나에게' + (m.body ? (' · ' + String(m.body).replace(/\s+/g, ' ').slice(0, 40)) : ' · 사진');
+  const cells = photos.map((p, i) => {
+    const url = p && p.key ? selfPhotoBlobUrl(p.key) : '';
+    const inner = url ? `<img src="${esc(url)}" alt="내 사진 ${i + 1}">` : '<span class="self-photo-loading">불러오는 중…</span>';
+    return `<button type="button" class="chat-photo-cell" data-lb-src="${esc(url)}" data-lb-group="self-${Number(m.id)}" data-lb-cap="${esc(cap)}" aria-label="사진 확대 ${i + 1}">${inner}</button>`;
+  }).join('');
+  if (photos.length === 1) return `<div class="chat-photo-grid n2" style="grid-template-columns:minmax(0,1fr);">${cells}</div>`;
+  const cls = photos.length === 3 ? 'n3' : (photos.length === 4 ? 'n4' : 'n2');
+  return `<div class="chat-photo-grid ${cls}">${cells}</div>`;
+}
+function selfMsgHTML(m){
+  const quote = m.reply_to_id
+    ? `<button type="button" class="chat-quote" data-self-goto="${Number(m.reply_to_id)}" title="원래 메모로 이동"><div class="chat-quote-hd">↩ 나에게 답장</div><div class="chat-quote-txt">${esc(m.reply_to_text || '')}</div></button>`
+    : '';
+  const photosHTML = selfMsgPhotosHTML(m);
+  const bodyHTML = m.body ? esc(m.body) : '';
+  const bubbleCls = 'chat-bubble' + (photosHTML ? ' has-photo' : '') + (photosHTML && !m.body ? ' photo-only' : '');
+  const quiet = Number(m.notify_push) === 0 ? '<span class="self-act-btn" style="cursor:default;" title="알림 없이 저장한 메모">🔕 조용히 저장</span>' : '';
+  return `<div class="chat-msg out self-msg" data-self-id="${Number(m.id)}">
+    <div class="chat-col">
+      <div class="chat-bubble-row">
+        <div class="${bubbleCls}">${quote}${bodyHTML}${photosHTML}</div>
+        <span class="chat-time">${esc(chatTimeLabel(m.created_at))}</span>
+      </div>
+      <div class="self-msg-actions">${quiet}<button type="button" class="self-act-btn" data-self-reply="${Number(m.id)}" aria-label="이 메모에 답장">↩ 답장</button><button type="button" class="self-act-btn del" data-self-del="${Number(m.id)}" aria-label="이 메모 삭제">삭제</button></div>
+    </div>
+  </div>`;
+}
+function selfListHTML(){
+  let html = SELF.hasMore ? `<button type="button" class="chat-older" id="selfOlder">↑ 이전 메모 불러오기</button>` : '';
+  if (!SELF.messages.length){
+    html += `<div class="chat-empty">${SELF.error ? esc(SELF.error) : (SELF.loaded ? '나만 보는 메모 공간이에요.<br>첫 메모를 남겨 보세요.' : '불러오는 중…')}</div>`;
+    return html;
+  }
+  let lastDay = '';
+  for (const m of SELF.messages){
+    const p = chatKstParts(m.created_at);
+    const day = p ? p.key : '';
+    if (day && day !== lastDay){
+      lastDay = day;
+      html += `<div class="chat-date" data-self-date="${esc(day)}"><span>${esc(chatDateLabel(m.created_at))}</span></div>`;
+    }
+    html += selfMsgHTML(m);
+  }
+  return html;
+}
+function selfPhotoStripHTML(){
+  const list = Array.isArray(SELF.photos) ? SELF.photos : [];
+  if (!list.length && !SELF.photoBusy) return '';
+  const thumbs = list.map((p, i) => `<span class="chat-photo-thumb"><img src="${esc(p.thumbUrl || p.dataUrl)}" alt="첨부 사진 ${i + 1}"><button type="button" class="chat-photo-rm" data-self-photo-rm="${i}" aria-label="첨부 사진 ${i + 1} 삭제">×</button></span>`).join('');
+  return `<div class="chat-photo-strip" id="selfPhotoStrip">${thumbs}${SELF.photoBusy ? '<span class="chat-photo-busy">변환 중…</span>' : ''}</div>`;
+}
+function selfReplyBarHTML(){
+  const r = SELF.replyTo;
+  if (!r) return '';
+  return `<div class="chat-rb-main"><div class="chat-rb-hd">↩ 나에게 답장</div><div class="chat-rb-txt">${esc(String(r.text || '').replace(/\s+/g, ' '))}</div></div><button type="button" class="chat-rb-x" id="selfReplyCancel" aria-label="답장 취소">✕</button>`;
+}
+function selfRoomToggleHTML(){
+  if (!adminHashGet()) return '';   // 비관리자(라인장·일반 팀원)에게는 '나에게' 방 토글 자체를 그리지 않는다
+  const r = SELF.room === 'self' ? 'self' : 'team';
+  return `<div class="sc-room-bar" id="scRoomBar" data-room-toggle="1">
+    <div class="subtabs sc-room-tabs" id="scRoomTabs" data-room="${r}" role="tablist" aria-label="채팅방 전환">
+      <span class="sc-thumb" aria-hidden="true"></span>
+      <button type="button" class="subtab${r === 'team' ? ' active' : ''}" role="tab" aria-selected="${r === 'team' ? 'true' : 'false'}" data-sc-room="team">팀 채팅</button>
+      <button type="button" class="subtab${r === 'self' ? ' active' : ''}" role="tab" aria-selected="${r === 'self' ? 'true' : 'false'}" data-sc-room="self">나에게</button>
+    </div>
+  </div>`;
+}
+function selfRoomHTML(){
+  const cnt = SELF.messages.length;
+  const sub = SELF.error && !SELF.loaded ? '불러오기 실패' : ('관리자 전용 · 나만 보임 · ' + (cnt ? (cnt + '개 메모') : '메모 없음'));
+  return `<div class="chat-room self-room" id="selfRoom" data-self-room="1" data-admin-only="1">
+    <div class="chat-room-hd">
+      <div class="chat-room-title">📝 나에게<span class="chat-room-sub" id="selfRoomSub">${esc(sub)}</span></div>
+      <button type="button" class="self-notify-btn${SELF.notifyPush ? ' on' : ''}" id="selfNotifyBtn" role="switch" aria-checked="${SELF.notifyPush ? 'true' : 'false'}" aria-label="보내면 알림 받기" title="보내면 관리자 기기로만 알림 (지금 쓰는 기기 제외)">${SELF.notifyPush ? '🔔 알림 받기' : '🔕 조용히 저장'}</button>
+    </div>
+    <div class="chat-list" id="selfList" role="log" aria-live="polite" aria-label="나에게 보낸 메모">${selfListHTML()}</div>
+    <div class="chat-inputbar" id="selfInputBar">
+      <div class="chat-replybar hidden" id="selfReplyBar"></div>
+      ${selfPhotoStripHTML()}
+      <div class="chat-err" id="selfErr">${esc(SELF.sendErr || '')}</div>
+      <div class="chat-inrow">
+        <button type="button" class="chat-plus-btn" id="selfPlusBtn" aria-label="사진 첨부" aria-haspopup="menu" aria-expanded="${SELF.plusOpen ? 'true' : 'false'}">＋</button>
+        <div class="chat-plus-pop${SELF.plusOpen ? '' : ' hidden'}" id="selfPlusPop" role="menu">
+          <button type="button" class="chat-plus-opt" id="selfPickCam" role="menuitem">📷 사진 찍기</button>
+          <button type="button" class="chat-plus-opt" id="selfPickLib" role="menuitem">🖼️ 사진첩</button>
+        </div>
+        <input type="file" id="selfCamInput" accept="image/*" capture="environment" style="display:none;">
+        <input type="file" id="selfLibInput" accept="image/*" multiple style="display:none;">
+        <input type="text" class="chat-input" id="selfInput" maxlength="1000" placeholder="나에게 메모…" autocomplete="off" enterkeyhint="send" aria-label="나에게 메모 입력" value="${esc(SELF.draft || '')}">
+        <button type="button" class="chat-send" id="selfSend"${SELF.sending ? ' disabled' : ''}>전송</button>
+      </div>
+    </div>
+  </div>`;
+}
+function selfPatchPlusPop(){
+  const pop = $('#selfPlusPop'); if (pop) pop.classList.toggle('hidden', !SELF.plusOpen);
+  const btn = $('#selfPlusBtn'); if (btn) btn.setAttribute('aria-expanded', SELF.plusOpen ? 'true' : 'false');
+}
+function selfPatchReplyBar(){
+  const bar = $('#selfReplyBar'); if (!bar) return;
+  const r = SELF.replyTo;
+  bar.innerHTML = r ? selfReplyBarHTML() : '';
+  bar.classList.toggle('hidden', !r);
+}
+function selfPatchPhotoStrip(){
+  const bar = $('#selfInputBar'); if (!bar) return;
+  let strip = $('#selfPhotoStrip');
+  const html = selfPhotoStripHTML();
+  if (!html){ if (strip) strip.remove(); return; }
+  const tmp = document.createElement('div'); tmp.innerHTML = html;
+  const next = tmp.firstElementChild;
+  if (strip) strip.replaceWith(next);
+  else { const err = $('#selfErr'); if (err && err.parentNode) err.parentNode.insertBefore(next, err); else bar.appendChild(next); }
+}
+function selfPatchNotifyBtn(){
+  const nb = $('#selfNotifyBtn'); if (!nb) return;
+  nb.classList.toggle('on', !!SELF.notifyPush);
+  nb.setAttribute('aria-checked', SELF.notifyPush ? 'true' : 'false');
+  nb.textContent = SELF.notifyPush ? '🔔 알림 받기' : '🔕 조용히 저장';
+}
+function selfListRefresh(){
+  const list = $('#selfList'); if (!list) return;
+  const atBottom = SELF.pendingBottom || list.clientHeight === 0 || (list.scrollHeight - list.scrollTop - list.clientHeight) < 60;
+  list.innerHTML = selfListHTML();
+  const sub = $('#selfRoomSub');
+  if (sub) sub.textContent = SELF.error && !SELF.loaded ? '불러오기 실패' : ('관리자 전용 · 나만 보임 · ' + (SELF.messages.length ? (SELF.messages.length + '개 메모') : '메모 없음'));
+  if (atBottom){ SELF.pendingBottom = true; if (list.clientHeight > 0){ list.scrollTop = list.scrollHeight; SELF.pendingBottom = false; } }
+  selfPatchReplyBar(); selfPatchPhotoStrip(); selfPatchNotifyBtn();
+  selfEnsurePhotos();
+}
+async function selfAddPhotoFiles(files){
+  if (SELF.photoBusy) return;
+  const incoming = Array.from(files || []).filter(Boolean);
+  if (!incoming.length) return;
+  const room = 4 - (SELF.photos || []).length;
+  if (room <= 0){ toast('사진은 최대 4장까지 첨부할 수 있어요'); return; }
+  const use = incoming.slice(0, room);
+  if (incoming.length > room) toast('사진은 최대 4장까지 첨부할 수 있어요');
+  SELF.photoBusy = true; selfPatchPhotoStrip();
+  for (const f of use){
+    try {
+      const p = await resizeImageFile(f);
+      if (SELF.photos.length >= 4) break;
+      SELF.photos.push({ dataUrl: p.dataUrl, thumbUrl: p.thumbUrl, width: p.width, height: p.height, bytes: p.bytes });
+    } catch(e){ const errEl = $('#selfErr'); if (errEl) errEl.textContent = (e && e.message) || '사진 첨부 실패'; }
+  }
+  SELF.photoBusy = false; selfPatchPhotoStrip();
+}
+function selfRemovePhoto(i){
+  if (i >= 0 && i < (SELF.photos || []).length){ SELF.photos.splice(i, 1); selfPatchPhotoStrip(); }
+}
+async function selfLoad(force){
+  if (!adminHashGet()) return;
+  if (SELF.loading) return;
+  if (SELF.loaded && !force) return;
+  SELF.loading = true; SELF.error = '';
+  try {
+    const res = await fetch('/api/self-chat?limit=' + CHAT_LIMIT, { headers: pushHeaders(), cache: 'no-store' });
+    if (res.status === 401){ SELF.loading = false; adminHashSet(''); toast('관리자 인증이 필요해요'); return; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
+    if (!adminHashGet() || SELF.room !== 'self'){ SELF.loading = false; return; }   // 그 사이 잠금 또는 방 이동 → 늦게 온 응답 버림
+    const list = Array.isArray(j.messages) ? j.messages : [];
+    SELF.messages = list.slice().sort((a, b) => Number(a.id) - Number(b.id));
+    SELF.latestId = Number(j.latestId) || (list.length ? Number(list[list.length - 1].id) : 0);
+    SELF.hasMore = !!j.hasMore;
+    SELF.loaded = true; SELF.lastLoadAt = Date.now();
+  } catch(e){
+    SELF.error = '나에게 불러오기 실패: ' + ((e && e.message) || e);
+  }
+  SELF.loading = false;
+  if (state.tab === 'alerts' && adminHashGet() && SELF.room === 'self') selfListRefresh();
+}
+function selfEnsureLoaded(){ if (!SELF.loaded && !SELF.loading) selfLoad(); }
+function selfStartPolling(){ try { chatStartPoll(); } catch(e){} }
+async function selfPollNow(){
+  if (SELF.polling || state.tab !== 'alerts' || SELF.room !== 'self' || !adminHashGet()) return;
+  if (document.visibilityState && document.visibilityState !== 'visible') return;
+  if (!SELF.loaded){ selfEnsureLoaded(); return; }
+  SELF.polling = true;
+  try {
+    const res = await fetch('/api/self-chat?after_id=' + (Number(SELF.latestId) || 0) + '&limit=200', { headers: pushHeaders(), cache: 'no-store' });
+    if (res.status === 401){ SELF.polling = false; adminHashSet(''); toast('관리자 인증이 필요해요'); return; }
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j && j.ok && adminHashGet() && SELF.room === 'self'){
+      const list = Array.isArray(j.messages) ? j.messages : [];
+      const added = selfMerge(list);
+      if (Number(j.latestId) > SELF.latestId) SELF.latestId = Number(j.latestId);
+      if (added) selfListRefresh();
+      SELF.lastLoadAt = Date.now();
+    }
+  } catch(e){}
+  SELF.polling = false;
+}
+async function selfLoadOlder(){
+  if (SELF.loadingOlder || !SELF.hasMore || !SELF.messages.length) return false;
+  SELF.loadingOlder = true;
+  const listEl = $('#selfList');
+  const before = listEl ? listEl.scrollHeight : 0;
+  let ok = false;
+  try {
+    const res = await fetch('/api/self-chat?before_id=' + Number(SELF.messages[0].id) + '&limit=100', { headers: pushHeaders(), cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j && j.ok){
+      const list = Array.isArray(j.messages) ? j.messages : [];
+      SELF.hasMore = !!j.hasMore;
+      if (list.length){
+        selfMerge(list);
+        ok = true;
+        const le = $('#selfList');
+        if (le){ le.innerHTML = selfListHTML(); le.scrollTop += (le.scrollHeight - before); selfEnsurePhotos(); }
+      }
+    }
+  } catch(e){}
+  SELF.loadingOlder = false;
+  return ok;
+}
+function selfStartReply(id){
+  const m = SELF.messages.find(x => Number(x.id) === Number(id));
+  if (!m) return;
+  SELF.replyTo = { id: Number(m.id), text: selfQuotePreviewText(m) };
+  SELF.sendErr = '';
+  const errEl = $('#selfErr'); if (errEl) errEl.textContent = '';
+  try { if (navigator.vibrate) navigator.vibrate(15); } catch(e){}
+  selfPatchReplyBar();
+  const inp = $('#selfInput'); if (inp){ try { inp.focus(); } catch(e){} }
+}
+function selfCancelReply(){ SELF.replyTo = null; selfPatchReplyBar(); }
+function selfGotoMessage(id){
+  id = Number(id); if (!id) return;
+  const el = document.querySelector('.self-msg[data-self-id="' + id + '"]');
+  if (!el){ toast('원래 메모를 찾을 수 없어요'); return; }
+  try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch(e){ try { el.scrollIntoView(); } catch(e2){} }
+  el.classList.remove('hl'); void el.offsetWidth; el.classList.add('hl');
+  clearTimeout(SELF.highlightTimer);
+  SELF.highlightTimer = setTimeout(() => { try { el.classList.remove('hl'); } catch(e){} }, 1500);
+}
+async function selfSend(){
+  if (SELF.sending) return;
+  if (!adminHashGet()){ selfChatReset(); renderAlerts(); return; }
+  const inp = $('#selfInput');
+  const text = String((inp ? inp.value : SELF.draft) || '').trim();
+  const errEl = $('#selfErr');
+  const photos = Array.isArray(SELF.photos) ? SELF.photos.slice() : [];
+  if (!text && !photos.length){ if (errEl) errEl.textContent = '메모 내용이나 사진을 첨부해 주세요'; return; }
+  if (SELF.photoBusy){ if (errEl) errEl.textContent = '사진 변환 중이에요. 잠시 후 다시 보내 주세요'; return; }
+  SELF.sending = true;
+  if (errEl) errEl.textContent = '';
+  const sendBtn = $('#selfSend'); if (sendBtn) sendBtn.disabled = true;
+  const payload = {
+    body: text, notifyPush: !!SELF.notifyPush,
+    replyToId: SELF.replyTo ? Number(SELF.replyTo.id) : null,
+    excludeEndpoint: (pushState && pushState.endpoint) || (typeof savedPushEndpoint === 'function' ? savedPushEndpoint() : ''),
+    excludeDeviceKey: (typeof presenceDeviceId === 'function') ? presenceDeviceId() : '',
+    photos: photos.map(p => p.dataUrl)
+  };
+  try {
+    const res = await fetch('/api/self-chat', { method: 'POST', headers: pushHeaders(), body: JSON.stringify(payload) });
+    if (res.status === 401){ SELF.sending = false; adminHashSet(''); toast('관리자 인증이 필요해요'); return; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || ('전송 실패 (HTTP ' + res.status + ')'));
+    if (j.message) selfMerge([j.message]);
+    SELF.draft = ''; SELF.replyTo = null; SELF.sendErr = ''; SELF.photos = []; SELF.plusOpen = false;
+    if (inp) inp.value = '';
+    SELF.sending = false;
+    if (sendBtn) sendBtn.disabled = false;
+    selfListRefresh();
+    const list = $('#selfList'); if (list){ list.scrollTop = list.scrollHeight; SELF.pendingBottom = false; }
+  } catch(e){
+    SELF.sending = false;
+    if (sendBtn) sendBtn.disabled = false;
+    SELF.sendErr = '전송 실패: ' + ((e && e.message) || e);
+    if (errEl) errEl.textContent = SELF.sendErr;
+  }
+}
+async function selfDelete(id){
+  id = Number(id); if (!id) return;
+  let go = true;
+  try { go = window.confirm('이 메모를 삭제할까요?'); } catch(e){ go = true; }
+  if (!go) return;
+  try {
+    const res = await fetch('/api/self-chat/' + id, { method: 'DELETE', headers: pushHeaders(), body: '{}' });
+    if (res.status === 401){ adminHashSet(''); toast('관리자 인증이 필요해요'); return; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) throw new Error((j && j.message) || '삭제 실패');
+    SELF.messages = SELF.messages.filter(m => Number(m.id) !== id);
+    selfListRefresh();
+    toast('메모를 삭제했어요');
+  } catch(e){ toast('삭제 실패: ' + ((e && e.message) || e)); }
+}
+function selfSwitchRoom(room){
+  room = room === 'self' ? 'self' : 'team';
+  if (room === 'self' && !adminHashGet()){ selfChatReset(); renderAlerts(); return; }
+  // 방을 옮겨도 초안은 각 방에 그대로 남는다
+  const ci = $('#chatInput'); if (ci && SELF.room !== 'self') CHAT.draft = ci.value;
+  const si = $('#selfInput'); if (si && SELF.room === 'self') SELF.draft = si.value;
+  if (room === SELF.room) return;
+  SELF.room = room;
+  SELF.plusOpen = false; CHAT.plusOpen = false;
+  renderAlerts();
+  if (room === 'self') selfEnsureLoaded();
+  setTimeout(() => { const list = room === 'self' ? $('#selfList') : $('#chatList'); if (list) list.scrollTop = list.scrollHeight; }, 40);
+}
+function bindSelfDelegation(){
+  const pane = $('#pane-alerts'); if (!pane || pane._selfBound) return;
+  pane._selfBound = true;
+  pane.addEventListener('click', (e) => {
+    const t = e.target; if (!t || !t.closest) return;
+    const roomBtn = t.closest('[data-sc-room]');
+    if (roomBtn){ selfSwitchRoom(roomBtn.dataset.scRoom); return; }
+    if (t.closest('#selfNotifyBtn')){
+      SELF.notifyPush = !SELF.notifyPush; selfPatchNotifyBtn();
+      toast(SELF.notifyPush ? '메모를 보내면 관리자 기기로만 알림이 와요' : '알림 없이 조용히 저장해요');
+      return;
+    }
+    if (t.closest('#selfPlusBtn')){ SELF.plusOpen = !SELF.plusOpen; selfPatchPlusPop(); return; }
+    if (t.closest('#selfPickCam')){ SELF.plusOpen = false; selfPatchPlusPop(); const ci = $('#selfCamInput'); if (ci) ci.click(); return; }
+    if (t.closest('#selfPickLib')){ SELF.plusOpen = false; selfPatchPlusPop(); const li = $('#selfLibInput'); if (li) li.click(); return; }
+    const rmPhoto = t.closest('[data-self-photo-rm]');
+    if (rmPhoto){ selfRemovePhoto(Number(rmPhoto.dataset.selfPhotoRm)); return; }
+    if (SELF.plusOpen && !t.closest('#selfPlusPop')){ SELF.plusOpen = false; selfPatchPlusPop(); }
+    const replyBtn = t.closest('[data-self-reply]'); if (replyBtn){ selfStartReply(Number(replyBtn.dataset.selfReply)); return; }
+    const delBtn = t.closest('[data-self-del]'); if (delBtn){ selfDelete(Number(delBtn.dataset.selfDel)); return; }
+    const quote = t.closest('[data-self-goto]'); if (quote){ selfGotoMessage(Number(quote.dataset.selfGoto)); return; }
+    if (t.closest('#selfSend')){ selfSend(); return; }
+    if (t.closest('#selfReplyCancel')){ selfCancelReply(); return; }
+    if (t.closest('#selfOlder')){ selfLoadOlder(); return; }
+  });
+  pane.addEventListener('change', (e) => {
+    const t = e.target; if (!t) return;
+    if (t.id === 'selfCamInput' || t.id === 'selfLibInput'){
+      const fs = Array.from(t.files || []);
+      t.value = '';
+      if (fs.length) selfAddPhotoFiles(fs);
+    }
+  });
+  pane.addEventListener('input', (e) => {
+    const t = e.target; if (!t) return;
+    if (t.id === 'selfInput'){ SELF.draft = t.value; const err = $('#selfErr'); if (err && err.textContent) err.textContent = ''; }
+  });
+  pane.addEventListener('keydown', (e) => {
+    const t = e.target; if (!t || e.key !== 'Enter' || e.isComposing) return;
+    if (t.id === 'selfInput'){ e.preventDefault(); selfSend(); }
+  });
+  pane.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'selfList') SELF.pendingBottom = false; }, true);
+}
+window.__team4Self = { state: SELF, reset: selfChatReset, switchRoom: selfSwitchRoom, send: selfSend, load: selfLoad, poll: selfPollNow, delete: selfDelete, roomHTML: selfRoomHTML, listHTML: selfListHTML, toggleHTML: selfRoomToggleHTML, viewing: () => !!(adminHashGet() && SELF.room === 'self') };
+
 function renderAlerts(){
   markPaneFresh('alerts');
   const pane = paneElFor('alerts');
   const built = pane.querySelector('#chatRoom');
   const ae = document.activeElement;
+  const isAdmin = !!adminHashGet();
+  // 2026-12-31.17: 관리자 세션이 풀렸으면 '나에게' 방 상태·DOM 사본을 즉시 비우고 팀 채팅으로 복귀
+  if (!isAdmin && (SELF.room === 'self' || SELF.messages.length || SELF.loaded)) selfChatReset();
+  const selfMode = isAdmin && SELF.room === 'self';
+  // '나에게' 입력 중에도 전체를 다시 그리지 않는다 — 목록만 갱신(입력 포커스·커서·키보드 유지)
+  if (selfMode && ae && pane.contains(ae) && ae.closest && ae.closest('#selfInputBar')){
+    try { selfListRefresh(); } catch(e){}
+    return;
+  }
   // 채팅 입력 중에는 전체를 다시 그리지 않는다 — 입력 포커스·커서·키보드 유지(목록·답장 막대만 갱신)
   if (built && ae && pane.contains(ae) && ae.closest && ae.closest('#chatInputBar')){
     try { chatRefreshDom(false); } catch(e){}
     return;
   }
-  const isAdmin = !!adminHashGet();
   if (isAdmin){ if (!alertsState.loaded && !alertsState.loading && !alertsState.error) alLoad(); }
-  try { chatEnsureLoaded(); chatStartPoll(); } catch(e){}
+  if (selfMode){ try { selfEnsureLoaded(); selfStartPolling(); } catch(e){} }
+  else { try { chatEnsureLoaded(); chatStartPoll(); } catch(e){} }
   const prevList = pane.querySelector('#chatList');
   const prevHadLayout = !!(prevList && prevList.clientHeight > 0);
   const prevListAtBottom = !prevList || !prevHadLayout || CHAT.pendingBottom || (prevList.scrollHeight - prevList.scrollTop - prevList.clientHeight) < 60;
@@ -8319,7 +8756,6 @@ function renderAlerts(){
         ${customTitle ? `<div class="al-item-subtle">${esc(customTitle)}</div>` : ''}
         <div class="al-meta">
           <span class="al-chip">${esc(alRepeatLabel(s))}</span>
-          ${Number(s.only_admin) === 1 ? '<span class="al-chip only-admin" data-only-admin="1">나에게만</span>' : '<span class="al-chip off" data-only-admin="0">전체</span>'}
           ${statusChip}
           <span class="al-chip off">${s.end_date ? '종료 ' + esc(s.end_date) : '종료 없음'}</span>
         </div>
@@ -8391,7 +8827,6 @@ function renderAlerts(){
         </div>
         <div class="al-past-hint" id="alPastHint" role="status">지금/지난 시간 · 등록 즉시 발송</div>
         <div class="al-field${isOnce ? ' hidden' : ''}" id="alEndRow"><label for="alEndDate">반복 종료 날짜 <span class="al-opt">(선택 · 비우면 계속)</span></label><input type="date" id="alEndDate" value="${esc(f.end_date || '')}"></div>
-        <label class="al-only-admin${f.only_admin ? ' on' : ''}" for="alOnlyAdmin"><input type="checkbox" id="alOnlyAdmin"${f.only_admin ? ' checked' : ''}><span>나에게 보내기 <em>관리자만 수신 (라인장·일반 팀원 제외)</em></span></label>
         <div class="al-actions${isEdit ? ' al-split' : ''}">
           ${isEdit ? '<button type="button" class="al-btn" id="alCancelEdit">취소</button>' : ''}
           <button type="button" class="al-btn primary" id="alSave" ${alertsState.saving ? 'disabled' : ''}>${alertsState.saving ? '저장 중…' : (isEdit ? '수정 저장' : '예약 등록')}</button>
@@ -8413,7 +8848,8 @@ function renderAlerts(){
     adminHTML = '<div id="alAdminArea" data-alerts-admin="0"></div>';
   }
 
-  pane.innerHTML = `${chatRoomHTML()}${adminHTML}`;
+  // 2026-12-31.17: 알림 탭 상단에 [ 팀 채팅 | 나에게 ] 토글(관리자만) → '나에게' 방과 팀 채팅방을 전환해 그린다
+  pane.innerHTML = `${selfRoomToggleHTML()}${selfMode ? selfRoomHTML() : chatRoomHTML()}${adminHTML}`;
 
   // 채팅 목록 스크롤 위치 복원(맨 아래 고정 / 읽던 위치 유지) — 숨겨진 패널이면 pendingBottom 으로 남겨 보이면 적용
   const listEl = pane.querySelector('#chatList');
@@ -8425,6 +8861,13 @@ function renderAlerts(){
       listEl.scrollTop = prevListTop;
     }
   }
+  const selfListEl = pane.querySelector('#selfList');
+  if (selfListEl){
+    SELF.pendingBottom = true;
+    if (selfListEl.clientHeight > 0){ selfListEl.scrollTop = selfListEl.scrollHeight; SELF.pendingBottom = false; }
+    try { selfEnsurePhotos(); } catch(e){}
+  }
+  try { selfPatchReplyBar(); selfPatchPhotoStrip(); selfPatchNotifyBtn(); } catch(e){}
   try { chatBindScroll(); chatPatchReplyBar(); } catch(e){}
   // 2026-12-31.11: 알림 · 팀 채팅 탭을 열면 채팅방이 보이므로 최신 메시지까지 읽음 처리 → 헤더 배지에서 채팅 몫 제거
   try { if (chatIsViewing()) chatMarkSeen(); } catch(e){}
@@ -8443,19 +8886,6 @@ function renderAlerts(){
     const t = alertsState.form.repeat_type;
     const ir = $('#alIntervalRow'); if (ir) ir.classList.toggle('hidden', t !== 'interval_days');
     const er = $('#alEndRow'); if (er) er.classList.toggle('hidden', t === 'once');
-  });
-  const onlyAdminChk = $('#alOnlyAdmin');
-  if (onlyAdminChk) onlyAdminChk.addEventListener('change', () => {
-    const lab = onlyAdminChk.closest('.al-only-admin'); if (lab) lab.classList.toggle('on', !!onlyAdminChk.checked);
-    // 2026-12-31.3: '나에게 보내기' 체크 → 시작 날짜·시간을 지금(KST)으로 자동 세팅
-    if (onlyAdminChk.checked){
-      const n = alKstNow();
-      const dEl = $('#alStartDate'), tEl = $('#alStartTime');
-      if (dEl) dEl.value = n.date;
-      if (tEl) tEl.value = n.time;
-      alReadForm();
-    }
-    alUpdatePastHint();
   });
   ['#alStartDate', '#alStartTime'].forEach((sel) => {
     const el = $(sel); if (!el) return;
@@ -16231,6 +16661,8 @@ function initRealtimeSync(){
       if (d.type === 'team4-push-sync'){
         // 2026-12-30.17: 팀 채팅 알림 → 채팅방이 열려 있으면 즉시 새 메시지 확인(3초 폴링을 기다리지 않음)
         try { if (d.kind === 'team_chat' && state.tab === 'alerts') chatPollNow(); } catch(e){}
+        // 2026-12-31.17: '나에게' 알림 → 관리자·'나에게' 방을 보고 있을 때만 즉시 새 메모 확인
+        try { if (d.kind === 'self_chat' && state.tab === 'alerts' && adminHashGet() && SELF.room === 'self') selfPollNow(); } catch(e){}
         setTimeout(() => { silentCheck({ force: true }); }, 350);
       } else if (d.type === 'team4-siren-alert'){
         // 2026-12-31.4: 열려 있는 앱에서도 위옹위옹 사이렌 소리 + 빨간 테두리·비차단 배너 (새로고침·데이터 다시 불러오기 없음)
@@ -16238,6 +16670,8 @@ function initRealtimeSync(){
         try { showSirenAlertBanner(d.body ? ('🚨 긴급 알림 · ' + d.body) : '🚨 긴급 알림 · 회장님 출몰'); } catch(e){}
       } else if (d.type === 'team4-open-chat'){
         // 2026-12-30.17: 팀 채팅 알림 클릭 → 알림 탭 채팅방 직행 + ack(새로고침 없이 끝냄)
+        // 2026-12-31.17: '나에게' 알림 url(?tab=chat&room=self) → 관리자면 '나에게' 방으로 열기
+        try { if (String(d.url || '').indexOf('room=self') >= 0 && adminHashGet()) SELF.room = 'self'; else if (String(d.url || '').indexOf('room=self') >= 0) SELF.room = 'team'; } catch(e){}
         try { openChatRoom(); } catch(e){}
         try { if (ev.ports && ev.ports[0]) ev.ports[0].postMessage({ type: 'team4-open-chat-ack', chatId: String(d.chatId || ''), at: Date.now() }); } catch(e){}
       } else if (d.type === 'team4-open-defect' && (d.defectId || d.defect_id)){
@@ -16825,7 +17259,7 @@ try {
   const qtab = sp.get('tab');
   const allowed = ['electroless','silver','chem','sarc','loading','defects','edu','options','alerts','attendance'];
   if (qtab === 'bath'){ state.tab = 'electroless'; state.elView = 'stats'; }
-  else if (qtab === 'chat'){ state.tab = 'alerts'; }
+  else if (qtab === 'chat'){ state.tab = 'alerts'; if (sp.get('room') === 'self' && adminHashGet()) SELF.room = 'self'; }
   else if (qtab && allowed.includes(qtab)) state.tab = qtab;
   const dl0 = defectDeepLinkFromUrl();
   if (dl0){
@@ -16840,6 +17274,7 @@ syncAdminExcelBtn();
 syncAlertsTab();
 try { initImageLightbox(); } catch(e){}   // 2026-12-30.19: 공용 사진 확대 라이트박스(핀치 줌·드래그·더블탭)
 try { bindChatDelegation(); } catch(e){}   // 2026-12-30.17: 팀 채팅방 위임(길게 누르기·답장·전송·사진 첨부)
+try { bindSelfDelegation(); } catch(e){}   // 2026-12-31.17: '나에게' 분할 방 위임(전환 토글·메모·사진·답장·삭제)
 bindCalEditHost();
 try { loadUserNameRoster(); } catch(e){}
 try { loadDfAuthors(); } catch(e){}

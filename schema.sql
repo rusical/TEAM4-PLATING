@@ -280,3 +280,18 @@ CREATE TABLE IF NOT EXISTS team_chat_messages (
 -- ALTER TABLE team_chat_messages ADD COLUMN photos_json TEXT NOT NULL DEFAULT '[]';
 CREATE INDEX IF NOT EXISTS idx_team_chat_created ON team_chat_messages(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_team_chat_client ON team_chat_messages(client_id);
+
+-- 2026-12-31.17: 📝 '나에게' 분할 방(관리자 전용 · 나만 보임) — worker_template.js ensureSelfChatSchema() 가 첫 요청 시 동일 문장을 자동 실행한다.
+-- 팀 채팅(team_chat_messages)과 완전히 분리된 표 — /api/chat · /api/notices · 엑셀(팀_채팅기록) 어디에도 섞이지 않는다.
+-- 모든 /api/self-chat* 요청은 관리자 PIN 해시(isAdminPin) 필수 · notify_push=1 이면 role='admin' 기기로만 푸시.
+-- 사진은 R2 selfchat/YYYY/MM/<uuid>.jpg · GET /api/self-chat/photo/<key> (관리자 PIN 필수).
+CREATE TABLE IF NOT EXISTS self_chat_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  body TEXT NOT NULL DEFAULT '',
+  photos_json TEXT NOT NULL DEFAULT '[]',
+  reply_to_id INTEGER,
+  reply_to_text TEXT NOT NULL DEFAULT '',
+  notify_push INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_self_chat_created ON self_chat_messages(created_at DESC, id DESC);
