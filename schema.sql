@@ -297,3 +297,22 @@ CREATE TABLE IF NOT EXISTS self_chat_messages (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_self_chat_created ON self_chat_messages(created_at DESC, id DESC);
+
+-- 2026-12-31.22: 관리자 전용 '로그'(변경 감사 로그 · 되돌리기) — worker_template.js ensureAuditSchema() 가 첫 요청 시 동일 문장을 자동 실행한다.
+-- action: create | update | delete | revert · target: silver_plate | attendance | chem_analysis | defect | loadingbar | ...
+-- before_json / after_json = 변경 전·후 스냅샷(JSON) · reverted_at > 0 이면 이미 되돌린 기록 · created_at = epoch ms
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT '',
+  action TEXT NOT NULL DEFAULT '',
+  target TEXT NOT NULL DEFAULT '',
+  target_id TEXT NOT NULL DEFAULT '',
+  summary TEXT NOT NULL DEFAULT '',
+  before_json TEXT NOT NULL DEFAULT '',
+  after_json TEXT NOT NULL DEFAULT '',
+  reverted_at INTEGER DEFAULT 0,
+  created_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_target ON audit_logs(target, created_at DESC);

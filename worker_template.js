@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.21";
-const TEAM4_UPDATE_NOTE = "근무시간표 인원별 흰색·연한 회색 교대 배경 적용";
+const TEAM4_VERSION = "2026-12-31.22";
+const TEAM4_UPDATE_NOTE = "관리자 전용 개별 메뉴(요약·그래프·로그) 추가 · 5종 곡선 그래프 · 변경 감사 로그 및 되돌리기";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -3198,12 +3198,14 @@ async function handleChemApi(request, env, ctx, url, p) {
         .bind(s.weight_kg, s.added_kg, s.total_kg, s.note, s.author || String(cur.author || ""), now, Number(cur.id)).run();
       const row = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE id = ?").bind(Number(cur.id)).first();
       await bumpSyncRev(env);
+      await recordAudit(env, request, body, { action: "update", target: "silver_plate", targetId: Number(cur.id), summary: admSilverPlateSummary("update", cur, row), before: normalizeSilverPlate(cur), after: normalizeSilverPlate(row) });
       return jsonResp({ ok: true, id: Number(cur.id), updated: true, log: normalizeSilverPlate(row) });
     }
     await env.DB.prepare("INSERT INTO silver_plate_logs (log_date, weight_kg, added_kg, total_kg, note, author, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
       .bind(s.log_date, s.weight_kg, s.added_kg, s.total_kg, s.note, s.author, now, now).run();
     const row = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE log_date = ?").bind(s.log_date).first();
     await bumpSyncRev(env);
+    await recordAudit(env, request, body, { action: "create", target: "silver_plate", targetId: row ? Number(row.id) : 0, summary: admSilverPlateSummary("create", null, row), before: null, after: normalizeSilverPlate(row) });
     return jsonResp({ ok: true, id: row ? Number(row.id) : 0, updated: false, log: normalizeSilverPlate(row) }, 201);
   }
   if (p.startsWith("/api/chem/silver-plate/")) {
@@ -3224,11 +3226,13 @@ async function handleChemApi(request, env, ctx, url, p) {
         .bind(s.log_date, s.weight_kg, s.added_kg, s.total_kg, s.note, s.author || String(cur.author || ""), now, sid).run();
       const row = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE id = ?").bind(sid).first();
       await bumpSyncRev(env);
+      await recordAudit(env, request, body, { action: "update", target: "silver_plate", targetId: sid, summary: admSilverPlateSummary("update", cur, row), before: normalizeSilverPlate(cur), after: normalizeSilverPlate(row) });
       return jsonResp({ ok: true, id: sid, log: normalizeSilverPlate(row) });
     }
     if (method === "DELETE") {
       await env.DB.prepare("DELETE FROM silver_plate_logs WHERE id = ?").bind(sid).run();
       await bumpSyncRev(env);
+      await recordAudit(env, request, null, { action: "delete", target: "silver_plate", targetId: sid, summary: admSilverPlateSummary("delete", cur, null), before: normalizeSilverPlate(cur), after: null });
       return jsonResp({ ok: true, deleted: true, id: sid });
     }
     return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
@@ -3693,6 +3697,7 @@ async function handleChemApi(request, env, ctx, url, p) {
     if (list.length > 1000) return jsonResp({ ok: false, message: "한 번에 1000건까지 저장할 수 있어요" }, 400);
     const now = nowIso();
     let n = 0;
+    const auditBatch = [];
     for (const raw of list) {
       if (!raw || typeof raw !== "object") continue;
       const tankNo = normChemTankNo(raw.tank_no !== undefined ? raw.tank_no : raw.tankNo);
@@ -3716,12 +3721,23 @@ async function handleChemApi(request, env, ctx, url, p) {
         line_id = tRow ? String(tRow.line_id || "silver") : "silver";
       }
       const source = (raw.source === "manual" || raw.source === "mes") ? raw.source : "manual";
+      const prevAn = await env.DB.prepare("SELECT line_id, tank_no, item_name, unit, measured_at, value, source FROM chem_analyses WHERE line_id = ? AND tank_no = ? AND item_name = ? AND measured_at = ?").bind(line_id, tankNo, item_name, measured_at).first();
       await env.DB.prepare("INSERT INTO chem_analyses (line_id, tank_no, item_name, unit, measured_at, value, source, imported_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(line_id, tank_no, item_name, measured_at) DO UPDATE SET value = excluded.value, unit = excluded.unit, source = excluded.source, imported_at = excluded.imported_at")
         .bind(line_id, tankNo, item_name, unit, measured_at, value, source, now).run();
+      if (!prevAn || Number(prevAn.value) !== Number(value)) {
+        auditBatch.push({ action: prevAn ? "update" : "create", target: "chem_analysis", targetId: line_id + "|" + tankNo + "|" + item_name + "|" + measured_at,
+          summary: "약품 " + tankNo + " " + item_name + " " + (prevAn ? (Number(prevAn.value) + "→") : "") + value + (unit ? " " + unit : ""),
+          before: prevAn ? { line_id, tank_no: tankNo, item_name, unit: prevAn.unit || unit, measured_at, value: Number(prevAn.value), source: prevAn.source || "manual" } : null,
+          after: { line_id, tank_no: tankNo, item_name, unit, measured_at, value: Number(value), source } });
+      }
       n++;
     }
     if (!n) return jsonResp({ ok: false, message: "저장할 수 있는 분석값이 없습니다" }, 400);
     await bumpSyncRev(env);
+    try {
+      if (auditBatch.length && auditBatch.length <= 20) { for (const a of auditBatch) await recordAudit(env, request, body, a); }
+      else if (auditBatch.length > 20) await recordAudit(env, request, body, { action: "update", target: "chem_analysis", targetId: "batch", summary: "약품 분석값 " + auditBatch.length + "건 저장", before: null, after: null });
+    } catch (e) {}
     return jsonResp({ ok: true, upserted: n });
   }
 
@@ -4214,6 +4230,11 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     }
     const row = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? AND name = ?").bind(work_date, name).first();
     await bumpSyncRev(env);
+    try {
+      const bRec = cur ? normalizeAttendance(cur) : null;
+      const aRec = normalizeAttendance(row);
+      if (!cur || !attAuditSame(bRec, aRec)) await recordAudit(env, request, body, { action: cur ? "update" : "create", target: "attendance", targetId: aRec ? aRec.id : 0, summary: admAttendanceSummary(bRec, aRec), before: bRec, after: aRec });
+    } catch (e) {}
     return jsonResp({ ok: true, updated: !!cur, record: normalizeAttendance(row) }, cur ? 200 : 201);
   }
 
@@ -4242,8 +4263,10 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     let line = cleanStr(body.line, 20);
     if (!line) line = await attLookupLine(env, name);
     const now = nowIso();
+    const beforeRows = [];
     for (const ds of dates) {
-      const row = await env.DB.prepare("SELECT id FROM team_attendance WHERE work_date = ? AND name = ?").bind(ds, name).first();
+      const row = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? AND name = ?").bind(ds, name).first();
+      if (row) beforeRows.push(normalizeAttendance(row));
       if (row) {
         await env.DB.prepare("UPDATE team_attendance SET line = ?, in_time = '', raw_out_time = '', out_time = '', no_meal = 0, leave_type = 'vacation', updated_at = ? WHERE id = ?")
           .bind(line || "", now, Number(row.id)).run();
@@ -4255,6 +4278,7 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     await bumpSyncRev(env);
     const res = await env.DB.prepare("SELECT * FROM team_attendance WHERE name = ? AND work_date >= ? AND work_date <= ? ORDER BY work_date ASC").bind(name, start, end).all();
     const records = ((res && res.results) || []).map(normalizeAttendance).filter(Boolean);
+    await recordAudit(env, request, body, { action: "update", target: "attendance", targetId: name + ":" + start + "~" + end, summary: "근퇴 " + name + " 휴가 " + start + "~" + end + " (" + dates.length + "일)", before: { kind: "attendance_range", name, start, end, rows: beforeRows }, after: { kind: "attendance_range", name, start, end, rows: records } });
     return jsonResp({ ok: true, count: dates.length, start_date: start, end_date: end, name, records }, 201);
   }
 
@@ -4270,6 +4294,7 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     const enRaw = body.enabled !== undefined ? body.enabled : body.enable;
     const enabled = (enRaw === true || enRaw === 1 || enRaw === "1" || enRaw === "true");
     const now = nowIso();
+    const prevSpRow = await env.DB.prepare("SELECT * FROM attendance_special_weeks WHERE week_start = ?").bind(ws).first().catch(() => null);
     if (enabled) {
       let lh = Number(body.limitHours !== undefined ? body.limitHours : (body.limit_hours !== undefined ? body.limit_hours : ATT_SPECIAL_LIMIT_HOURS));
       if (!Number.isFinite(lh)) lh = ATT_SPECIAL_LIMIT_HOURS;
@@ -4283,6 +4308,11 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     const specialWeeks = await attReadSpecialWeeks(env);
     const row = await env.DB.prepare("SELECT * FROM attendance_special_weeks WHERE week_start = ?").bind(ws).first();
     const special = row ? { week_start: ws, limit_hours: Math.max(1, Number(row.limit_hours) || ATT_SPECIAL_LIMIT_HOURS), updated_by: String(row.updated_by || ""), updated_at: String(row.updated_at || "") } : null;
+    try {
+      const spBefore = prevSpRow ? { kind: "attendance_special_week", week_start: ws, limit_hours: Math.max(1, Number(prevSpRow.limit_hours) || ATT_SPECIAL_LIMIT_HOURS), updated_by: String(prevSpRow.updated_by || ""), updated_at: String(prevSpRow.updated_at || "") } : null;
+      const spAfter = special ? { kind: "attendance_special_week", week_start: special.week_start, limit_hours: special.limit_hours, updated_by: special.updated_by, updated_at: special.updated_at } : null;
+      await recordAudit(env, request, body, { action: enabled ? (prevSpRow ? "update" : "create") : "delete", target: "attendance", targetId: ws, summary: "특별연장 " + ws + " " + (enabled ? ((spAfter ? spAfter.limit_hours : ATT_SPECIAL_LIMIT_HOURS) + "h 켬") : "끔"), before: spBefore, after: spAfter });
+    } catch (e) {}
     return jsonResp({ ok: true, week_start: ws, special, specialWeeks });
   }
 
@@ -4297,6 +4327,7 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     }
     await env.DB.prepare("DELETE FROM team_attendance WHERE id = ?").bind(id).run();
     await bumpSyncRev(env);
+    try { await recordAudit(env, request, null, { action: "delete", target: "attendance", targetId: id, summary: admAttendanceSummary(normalizeAttendance(cur), null), before: normalizeAttendance(cur), after: null }); } catch (e) {}
     return jsonResp({ ok: true, deleted: true, id });
   }
 
@@ -4554,6 +4585,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       const id = Number(mDetail[1]);
       const cur = await getDefectById(env, id);
       if (!cur) return jsonResp({ ok: false, message: "불량을 찾을 수 없습니다" }, 404);
+      const defectBeforeRaw = await env.DB.prepare("SELECT * FROM defects WHERE id = ?").bind(id).first().catch(() => null);
       const now = nowIso();
       const title = body.title !== undefined ? cleanStr(body.title, 120) : cur.title;
       if (!title) return jsonResp({ ok: false, message: "불량명을 입력해 주세요" }, 400);
@@ -4578,6 +4610,11 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       if (keyword) await env.DB.prepare("INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES (?, ?)").bind(keyword, now).run();
       await env.DB.prepare("UPDATE defects SET line=?, title=?, author=?, keyword=?, est_cause=?, est_action=?, final_cause=?, final_action=?, approved_comment_id=?, status=?, approved_at=?, updated_at=? WHERE id=?").bind(line, title, author, keyword, est_cause, est_action, final_cause, final_action, approved_comment_id, status, approved_at, now, id).run();
       const updated = await getDefectById(env, id);
+      try {
+        const defectAfterRaw = await env.DB.prepare("SELECT * FROM defects WHERE id = ?").bind(id).first();
+        const sum = (cur.status !== updated.status) ? ("불량 #" + id + (updated.status === "approved" ? " 승인 · " : " 승인 해제 · ") + truncateText(updated.title, 30)) : ("불량 #" + id + " 수정 · " + truncateText(updated.title, 30));
+        await recordAudit(env, request, body, { action: "update", target: "defect", targetId: id, summary: sum, before: defectBeforeRaw || null, after: defectAfterRaw || null });
+      } catch (e) {}
       return jsonResp({ ok: true, defect: updated });
     }
     if (method === "DELETE") {
@@ -4586,6 +4623,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       const id = Number(mDetail[1]);
       const cur = await getDefectById(env, id);
       if (!cur) return jsonResp({ ok: true, deleted: false, message: "이미 삭제된 불량입니다" });
+      const defectBeforeRawDel = await env.DB.prepare("SELECT * FROM defects WHERE id = ?").bind(id).first().catch(() => null);
       // 2026-12-30.19: 댓글 사진·원인 규명 사진도 함께 정리
       const commentsBefore = await getDefectComments(env, id);
       await env.DB.prepare("DELETE FROM defect_cause_photos WHERE defect_id = ?").bind(id).run();
@@ -4599,6 +4637,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
         const keys = [...new Set([cur.image_key, cur.thumb_key, ...defectPhotoKeys, ...commentPhotoKeys].filter(Boolean))];
         if (keys.length) { try { await env.DEFECTS_R2.delete(keys); } catch (e) {} }
       }
+      try { await recordAudit(env, request, null, { action: "delete", target: "defect", targetId: id, summary: "불량 #" + id + " 삭제 · " + truncateText(cur.title, 30), before: defectBeforeRawDel || null, after: null }); } catch (e) {}
       return jsonResp({ ok: true, deleted: true });
     }
     return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
@@ -4664,6 +4703,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     const id = Number(mApprove[1]);
     const cur = await getDefectById(env, id);
     if (!cur) return jsonResp({ ok: false, message: "불량을 찾을 수 없습니다" }, 404);
+    const defectBeforeRawAp = await env.DB.prepare("SELECT * FROM defects WHERE id = ?").bind(id).first().catch(() => null);
     const commentId = normalizeCommentId(body.comment_id);
     let comment = null;
     if (commentId) {
@@ -4681,6 +4721,10 @@ async function handleDefectsApi(request, env, ctx, url, p) {
     await env.DB.prepare("INSERT OR IGNORE INTO defect_keywords(keyword, created_at) VALUES (?, ?)").bind(keyword, now).run();
     await env.DB.prepare("UPDATE defects SET final_cause=?, final_action=?, keyword=?, approved_comment_id=?, status='approved', approved_at=?, updated_at=? WHERE id=?").bind(final_cause, final_action, keyword, commentId, now, now, id).run();
     const updated = await getDefectById(env, id);
+    try {
+      const defectAfterRawAp = await env.DB.prepare("SELECT * FROM defects WHERE id = ?").bind(id).first();
+      await recordAudit(env, request, body, { action: "update", target: "defect", targetId: id, summary: "불량 #" + id + " 승인 · " + truncateText(cur.title, 30), before: defectBeforeRawAp || null, after: defectAfterRawAp || null });
+    } catch (e) {}
     const comments = await getDefectComments(env, id);
     const causePhotosAfterApprove = await getDefectCausePhotos(env, id);
     runPushInBackground(env, ctx, ["member", "admin"], {
@@ -4720,6 +4764,446 @@ async function handleDefectsApi(request, env, ctx, url, p) {
   }
 
   return jsonResp({ ok: false, message: "Not Found" }, 404);
+}
+
+
+/* ---------- 2026-12-31.22: 감사 로그 요약 문구 헬퍼 ---------- */
+function admSpWeight(r) {
+  if (!r) return null;
+  const t = (r.total_kg === null || r.total_kg === undefined || String(r.total_kg).trim() === "") ? NaN : Number(r.total_kg);
+  if (Number.isFinite(t) && t > 0) return t;
+  const w = Number(r.weight_kg);
+  return Number.isFinite(w) ? w : null;
+}
+function admFmtKg(v) { return (v === null || v === undefined || !Number.isFinite(Number(v))) ? "—" : String(Math.round(Number(v) * 100) / 100); }
+function admSilverPlateSummary(action, beforeRow, afterRow) {
+  const d = String((afterRow && afterRow.log_date) || (beforeRow && beforeRow.log_date) || "");
+  if (action === "delete") return "은판 " + d + " 기록 삭제 (총무게 " + admFmtKg(admSpWeight(beforeRow)) + ")";
+  const nv = admFmtKg(admSpWeight(afterRow));
+  if (action === "create" || !beforeRow) return "은판 " + d + " 기록 추가 (총무게 " + nv + ")";
+  return "은판 " + d + " 총무게 " + admFmtKg(admSpWeight(beforeRow)) + "→" + nv;
+}
+const ATT_LEAVE_LABEL_KO = { am_half: "오전반차", pm_half: "오후반차", annual: "연차", early: "조퇴", vacation: "휴가" };
+function attAuditRangeText(r) {
+  if (!r) return "";
+  const lt = attNormLeave(r.leave_type);
+  if (lt) return ATT_LEAVE_LABEL_KO[lt] || lt;
+  if (!r.in_time && !r.out_time) return "시간 없음";
+  return (r.in_time || "--:--") + "~" + (r.out_time || "--:--");
+}
+function admAttendanceSummary(beforeRec, afterRec) {
+  const r = afterRec || beforeRec || {};
+  const who = r.name || "", d = r.work_date || "";
+  if (!afterRec) return "근퇴 " + who + " " + d + " 기록 삭제 (" + attAuditRangeText(beforeRec) + ")";
+  if (!beforeRec) return "근퇴 " + who + " " + d + " " + attAuditRangeText(afterRec) + " 기록 추가";
+  return "근퇴 " + who + " " + d + " " + attAuditRangeText(beforeRec) + "→" + attAuditRangeText(afterRec);
+}
+function attAuditSame(b, a) {
+  if (!b || !a) return false;
+  return String(b.in_time || "") === String(a.in_time || "") && String(a.raw_out_time || "") === String(b.raw_out_time || "")
+    && String(b.out_time || "") === String(a.out_time || "") && !!b.no_meal === !!a.no_meal && String(b.leave_type || "") === String(a.leave_type || "");
+}
+/* ============================================================
+   2026-12-31.22: 관리자(admin) 전용 요약 · 그래프 · 로그 (audit_logs + /api/admin/*)
+   · 모든 /api/admin/* 는 isAdminPin(관리자 PIN 해시) 필수 — 무PIN · 틀린 PIN · 라인장 PIN 모두 401
+   · audit_logs: 쓰기 기록마다 actor/role/action/target/target_id/summary/before_json/after_json/reverted_at/created_at
+   · 기록은 best-effort(try/catch) — 감사 기록 때문에 원래 저장이 실패하지 않는다
+   ============================================================ */
+const AUDIT_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS audit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT '', action TEXT NOT NULL DEFAULT '', target TEXT NOT NULL DEFAULT '', target_id TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '', before_json TEXT NOT NULL DEFAULT '', after_json TEXT NOT NULL DEFAULT '', reverted_at INTEGER DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0)",
+  "CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC, id DESC)",
+  "CREATE INDEX IF NOT EXISTS idx_audit_target ON audit_logs(target, created_at DESC)",
+];
+let auditSchemaReady = false;
+let auditSchemaPromise = null;
+async function ensureAuditSchema(env) {
+  if (!dbReady(env)) return false;
+  if (auditSchemaReady) return true;
+  if (!auditSchemaPromise) {
+    auditSchemaPromise = (async () => {
+      for (const sql of AUDIT_D1_SCHEMA) await env.DB.prepare(sql).run();
+      auditSchemaReady = true;
+      return true;
+    })().catch(() => { auditSchemaPromise = null; return false; });
+  }
+  return auditSchemaPromise;
+}
+const AUDIT_ROLE_LABEL = { admin: "관리자", lead: "라인장", member: "팀원" };
+const AUDIT_REVERT_TARGETS = ["silver_plate", "attendance", "chem_analysis", "defect"];
+async function auditRoleOf(request, env, body) {
+  try {
+    if (await isAdminPin(request, env, body)) return "admin";
+    if (await isLeadPin(request, env, body)) return "lead";
+  } catch (e) {}
+  return "member";
+}
+function auditActorOf(request, role, body, extra) {
+  const pick = (v) => cleanStr(v, 25);
+  const b = body || {};
+  const named = pick(extra && extra.name) || pick(b.author) || pick(b.name) || pick(b.created_by) || pick(b.createdBy) || pick(b.by) || pick(b.confirmedBy) || pick(b.senderName)
+    || cleanStr((request && request.headers && request.headers.get) ? request.headers.get("X-User-Name") : "", 25);
+  if (named) return named;
+  return AUDIT_ROLE_LABEL[role] || "팀원";
+}
+async function recordAudit(env, request, body, entry) {
+  try {
+    if (!dbReady(env)) return 0;
+    if (!(await ensureAuditSchema(env))) return 0;
+    const role = await auditRoleOf(request, env, body);
+    const actor = auditActorOf(request, role, body, entry);
+    const now = Date.now();
+    const bj = (entry.before === undefined || entry.before === null) ? "" : JSON.stringify(entry.before);
+    const aj = (entry.after === undefined || entry.after === null) ? "" : JSON.stringify(entry.after);
+    const r = await env.DB.prepare("INSERT INTO audit_logs (actor, role, action, target, target_id, summary, before_json, after_json, reverted_at, created_at) VALUES (?,?,?,?,?,?,?,?,0,?)")
+      .bind(actor, role, String(entry.action || "update"), String(entry.target || ""),
+        String(entry.targetId === undefined || entry.targetId === null ? "" : entry.targetId),
+        cleanStr(entry.summary, 300), bj, aj, now).run();
+    return Number(r && r.meta && r.meta.last_row_id) || 0;
+  } catch (e) { return 0; }
+}
+function auditRowToJson(r) {
+  if (!r) return null;
+  const parse = (s) => { if (!s) return null; try { const v = JSON.parse(s); return (v && typeof v === "object") ? v : null; } catch (e) { return null; } };
+  const created = Number(r.created_at) || 0;
+  return {
+    id: Number(r.id) || 0, actor: String(r.actor || ""), role: String(r.role || ""), action: String(r.action || ""),
+    target: String(r.target || ""), target_id: String(r.target_id || ""), summary: String(r.summary || ""),
+    before: parse(r.before_json), after: parse(r.after_json),
+    reverted_at: Number(r.reverted_at) || 0, created_at: created,
+    created_at_iso: created ? new Date(created).toISOString() : "",
+  };
+}
+async function readAdminAudit(env, sp) {
+  const limitRaw = Number(sp.get("limit"));
+  const limit = (Number.isFinite(limitRaw) && limitRaw > 0) ? Math.min(200, Math.round(limitRaw)) : 50;
+  const offRaw = Number(sp.get("offset"));
+  const offset = (Number.isFinite(offRaw) && offRaw > 0) ? Math.min(100000, Math.round(offRaw)) : 0;
+  const targetRaw = cleanStr(sp.get("target") || "", 40).toLowerCase();
+  const target = /^[a-z_]+$/.test(targetRaw) ? targetRaw : "";
+  if (!(await ensureAuditSchema(env))) return { ok: true, items: [], total: 0, limit, offset, hasMore: false, target };
+  const where = target ? " WHERE target = ?" : "";
+  const args = target ? [target] : [];
+  const cntRow = await env.DB.prepare("SELECT COUNT(*) AS c FROM audit_logs" + where).bind(...args).first();
+  const total = Number((cntRow && cntRow.c) || 0);
+  const res = await env.DB.prepare("SELECT * FROM audit_logs" + where + " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?").bind(...args, limit, offset).all();
+  const items = ((res && res.results) || []).map(auditRowToJson);
+  return { ok: true, items, total, limit, offset, hasMore: (offset + items.length) < total, target };
+}
+
+/* ---------- 되돌리기: 대상별 before 스냅샷 복원 ---------- */
+async function admRevertSilverPlate(env, log) {
+  const id = Number(log.target_id) || 0;
+  const before = log.before;
+  if (!before) {
+    if (id > 0) await env.DB.prepare("DELETE FROM silver_plate_logs WHERE id = ?").bind(id).run();
+    return { ok: true };
+  }
+  const added = (before.added_kg === undefined) ? null : before.added_kg;
+  const total = (before.total_kg === undefined) ? null : before.total_kg;
+  const cur = id > 0 ? await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE id = ?").bind(id).first() : null;
+  if (cur) {
+    await env.DB.prepare("UPDATE silver_plate_logs SET log_date = ?, weight_kg = ?, added_kg = ?, total_kg = ?, note = ?, author = ?, updated_at = ? WHERE id = ?")
+      .bind(before.log_date, before.weight_kg, added, total, before.note || "", before.author || "", nowIso(), id).run();
+    return { ok: true };
+  }
+  const byDate = before.log_date ? await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE log_date = ?").bind(before.log_date).first() : null;
+  if (byDate) {
+    await env.DB.prepare("UPDATE silver_plate_logs SET weight_kg = ?, added_kg = ?, total_kg = ?, note = ?, author = ?, updated_at = ? WHERE id = ?")
+      .bind(before.weight_kg, added, total, before.note || "", before.author || "", nowIso(), Number(byDate.id)).run();
+    return { ok: true };
+  }
+  await env.DB.prepare("INSERT INTO silver_plate_logs (id, log_date, weight_kg, added_kg, total_kg, note, author, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+    .bind(id > 0 ? id : null, before.log_date, before.weight_kg, added, total, before.note || "", before.author || "", before.created_at || nowIso(), nowIso()).run();
+  return { ok: true };
+}
+async function admRevertAttendance(env, log) {
+  const before = log.before;
+  const afterObj = log.after;
+  const isRange = !!(before && before.kind === "attendance_range");
+  const isSpecial = !!((before && before.kind === "attendance_special_week") || (afterObj && afterObj.kind === "attendance_special_week"));
+  if (isSpecial) {
+    const ws = String((before && before.week_start) || (afterObj && afterObj.week_start) || log.target_id || "");
+    if (!ws) return { error: "주차 정보를 찾을 수 없어요" };
+    if (before) {
+      await env.DB.prepare("INSERT INTO attendance_special_weeks (week_start, limit_hours, updated_by, updated_at) VALUES (?,?,?,?) ON CONFLICT(week_start) DO UPDATE SET limit_hours = excluded.limit_hours, updated_by = excluded.updated_by, updated_at = excluded.updated_at")
+        .bind(ws, Math.max(1, Number(before.limit_hours) || ATT_SPECIAL_LIMIT_HOURS), before.updated_by || "", nowIso()).run();
+    } else {
+      await env.DB.prepare("DELETE FROM attendance_special_weeks WHERE week_start = ?").bind(ws).run();
+    }
+    return { ok: true };
+  }
+  if (isRange || (afterObj && afterObj.kind === "attendance_range")) {
+    const meta = isRange ? before : afterObj;
+    const name = meta.name, start = meta.start, end = meta.end;
+    const rows = (before && Array.isArray(before.rows)) ? before.rows : [];
+    await env.DB.prepare("DELETE FROM team_attendance WHERE name = ? AND work_date >= ? AND work_date <= ?").bind(name, start, end).run();
+    for (const r of rows) {
+      await env.DB.prepare("INSERT INTO team_attendance (id, work_date, line, name, in_time, raw_out_time, out_time, no_meal, leave_type, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(Number(r.id) || null, r.work_date, r.line || "", r.name, r.in_time || "", r.raw_out_time || "", r.out_time || "", r.no_meal ? 1 : 0, r.leave_type || "", r.created_at || nowIso(), nowIso()).run();
+    }
+    return { ok: true };
+  }
+  const id = Number(log.target_id) || 0;
+  if (!before) {
+    if (id > 0) await env.DB.prepare("DELETE FROM team_attendance WHERE id = ?").bind(id).run();
+    return { ok: true };
+  }
+  const wd = before.work_date, nm = before.name;
+  const conflict = id > 0 ? await env.DB.prepare("SELECT id FROM team_attendance WHERE work_date = ? AND name = ? AND id <> ?").bind(wd, nm, id).first() : null;
+  if (conflict) return { error: "같은 날짜·이름의 다른 기록이 있어 되돌릴 수 없어요" };
+  const cur = id > 0 ? await env.DB.prepare("SELECT * FROM team_attendance WHERE id = ?").bind(id).first() : null;
+  if (cur) {
+    await env.DB.prepare("UPDATE team_attendance SET work_date = ?, line = ?, name = ?, in_time = ?, raw_out_time = ?, out_time = ?, no_meal = ?, leave_type = ?, updated_at = ? WHERE id = ?")
+      .bind(wd, before.line || "", nm, before.in_time || "", before.raw_out_time || "", before.out_time || "", before.no_meal ? 1 : 0, before.leave_type || "", nowIso(), id).run();
+    return { ok: true };
+  }
+  await env.DB.prepare("INSERT INTO team_attendance (id, work_date, line, name, in_time, raw_out_time, out_time, no_meal, leave_type, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id > 0 ? id : null, wd, before.line || "", nm, before.in_time || "", before.raw_out_time || "", before.out_time || "", before.no_meal ? 1 : 0, before.leave_type || "", before.created_at || nowIso(), nowIso()).run();
+  return { ok: true };
+}
+async function admRevertChemAnalysis(env, log) {
+  const before = log.before, after = log.after;
+  const src = before || after;
+  if (!src) return { error: "분석값 정보를 찾을 수 없어요" };
+  if (!before) {
+    await env.DB.prepare("DELETE FROM chem_analyses WHERE line_id = ? AND tank_no = ? AND item_name = ? AND measured_at = ?")
+      .bind(src.line_id || "silver", src.tank_no || "", src.item_name || "", src.measured_at || "").run();
+    return { ok: true };
+  }
+  await env.DB.prepare("INSERT INTO chem_analyses (line_id, tank_no, item_name, unit, measured_at, value, source, imported_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(line_id, tank_no, item_name, measured_at) DO UPDATE SET value = excluded.value, unit = excluded.unit, source = excluded.source, imported_at = excluded.imported_at")
+    .bind(before.line_id || "silver", before.tank_no || "", before.item_name || "", before.unit || "", before.measured_at || "", Number(before.value) || 0, before.source || "manual", nowIso()).run();
+  return { ok: true };
+}
+async function admRevertDefect(env, log) {
+  const id = Number(log.target_id) || 0;
+  const before = log.before;
+  if (!before) {
+    if (id > 0) {
+      try { await env.DB.prepare("DELETE FROM defect_cause_photos WHERE defect_id = ?").bind(id).run(); } catch (e) {}
+      try { await env.DB.prepare("DELETE FROM defect_comments WHERE defect_id = ?").bind(id).run(); } catch (e) {}
+      await env.DB.prepare("DELETE FROM defects WHERE id = ?").bind(id).run();
+    }
+    return { ok: true };
+  }
+  const cur = id > 0 ? await env.DB.prepare("SELECT id FROM defects WHERE id = ?").bind(id).first() : null;
+  const aci = (before.approved_comment_id === undefined) ? null : before.approved_comment_id;
+  const st = before.status === "approved" ? "approved" : "pending";
+  if (cur) {
+    await env.DB.prepare("UPDATE defects SET line=?, title=?, author=?, keyword=?, est_cause=?, est_action=?, final_cause=?, final_action=?, approved_comment_id=?, status=?, image_key=?, thumb_key=?, extra_photos=?, approved_at=?, updated_at=? WHERE id=?")
+      .bind(before.line || "은도금", before.title || "", before.author || "", before.keyword || "", before.est_cause || "", before.est_action || "", before.final_cause || "", before.final_action || "", aci, st, before.image_key || "", before.thumb_key || "", before.extra_photos || "[]", before.approved_at || null, nowIso(), id).run();
+    return { ok: true };
+  }
+  await env.DB.prepare("INSERT INTO defects (id, line, title, author, keyword, est_cause, est_action, final_cause, final_action, approved_comment_id, status, image_key, thumb_key, extra_photos, approved_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id > 0 ? id : null, before.line || "은도금", before.title || "", before.author || "", before.keyword || "", before.est_cause || "", before.est_action || "", before.final_cause || "", before.final_action || "", aci, st, before.image_key || "", before.thumb_key || "", before.extra_photos || "[]", before.approved_at || null, before.created_at || nowIso(), nowIso()).run();
+  return { ok: true };
+}
+async function handleAdminAuditRevert(request, env, body, id) {
+  if (!(await ensureAuditSchema(env))) return jsonResp({ ok: false, message: "감사 로그 저장소를 사용할 수 없어요" }, 503);
+  const row = await env.DB.prepare("SELECT * FROM audit_logs WHERE id = ?").bind(id).first();
+  if (!row) return jsonResp({ ok: false, message: "기록을 찾을 수 없습니다" }, 404);
+  const log = auditRowToJson(row);
+  if (log.reverted_at > 0) return jsonResp({ ok: false, message: "이미 되돌린 기록이에요", reverted: true }, 409);
+  if (log.action === "revert") return jsonResp({ ok: false, message: "되돌리기 기록은 다시 되돌릴 수 없어요" }, 409);
+  if (!AUDIT_REVERT_TARGETS.includes(log.target)) return jsonResp({ ok: false, message: "이 기록은 되돌리기를 지원하지 않아요" }, 409);
+  let restore;
+  try {
+    if (log.target === "silver_plate") restore = await admRevertSilverPlate(env, log);
+    else if (log.target === "attendance") restore = await admRevertAttendance(env, log);
+    else if (log.target === "chem_analysis") restore = await admRevertChemAnalysis(env, log);
+    else if (log.target === "defect") restore = await admRevertDefect(env, log);
+    else restore = { error: "이 기록은 되돌리기를 지원하지 않아요" };
+  } catch (e) {
+    restore = { error: "되돌리지 못했어요: " + String((e && e.message) || e), status: 409 };
+  }
+  if (restore && restore.error) return jsonResp({ ok: false, message: restore.error }, restore.status || 409);
+  const now = Date.now();
+  await env.DB.prepare("UPDATE audit_logs SET reverted_at = ? WHERE id = ?").bind(now, id).run();
+  const newId = await recordAudit(env, request, body, {
+    action: "revert", target: log.target, targetId: log.target_id,
+    summary: "되돌리기 · " + log.summary,
+    before: log.after, after: log.before, name: "관리자",
+  });
+  try { await bumpSyncRev(env); } catch (e) {}
+  const newRow = newId ? await env.DB.prepare("SELECT * FROM audit_logs WHERE id = ?").bind(newId).first() : null;
+  return jsonResp({ ok: true, id, reverted_at: now, restored: true, target: log.target, log: auditRowToJson(newRow) });
+}
+
+/* ---------- /api/admin/summary — 실시간 1화면 요약 ---------- */
+async function buildAdminSummary(env) {
+  const today = kstDateStr();
+  const yesterday = chemAddDays(today, -1);
+  /* 1) 오늘 근퇴 */
+  try { await ensureAttendanceSchema(env); } catch (e) {}
+  let todayRecs = [], weekRecs = [];
+  const wb = attWeekBounds(today);
+  try { const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? ORDER BY id ASC").bind(today).all(); todayRecs = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean); } catch (e) {}
+  try { const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, id ASC").bind(wb.from, wb.to).all(); weekRecs = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean); } catch (e) {}
+  let rosterNames = [];
+  try { const au = await readDefectAuthors(env); rosterNames = ((au && au.authors) || []).map((a) => String((a && a.name) || "").trim()).filter(Boolean); } catch (e) {}
+  const teamNameSet = new Set(rosterNames);
+  for (const r of weekRecs) if (r && r.name) teamNameSet.add(r.name);
+  for (const r of todayRecs) if (r && r.name) teamNameSet.add(r.name);
+  const teamNames = Array.from(teamNameSet);
+  const presentNames = [], leaveNames = [];
+  const recByName = new Map();
+  for (const r of todayRecs) { recByName.set(r.name, r); if (r.leave_type) leaveNames.push(r.name); else presentNames.push(r.name); }
+  const missingNames = teamNames.filter((n) => !recByName.has(n));
+  const attendance = {
+    date: today, isOffDay: isKoreanOffDay(today), total: teamNames.length,
+    present: presentNames.length, leave: leaveNames.length, missing: missingNames.length,
+    presentNames, leaveNames, missingNames,
+  };
+  /* 2) 로딩바 확정 (오늘 · 어제) */
+  let ag = { days: [] }, el = { records: [] };
+  try { ag = await getAg(env); } catch (e) {}
+  try { el = await getEl(env); } catch (e) {}
+  const confMap = await getLbConfirmMap(env, yesterday);
+  const lbOf = (d) => {
+    const st = loadingBarDayStatus(ag, el, d);
+    const c = confMap[d] || {};
+    const mk = (line) => { const c0 = c[line] || null; const conf = !!(c0 && c0.at); const liveTotal = Math.max(0, Math.round(Number(st[line] && st[line].total) || 0)); const confTotal = conf ? Math.max(0, Math.round(Number(c0.total) || 0)) : 0; return { confirmed: conf, by: (c0 && c0.by) || "", at: (c0 && c0.at) || "", total: conf ? (confTotal || liveTotal) : liveTotal, has: !!(st[line] && st[line].has) }; };
+    return { date: d, silver: mk("silver"), electroless: mk("electroless") };
+  };
+  const loadingBar = { today: lbOf(today), yesterday: lbOf(yesterday) };
+  /* 3) 약품 규격 이탈 (항목별 최신 분석값 vs 규격) */
+  let chem = { checked: 0, outOfSpecCount: 0, items: [] };
+  try {
+    if (await ensureChemSchema(env)) {
+      const itemRes = await env.DB.prepare("SELECT * FROM chem_items").all();
+      const itemsByKey = new Map();
+      for (const r of ((itemRes && itemRes.results) || [])) {
+        const it = normalizeChemItem(r);
+        if (it) itemsByKey.set(String(it.tank_no || "").toLowerCase() + "|" + chemSlug(it.item_name), it);
+      }
+      const anRes = await env.DB.prepare("SELECT a.line_id, a.tank_no, a.item_name, a.unit, a.measured_at, a.value, a.source FROM chem_analyses a JOIN (SELECT line_id, tank_no, item_name, MAX(measured_at) AS mx FROM chem_analyses GROUP BY line_id, tank_no, item_name) b ON a.line_id = b.line_id AND a.tank_no = b.tank_no AND a.item_name = b.item_name AND a.measured_at = b.mx ORDER BY a.measured_at DESC, a.id DESC").all();
+      const seen = new Set();
+      let checked = 0; const oos = [];
+      for (const r of ((anRes && anRes.results) || [])) {
+        const key = String(r.line_id || "") + "|" + String(r.tank_no || "") + "|" + chemSlug(r.item_name);
+        if (seen.has(key)) continue; seen.add(key);
+        const it = itemsByKey.get(String(r.tank_no || "").toLowerCase() + "|" + chemSlug(r.item_name));
+        if (!it) continue;
+        checked++;
+        const st = chemSpecStatus(it, r.value);
+        if (st.out) oos.push({ line_id: String(r.line_id || it.line_id || "silver"), tank_no: String(r.tank_no || ""), item_name: String(r.item_name || it.item_name || ""), unit: String(r.unit || it.unit || ""), value: Number(r.value), measured_at: String(r.measured_at || ""), dir: st.dir, label: st.label, spec_min: it.spec_min, spec_max: it.spec_max, control_line: it.control_line });
+      }
+      chem = { checked, outOfSpecCount: oos.length, items: oos };
+    }
+  } catch (e) {}
+  /* 4) 미승인 불량 */
+  let pendingDefects = 0;
+  try { if (await ensureDefectSchema(env)) { const r = await env.DB.prepare("SELECT COUNT(*) AS c FROM defects WHERE status = 'pending'").first(); pendingDefects = Number((r && r.c) || 0); } } catch (e) {}
+  /* 5) 주간 48h/52h (64h 동일 비율 48/52) 주의·초과 */
+  let specialWeeks = [];
+  try { specialWeeks = await attReadSpecialWeeks(env); } catch (e) {}
+  const smap = attSpecialLimitMap(specialWeeks);
+  const totals = attWeeklyTotals(weekRecs, wb.from, wb.to, smap);
+  const wkMembers = [];
+  for (const t of totals) {
+    const limitMin = Number(t.limit_minutes) || (ATT_WEEK_LIMIT_HOURS * 60);
+    const warnMin = limitMin * 48 / 52;
+    const state = t.work_minutes > limitMin ? "over" : (t.work_minutes >= warnMin ? "warn" : "ok");
+    if (state === "ok") continue;
+    wkMembers.push({ name: t.name, line: t.line || "", hours: t.hours, work_minutes: t.work_minutes, overtime_hours: t.overtime_hours, limit_hours: t.limit_hours, limit_minutes: limitMin, remaining_minutes: t.remaining_minutes, remaining_hours: t.remaining_hours, remaining_text: t.remaining_text, state, special: !!t.special });
+  }
+  wkMembers.sort((a, b) => (a.state === b.state ? (b.work_minutes - a.work_minutes) : (a.state === "over" ? -1 : 1)));
+  const workHours = {
+    weekStart: wb.from, weekEnd: wb.to, warnRatio: "48/52",
+    warnCount: wkMembers.filter((m) => m.state === "warn").length,
+    overCount: wkMembers.filter((m) => m.state === "over").length,
+    attentionCount: wkMembers.length,
+    members: wkMembers,
+  };
+  /* 6) '나에게' 미확인 + 최근 팀 채팅 */
+  let selfUnacked = 0, latestChatAt = "", latestChatId = 0, chatCount = 0;
+  try { if (await ensureSelfChatSchema(env)) selfUnacked = await countSelfUnacked(env); } catch (e) {}
+  try { if (await ensureChatSchema(env)) { const r = await env.DB.prepare("SELECT MAX(created_at) AS m, MAX(id) AS id, COUNT(*) AS c FROM team_chat_messages").first(); latestChatAt = String((r && r.m) || ""); latestChatId = Number((r && r.id) || 0); chatCount = Number((r && r.c) || 0); } } catch (e) {}
+  return {
+    serverNow: Date.now(), today, yesterday,
+    attendance, loadingBar, chem,
+    defects: { pending: pendingDefects },
+    workHours,
+    chat: { selfUnacked, latestChatAt, latestChatId, count: chatCount },
+  };
+}
+
+/* ---------- /api/admin/trends?range=7d|30d|90d|ytd — 5종 일별 곡선 데이터 ---------- */
+function admTrendStat(vals) {
+  const arr = (vals || []).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
+  const act = arr.filter((v) => Number(v) > 0);
+  const total = Math.round(arr.reduce((s, v) => s + Number(v), 0) * 100) / 100;
+  const avg = act.length ? Math.round((act.reduce((s, v) => s + Number(v), 0) / act.length) * 100) / 100 : 0;
+  const latest = arr.length ? Number(arr[arr.length - 1]) : 0;
+  const max = arr.length ? Math.max(...arr.map(Number)) : 0;
+  return { total, avg, latest: Math.round(latest * 100) / 100, max: Math.round(max * 100) / 100, activeDays: act.length, points: arr.length };
+}
+async function buildAdminTrends(env, rangeRaw) {
+  const range = (rangeRaw === "7d" || rangeRaw === "90d" || rangeRaw === "ytd") ? rangeRaw : "30d";
+  const today = kstDateStr();
+  const from = range === "ytd" ? (today.slice(0, 4) + "-01-01") : chemAddDays(today, -(range === "7d" ? 6 : (range === "90d" ? 89 : 29)));
+  const dates = [];
+  { let cur = from, guard = 0; while (cur <= today && guard++ < 400) { dates.push(cur); cur = chemAddDays(cur, 1); } }
+  let ag = { days: [] }, el = { records: [] };
+  try { ag = await getAg(env); } catch (e) {}
+  try { el = await getEl(env); } catch (e) {}
+  try { await ensureAttendanceSchema(env); } catch (e) {}
+  try { await ensureChemSchema(env); } catch (e) {}
+  let spRows = [];
+  try { const r = await env.DB.prepare("SELECT * FROM silver_plate_logs ORDER BY log_date ASC, id ASC").all(); spRows = ((r && r.results) || []); } catch (e) {}
+  let attRows = [];
+  try { const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, id ASC").bind(from, today).all(); attRows = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean); } catch (e) {}
+  const spw = silverPlateWithUsage(spRows);
+  const spByDate = new Map();
+  for (const l of (spw.logs || [])) spByDate.set(String(l.log_date || ""), l);
+  const attByDate = new Map();
+  for (const r of attRows) {
+    if (!attByDate.has(r.work_date)) attByDate.set(r.work_date, []);
+    attByDate.get(r.work_date).push(r);
+  }
+  const daysMap = new Map();
+  for (const d of ((ag && ag.days) || [])) if (d && d.date) daysMap.set(String(d.date), d);
+  const loadingSeries = [], hoursSeries = [], ahSeries = [], otSeries = [], spSeries = [];
+  const otByMember = new Map();
+  for (const d of dates) {
+    const st = loadingBarDayStatus(ag, el, d);
+    const silverLB = Math.max(0, Math.round(Number(st.silver && st.silver.total) || 0));
+    const elLB = Math.max(0, Math.round(Number(st.electroless && st.electroless.total) || 0));
+    loadingSeries.push({ date: d, silver: silverLB, electroless: elLB, total: silverLB + elLB });
+    const recs = attByDate.get(d) || [];
+    let wMin = 0, oMin = 0;
+    for (const r of recs) {
+      wMin += Number(r.work_minutes) || 0;
+      oMin += Number(r.overtime_minutes) || 0;
+      if ((Number(r.overtime_minutes) || 0) > 0) {
+        let m = otByMember.get(r.name);
+        if (!m) { m = { name: r.name, overtime_minutes: 0, work_minutes: 0, days: 0 }; otByMember.set(r.name, m); }
+        m.overtime_minutes += Number(r.overtime_minutes) || 0;
+        m.work_minutes += Number(r.work_minutes) || 0;
+        m.days += 1;
+      }
+    }
+    hoursSeries.push({ date: d, hours: Math.round((wMin / 60) * 100) / 100, members: recs.length });
+    otSeries.push({ date: d, hours: Math.round((oMin / 60) * 100) / 100 });
+    const agI = agDayInfo(ag, d);
+    const dayObj = daysMap.get(d);
+    let dm2 = 0;
+    if (dayObj) {
+      dm2 = Number(dayObj.total_dm2);
+      if (!Number.isFinite(dm2)) dm2 = (dayObj.items || []).reduce((s, it) => s + (Number(it && it.dm2) || 0), 0);
+    }
+    ahSeries.push({ date: d, ah: Math.round((Number(agI.totalAh) || 0) * 100) / 100, dm2: Math.round((Number(dm2) || 0) * 100) / 100 });
+    const sp = spByDate.get(d);
+    if (sp) spSeries.push({ date: d, usage_kg: (sp.usage_kg === null || sp.usage_kg === undefined) ? null : Number(sp.usage_kg), weight_kg: Number(sp.weight_kg), total_kg: (sp.total_kg === null || sp.total_kg === undefined) ? null : Number(sp.total_kg), added_kg: (sp.added_kg === null || sp.added_kg === undefined) ? null : Number(sp.added_kg), increased: !!sp.usage_increased });
+  }
+  const byMember = Array.from(otByMember.values()).map((m) => ({ name: m.name, overtime_minutes: m.overtime_minutes, overtime_hours: Math.round((m.overtime_minutes / 60) * 100) / 100, work_hours: Math.round((m.work_minutes / 60) * 100) / 100, days: m.days })).sort((a, b) => b.overtime_minutes - a.overtime_minutes);
+  return {
+    range, from, to: today, dayCount: dates.length, dates,
+    loading: { series: loadingSeries, stat: admTrendStat(loadingSeries.map((x) => x.total)), silverStat: admTrendStat(loadingSeries.map((x) => x.silver)), electrolessStat: admTrendStat(loadingSeries.map((x) => x.electroless)) },
+    workHours: { series: hoursSeries, stat: admTrendStat(hoursSeries.map((x) => x.hours)) },
+    silverAh: { series: ahSeries, stat: admTrendStat(ahSeries.map((x) => x.ah)), dm2Total: Math.round(ahSeries.reduce((s, x) => s + x.dm2, 0) * 100) / 100 },
+    overtime: { series: otSeries, stat: admTrendStat(otSeries.map((x) => x.hours)), byMember },
+    silverPlate: { series: spSeries, stat: admTrendStat(spSeries.map((x) => x.usage_kg)), count: spSeries.length, monthly: spw.monthly || [], monthlyTotal: spw.monthlyTotal || { usage_kg: 0, count: 0 } },
+  };
 }
 
 export default {
@@ -5144,6 +5628,15 @@ export default {
         }
       }
       const docTouched = docDates.length > 0;
+      /* 2026-12-31.22: 변경 감사 로그용 — 바뀌기 전 로딩바 수 스냅샷(best-effort) */
+      const auditDates = [];
+      const auditPushDate = (d) => { const v = String(d || "").trim(); if (dateOk(v) && !auditDates.includes(v)) auditDates.push(v); };
+      for (const it of silverList) auditPushDate(it && it.date);
+      for (const it of elList) auditPushDate(it && it.date);
+      for (const dd of docDates) auditPushDate(dd);
+      if (body.confirm === "silver" || body.confirm === "electroless") auditPushDate(kstDateStr());
+      const auditBeforeLb = {};
+      for (const d of auditDates) { const st0 = loadingBarDayStatus(ag, el, d); auditBeforeLb[d] = { silver: Math.max(0, Math.round(Number(st0.silver && st0.silver.total) || 0)), electroless: Math.max(0, Math.round(Number(st0.electroless && st0.electroless.total) || 0)) }; }
       if (!ag.days) ag.days = [];
       const silverAuto = day => Number(day.bars !== undefined && day.bars !== null ? day.bars : (day.items || []).length) || 0;
       for (const item of silverList) {
@@ -5210,7 +5703,7 @@ export default {
       await bumpSyncRev(env);
       const todayK = kstDateStr();
       const confirmLine = (body.confirm === "silver" || body.confirm === "electroless") ? body.confirm : "";
-      let confirmState = null, confirmPush = null;
+      let confirmState = null, confirmPush = null, confirmAuditSummary = "";
       if (confirmLine) {
         const confirmedBy = cleanStr(body.confirmBy, 20);
         const st = loadingBarDayStatus(ag, el, todayK);
@@ -5219,7 +5712,24 @@ export default {
         const cmap = await getLbConfirmMap(env, todayK);
         confirmState = (cmap && cmap[todayK]) || {};
         if (savedConfirm) confirmPush = await notifyLoadingBarConfirm(env, todayK, confirmState, st, confirmLine, confirmedBy);
+        confirmAuditSummary = "로딩바 " + todayK + " " + (confirmLine === "silver" ? "은도금" : "무전해") + " 확정 " + Math.max(0, Math.round(Number(snapped.total) || 0)) + "개" + (confirmedBy ? " · " + confirmedBy : "");
       }
+      /* 2026-12-31.22: 로딩바 저장·확정 감사 로그(best-effort · 실제로 바뀐 경우만) */
+      try {
+        const segs = [];
+        const afterLb = {};
+        for (const d of auditDates) {
+          const st2 = loadingBarDayStatus(ag, el, d);
+          const b0 = auditBeforeLb[d] || { silver: 0, electroless: 0 };
+          const a0 = { silver: Math.max(0, Math.round(Number(st2.silver && st2.silver.total) || 0)), electroless: Math.max(0, Math.round(Number(st2.electroless && st2.electroless.total) || 0)) };
+          afterLb[d] = a0;
+          if (b0.silver !== a0.silver || b0.electroless !== a0.electroless) segs.push(d + " 은도금 " + b0.silver + "→" + a0.silver + " · 무전해 " + b0.electroless + "→" + a0.electroless);
+        }
+        let lbSummary = confirmAuditSummary;
+        if (segs.length) lbSummary = lbSummary ? (lbSummary + " / " + segs.join(" · ")) : ("로딩바 " + segs.join(" · "));
+        else if (!lbSummary && docTouched) lbSummary = "로딩바 " + docDates[0] + " 공표·작표 저장";
+        if (lbSummary) await recordAudit(env, request, body, { action: "update", target: "loadingbar", targetId: auditDates.slice(0, 4).join(","), summary: lbSummary, before: auditBeforeLb, after: afterLb });
+      } catch (e) {}
       const lbConfirms = await getLbConfirmMap(env, kstDateStr(Date.now() - 45 * 86400000));
       return jsonResp({ ok: true, silver: ag, electroless: el, saveMode: "auto", lbConfirms, confirm: confirmState, push: confirmPush, saved: { silver: silverList.length, electroless: elList.length, docDate: docDates[0] || null } });
     }
@@ -5898,6 +6408,36 @@ export default {
     /* ---------- 불량 공유 API (사진 R2 · 메타 D1 · 관리자 PIN 검증) ---------- */
     if (p === "/api/defects" || p.startsWith("/api/defects/")) {
       return await handleDefectsApi(request, env, ctx, url, p);
+    }
+
+    /* ---------- 2026-12-31.22: 관리자(admin) 전용 요약 · 그래프 · 로그 API — 전부 관리자 PIN 해시 필수(무PIN · 틀린 PIN · 라인장 401) ---------- */
+    if (p === "/api/admin/summary" && request.method === "GET") {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      const admSummary = await buildAdminSummary(env);
+      return jsonResp(Object.assign({ ok: true }, admSummary));
+    }
+    if (p === "/api/admin/trends" && request.method === "GET") {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      const admTrends = await buildAdminTrends(env, url.searchParams.get("range") || "30d");
+      return jsonResp(Object.assign({ ok: true }, admTrends));
+    }
+    if (p === "/api/admin/audit" && request.method === "GET") {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return jsonResp(await readAdminAudit(env, url.searchParams));
+    }
+    const admRevertM = /^\/api\/admin\/audit\/(\d+)\/revert$/.exec(p);
+    if (admRevertM && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return await handleAdminAuditRevert(request, env, body, Number(admRevertM[1]));
+    }
+    if (p === "/api/admin" || p.startsWith("/api/admin/")) {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      return jsonResp({ ok: false, message: "Not Found" }, 404);
     }
 
     return new Response("Not Found", { status: 404 });
