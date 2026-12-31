@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.9">
+<meta name="team4-version" content="2026-12-31.10">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -2376,7 +2376,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.9';   // 2026-12-31.9: 엑셀 내보내기 체크박스 선택 상태 자동 저장·복원
+const TEAM4_VERSION = '2026-12-31.10';   // 2026-12-31.10: 엑셀 내보내기 개선 — drawing1.xml 복구 오류 수정 · 사진/헤더 통일 · 표 우측 CMTS 그래프 · normal 보기/A4 가로 인쇄
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -10026,16 +10026,464 @@ function exColumnWidths(header, rows, specs, opts){
   }
   return exFitWidths(raw, minW, fixed, opts.maxTotalWidth || EX_MAX_TOTAL_WIDTH);
 }
+/* ---------- 2026-12-31.10: 엑셀 OOXML 이미지 앵커(2셀 앵커 · 정수 EMU) · 유니폼 사진 · CMTS 스타일 차트 ---------- */
+// ExcelJS 4.4.0 은 ext(oneCellAnchor) 로 넣은 그림에 스키마에 없는 editAs 속성을 붙여 Excel 이 drawing1.xml 을 복구한다.
+// → tl + br 두 셀 앵커(twoCellAnchor, editAs="oneCell") 로 넣고, 모든 EMU 는 Math.round 정수 · 음수 없음.
+const EX_EMU_PER_PX = 9525, EX_EMU_PER_PT = 12700;
+const EX_CHART_W = 344, EX_CHART_H = 248, EX_CHART_SCALE = 2;
+const EX_CHART_COL_W = 52, EX_CHART_SPACER_W = 2.5, EX_CHART_PAD = 6;
+const EX_TABLE_W_WITH_CHART = EX_MAX_TOTAL_WIDTH - EX_CHART_SPACER_W - EX_CHART_COL_W;   // 표 + 빈 칸 + 그래프 칸 <= 150
+const EX_PHOTO_W = 96, EX_PHOTO_H = 72, EX_PHOTO_PX_W = 240, EX_PHOTO_PX_H = 180;
+const EX_CHART_C = { emerald: '#0f766e', green: '#16a34a', amber: '#d97706', slate: '#475569', blue: '#2563eb', red: '#dc2626', grid: '#e5e7eb', axis: '#64748b', ink: '#0f172a', sub: '#64748b', soft: '#f1f5f9' };
+const EX_CHART_FONT = 'Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+function exColPxFromWidth(w){ const n = (w === undefined || w === null || !isFinite(Number(w))) ? 8.43 : Number(w); return Math.round(n * 7 + 5); }
+// 픽셀 위치(열·행 시작에서부터의 거리) → twoCellAnchor 의 tl/br (native offsets, 모두 정수 EMU)
+function exAnchorFromPx(meta, col0, xPx, row0, yPx, wPx, hPx){
+  const colEmu = (c) => ((meta && c < meta.colPx.length) ? meta.colPx[c] : 64) * EX_EMU_PER_PX;
+  const rowEmu = (r) => ((meta && r < meta.rowEmu.length) ? meta.rowEmu[r] : 15 * EX_EMU_PER_PT);
+  const INT = (n) => Math.max(0, Math.round(n));
+  let c = col0, x = Math.max(0, Math.round(xPx * EX_EMU_PER_PX)), g = 0;
+  while (g++ < 600){ const cw = colEmu(c); if (x < cw) break; x -= cw; c++; }
+  let r = row0, y = Math.max(0, Math.round(yPx * EX_EMU_PER_PX)); g = 0;
+  while (g++ < 20000){ const rh = rowEmu(r); if (y < rh) break; y -= rh; r++; }
+  let ce = c, xe = x + Math.round(wPx * EX_EMU_PER_PX); g = 0;
+  while (g++ < 600){ const cw = colEmu(ce); if (xe < cw) break; xe -= cw; ce++; }
+  let re = r, ye = y + Math.round(hPx * EX_EMU_PER_PX); g = 0;
+  while (g++ < 20000){ const rh = rowEmu(re); if (ye < rh) break; ye -= rh; re++; }
+  return {
+    tl: { nativeCol: c, nativeColOff: INT(x), nativeRow: r, nativeRowOff: INT(y) },
+    br: { nativeCol: ce, nativeColOff: INT(xe), nativeRow: re, nativeRowOff: INT(ye) }
+  };
+}
+function exAddImageTwoCell(wb, ws, imgId, anchor, editAs){
+  ws.addImage(imgId, { tl: anchor.tl, br: anchor.br, editAs: editAs || 'oneCell' });
+}
+// 불량 사진 → 240×180 (4:3) 중앙 크롭(object-fit: cover) JPEG data URL — 투명 배경은 흰색
+async function exUniformPhotoDataUrl(buf, w, h){
+  const bmp = await createImageBitmap(new Blob([buf]));
+  try {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+    const sc = Math.max(w / bmp.width, h / bmp.height);
+    const sw = Math.min(bmp.width, w / sc), sh = Math.min(bmp.height, h / sc);
+    const sx = Math.max(0, (bmp.width - sw) / 2), sy = Math.max(0, (bmp.height - sh) / 2);
+    try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch(e){}
+    ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, w, h);
+    return cv.toDataURL('image/jpeg', 0.86);
+  } finally { if (bmp.close) bmp.close(); }
+}
+// 줄 수 제한에 맞게 문자열을 잘라 '…' 붙임 (균일 행 높이에서 글자 잘림 방지)
+function exFitTextLines(s, colWidth, maxLines){
+  const t = String(s === null || s === undefined ? '' : s);
+  if (maxLines < 1 || exWrapLineCount(t, colWidth) <= maxLines) return t;
+  let lo = 0, hi = t.length;
+  while (lo < hi){
+    const mid = (lo + hi + 1) >> 1;
+    const cand = t.slice(0, mid).replace(/\s+$/, '') + '…';
+    if (exWrapLineCount(cand, colWidth) <= maxLines) lo = mid; else hi = mid - 1;
+  }
+  return t.slice(0, lo).replace(/\s+$/, '') + '…';
+}
+/* ---------- CMTS 스타일 캔버스 차트 엔진 (2× 해상도 PNG) ---------- */
+function exChartCanvas(){
+  const cv = document.createElement('canvas');
+  cv.width = EX_CHART_W * EX_CHART_SCALE; cv.height = EX_CHART_H * EX_CHART_SCALE;
+  const ctx = cv.getContext('2d');
+  ctx.scale(EX_CHART_SCALE, EX_CHART_SCALE);
+  ctx.textBaseline = 'middle';
+  return { cv, ctx };
+}
+function exChartRoundRect(ctx, x, y, w, h, r){
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+function exChartNiceMax(v){
+  if (!(v > 0)) return 1;
+  const e = Math.pow(10, Math.floor(Math.log10(v))); const f = v / e;
+  const nf = f <= 1 ? 1 : f <= 1.2 ? 1.2 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 3 ? 3 : f <= 4 ? 4 : f <= 5 ? 5 : f <= 6 ? 6 : f <= 8 ? 8 : 10;
+  return nf * e;
+}
+// y 눈금 수 — max/4 가 깔끔한 수(1·2·2.5·5 ×10^n)면 4칸, 아니면 5칸(예: 25 → 5칸·간격 5)
+function exChartTicks(max){
+  const isNice = (s) => { if (!(s > 0)) return false; const e = Math.pow(10, Math.floor(Math.log10(s))); const f = s / e; return [1, 2, 2.5, 5].indexOf(Math.round(f * 100) / 100) >= 0; };
+  return isNice(max / 4) ? 4 : 5;
+}
+function exChartFmt(v){
+  const n = Number(v); if (!Number.isFinite(n)) return '';
+  const a = Math.abs(n);
+  if (a >= 1000000) return (Math.round(n / 100000) / 10) + 'M';
+  if (a >= 100000) return Math.round(n / 1000) + 'k';
+  if (a >= 10000) return (Math.round(n / 100) / 10) + 'k';
+  if (a >= 100) return String(Math.round(n));
+  if (a >= 10) return String(Math.round(n * 10) / 10);
+  if (a === 0) return '0';
+  if (a < 0.1) return String(Math.round(n * 1000) / 1000);
+  return String(Math.round(n * 100) / 100);
+}
+function exChartNum(v){ if (v === null || v === undefined || v === '') return NaN; const n = Number(typeof v === 'string' ? v.replace(/,/g, '') : v); return Number.isFinite(n) ? n : NaN; }
+// 흰 카드(라운드 12 · #e5e7eb 테두리) + 제목/부제/범례 — 플롯 시작 y 반환
+function exChartFrame(ctx, title, subtitle, legend){
+  ctx.clearRect(0, 0, EX_CHART_W, EX_CHART_H);
+  exChartRoundRect(ctx, 0.75, 0.75, EX_CHART_W - 1.5, EX_CHART_H - 1.5, 12);
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.strokeStyle = EX_CHART_C.grid; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = EX_CHART_C.ink; ctx.font = '700 12.5px ' + EX_CHART_FONT;
+  ctx.fillText(exTrunc(String(title || ''), 32), 14, 18);
+  ctx.fillStyle = EX_CHART_C.sub; ctx.font = '500 8.8px ' + EX_CHART_FONT;
+  ctx.fillText(exTrunc(String(subtitle || ''), 56), 14, 33);
+  let lx = 14; const ly = 47;
+  for (const it of (legend || [])){
+    ctx.fillStyle = it.color;
+    if (it.type === 'line'){ ctx.fillRect(lx, ly - 1, 11, 2); ctx.beginPath(); ctx.arc(lx + 5.5, ly, 2.2, 0, Math.PI * 2); ctx.fill(); }
+    else if (it.type === 'dash'){ ctx.fillRect(lx, ly - 0.8, 3, 1.6); ctx.fillRect(lx + 4.5, ly - 0.8, 3, 1.6); ctx.fillRect(lx + 9, ly - 0.8, 2.5, 1.6); }
+    else { exChartRoundRect(ctx, lx, ly - 3.5, 7, 7, 1.5); ctx.fill(); }
+    lx += 13;
+    ctx.fillStyle = '#475569'; ctx.font = '600 8.3px ' + EX_CHART_FONT; ctx.textAlign = 'left';
+    ctx.fillText(it.label, lx, ly + 0.5);
+    lx += ctx.measureText(it.label).width + 11;
+  }
+  return 57;
+}
+function exChartPlot(ctx, rect, cfg){
+  const x = rect.x, y = rect.y, w = rect.w, h = rect.h;
+  const labels = cfg.labels || [];
+  const series = (cfg.series || []).filter(s => s && s.values && s.values.length);
+  const n = labels.length;
+  if (!n || !series.length) return;
+  const refLines = cfg.refLines || [];
+  const leftS = series.filter(s => s.axis !== 'right');
+  const rightS = series.filter(s => s.axis === 'right');
+  let lMaxRaw = 0, rMaxRaw = 0;
+  for (const s of leftS) for (const v of s.values) if (Number.isFinite(v)) lMaxRaw = Math.max(lMaxRaw, v);
+  for (const s of rightS) for (const v of s.values) if (Number.isFinite(v)) rMaxRaw = Math.max(rMaxRaw, v);
+  for (const rf of refLines) if (Number.isFinite(rf.value)) lMaxRaw = Math.max(lMaxRaw, rf.value);
+  const lMin = Math.min(0, cfg.min || 0);
+  const lMax = exChartNiceMax(lMaxRaw > 0 ? lMaxRaw * 1.05 : 1);
+  const rMax = rightS.length ? exChartNiceMax(rMaxRaw > 0 ? rMaxRaw * 1.05 : 1) : 0;
+  const Y = (v) => y + h - (h * ((v - lMin) / (lMax - lMin || 1)));
+  const YR = (v) => y + h - (h * (v / (rMax || 1)));
+  // 그리드 + 좌/우 y 라벨
+  const TICKS = exChartTicks(lMax);
+  const RTICKS = rightS.length ? exChartTicks(rMax) : 0;
+  ctx.font = '500 7.3px ' + EX_CHART_FONT;
+  for (let k = 0; k <= TICKS; k++){
+    const val = lMin + (lMax - lMin) * k / TICKS;
+    const yy = Math.round(Y(val)) + 0.5;
+    ctx.strokeStyle = k === 0 ? '#cbd5e1' : EX_CHART_C.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke();
+    ctx.fillStyle = EX_CHART_C.axis; ctx.textAlign = 'right';
+    ctx.fillText(exChartFmt(val), x - 4, yy);
+  }
+  if (rightS.length){
+    ctx.fillStyle = '#b45309'; ctx.textAlign = 'left';
+    for (let k = 0; k <= RTICKS; k++){ ctx.fillText(exChartFmt(rMax * k / RTICKS), x + w + 4, Math.round(YR(rMax * k / RTICKS)) + 0.5); }
+  }
+  const slot = w / n;
+  const xC = (i) => x + slot * (i + 0.5);
+  // 막대
+  const barSeries = series.filter(s => (s.type || 'bar') === 'bar');
+  const lineSeries = series.filter(s => s.type === 'line');
+  const barGroupW = Math.min(slot * 0.68, 36);
+  const bw = Math.max(1.6, barGroupW / Math.max(1, barSeries.length));
+  for (let si = 0; si < barSeries.length; si++){
+    const s = barSeries[si];
+    for (let i = 0; i < n; i++){
+      const v = s.values[i]; if (!Number.isFinite(v) || v <= 0) continue;
+      const yy = Y(v); const hh = Math.max(1, Y(0) - yy);
+      const bx = xC(i) - barGroupW / 2 + si * bw + 0.6;
+      ctx.fillStyle = (s.colors && s.colors[i]) || s.color;
+      exChartRoundRect(ctx, bx, yy, Math.max(1.2, bw - 1.2), hh, Math.min(2.2, bw / 3));
+      ctx.fill();
+      if (s.labels && n <= 12){
+        if (s.labelInside && hh > 14){
+          // 라인이 겹치는 패널 — 막대 안 상단에 흰 글씨로 값 표시
+          ctx.fillStyle = '#ffffff'; ctx.font = '700 6.6px ' + EX_CHART_FONT; ctx.textAlign = 'center';
+          ctx.fillText(exChartFmt(v), bx + (bw - 1.2) / 2, yy + 6.5);
+        } else {
+          ctx.fillStyle = '#334155'; ctx.font = '700 6.6px ' + EX_CHART_FONT; ctx.textAlign = 'center';
+          ctx.fillText(exChartFmt(v), bx + (bw - 1.2) / 2, yy - 5.5);
+        }
+      }
+    }
+  }
+  // 꺾은선
+  for (const s of lineSeries){
+    const Yf = s.axis === 'right' ? YR : Y;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < n; i++){
+      const v = s.values[i]; if (!Number.isFinite(v)) continue;
+      const px = xC(i), py = Yf(v);
+      if (!started){ ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.width || 1.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.setLineDash(s.dashed ? [4, 3] : []);
+    ctx.stroke(); ctx.setLineDash([]);
+    if (s.dots !== false){
+      for (let i = 0; i < n; i++){
+        const v = s.values[i]; if (!Number.isFinite(v)) continue;
+        ctx.beginPath(); ctx.arc(xC(i), Yf(v), n > 16 ? 1.5 : 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.3; ctx.strokeStyle = s.color; ctx.stroke();
+      }
+    }
+    if (s.labels !== false && n <= 16){
+      let li = -1; for (let i = n - 1; i >= 0; i--){ if (Number.isFinite(s.values[i])){ li = i; break; } }
+      if (li >= 0){
+        const px = xC(li), py = Yf(s.values[li]);
+        ctx.fillStyle = s.color; ctx.font = '700 6.8px ' + EX_CHART_FONT;
+        // 마지막 점의 값 라벨 — 점 왼쪽 위(계열이 둘이어도 값이 다르면 세로로 갈라져 겹치지 않음)
+        ctx.textAlign = 'right'; ctx.fillText(exChartFmt(s.values[li]), Math.max(x + 6, px - 5), Math.max(y + 5, py - 5));
+      }
+    }
+  }
+  // 기준선 / 규격 상·하한 (빨간 점선)
+  for (const rf of refLines){
+    if (!Number.isFinite(rf.value)) continue;
+    const yy = Math.round(Y(rf.value)) + 0.5;
+    if (yy < y - 1 || yy > y + h + 1) continue;
+    ctx.strokeStyle = rf.color || EX_CHART_C.red; ctx.lineWidth = 1.1; ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke(); ctx.setLineDash([]);
+    if (rf.label){
+      ctx.fillStyle = rf.color || EX_CHART_C.red; ctx.font = '700 6.6px ' + EX_CHART_FONT; ctx.textAlign = 'right';
+      ctx.fillText(rf.label, x + w - 2, yy - 5);
+    }
+  }
+  // x 라벨 (최대 ~6개, 겹치지 않게)
+  if (cfg.showXLabels !== false){
+    const maxL = cfg.maxXLabels || 6;
+    const step = Math.max(1, Math.ceil(n / maxL));
+    const idx = [];
+    for (let i = 0; i < n; i += step) idx.push(i);
+    if (idx[idx.length - 1] !== n - 1 && (n - 1 - idx[idx.length - 1]) >= step * 0.6) idx.push(n - 1);
+    ctx.fillStyle = EX_CHART_C.axis; ctx.font = '500 7.1px ' + EX_CHART_FONT; ctx.textAlign = 'center';
+    for (const i of idx) ctx.fillText(exTrunc(String(labels[i]), 9), xC(i), y + h + 10);
+  }
+}
+function exChartCardPng(build){
+  try {
+    const o = exChartCanvas();
+    build(o.ctx);
+    return { dataUrl: o.cv.toDataURL('image/png'), w: EX_CHART_W, h: EX_CHART_H };
+  } catch(e){ return null; }
+}
+function exChartEl(rows){
+  const pts = [];
+  for (const r of (rows || [])){
+    if (!r || r[1] !== '작업') continue;
+    const date = String(r[2] || '');
+    const turns = exChartNum(r[8]), um = exChartNum(r[10]);
+    if (!date || !(Number.isFinite(turns) || Number.isFinite(um))) continue;
+    pts.push({ date, turns, um });
+  }
+  if (!pts.length) return null;
+  pts.sort((a, b) => a.date.localeCompare(b.date));
+  const labels = pts.map(p => p.date.length >= 10 ? p.date.slice(5, 10).replace('-', '/') : p.date);
+  const turns = pts.map(p => Number.isFinite(p.turns) ? p.turns : NaN);
+  const um = pts.map(p => Number.isFinite(p.um) ? p.um : NaN);
+  return exChartCardPng((ctx) => {
+    const top = exChartFrame(ctx, '무전해 건욕 — 턴수 · 두께속도', '날짜별 누적 턴수(Turn) · 두께속도(μm/10min)', [
+      { label: '턴수(Turn)', color: EX_CHART_C.emerald, type: 'line' },
+      { label: '두께(μm/10min)', color: EX_CHART_C.amber, type: 'line' }
+    ]);
+    exChartPlot(ctx, { x: 40, y: top, w: EX_CHART_W - 40 - 34, h: EX_CHART_H - top - 22 }, {
+      labels, series: [
+        { name: '턴수', values: turns, color: EX_CHART_C.emerald, type: 'line', axis: 'left' },
+        { name: '두께속도', values: um, color: EX_CHART_C.amber, type: 'line', axis: 'right' }
+      ]
+    });
+  });
+}
+function exChartAgSum(rows){
+  const m = [];
+  for (const r of (rows || [])){
+    if (!r || r[0] !== '월별') continue;
+    const period = String(r[1] || ''); if (!period) continue;
+    m.push({ period, ah: exChartNum(r[3]), dm2: exChartNum(r[4]), bars: exChartNum(r[6]) });
+  }
+  if (!m.length) return null;
+  m.sort((a, b) => a.period.localeCompare(b.period));
+  const labels = m.map(x => x.period.length >= 7 ? x.period.slice(2).replace('-', '/') : x.period);
+  const dm2 = m.map(x => Number.isFinite(x.dm2) ? x.dm2 : 0);
+  const ah = m.map(x => Number.isFinite(x.ah) ? x.ah : 0);
+  const bars = m.map(x => Number.isFinite(x.bars) ? x.bars : 0);
+  return exChartCardPng((ctx) => {
+    const top = exChartFrame(ctx, '은도금 월별 실적', '총 dm²(막대) · 총 Ah(선) · 총 로딩바(하단)', [
+      { label: '총 dm²', color: EX_CHART_C.emerald, type: 'bar' },
+      { label: '총 Ah', color: EX_CHART_C.amber, type: 'line' },
+      { label: '총 로딩바', color: EX_CHART_C.slate, type: 'bar' }
+    ]);
+    const p1h = 98;
+    exChartPlot(ctx, { x: 40, y: top, w: EX_CHART_W - 40 - 34, h: p1h }, {
+      labels, showXLabels: false, series: [
+        { name: '총dm2', values: dm2, color: EX_CHART_C.emerald, type: 'bar', labels: m.length <= 8, labelInside: true },
+        { name: '총Ah', values: ah, color: EX_CHART_C.amber, type: 'line', axis: 'right', labels: false }
+      ]
+    });
+    exChartPlot(ctx, { x: 40, y: top + p1h + 12, w: EX_CHART_W - 40 - 34, h: EX_CHART_H - (top + p1h + 12) - 20 }, {
+      labels, maxXLabels: 6, series: [
+        { name: '총로딩바', values: bars, color: EX_CHART_C.slate, type: 'bar', labels: m.length <= 8 }
+      ]
+    });
+  });
+}
+function exChartLb(rows){
+  const pts = [];
+  for (const r of (rows || [])){
+    if (!r) continue;
+    const date = String(r[0] || ''); if (!/^\d{4}-\d{2}-\d{2}/.test(date)) continue;
+    const ag = exChartNum(r[4]), el = exChartNum(r[8]), elMan = exChartNum(r[9]);
+    if (!(Number.isFinite(ag) || Number.isFinite(el) || Number.isFinite(elMan))) continue;
+    pts.push({ date: date.slice(0, 10), ag: Number.isFinite(ag) ? ag : 0, el: Number.isFinite(el) ? el : 0, man: Number.isFinite(elMan) ? elMan : 0 });
+  }
+  if (!pts.length) return null;
+  pts.sort((a, b) => a.date.localeCompare(b.date));
+  const labels = pts.map(p => p.date.slice(5).replace('-', '/'));
+  const hasMan = pts.some(p => p.man > 0);
+  const legend = [
+    { label: '은도금 합계', color: EX_CHART_C.emerald, type: 'line' },
+    { label: '무전해 합계', color: EX_CHART_C.blue, type: 'line' }
+  ];
+  if (hasMan) legend.push({ label: '무전해 수작업', color: EX_CHART_C.slate, type: 'line' });
+  const series = [
+    { name: '은도금', values: pts.map(p => p.ag), color: EX_CHART_C.emerald, type: 'line', axis: 'left' },
+    { name: '무전해', values: pts.map(p => p.el), color: EX_CHART_C.blue, type: 'line', axis: 'left' }
+  ];
+  if (hasMan) series.push({ name: '무전해 수작업', values: pts.map(p => p.man), color: EX_CHART_C.slate, type: 'line', dashed: true, axis: 'left', labels: false });
+  return exChartCardPng((ctx) => {
+    const top = exChartFrame(ctx, '일자별 로딩바 추이', '은도금 합계 vs 무전해 합계 · 날짜별 로딩바 수', legend);
+    exChartPlot(ctx, { x: 40, y: top, w: EX_CHART_W - 40 - 16, h: EX_CHART_H - top - 22 }, { labels, series });
+  });
+}
+function exChartChem(rows){
+  const groups = new Map();
+  for (const r of (rows || [])){
+    if (!r) continue;
+    const val = exChartNum(r[5]); if (!Number.isFinite(val)) continue;
+    const key = [r[1], r[2], r[4]].join('|');
+    if (!groups.has(key)) groups.set(key, { line: r[1], tank: r[2], tankName: r[3], item: r[4], unit: r[6], lo: exChartNum(r[7]), hi: exChartNum(r[8]), pts: [] });
+    groups.get(key).pts.push({ d: String(r[0] || ''), v: val });
+  }
+  if (!groups.size){
+    // 숫자 측정값이 없으면 상태 요약 막대(정상 / 규격이탈 / 미정)
+    const cnt = { ok: 0, out: 0, na: 0 };
+    for (const r of (rows || [])){ const s = String((r && r[10]) || ''); if (s.indexOf('이탈') >= 0) cnt.out++; else if (s === '정상') cnt.ok++; else if (r) cnt.na++; }
+    if (!(cnt.ok + cnt.out + cnt.na)) return null;
+    return exChartCardPng((ctx) => {
+      const top = exChartFrame(ctx, '용액 분석 상태 요약', '규격 이탈 / 정상 건수', [
+        { label: '정상', color: EX_CHART_C.green, type: 'bar' },
+        { label: '규격이탈', color: EX_CHART_C.red, type: 'bar' }
+      ]);
+      exChartPlot(ctx, { x: 40, y: top, w: EX_CHART_W - 40 - 16, h: EX_CHART_H - top - 22 }, {
+        labels: ['정상', '규격이탈', '미정'],
+        series: [{ name: '건수', values: [cnt.ok, cnt.out, cnt.na], color: EX_CHART_C.emerald, colors: [EX_CHART_C.green, EX_CHART_C.red, EX_CHART_C.slate], type: 'bar', labels: true }]
+      });
+    });
+  }
+  let best = null;
+  for (const g of groups.values()) if (!best || g.pts.length > best.pts.length) best = g;
+  const pts = best.pts.slice().sort((a, b) => a.d.localeCompare(b.d));
+  const cut = pts.slice(-16);
+  const labels = cut.map(p => String(p.d).length >= 10 ? String(p.d).slice(5, 10).replace('-', '/') : String(p.d));
+  const vals = cut.map(p => p.v);
+  const refLines = [];
+  if (Number.isFinite(best.hi)) refLines.push({ value: best.hi, color: EX_CHART_C.red, label: '상한 ' + exChartFmt(best.hi) });
+  if (Number.isFinite(best.lo)) refLines.push({ value: best.lo, color: EX_CHART_C.red, label: '하한 ' + exChartFmt(best.lo) });
+  const legend = [{ label: '측정값', color: EX_CHART_C.blue, type: 'line' }];
+  if (refLines.length) legend.push({ label: '규격 상/하한', color: EX_CHART_C.red, type: 'dash' });
+  const unit = best.unit ? String(best.unit) : '';
+  return exChartCardPng((ctx) => {
+    const top = exChartFrame(ctx, '약품 농도 추이 — ' + exTrunc(String(best.item || ''), 14),
+      exTrunc(String(best.tank || '') + (best.tankName ? ' ' + best.tankName : '') + (unit ? ' · ' + unit : '') + ' · ' + cut.length + '건', 56), legend);
+    exChartPlot(ctx, { x: 40, y: top, w: EX_CHART_W - 40 - 16, h: EX_CHART_H - top - 22 }, { labels, refLines, series: [{ name: '측정값', values: vals, color: EX_CHART_C.blue, type: 'line' }] });
+  });
+}
+function exChartSilverMonthly(rows){
+  const m = [];
+  for (const r of (rows || [])){
+    if (!r || !r[0] || String(r[0]) === '합계') continue;
+    const kg = exChartNum(r[2]); if (!Number.isFinite(kg)) continue;
+    m.push({ ym: String(r[0]), kg });
+  }
+  if (!m.length) return null;
+  m.sort((a, b) => a.ym.localeCompare(b.ym));
+  const labels = m.map(x => x.ym.length >= 7 ? x.ym.slice(2).replace('-', '/') : x.ym);
+  const vals = m.map(x => x.kg);
+  return exChartCardPng((ctx) => {
+    const top = exChartFrame(ctx, '은판 월별 사용량', '월별 사용량(kg) · 은판 3,204g 환산 기준', [
+      { label: '사용량(kg)', color: EX_CHART_C.emerald, type: 'bar' }
+    ]);
+    exChartPlot(ctx, { x: 40, y: top, w: EX_CHART_W - 40 - 16, h: EX_CHART_H - top - 22 }, {
+      labels, series: [{ name: '사용량', values: vals, color: EX_CHART_C.emerald, type: 'bar', labels: m.length <= 12 }]
+    });
+  });
+}
+function exChartAttWeekly(rows){
+  if (!rows || !rows.length) return null;
+  const week = String(rows[0][0] || '');
+  const wr = rows.filter(r => r && String(r[0] || '') === week && r[3]);
+  if (!wr.length) return null;
+  let baseH = 52;
+  for (const r of wr){ const mm = /(\d+(?:\.\d+)?)\s*h/.exec(String(r[2] || '')); if (mm){ baseH = Number(mm[1]); break; } }
+  const labels = wr.map(r => exTrunc(String(r[3]), 5));
+  const work = wr.map(r => { const v = exChartNum(r[4]); return Number.isFinite(v) ? v : 0; });
+  const ot = wr.map(r => { const v = exChartNum(r[5]); return Number.isFinite(v) ? v : 0; });
+  return exChartCardPng((ctx) => {
+    const top = exChartFrame(ctx, '근퇴 주간요약 — 인원별 근무시간', exTrunc(String(wr[0][1] || week) + ' · 총근무(h) · 잔업(h) · 기준선 ' + baseH + 'h', 56), [
+      { label: '총근무(h)', color: EX_CHART_C.emerald, type: 'bar' },
+      { label: '잔업(h)', color: EX_CHART_C.amber, type: 'bar' },
+      { label: '기준선 ' + baseH + 'h', color: EX_CHART_C.red, type: 'dash' }
+    ]);
+    exChartPlot(ctx, { x: 40, y: top, w: EX_CHART_W - 40 - 16, h: EX_CHART_H - top - 22 }, {
+      labels, refLines: [{ value: baseH, color: EX_CHART_C.red, label: '기준 ' + baseH + 'h' }],
+      series: [
+        { name: '총근무', values: work, color: EX_CHART_C.emerald, type: 'bar', labels: labels.length <= 10 },
+        { name: '잔업', values: ot, color: EX_CHART_C.amber, type: 'bar', labels: false }
+      ]
+    });
+  });
+}
+function exBuildSheetChart(chartId, header, rows){
+  try {
+    if (chartId === 'el') return exChartEl(rows);
+    if (chartId === 'agSum') return exChartAgSum(rows);
+    if (chartId === 'lb') return exChartLb(rows);
+    if (chartId === 'chem') return exChartChem(rows);
+    if (chartId === 'silverMonthly') return exChartSilverMonthly(rows);
+    if (chartId === 'attWeekly') return exChartAttWeekly(rows);
+  } catch(e){}
+  return null;
+}
+// 그래프(2× PNG)를 표 오른쪽 — 빈 칸 1열 건너뛴 칸 — 에 twoCellAnchor 로 배치
+function exEmbedSheetChart(wb, ws, chart){
+  const meta = ws.__exMeta; if (!meta || !chart || !chart.dataUrl) return;
+  const colCount = meta.colCount;
+  ws.getColumn(colCount + 1).width = EX_CHART_SPACER_W;
+  ws.getColumn(colCount + 2).width = EX_CHART_COL_W;
+  meta.colPx[colCount] = exColPxFromWidth(EX_CHART_SPACER_W);
+  meta.colPx[colCount + 1] = exColPxFromWidth(EX_CHART_COL_W);
+  const imgId = wb.addImage({ base64: chart.dataUrl, extension: 'png' });
+  const a = exAnchorFromPx(meta, colCount + 1, EX_CHART_PAD, 1, EX_CHART_PAD, chart.w || EX_CHART_W, chart.h || EX_CHART_H);
+  exAddImageTwoCell(wb, ws, imgId, a, 'oneCell');
+}
 function addStyledSheet(wb, name, header, rows, specs, opts){
   opts = opts || {};
   specs = specs || [];
   const colCount = header.length;
   const sheetName = exSafeSheetName(name);
-  const ws = wb.addWorksheet(sheetName, { views: [{ state: 'frozen', ySplit: 1 }] });
-  // 2026-12-30.22: 가로 A4 한 장에 너비 맞춤(fitToWidth=1 · 세로는 내용만큼) · 좁은 여백 — 좌우 스크롤 없이 한 화면
+  // 2026-12-31.10: 화면은 normal 연속 보기(페이지 나눔선 없음) · 1행 틀고정 · 출력(Ctrl+P)에서만 A4 가로 1폭 맞춤이 적용된다
+  const ws = wb.addWorksheet(sheetName, { views: [{ state: 'frozen', ySplit: 1, style: 'normal' }] });
   ws.pageSetup = {
     orientation: 'landscape', paperSize: 9, fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true,
-    margins: { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }
+    printTitlesRow: '1:1',
+    margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }
   };
   const widths = exColumnWidths(header, rows, specs, { maxTotalWidth: opts.maxTotalWidth || EX_MAX_TOTAL_WIDTH });
   for (let c = 0; c < colCount; c++) ws.getColumn(c + 1).width = widths[c];
@@ -10045,10 +10493,12 @@ function addStyledSheet(wb, name, header, rows, specs, opts){
   const border = { top: thin, left: thin, bottom: thin, right: thin };
   const hborder = { top: hthin, left: hthin, bottom: hthin, right: hthin };
 
+  // 2026-12-31.10: 머리글 행 높이 통일(34pt) — 자동 필터 화살표(▼)와 글자가 부딪히지 않게 2줄까지는 34pt, 3줄 이상만 늘림
   let hLines = 1;
   for (let c = 0; c < colCount; c++) hLines = Math.max(hLines, exWrapLineCount(header[c], widths[c] * 0.92));
+  const headerH = hLines <= 2 ? 34 : Math.min(96, hLines * 13.5 + 12);
   const hr = ws.getRow(1);
-  hr.height = Math.max(26, Math.min(96, hLines * 13.5 + 10));
+  hr.height = headerH;
   for (let c = 0; c < colCount; c++){
     const cell = hr.getCell(c + 1);
     cell.value = header[c];
@@ -10059,10 +10509,30 @@ function addStyledSheet(wb, name, header, rows, specs, opts){
   }
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: Math.max(1, rows.length + 1), column: colCount } };
 
+  // 행 높이 1차 계산(내용 줄 수) — uniformRows 면 모든 데이터 행을 같은 높이로
+  const rowH = new Array(rows.length);
+  for (let i = 0; i < rows.length; i++){
+    const r = rows[i] || [];
+    let maxLines = 1;
+    for (let c = 0; c < colCount; c++){
+      const spec = specs[c] || {};
+      let v = r[c];
+      if (v === undefined || v === null) v = '';
+      if (typeof v === 'string' && spec.numFmt) v = exNum(v);
+      maxLines = Math.max(maxLines, exWrapLineCount(v, widths[c]));
+    }
+    const autoH = Math.max(opts.rowHeight || 20, Math.min(400, maxLines * 13 + 8));
+    rowH[i] = opts.minRowHeight ? Math.max(opts.minRowHeight, autoH) : autoH;
+  }
+  let uniformH = 0;
+  if (opts.uniformRows && rows.length){
+    uniformH = Math.max(opts.minRowHeight || 70, Math.min(opts.uniformMax || 126, Math.max.apply(null, rowH)));
+  }
+  const allowedLines = uniformH ? Math.max(1, Math.floor((uniformH - 8) / 13)) : 0;
+
   for (let i = 0; i < rows.length; i++){
     const r = rows[i] || [];
     const row = ws.getRow(i + 2);
-    let maxLines = 1;
     const zebra = (i % 2 === 1);
     for (let c = 0; c < colCount; c++){
       const spec = specs[c] || {};
@@ -10070,6 +10540,8 @@ function addStyledSheet(wb, name, header, rows, specs, opts){
       let v = r[c];
       if (v === undefined || v === null) v = '';
       if (typeof v === 'string' && spec.numFmt) v = exNum(v);
+      // 균일 행 높이에 맞게 긴 글자는 줄 수를 줄여 '…' 로 자른다 (글자 잘림 방지)
+      if (allowedLines && typeof v === 'string' && exWrapLineCount(v, widths[c]) > allowedLines) v = exFitTextLines(v, widths[c], allowedLines);
       cell.value = v;
       if (typeof v === 'number' && spec.numFmt) cell.numFmt = spec.numFmt;
       const negRed = !!spec.redWhenNegative && typeof v === 'number' && v < 0;
@@ -10077,11 +10549,14 @@ function addStyledSheet(wb, name, header, rows, specs, opts){
       cell.border = border;
       cell.alignment = { horizontal: spec.align || 'center', vertical: 'middle', wrapText: spec.wrap !== false };
       if (zebra) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: EX_STYLE.zebra } };
-      maxLines = Math.max(maxLines, exWrapLineCount(v, widths[c]));
     }
-    const autoH = Math.max(opts.rowHeight || 20, Math.min(400, maxLines * 13 + 8));
-    row.height = opts.minRowHeight ? Math.max(opts.minRowHeight, autoH) : autoH;
+    row.height = uniformH || rowH[i];
   }
+  // 2026-12-31.10: OOXML 그림 앵커 계산용 메타(열 px 폭 · 행 EMU 높이) — 표 열만 먼저, 그래프는 exEmbedSheetChart 가 뒤에 붙인다
+  const colPx = widths.map(w => exColPxFromWidth(w));
+  const rowEmu = [Math.round(headerH * EX_EMU_PER_PT)];
+  for (let i = 0; i < rows.length; i++) rowEmu.push(Math.round((uniformH || rowH[i]) * EX_EMU_PER_PT));
+  ws.__exMeta = { colCount: colCount, colPx: colPx, rowEmu: rowEmu };
   return ws;
 }
 const EX_SPECS = {
@@ -10119,20 +10594,21 @@ const EX_SPECS = {
     { align: 'center', minWidth: 5 }, { align: 'center', minWidth: 5 }, { align: 'center', minWidth: 11 },
     { align: 'center', minWidth: 5 }, { align: 'center', minWidth: 5 }, { align: 'center', minWidth: 11 }
   ],
+  // 2026-12-31.10: 불량공유 균형 열 너비(합 150 — 한 화면 · 가로 A4 1폭) — 사진 16(96px 사진 칸) · 불량명/최종 원인·대안/댓글 요약에 공간 배분, 머리글은 2줄 이내
   defects: [
-    { align: 'center', width: 4 }, { align: 'center', width: 13 },
-    { align: 'center', minWidth: 4, maxWidth: 5 },
-    { align: 'center', minWidth: 8, maxWidth: 10 }, { align: 'center', minWidth: 5, maxWidth: 6 }, { align: 'center', minWidth: 5, maxWidth: 6 },
-    { align: 'left', minWidth: 9, maxWidth: 16 }, { align: 'center', minWidth: 5, maxWidth: 8 },
-    { align: 'left', minWidth: 10, maxWidth: 18 }, { align: 'left', minWidth: 10, maxWidth: 18 },
-    { align: 'center', minWidth: 4, maxWidth: 5 }, { align: 'left', minWidth: 12, maxWidth: 24 },
-    { align: 'center', minWidth: 4, maxWidth: 5 }, { align: 'left', minWidth: 8, maxWidth: 14 },
-    { align: 'center', minWidth: 5, maxWidth: 7 }, { align: 'center', minWidth: 7, maxWidth: 9 }
+    { align: 'center', width: 5.5 }, { align: 'center', width: 16 },
+    { align: 'center', width: 5.5 },
+    { align: 'center', width: 8.5 }, { align: 'center', width: 6 }, { align: 'center', width: 6.5 },
+    { align: 'left', width: 10.5 }, { align: 'center', width: 8 },
+    { align: 'left', width: 13 }, { align: 'left', width: 13 },
+    { align: 'center', width: 5.5 }, { align: 'left', width: 16 },
+    { align: 'center', width: 9.5 }, { align: 'left', width: 9.5 },
+    { align: 'center', width: 8.5 }, { align: 'center', width: 8.5 }
   ],
   defComments: [
     { align: 'center', minWidth: 5 }, { align: 'left', minWidth: 10, maxWidth: 16 }, { align: 'center', minWidth: 5 },
     { align: 'center', minWidth: 5 }, { align: 'center', minWidth: 10, maxWidth: 11 }, { align: 'left', minWidth: 26, maxWidth: 50 },
-    { align: 'center', minWidth: 4 }, { align: 'center', minWidth: 7, maxWidth: 9 }
+    { align: 'center', minWidth: 4 }, { align: 'center', minWidth: 9, maxWidth: 12 }
   ],
   chemTanks: [
     { align: 'center', minWidth: 6 }, { align: 'center', minWidth: 9 }, { align: 'left', minWidth: 10, maxWidth: 20 },
@@ -10270,36 +10746,37 @@ async function dfFetchDefectsForExport(withComments){
   if (!res.ok || !j.ok) throw new Error(j.message || '불량 내보내기 실패');
   return j.defects || [];
 }
-// 2026-12-30.22: 사진은 열/행 안에 비례 축소(최대 88×62px) — 표 칸을 넘치거나 시트 폭을 넓히지 않는다
+// 2026-12-31.10: 불량 사진은 240×180(4:3) 중앙 크롭 JPEG 로 통일해 같은 표시 크기(96×72px)로 B열 가운데에 배치
+//   (twoCellAnchor · 정수 EMU · 행 높이가 달라도 행 안 세로 가운데 정렬 — 더 이상 들쭉날쭉한 크기 없음)
 async function embedDefectImages(wb, ws, defects, opts){
   opts = opts || {};
-  const maxW = opts.maxW || 88, maxH = opts.maxH || 62;
-  const rowH = opts.rowHeightPt || 70;
+  const meta = ws.__exMeta;
+  const dispW = opts.dispW || EX_PHOTO_W, dispH = opts.dispH || EX_PHOTO_H;
+  if (!meta) return;
   for (let i = 0; i < defects.length; i++){
     const d = defects[i];
-    const rowIdx = i + 2;
     try {
       const imgUrl = d.thumb_url || d.image_url;
       if (!imgUrl) continue;
       const imgRes = await fetch(imgUrl);
       if (!imgRes.ok) continue;
       const buf = await imgRes.arrayBuffer();
-      let iw = maxW, ih = maxH;
+      let imgId = null;
       try {
-        const bmp = await createImageBitmap(new Blob([buf]));
-        const sc = Math.min(maxW / bmp.width, maxH / bmp.height);
-        iw = Math.max(1, Math.round(bmp.width * sc)); ih = Math.max(1, Math.round(bmp.height * sc));
-        if (bmp.close) bmp.close();
-      } catch(e){}
-      const ext = /\.png(\?|$)/i.test(imgUrl) ? 'png' : 'jpeg';
-      const imgId = wb.addImage({ buffer: buf, extension: ext });
-      const hPt = ih * 0.75;
-      const off = Math.max(0.02, Math.min(0.9, (1 - hPt / rowH) / 2));
-      ws.addImage(imgId, {
-        tl: { col: 1.08, row: (rowIdx - 1) + off },
-        ext: { width: iw, height: ih },
-        editAs: 'oneCell'
-      });
+        const dataUrl = await exUniformPhotoDataUrl(buf, EX_PHOTO_PX_W, EX_PHOTO_PX_H);
+        imgId = wb.addImage({ base64: dataUrl, extension: 'jpeg' });
+      } catch(e){
+        imgId = null;   // 이미지 디코딩 실패 — 사진만 건너뛴다
+      }
+      if (imgId === null || imgId === undefined) continue;
+      const colIdx = 1;                       // B열 (0-based 1)
+      const rowIdx = i + 1;                   // 데이터 첫 행 = 2행 (0-based 1)
+      const colPx = (colIdx < meta.colPx.length) ? meta.colPx[colIdx] : 117;
+      const rowEmu = (rowIdx < meta.rowEmu.length) ? meta.rowEmu[rowIdx] : 78 * EX_EMU_PER_PT;
+      const xPx = Math.max(2, Math.round((colPx - dispW) / 2));
+      const yPx = Math.max(2, Math.round((rowEmu / EX_EMU_PER_PX - dispH) / 2));
+      const a = exAnchorFromPx(meta, colIdx, xPx, rowIdx, yPx, dispW, dispH);
+      exAddImageTwoCell(wb, ws, imgId, a, 'oneCell');
     } catch(e){}
   }
 }
@@ -11035,28 +11512,30 @@ async function exportExcelSelected(){
     wb.created = new Date();
     const aoa = buildExcelAoa(exFrom, exTo);
     const sheetDefs = [];
-    const add = (key, name, header, rows, specs, opts) => {
+    // 2026-12-31.10: chart = 표 오른쪽(빈 칸 1열 건너)에 붙일 CMTS 스타일 그래프 id — 표는 그만큼 폭을 줄여 그래프 칸과 합쳐 150 안에
+    const add = (key, name, header, rows, specs, opts, chart) => {
       if (!keys.includes(key)) return;
-      sheetDefs.push({ key, name, header, rows: rows || [], specs: specs || [], opts: opts || {} });
+      sheetDefs.push({ key, name, header, rows: rows || [], specs: specs || [], opts: opts || {}, chart: chart || '' });
     };
-    add('el', '무전해_턴수', aoa.el[0], aoa.el.slice(1), EX_SPECS.el);
+    const chOpts = { maxTotalWidth: EX_TABLE_W_WITH_CHART };
+    add('el', '무전해_턴수', aoa.el[0], aoa.el.slice(1), EX_SPECS.el, chOpts, 'el');
     add('bath', '건욕_통계', aoa.bath[0], aoa.bath.slice(1), EX_SPECS.bath);
     add('agDay', '은도금_일별', aoa.agDay[0], aoa.agDay.slice(1), EX_SPECS.agDay);
     add('agItem', '은도금_상세', aoa.agItem[0], aoa.agItem.slice(1), EX_SPECS.agItem);
-    add('agSum', '은도금_월별연간', aoa.agSum[0], aoa.agSum.slice(1), EX_SPECS.agSum);
-    add('lb', '로딩바', aoa.lb[0], aoa.lb.slice(1), EX_SPECS.lb);
+    add('agSum', '은도금_월별연간', aoa.agSum[0], aoa.agSum.slice(1), EX_SPECS.agSum, chOpts, 'agSum');
+    add('lb', '로딩바', aoa.lb[0], aoa.lb.slice(1), EX_SPECS.lb, chOpts, 'lb');
     const defsInRange = Array.isArray(defects) ? defects.filter(d => exInRange(d.created_at, exFrom, exTo)) : [];
     if (keys.includes('defects')){
-      sheetDefs.push({ key: 'defects', name: '불량공유', header: EX_DEFECT_HEADER, rows: exBuildDefectRows(defsInRange), specs: EX_SPECS.defects, opts: { minRowHeight: 70, rowHeight: 70 }, images: defsInRange });
+      sheetDefs.push({ key: 'defects', name: '불량공유', header: EX_DEFECT_HEADER, rows: exBuildDefectRows(defsInRange), specs: EX_SPECS.defects, opts: { minRowHeight: 78, rowHeight: 78, uniformRows: true, uniformMax: 126 }, images: defsInRange });
     }
     add('defComments', '불량_댓글', EX_DEF_COMMENT_HEADER, exBuildDefectCommentRows(defects, exFrom, exTo), EX_SPECS.defComments);
     add('chemTanks', '약품_탱크기준', EX_CHEM_TANK_HEADER, exBuildChemTankRows(chem), EX_SPECS.chemTanks);   // 기간 무관 — 전체 기준
-    add('chemAnalyses', '용액_분석기록', EX_CHEM_ANALYSIS_HEADER, exBuildChemAnalysisRows(chem, exFrom, exTo), EX_SPECS.chemAnalyses);
+    add('chemAnalyses', '용액_분석기록', EX_CHEM_ANALYSIS_HEADER, exBuildChemAnalysisRows(chem, exFrom, exTo), EX_SPECS.chemAnalyses, chOpts, 'chem');
     add('chemEvents', '약품_투입이벤트', EX_CHEM_EVENT_HEADER, exBuildChemEventRows(chem, exFrom, exTo), EX_SPECS.chemEvents);
     add('silverPlate', '은판_무게', EX_SILVER_HEADER, exBuildSilverPlateRows(sp, exFrom, exTo), EX_SPECS.silverPlate);
-    add('silverPlate', '은판_월별', EX_SILVER_MONTHLY_HEADER, exBuildSilverMonthlyRows(sp, exFrom, exTo), EX_SPECS.silverMonthly);
+    add('silverPlate', '은판_월별', EX_SILVER_MONTHLY_HEADER, exBuildSilverMonthlyRows(sp, exFrom, exTo), EX_SPECS.silverMonthly, chOpts, 'silverMonthly');
     add('attDaily', '근퇴_일별', EX_ATT_DAILY_HEADER, exBuildAttDailyRows(att, exFrom, exTo), EX_SPECS.attDaily);
-    add('attWeekly', '근퇴_주간요약', EX_ATT_WEEKLY_HEADER, exBuildAttWeeklyRows(att, exFrom, exTo), EX_SPECS.attWeekly);
+    add('attWeekly', '근퇴_주간요약', EX_ATT_WEEKLY_HEADER, exBuildAttWeeklyRows(att, exFrom, exTo), EX_SPECS.attWeekly, chOpts, 'attWeekly');
     add('chat', '팀_채팅기록', EX_CHAT_HEADER, exBuildChatRows(chatMsgs, exFrom, exTo), EX_SPECS.chat);
     add('calNotice', '달력_일정', EX_CAL_HEADER, exBuildCalendarRows(calEvents, exFrom, exTo), EX_SPECS.calendar);
     add('calNotice', '공지_이력', EX_NOTICE_HEADER, exBuildNoticeRows(notices, exFrom, exTo), EX_SPECS.notices);
@@ -11068,7 +11547,8 @@ async function exportExcelSelected(){
       while (usedNames.has(nm)){ nm = exSafeSheetName(sd.name.slice(0, 27) + '_' + k++); }
       usedNames.add(nm);
       const ws = addStyledSheet(wb, nm, sd.header, sd.rows, sd.specs, sd.opts || {});
-      if (sd.images) await embedDefectImages(wb, ws, sd.images, { maxW: 88, maxH: 62, rowHeightPt: 70 });
+      if (sd.images) await embedDefectImages(wb, ws, sd.images, {});
+      if (sd.chart){ const ch = exBuildSheetChart(sd.chart, sd.header, sd.rows); if (ch) exEmbedSheetChart(wb, ws, ch); }
     }
     const buf = await wb.xlsx.writeBuffer();
     const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
