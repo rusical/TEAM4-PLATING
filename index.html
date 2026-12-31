@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.8">
+<meta name="team4-version" content="2026-12-31.9">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -2376,7 +2376,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.8';   // 2026-12-31.8: 하단 메뉴바 높이 소폭 상향(아이폰 하단 여백 16px → 24px)
+const TEAM4_VERSION = '2026-12-31.9';   // 2026-12-31.9: 엑셀 내보내기 체크박스 선택 상태 자동 저장·복원
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -10760,11 +10760,36 @@ const EX_ITEMS = [
   { key: 'silverPlate', sheet: '은판_무게 · 은판_월별', label: '은판 무게', desc: '은판 무게 추이 + 월별 사용량 (은판 3,204g 환산)' },
   { key: 'attDaily', sheet: '근퇴_일별', label: '근퇴 · 일별기록', desc: '날짜·주차·라인·이름·근태 구분(휴가 포함)·출퇴근·식사·정규·잔업·총근무' },
   { key: 'attWeekly', sheet: '근퇴_주간요약', label: '근퇴 · 주간요약', desc: '주차별 인원 총근무·잔업·잔여(음수 빨강)·날짜별 출퇴근 요약' },
-  { key: 'chat', sheet: '팀_채팅기록', label: '팀 채팅방', desc: '팀 채팅 전체 기록 (내용·답장·사진 수) — 모달을 열면 항상 해제', offByDefault: true },
+  { key: 'chat', sheet: '팀_채팅기록', label: '팀 채팅방', desc: '팀 채팅 전체 기록 (내용·답장·사진 수) — 기본 해제 · 선택 상태 자동 저장', offByDefault: true },
   { key: 'calNotice', sheet: '달력_일정 · 공지_이력', label: '달력 · 공지', desc: '달력 일정(달력_일정) + 공지·업데이트 이력(공지_이력)' }
 ];
 const EX_DEFAULTS = { el: true, bath: true, agDay: true, agItem: true, agSum: true, lb: true, defects: false, defComments: false, chemTanks: true, chemAnalyses: true, chemEvents: true, silverPlate: true, attDaily: true, attWeekly: true, chat: false, calNotice: true };
 const EX = { open: false, busy: false, msg: '', err: false, sel: Object.assign({}, EX_DEFAULTS), start: '', end: '' };
+// 2026-12-31.9: 엑셀 내보내기 체크박스 선택 상태를 localStorage 에 저장·복원 (매번 다시 체크 안 하게)
+const EX_CHECKS_KEY = 'team4_export_checks_v1';
+function exSavedChecks(){
+  try {
+    const raw = localStorage.getItem(EX_CHECKS_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : null;
+  } catch(e){ return null; }
+}
+function exSaveChecks(){
+  try {
+    const map = {};
+    for (const it of EX_ITEMS) map[it.key] = !!EX.sel[it.key];
+    localStorage.setItem(EX_CHECKS_KEY, JSON.stringify(map));
+  } catch(e){}
+}
+function exRestoreChecks(){
+  const saved = exSavedChecks();
+  if (!saved) return false;
+  for (const it of EX_ITEMS){
+    if (Object.prototype.hasOwnProperty.call(saved, it.key) && typeof saved[it.key] === 'boolean') EX.sel[it.key] = saved[it.key];
+  }
+  return true;
+}
 function exRangeReversed(){ return !!(EX.start && EX.end && EX.start > EX.end); }
 function exRangeSummaryText(){ return (!EX.start && !EX.end) ? '전체' : ((EX.start || '처음') + ' ~ ' + (EX.end || '오늘')); }
 function exSyncRangeUI(){
@@ -10852,8 +10877,9 @@ function exItemMeta(key){
 function openExcelModal(){
   if (!exAdmin()){ EX.open = false; EX.sel.defects = false; EX.sel.defComments = false; EX.sel.chat = false; syncAdminExcelBtn(); return; }
   EX.open = true; EX.msg = ''; EX.err = false;
-  // 2026-12-30.22: 모달을 열 때마다 기본값으로 — 팀 채팅방·불량공유(사진)는 항상 해제 상태로 시작
+  // 2026-12-31.9: 기본값 위에 저장된 체크박스 선택 상태 복원 (저장값 없으면 기본값 그대로 — 팀 채팅방은 기본 해제 · 새 key 는 기본값)
   EX.sel = Object.assign({}, EX_DEFAULTS);
+  exRestoreChecks();
   // 2026-12-31.2: 기간 기본값 = 올해(KST) 1월 1일 ~ 12월 31일
   const defRange = exDefaultRange(); EX.start = defRange.start; EX.end = defRange.end;
   drawExcelModal();
@@ -10869,8 +10895,8 @@ function drawExcelModal(){
   if (!exAdmin()){ closeExcelModal(); syncAdminExcelBtn(); return; }
   const host = $('#exModalHost'); if (!host) return;
   const admin = exAdmin();
-  // 2026-12-30.22: 팀 채팅방(offByDefault)은 모달을 열 때마다 해제 상태로 시작한다(openExcelModal 이 기본값으로 초기화).
-  //   전체 선택·수동 체크는 허용하되 다시 열면 항상 해제.
+  // 2026-12-31.9: 체크 상태는 localStorage(team4_export_checks_v1)에서 복원된 EX.sel 을 그대로 그린다.
+  //   (저장값이 없으면 openExcelModal 이 EX_DEFAULTS 로 시작 — 팀 채팅방 offByDefault)
   const itemsHtml = EX_ITEMS.map(it => {
     const isLocked = !!it.adminOnly && !admin;
     const checked = !!EX.sel[it.key] && !isLocked;
@@ -10925,6 +10951,7 @@ function drawExcelModal(){
   const cancelBtn = $('#exCancel'); if (cancelBtn) cancelBtn.addEventListener('click', exCloseViaNav);
   host.querySelectorAll('input[data-ex-key]').forEach(cb => cb.addEventListener('change', () => {
     EX.sel[cb.dataset.exKey] = cb.checked;
+    exSaveChecks();
     const lab = cb.closest('.ex-item'); if (lab) lab.classList.toggle('on', cb.checked);
     const n = exSelectedKeys().length;
     const go = $('#exGo');
@@ -10935,11 +10962,13 @@ function drawExcelModal(){
   if (allBtn) allBtn.addEventListener('click', () => {
     const isAdmin = exAdmin();
     for (const it of EX_ITEMS) EX.sel[it.key] = !it.adminOnly || isAdmin;
+    exSaveChecks();
     EX.msg = ''; EX.err = false; drawExcelModal();
   });
   const noneBtn = $('#exNoneBtn');
   if (noneBtn) noneBtn.addEventListener('click', () => {
     for (const it of EX_ITEMS) EX.sel[it.key] = false;
+    exSaveChecks();
     EX.msg = ''; EX.err = false; drawExcelModal();
   });
   const exStartInp = $('#exStart'); const exEndInp = $('#exEnd');
@@ -10976,6 +11005,7 @@ function drawExcelModal(){
 async function exportExcelSelected(){
   if (!exAdmin()){ closeExcelModal(); syncAdminExcelBtn(); return; }
   if (EX.busy) return;
+  exSaveChecks();   // 2026-12-31.9: 다운로드 시점에도 현재 체크 상태 저장
   const keys = exSelectedKeys();
   if (!keys.length){ exSetMsg('내보낼 시트를 1개 이상 선택해 주세요.', true); return; }
   if (exRangeReversed()){ exSetMsg('시작일이 종료일보다 늦어요. 기간을 다시 확인해 주세요.', true); if (EX.open) exSyncRangeUI(); return; }
