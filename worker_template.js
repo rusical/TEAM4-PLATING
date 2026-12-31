@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.12";
-const TEAM4_UPDATE_NOTE = "은판 무게 산정 2027-01-01 신규 공식 적용(직전 측정+추가−현 측정, 2026년 마지막 기록 연계) · 무게/추가/총무게 직접 수정 지원";
+const TEAM4_VERSION = "2026-12-31.13";
+const TEAM4_UPDATE_NOTE = "은도금 로딩바 확정 알림에 오전·오후·잔업 구분 표시 수정";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1745,11 +1745,19 @@ function agDayInfo(ag, dateStr) {
       const pm = Math.max(0, Math.round(Number(day.loadingBarsParts.pm) || 0));
       const ot = Math.max(0, Math.round(Number(day.loadingBarsParts.ot) || 0));
       lbParts = { am, pm, ot }; lbSum = am + pm + ot; lbManual = true;
-    } else if (day.loadingBars !== null && day.loadingBars !== undefined) {
+    } else if (day.loadingBarsManual === true && day.loadingBars !== null && day.loadingBars !== undefined) {
+      // 레거시 단일 수동값 — 로딩바 화면은 오전 칸에 표시하므로 알림 구분도 오전으로 맞춘다
       lbSum = Math.max(0, Math.round(Number(day.loadingBars) || 0));
-      lbManual = day.loadingBarsManual === true;
+      lbManual = true;
+      if (lbSum > 0) lbParts = { am: lbSum, pm: 0, ot: 0 };
     } else {
+      // 2026-12-31.13: 자동(A 입력 줄 수) 모드 — A 입력 줄의 구분(slot: 오전/오후/잔업, 없으면 오전)을 세어
+      // 구분값 {am, pm, ot} 을 채운다(로딩바 화면의 silverAutoParts 와 같은 규칙).
+      // 이전에는 자동 모드에서 lbParts 가 null 이라 확정 알림이 "은도금 [확정] 5개" 처럼 구분 없이 나갔다.
       lbSum = lbAuto;
+      const ap = { am: 0, pm: 0, ot: 0 };
+      for (const it of items) { const s = (it && (it.slot === "pm" || it.slot === "ot")) ? it.slot : "am"; ap[s]++; }
+      if (ap.am + ap.pm + ap.ot > 0) lbParts = ap;
     }
   } else {
     const map = (ag && ag.loadingBarsByDate && typeof ag.loadingBarsByDate === "object") ? ag.loadingBarsByDate : {};
@@ -1762,6 +1770,7 @@ function agDayInfo(ag, dateStr) {
         lbParts = { am, pm, ot }; lbSum = am + pm + ot; lbManual = true;
       } else if (v !== null && v !== undefined && String(v).trim() !== "") {
         lbSum = Math.max(0, Math.round(Number(v) || 0)); lbManual = true;
+        if (lbSum > 0) lbParts = { am: lbSum, pm: 0, ot: 0 };
       }
     }
   }
