@@ -5,12 +5,15 @@ const SARC_HTML = __SARC_HTML__;
 const SW_JS = __SW_JS__;
 const APPLE_ICON_B64 = __APPLE_ICON_B64__;
 const ICON_512_B64 = __ICON_512_B64__;
+// 2026-12-31.14: 다크 모드(차콜 블랙) 전용 아이콘 — 라이트(실버)는 기존 기본 아이콘
+const APPLE_ICON_DARK_B64 = __APPLE_ICON_DARK_B64__;
+const ICON_512_DARK_B64 = __ICON_512_DARK_B64__;
 const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.13";
-const TEAM4_UPDATE_NOTE = "은도금 로딩바 확정 알림에 오전·오후·잔업 구분 표시 수정";
+const TEAM4_VERSION = "2026-12-31.14";
+const TEAM4_UPDATE_NOTE = "라이트 모드(실버)·다크 모드(차콜) 전용 TEAM 4 아이콘 적용";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -913,7 +916,7 @@ async function sendChatPush(env, msg, opts) {
     body: (replyPrefix + text).slice(0, 500),
     url: "/?tab=chat",
     tag: "team4-chat-" + msg.id,
-    icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+    icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
     type: "team_chat",
     chatId: Number(msg.id),
     ts: Date.now(),
@@ -1388,8 +1391,8 @@ async function sendMemberOnly(env, title, body, extra, opts) {
     body: String(body).slice(0, 1000),
     url: "/",
     tag: "team4-alert",
-    icon: "/icon-512.png?v=20261225",
-    badge: "/icon-512.png?v=20261225",
+    icon: "/icon-512.png?v=2026123114",
+    badge: "/icon-512.png?v=2026123114",
     type: "team_alert",
     ts: Date.now(),
   }, extra || {});
@@ -1863,8 +1866,8 @@ async function buildBriefingPayload(env, dateStr, opts) {
     body: elLine + "\n" + agLine,
     url: "/?tab=loading",
     tag: "team4-briefing",
-    icon: "/icon-512.png?v=20261225",
-    badge: "/icon-512.png?v=20261225",
+    icon: "/icon-512.png?v=2026123114",
+    badge: "/icon-512.png?v=2026123114",
     date: dateStr,
     elDone,
     agDone,
@@ -2000,14 +2003,14 @@ async function notifyLoadingBarState(env, dateStr) {
         title: "로딩바 등록 (은도금)",
         body: "은도금 로딩바 " + st.silver.total + "개" + lbPartsText(st.silver.parts, false),
         url: "/?tab=loading", tag: "team4-lb-ag-" + today, type: "loading_bar",
-        icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+        icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
       };
     } else if (kind === "electroless") {
       payload = {
         title: "로딩바 등록 (무전해)",
         body: "무전해 로딩바 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true),
         url: "/?tab=loading", tag: "team4-lb-el-" + today, type: "loading_bar",
-        icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+        icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
       };
     } else {
       payload = {
@@ -2016,7 +2019,7 @@ async function notifyLoadingBarState(env, dateStr) {
           "\n무전해 " + st.electroless.total + "개" + lbPartsText(st.electroless.parts, true) +
           "\n총계 " + (st.silver.total + st.electroless.total) + "개",
         url: "/?tab=loading", tag: "team4-lb-both-" + today, type: "loading_bar",
-        icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+        icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
       };
     }
     const results = await sendPushToSubs(env, targets, payload);
@@ -2110,7 +2113,7 @@ function buildLoadingBarConfirmPayload(st, confirmMap, dateStr, triggerLine, byN
   if (byName) body += "\n확정자: " + byName;
   return {
     title, body, url: "/?tab=loading", tag: "team4-lb-confirm-" + dateStr, type: "loading_bar_confirm",
-    icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+    icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
   };
 }
 // 로딩바 라인 확정 알림 — 관리자·라인장(role === 'admin' | 'lead' · 현재 2대) 전용 · 일반 팀원(member) 제외
@@ -2160,8 +2163,8 @@ function buildIntegratedBriefingPayload(ag, el, dateStr, opts) {
     body,
     url: "/?tab=loading",
     tag: "team4-briefing-1830",
-    icon: "/icon-512.png?v=20261225",
-    badge: "/icon-512.png?v=20261225",
+    icon: "/icon-512.png?v=2026123114",
+    badge: "/icon-512.png?v=2026123114",
     date: dateStr,
   };
 }
@@ -2435,7 +2438,7 @@ async function runExamBriefingCheck(env, at, today) {
     ].join("\n");
     const payload = {
       title, body, url: "/?tab=edu", tag: "team4-exam-briefing", type: "exam_briefing",
-      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+      icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
     };
     const results2 = await sendPushToSubs(env, adminSubs, payload);
     const sent = results2.filter((r) => r.ok).length;
@@ -2470,7 +2473,7 @@ function buildCalendarDayPushPayload(events, dateStr) {
     body: lines.join("\n"),
     url: "/?open=calendar&date=" + dateStr,
     tag: "team4-calendar-" + dateStr,
-    icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+    icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
     type: "calendar", date: dateStr,
   };
 }
@@ -4426,7 +4429,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       // 2026-12-30.16: 불량 알림 딥링크 통일 — 3종(등록·댓글·승인) 모두 defectId + focus=comment 로 상세→댓글 입력칸까지 연다
       url: "/?tab=defects&defectId=" + encodeURIComponent(String(inserted.id)) + "&focus=comment",
       tag: "team4-defect-" + inserted.id,
-      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+      icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
       type: "defect_created", defectId: inserted.id, focus: "comment",
     });
     return jsonResp({ ok: true, defect: inserted, id: inserted.id }, 201);
@@ -4546,7 +4549,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       body: author + ": " + summaryBits.join(" / "),
       url: "/?tab=defects&defectId=" + encodeURIComponent(String(id)) + "&focus=comment",
       tag: "team4-defect-c-" + id,
-      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+      icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
       type: "defect_comment", defectId: id, commentId: comment ? comment.id : "", focus: "comment",
     });
     return jsonResp({ ok: true, comment, defect_id: id }, 201);
@@ -4585,7 +4588,7 @@ async function handleDefectsApi(request, env, ctx, url, p) {
       body: "[원인] " + truncateText(final_cause, 80) + (final_action ? "\n[대안] " + truncateText(final_action, 80) : ""),
       url: "/?tab=defects&defectId=" + encodeURIComponent(String(id)) + "&focus=comment",
       tag: "team4-defect-a-" + id,
-      icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+      icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
       type: "defect_approved", defectId: id, commentId: commentId || "", focus: "comment",
     });
     return jsonResp({ ok: true, defect: updated, comments, cause_photos: causePhotosAfterApprove });
@@ -4642,16 +4645,25 @@ export default {
         background_color: "#f2f4f7",
         theme_color: "#f2f4f7",
         icons: [
-          { src: "/apple-touch-icon.png?v=20261225", sizes: "180x180", type: "image/png" },
-          { src: "/icon-512.png?v=20261225", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+          { src: "/apple-touch-icon-light.png?v=2026123114", sizes: "180x180", type: "image/png" },
+          { src: "/apple-touch-icon-dark.png?v=2026123114", sizes: "180x180", type: "image/png" },
+          { src: "/icon-light-512.png?v=2026123114", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+          { src: "/icon-dark-512.png?v=2026123114", sizes: "512x512", type: "image/png", purpose: "any maskable" }
         ]
       });
     }
-    if (p === "/apple-touch-icon.png") {
+    // 2026-12-31.14: 기본(apple-touch-icon.png · icon-512.png) = 라이트(실버) · 라이트/다크 전용 경로 추가
+    if (p === "/apple-touch-icon.png" || p === "/apple-touch-icon-light.png") {
       return new Response(b64ToBytes(APPLE_ICON_B64), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
     }
-    if (p === "/icon-512.png") {
+    if (p === "/apple-touch-icon-dark.png") {
+      return new Response(b64ToBytes(APPLE_ICON_DARK_B64), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
+    }
+    if (p === "/icon-512.png" || p === "/icon-light-512.png") {
       return new Response(b64ToBytes(ICON_512_B64), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
+    }
+    if (p === "/icon-dark-512.png") {
+      return new Response(b64ToBytes(ICON_512_DARK_B64), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
     }
 
     if (p === "/api/data") {
@@ -5238,7 +5250,7 @@ export default {
           body: senderName ? ("회장님 출몰 · " + senderName) : "회장님 출몰",
           url: "/",
           tag: "team4-siren-1-" + now,
-          icon: "/icon-512.png?v=20261225", badge: "/icon-512.png?v=20261225",
+          icon: "/icon-512.png?v=2026123114", badge: "/icon-512.png?v=2026123114",
           type: "siren",
         };
         const results = await sendPushToSubsParallel(env, targets, payload, { ttl: 60, urgency: "high" });

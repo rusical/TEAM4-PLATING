@@ -14,6 +14,10 @@ with open(os.path.join(DIR, "apple-touch-icon.png"), "rb") as f:
     apple_b64 = base64.b64encode(f.read()).decode("ascii")
 with open(os.path.join(DIR, "icon-512.png"), "rb") as f:
     icon_b64 = base64.b64encode(f.read()).decode("ascii")
+with open(os.path.join(DIR, "apple-touch-icon-dark.png"), "rb") as f:
+    apple_dark_b64 = base64.b64encode(f.read()).decode("ascii")
+with open(os.path.join(DIR, "icon-dark-512.png"), "rb") as f:
+    icon_dark_b64 = base64.b64encode(f.read()).decode("ascii")
 with open(os.path.join(DIR, "data", "electroless.json"), "r", encoding="utf-8") as f:
     el_json = json.load(f)
 with open(os.path.join(DIR, "data", "silver-ah.json"), "r", encoding="utf-8") as f:
@@ -28,6 +32,8 @@ repl = {
     "__SW_JS__": json.dumps(sw_js, ensure_ascii=False),
     "__APPLE_ICON_B64__": json.dumps(apple_b64),
     "__ICON_512_B64__": json.dumps(icon_b64),
+    "__APPLE_ICON_DARK_B64__": json.dumps(apple_dark_b64),
+    "__ICON_512_DARK_B64__": json.dumps(icon_dark_b64),
     "__DEFAULT_EL__": json.dumps(el_json, ensure_ascii=False),
     "__DEFAULT_AG__": json.dumps(ag_json, ensure_ascii=False),
 }

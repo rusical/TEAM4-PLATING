@@ -3,6 +3,12 @@
 모바일(iPhone Safari PWA) 및 PC에서 무전해 턴수(`DDDA`)와 은도금 `Ah`·표면적(`dm²`)을 실시간으로 기입·조회·엑셀 내보내기할 수 있는 TEAM 4 공정 관리 앱입니다.
 
 ## 주요 기능
+- **🎨 TEAM 4 2026-12-31.14 — 라이트 모드(실버)·다크 모드(차콜) 전용 TEAM 4 아이콘 적용** — 앱 업데이트 요약: `라이트 모드(실버)·다크 모드(차콜) 전용 TEAM 4 아이콘 적용 · 앱을 다시 열어 주세요.`
+  - **라이트/다크 전용 아이콘**: 라이트 모드 = `4번 라이트 실버`(`/icon-light-512.png` · `/apple-touch-icon-light.png`), 다크 모드 = `2번 차콜 블랙`(`/icon-dark-512.png` · `/apple-touch-icon-dark.png`). 기본 경로 `apple-touch-icon.png`(180×180) · `icon-512.png`(512×512)는 라이트(실버)로 교체.
+  - **헤더 로고**: 라이트/다크 아이콘 `<img>` 둘을 미리 불러 두고 `:root[data-theme="dark"]` CSS 로 즉시 전환 — 테마를 바꿔도 깜빡임이 없다. (`.brand img.brand-ico-light` / `.brand img.brand-ico-dark`)
+  - **메타/매니페스트/푸시**: `<link rel="icon" media="(prefers-color-scheme: dark)" href="/icon-dark-512.png?v=2026123114">` 추가 · `manifest.json` 에 라이트/다크 180·512 아이콘 4개 등록(`display: "standalone"` · `apple-mobile-web-app-capable: yes` 유지) · 아이콘 캐시 버스트 `?v=2026123114` 를 index.html · manifest.json · 발송 푸시 payload(`icon`/`badge`) · sw.js 기본값에 일괄 적용.
+  - **Worker 라우트**: `/icon-light-512.png` · `/icon-dark-512.png` · `/apple-touch-icon-light.png` · `/apple-touch-icon-dark.png` 신규(`Content-Type: image/png` · `Cache-Control: public, max-age=86400`). 기존 `/apple-touch-icon.png` · `/icon-512.png` 는 라이트(실버)와 같은 바이트.
+  - **기존 유지**: `.13` 은도금 확정 알림 구분 표시 · `.12` 은판 2027 공식 · `.11` 알림 배지(팀 채팅 포함) · `.10` 엑셀 개선 · 하단 메뉴바·사이렌 2회 전부 그대로, `schema.sql` 변경 없음. 공지(업데이트 탭) 전용 · 푸시 0.
 - **🔔 TEAM 4 2026-12-31.13 — 은도금 로딩바 확정 알림에 오전·오후·잔업 구분 표시 수정** — 앱 업데이트 요약: `은도금 로딩바 확정 알림에 오전·오후·잔업 구분 표시 수정 · 앱을 다시 열어 주세요.`
   - **증상**: 12/31 화면에서 은도금 = `오전 5 · 오후 0 · 잔업 0` 인데 확정 알림은 `은도금 [확정] 5개` 로 구분이 빠졌다(무전해는 `[확정] 9개 (오전 4 · 수작업 5)` 로 정상).
   - **원인**: 서버 `agDayInfo` 가 은도금 구분값 `lbParts` 를 `day.loadingBarsParts`(수동 입력)일 때만 채우고, 자동(A 입력 줄 수) 모드에서는 `lbParts = null` 로 두었다. 12/31 은도금은 자동 모드(수동 입력 없음 · A 입력 줄 5개 모두 오전 구분)라 `lbPartsText(null)` 이 빈 문자열을 돌려 확정 알림·18:30 로딩바 요약 줄에서 구분이 빠졌다.
@@ -359,4 +365,4 @@
 - `build_worker.py` / `worker.js`: Cloudflare Worker 빌드 및 KV API
 - `data/electroless.json`: 무전해 초기 데이터
 - `data/silver-ah.json`: 은도금 Ah 초기 데이터
-- `apple-touch-icon.png`, `icon-512.png`: 홈 화면 바로가기 아이콘
+- `apple-touch-icon.png`, `icon-512.png`: 홈 화면 바로가기 아이콘(라이트 실버) · `apple-touch-icon-light.png`/`apple-touch-icon-dark.png`(180×180) · `icon-light-512.png`/`icon-dark-512.png`(512×512): 라이트·다크 전용 TEAM 4 아이콘
