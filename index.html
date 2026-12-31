@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.10">
+<meta name="team4-version" content="2026-12-31.11">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -2376,7 +2376,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.10';   // 2026-12-31.10: 엑셀 내보내기 개선 — drawing1.xml 복구 오류 수정 · 사진/헤더 통일 · 표 우측 CMTS 그래프 · normal 보기/A4 가로 인쇄
+const TEAM4_VERSION = '2026-12-31.11';   // 2026-12-31.11: 알림 배지 카운트에 팀 채팅 안 읽은 메시지 수 포함 (업데이트 공지 제외 유지)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -7981,6 +7981,7 @@ function chatRefreshDom(stickBottom){
   chatPatchNameBar();
   chatPatchReplyBar();
   chatBindScroll();
+  try { if (chatIsViewing()) chatMarkSeen(); } catch(e){}   // 2026-12-31.11: 채팅을 보는 중 도착한 새 메시지도 읽음
 }
 async function chatLoad(force){
   if (CHAT.loading) return;
@@ -8142,7 +8143,7 @@ async function chatSend(){
     const res = await fetch('/api/chat/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j.ok) throw new Error((j && j.message) || ('전송 실패 (HTTP ' + res.status + ')'));
-    if (j.message) chatMerge([j.message]);
+    if (j.message){ chatMerge([j.message]); chatSetSeenTs(chatMsgTs(j.message)); }   // 2026-12-31.11: 내가 보낸 메시지는 읽음(안 읽음 배지에 안 잡힘)
     CHAT.clientId = '';
     CHAT.draft = ''; CHAT.replyTo = null; CHAT.sendErr = ''; CHAT.photos = []; CHAT.plusOpen = false;
     if (inp) inp.value = '';
@@ -8254,7 +8255,7 @@ function openChatRoom(){
   chatStartPoll();
   setTimeout(() => { const list = $('#chatList'); if (list) list.scrollTop = list.scrollHeight; }, 80);
 }
-window.__team4Chat = { state: CHAT, send: chatSend, startReply: chatStartReply, cancelReply: chatCancelReply, goto: chatGotoMessage, load: chatLoad, poll: chatPollNow, refresh: chatRefreshDom, roomHTML: chatRoomHTML, listHTML: chatListHTML, open: openChatRoom, press: CHAT_PRESS, addPhotos: chatAddPhotoFiles, removePhoto: chatRemovePhoto };
+window.__team4Chat = { state: CHAT, send: chatSend, startReply: chatStartReply, cancelReply: chatCancelReply, goto: chatGotoMessage, load: chatLoad, poll: chatPollNow, refresh: chatRefreshDom, roomHTML: chatRoomHTML, listHTML: chatListHTML, open: openChatRoom, press: CHAT_PRESS, addPhotos: chatAddPhotoFiles, removePhoto: chatRemovePhoto, markSeen: chatMarkSeen, seenTs: chatSeenTs, viewing: chatIsViewing };
 window.__team4OpenChat = openChatRoom;
 
 function renderAlerts(){
@@ -8405,6 +8406,8 @@ function renderAlerts(){
     }
   }
   try { chatBindScroll(); chatPatchReplyBar(); } catch(e){}
+  // 2026-12-31.11: 알림 · 팀 채팅 탭을 열면 채팅방이 보이므로 최신 메시지까지 읽음 처리 → 헤더 배지에서 채팅 몫 제거
+  try { if (chatIsViewing()) chatMarkSeen(); } catch(e){}
 
   if (!isAdmin) return;
 
@@ -8480,6 +8483,7 @@ const NOTICES = {
   total: { alerts: 0, updates: 0 }, unread: { alerts: 0, updates: 0 },
   shown: { alerts: 10, updates: 10 },
   latestTs: { alerts: 0, updates: 0 }, latestIds: { alerts: 0, updates: 0 },
+  chatUnread: 0, chatLatestTs: 0, chatLatestId: 0,   // 2026-12-31.11: 팀 채팅 안 읽은 메시지 수 · 서버 최신 시각/ID (/api/notices?chat_since=)
   detail: null, detailTab: 'alerts',
   openSeen: {}, snapshotUnread: { alerts: 0, updates: 0 },
   toasted: {}, toastTimer: 0, toastTab: 'alerts',
@@ -8506,7 +8510,42 @@ function noticeTabItems(tab){ return (tab === 'updates') ? (NOTICES.updates || [
 function noticeUnreadLoaded(tab){ const seen = noticeSeenTs(tab); return noticeTabItems(tab).filter(it => noticeItemTs(it) > seen); }
 // 서버가 since(확인한 시각) 이후로 계산해 준 안 읽은 수 (없으면 불러온 목록으로 대신)
 function noticeUnread(tab){ return Number(NOTICES.unread && NOTICES.unread[tab]) || 0; }
-function noticeUnreadTotal(){ return noticeUnread('alerts'); }   // 2026-12-31.2: 📢 알림 아이콘 배지 숫자에서 '업데이트' 공지 제외 — 팀 알림(알림 탭)만 센다
+/* ---------- 2026-12-31.11: 팀 채팅 안 읽은 메시지 — 헤더 📢 알림 배지에 함께 센다 ----------
+   · localStorage team4_chat_seen_ts(epoch ms): 마지막으로 팀 채팅을 본 시각. 이 시각 이후에 만들어진 메시지(created_at)가 '안 읽은 채팅'
+   · 서버 /api/notices?chat_since=<ms> 가 chat:{unread, latestTs, latestId} 를 함께 돌려준다(3초 공지 폴링 그대로 · 채팅 본문은 안 끌어온다)
+   · 알림 · 팀 채팅 탭을 열어 채팅방이 화면에 보이면(chatIsViewing) 최신 메시지까지 읽음 처리 → 배지에서 즉시 빠진다
+   · 📢 공지 모달을 열면 알림(alerts)만 읽음 처리되고, 채팅 안 읽음은 팀 채팅 탭을 실제로 볼 때까지 그대로 남는다
+   · '업데이트'(app_update)는 2026-12-31.2 규칙 그대로 배지에서 제외 */
+const CHAT_SEEN_KEY = 'team4_chat_seen_ts';
+function chatSeenTs(){
+  try { const v = Number(localStorage.getItem(CHAT_SEEN_KEY)); return Number.isFinite(v) && v > 0 ? v : 0; } catch(e){ return 0; }
+}
+function chatSetSeenTs(ts){
+  ts = Number(ts) || 0;
+  if (ts > 0){ try { if (ts > chatSeenTs()) localStorage.setItem(CHAT_SEEN_KEY, String(ts)); } catch(e){} }
+  return chatSeenTs();
+}
+function noticeChatUnread(){ const n = Number(NOTICES.chatUnread) || 0; return n > 0 ? Math.round(n) : 0; }
+function chatMsgTs(m){ const t = Date.parse((m && m.created_at) || ''); return Number.isFinite(t) ? t : 0; }
+function chatLatestLoadedTs(){ let mx = 0; for (const m of (CHAT.messages || [])) mx = Math.max(mx, chatMsgTs(m)); return mx; }
+// 채팅방이 실제로 화면에 보이는 중인가 — 알림 탭이 활성이고 앱이 앞에 있으며 #chatRoom 이 그려져 있을 때
+function chatIsViewing(){
+  try {
+    if (state.tab !== 'alerts') return false;
+    if (document.visibilityState && document.visibilityState !== 'visible') return false;
+    const pane = paneElFor('alerts');
+    return !!(pane && pane.querySelector('#chatRoom') && !pane.classList.contains('hidden'));
+  } catch(e){ return false; }
+}
+// 팀 채팅을 봤다 → 지금까지의 최신 메시지 시각(불러온 목록 + 서버 최신)까지 '읽음'으로 올리고 배지에서 뺀다
+function chatMarkSeen(ts){
+  const mx = Math.max(Number(ts) || 0, chatLatestLoadedTs(), Number(NOTICES.chatLatestTs) || 0);
+  if (mx > 0) chatSetSeenTs(mx);
+  NOTICES.chatUnread = 0;
+  noticeBadgeUpdate();
+  return chatSeenTs();
+}
+function noticeUnreadTotal(){ return noticeUnread('alerts') + noticeChatUnread(); }   // 2026-12-31.11: 알림 + 팀 채팅 안 읽은 메시지 — '업데이트'(app_update)는 계속 제외(.2)
 function noticeMarkSeen(tab){
   let mx = NOTICES.open && NOTICES.tab === tab && NOTICES.snapshotUnread ? 0 : 0;
   for (const it of noticeTabItems(tab)) mx = Math.max(mx, noticeItemTs(it));
@@ -8726,7 +8765,8 @@ async function noticeLoad(force){
     const sinceA = noticeSeenTs('alerts'), sinceU = noticeSeenTs('updates');
     const qs = 'alerts_limit=' + (Number(NOTICES.shown.alerts) || NOTICE_PAGE_SIZE) +
       '&updates_limit=' + (Number(NOTICES.shown.updates) || NOTICE_PAGE_SIZE) +
-      '&alerts_since=' + sinceA + '&updates_since=' + sinceU;
+      '&alerts_since=' + sinceA + '&updates_since=' + sinceU +
+      '&chat_since=' + chatSeenTs();   // 2026-12-31.11: 팀 채팅 안 읽은 메시지 수(chat_since 이후 created_at)
     const res = await fetch('/api/notices?' + qs, { cache: 'no-store' });
     const j = await res.json().catch(() => ({}));
     if (seq !== NOTICES.seq) return;
@@ -8740,6 +8780,12 @@ async function noticeLoad(force){
     else NOTICES.unread = { alerts: noticeUnreadLoaded('alerts').length, updates: noticeUnreadLoaded('updates').length };
     if (j.latestTs && typeof j.latestTs === 'object') NOTICES.latestTs = { alerts: Number(j.latestTs.alerts) || 0, updates: Number(j.latestTs.updates) || 0 };
     if (j.latestIds && typeof j.latestIds === 'object') NOTICES.latestIds = j.latestIds;
+    // 2026-12-31.11: 팀 채팅 안 읽은 메시지 수 — 없으면(구버전 응답) 0
+    if (j.chat && typeof j.chat === 'object'){
+      NOTICES.chatUnread = Number(j.chat.unread) || 0;
+      NOTICES.chatLatestTs = Number(j.chat.latestTs) || 0;
+      NOTICES.chatLatestId = Number(j.chat.latestId) || 0;
+    } else { NOTICES.chatUnread = 0; NOTICES.chatLatestTs = 0; NOTICES.chatLatestId = 0; }
     NOTICES.loaded = true; NOTICES.error = '';
     const nextKey = JSON.stringify([NOTICES.alerts.map(x => x && x.id), NOTICES.updates.map(x => x && x.id)]);
     if (NOTICES.open && (prevKey !== nextKey || force)){
@@ -8751,6 +8797,8 @@ async function noticeLoad(force){
       drawNoticeModal();
       const sc2 = $('#noticeScroll'); if (sc2) sc2.scrollTop = top;
     }
+    // 2026-12-31.11: 지금 팀 채팅 탭을 보고 있으면 서버가 센 안 읽은 채팅도 즉시 읽음으로 올린다(보는 중 배지 깜빡임 방지)
+    try { if (chatIsViewing()) chatMarkSeen(); } catch(e){}
     noticeBadgeUpdate();
     noticeMaybeToast();
   } catch(e){
@@ -8768,6 +8816,7 @@ const noticeToastEl = $('#noticeToast');
 if (noticeToastEl) noticeToastEl.addEventListener('click', () => {
   openNoticeModal(NOTICES.toastTab === 'updates' ? 'updates' : 'alerts');
 });
+window.__team4Notices = { state: NOTICES, unreadTotal: noticeUnreadTotal, badgeUpdate: noticeBadgeUpdate, markSeen: noticeMarkSeen, load: noticeLoad };   // 2026-12-31.11: 디버그/검증용 훅
 
 /* ============================================================
    4-6. 불량 공유 탭 (D1 메타 · R2 사진 · 관리자 PIN 승인 · 엑셀 임베드)

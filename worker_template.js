@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.10";
-const TEAM4_UPDATE_NOTE = "엑셀 내보내기 개선 — drawing1.xml 복구 오류 수정 · 불량 사진 크기/헤더 폭 통일 · 좌측 표/우측 CMTS 스타일 그래프 첨부 · 화면 연속 보기/A4 가로 인쇄 최적화";
+const TEAM4_VERSION = "2026-12-31.11";
+const TEAM4_UPDATE_NOTE = "상단 알림 배지 카운트에 팀 채팅 안 읽은 메시지 수 포함 (업데이트 공지 제외 유지)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1457,6 +1457,25 @@ async function countNoticeUnread(env, isUpdates, sinceMs) {
     return Number((row && row.n) || 0);
   } catch (e) { return 0; }
 }
+// 2026-12-31.11: 팀 채팅 안 읽은 메시지 요약 — chat_since(ms) 이후에 만들어진 메시지 수(created_at 은 UTC ISO 문자열) + 최신 시각/ID.
+//   📢 공지 배지가 주기적으로 부르는 /api/notices 에 함께 실려 간다 — 채팅 본문·사진 목록은 끌어오지 않는다.
+//   team_chat_messages 는 첫 채팅 때 만들어지는 표라 없으면 ensureChatSchema 로 만들고, 실패해도 공지 응답은 그대로 나간다.
+async function chatNoticeSummary(env, sinceMs) {
+  const out = { unread: 0, latestTs: 0, latestId: 0 };
+  if (!dbReady(env)) return out;
+  try {
+    if (!(await ensureChatSchema(env))) return out;
+    const mx = await env.DB.prepare("SELECT MAX(id) AS id, MAX(created_at) AS mx FROM team_chat_messages").first();
+    out.latestId = Number((mx && mx.id) || 0);
+    out.latestTs = Date.parse((mx && mx.mx) || "") || 0;
+    if (sinceMs !== null && sinceMs !== undefined && Number.isFinite(Number(sinceMs))) {
+      const iso = new Date(Math.max(0, Math.round(Number(sinceMs)))).toISOString();
+      const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM team_chat_messages WHERE created_at > ?").bind(iso).first();
+      out.unread = Number((row && row.n) || 0);
+    }
+  } catch (e) {}
+  return out;
+}
 // 2026-12-29.9: 공지 팝업(알림 · 업데이트) — 기본 10건씩 페이지(limit·offset / alerts_·updates_ 별도 지정 가능),
 // alerts_since·updates_since(ms) 를 주면 그 시각 이후 새 항목 수(unread)도 같이 돌려준다.
 async function buildNoticesPayload(env, sp) {
@@ -1505,6 +1524,8 @@ async function buildNoticesPayload(env, sp) {
     }
     unread = { alerts: ua, updates: uu };
   }
+  // 2026-12-31.11: 팀 채팅 안 읽은 메시지 요약 — chat_since(ms) 이후 메시지 수 · 최신 시각/ID (헤더 📢 알림 배지가 알림 + 채팅을 함께 센다)
+  const chat = await chatNoticeSummary(env, num("chat_since"));
   return {
     ok: true, serverNow: Date.now(),
     alerts: aPage.items, updates,
@@ -1512,6 +1533,7 @@ async function buildNoticesPayload(env, sp) {
     hasMore: { alerts: aOff + aPage.items.length < aPage.total, updates: uOff + updates.length < updatesTotal },
     counts: { alerts: aPage.items.length, updates: updates.length },
     unread,
+    chat,
     latestTs: { alerts: maxTs(aPage.items), updates: maxTs(updates) },
     latestIds: { alerts: maxId(aPage.items), updates: maxId(updates) },
   };
