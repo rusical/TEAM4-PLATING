@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.20">
+<meta name="team4-version" content="2026-12-31.21">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -67,6 +67,8 @@
   --input:#f8fafc; --input-line:#ccd8e2;
   --shadow:0 1px 2px rgba(14,26,36,.05), 0 1px 3px rgba(14,26,36,.04);
   --line-soft:#e2e9ef;
+  /* 2026-12-31.21: 근무시간표 인원별 교대 배경 — even(흰색) / odd(연한 회색) + 사람 경계 구분선 */
+  --att-band-a:#ffffff; --att-band-b:#f3f5f8; --att-band-divider:#b8c7d4;
   --topbar-bg:#ffffff;
   --tabbar-bg:#ffffff;
   --accent-ink:#ffffff;
@@ -115,6 +117,8 @@
   --input:#18232e; --input-line:#243342;
   --shadow:none;
   --line-soft:#1c2a36;
+  /* 2026-12-31.21: 근무시간표 인원별 교대 배경 — even(기본 패널) / odd(살짝 밝은 면) + 사람 경계 구분선 */
+  --att-band-a:#121b24; --att-band-b:#1e2a38; --att-band-divider:#2e4053;
   --topbar-bg:#0b1117;
   --tabbar-bg:#0b1117;
   --lb-s-bg:rgba(96,165,250,.12); --lb-s-line:rgba(96,165,250,.40);
@@ -1967,8 +1971,12 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-merged-table td.att-ot.has{color:var(--warn);font-weight:800;}
 .att-merged-table td.att-sum-rem{font-weight:800;}
 .att-merged-table td.att-sum-rem.neg{color:var(--danger);}
-.att-merged-table tbody tr.att-sum-row > td{border-top:2px solid var(--line);}
+.att-merged-table tbody tr.att-sum-row > td{border-top:2px solid var(--att-band-divider);}
 .att-merged-table tbody tr.att-sum-row:first-child > td{border-top:none;}
+/* 2026-12-31.21: 근무시간표 인원별(사람 묶음 단위) 흰색·연한 회색 교대 배경 — 한 사람의 rowspan 블록 전체(병합 셀·날짜·근퇴·출근·퇴근·총근무·잔업·잔여 + 이어지는 날짜 행)가 같은 배경.
+   even(0,2,4…) = att-band-a 흰색(라이트 #ffffff / 다크 #121b24) · odd(1,3,5…) = att-band-b 연한 회색(라이트 #f3f5f8 / 다크 #1e2a38) */
+.att-merged-table tbody tr.att-band-a > td{background:var(--att-band-a);}
+.att-merged-table tbody tr.att-band-b > td{background:var(--att-band-b);}
 @media (max-width:420px){
   .att-table.att-merged-table{font-size:10px;}
   .att-table.att-merged-table th{font-size:9.5px;padding:4px 1px;}
@@ -2423,7 +2431,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.20';   // 2026-12-31.20: 하단 알림 아이콘 회색 · 배지 노란색(#facc15)+검은 글자(#111827)
+const TEAM4_VERSION = '2026-12-31.21';   // 2026-12-31.21: 근무시간표 인원별 흰색·연한 회색 교대 배경
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -16131,14 +16139,22 @@ function attRemainState(remainMin, limitMin){
   if ((lim - rem) * ATT_REM_WARN_DEN >= lim * ATT_REM_WARN_NUM) return 'warn';
   return '';
 }
-function attMergedRowsHTML(t, ws){
+// 2026-12-31.21: 인원별 교대 배경 — 사람(묶음) 인덱스 짝수(0,2,4…)=even, 홀수(1,3,5…)=odd
+function attPersonBand(bandIdx){
+  const idx = Math.max(0, Math.floor(Number(bandIdx)) || 0);
+  return (idx % 2 === 0) ? 'even' : 'odd';
+}
+function attMergedRowsHTML(t, ws, bandIdx){
   const list = (t && Array.isArray(t.dayList) && t.dayList.length) ? t.dayList : [{ work_date: '', in_time: '', out_time: '', leave_type: '' }];
   const span = list.length;
   const neg = !!t.remaining_negative;
   // 2026-12-31.19: 한도의 48/52 이상 사용이면 주황(warn) — 64h 도 같은 비율
   const remState = attRemainState(t.remaining_minutes, Number(t.limit_minutes) || (Number(t.limit_hours) * 60));
-  const trAttrs = `data-att-name="${esc(t.name)}" data-att-week="${esc(ws || '')}" data-limit-hours="${esc(String(t.limit_hours))}" data-work-min="${t.work_minutes}" data-remaining-min="${t.remaining_minutes}" data-negative="${neg ? '1' : '0'}" data-rowspan="${span}"`;
-  let html = `<tr class="att-sum-row" ${trAttrs}>`
+  // 2026-12-31.21: 한 사람의 rowspan 블록 전체(병합 셀 + 날짜 행 전부)에 같은 교대 배경 클래스(att-band-a/att-band-b · data-person-band=even|odd)
+  const band = attPersonBand(bandIdx);
+  const bandCls = band === 'even' ? 'att-band-a' : 'att-band-b';
+  const trAttrs = `data-att-name="${esc(t.name)}" data-att-week="${esc(ws || '')}" data-limit-hours="${esc(String(t.limit_hours))}" data-work-min="${t.work_minutes}" data-remaining-min="${t.remaining_minutes}" data-negative="${neg ? '1' : '0'}" data-rowspan="${span}" data-person-band="${band}"`;
+  let html = `<tr class="att-sum-row ${bandCls}" ${trAttrs}>`
     + `<td class="att-merged att-name-cell" rowspan="${span}">${esc(t.name)}</td>`
     + attDayCellsHTML(list[0])
     + `<td class="att-merged att-work-cell" rowspan="${span}">${esc(t.work_h)}</td>`
@@ -16146,7 +16162,7 @@ function attMergedRowsHTML(t, ws){
     + `<td class="att-merged att-sum-rem${neg ? ' neg' : ''}${remState === 'warn' ? ' warn' : ''}" rowspan="${span}">${esc(t.remaining_h)}</td>`
     + `</tr>`;
   for (let i = 1; i < list.length; i++){
-    html += `<tr class="att-sum-more" data-att-for="${esc(t.name)}" data-att-week="${esc(ws || '')}" data-row-index="${i}">` + attDayCellsHTML(list[i]) + `</tr>`;
+    html += `<tr class="att-sum-more ${bandCls}" data-att-for="${esc(t.name)}" data-att-week="${esc(ws || '')}" data-row-index="${i}" data-person-band="${band}">` + attDayCellsHTML(list[i]) + `</tr>`;
   }
   return html;
 }
@@ -16192,7 +16208,8 @@ function attMyWeekTableHTML(rows, tableId){
     + `<thead><tr><th>날짜</th><th>출근</th><th>퇴근</th><th>식사</th><th>잔업</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function attSummaryTableHTML(totals, tableId, emptyMsg, weekStart){
-  const body = totals.length ? totals.map(t => attMergedRowsHTML(t, weekStart || '')).join('')
+  // 2026-12-31.21: 인원별 교대 배경 — 사람 순서(index)를 넘겨 even/odd 를 사람 단위로 번갈아 칠한다
+  const body = totals.length ? totals.map((t, i) => attMergedRowsHTML(t, weekStart || '', i)).join('')
     : `<tr class="att-empty-row"><td colspan="8">${esc(emptyMsg || '이 주에 기록이 없어요.')}</td></tr>`;
   return `<div class="att-table-wrap"><table class="att-table att-sum-table att-merged-table" id="${tableId}">`
     + `<thead><tr><th>이름</th><th>날짜</th><th>근퇴</th><th>출근</th><th>퇴근</th><th>총근무</th><th>잔업</th><th>잔여</th></tr></thead><tbody>${body}</tbody></table></div>`;
@@ -16216,7 +16233,7 @@ function attPrevSummaryHTML(rows, emptyMsg){
     const range = ws.slice(5).replace('-', '/') + '~' + we.slice(5).replace('-', '/');
     const lim = tList.length ? tList[0].limit_hours : Math.round(attWeekLimitMinutes(ws) / 60 * 10) / 10;
     body += `<tr class="att-prev-week"><td colspan="8">${esc(range)} · 기준 ${esc(String(lim))}h${tList.length && tList[0].special ? ' · 특별연장' : ''}</td></tr>`;
-    body += tList.map(t => attMergedRowsHTML(t, ws)).join('');
+    body += tList.map((t, i) => attMergedRowsHTML(t, ws, i)).join('');
   }
   return `<div class="att-table-wrap"><table class="att-table att-sum-table att-merged-table" id="attPrevTable">${thead}<tbody>${body}</tbody></table></div>`;
 }
