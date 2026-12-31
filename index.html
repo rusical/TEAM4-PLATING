@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.7">
+<meta name="team4-version" content="2026-12-31.8">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -67,7 +67,7 @@
   --topbar-bg:#ffffff;
   --tabbar-bg:#ffffff;
   --accent-ink:#ffffff;
-  --tabbar-safe-b:max(10px, calc(env(safe-area-inset-bottom, 0px) - 18px));   /* 2026-12-31.6: 홈 인디케이터 여유는 한 번만(34px 를 그대로 더하지 않음) — iPhone 약 16px · 일반 10px */
+  --tabbar-safe-b:max(10px, calc(env(safe-area-inset-bottom, 0px) - 10px));   /* 2026-12-31.8: 하단 메뉴바 소폭 상향 — iPhone 약 24px(34-10) · 일반 10px (홈 인디케이터 여유는 한 번만) */
   --lb-s-bg:#edf4fd; --lb-s-line:#b4cbe8;
   --lb-e-bg:#e9f7f2; --lb-e-line:#a6d8c7;
   --lb-m-bg:#fff5e8; --lb-m-line:#e7be89; --lb-m-focus:#d97706; --lb-m-ring:rgba(217,119,6,.18);
@@ -2376,7 +2376,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.7';   // 2026-12-31.7: 은판 무게 기록 모달 정리(설명 삭제 · 저장 풀폭 · 자동 증가분 추가 열 · 가로 스크롤 제거 · 10행 고정 페이지) · 달력 목록 보기 상태 기억 · 하단 메뉴 좌우 여백·화살표 간격 축소
+const TEAM4_VERSION = '2026-12-31.8';   // 2026-12-31.8: 하단 메뉴바 높이 소폭 상향(아이폰 하단 여백 16px → 24px)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
