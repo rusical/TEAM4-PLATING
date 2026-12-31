@@ -367,3 +367,55 @@ CREATE TABLE IF NOT EXISTS admin_leave_profiles (
   hire_date TEXT NOT NULL DEFAULT '',
   updated_at INTEGER NOT NULL
 );
+
+-- 2027-01-01.2: 관리자 전용 '실적'(MES) — worker_template.js ensureMesSchema() 가 첫 요청 시 동일 문장을 자동 실행한다.
+-- mes_sales_rows: MES 수주실적(수주일자 orderedDateTime · 작업완료 processCompletedDate · 품번 itemNo · 단가 platingUnitPrice · 수주금액 platingPrice)
+--   또는 CMTS sales_all(orderSalesReportRows) 행을 정규화해 적재. row_key = orderNo|partNo|process|orderDate|qty|unitPrice|amount 해시(UPSERT 키, 완료일은 제외 → 나중에 완료일이 채워져도 같은 행 갱신).
+--   line_id: plating(없으면 process) 에 '무전해·NNI·니켈' → electroless, '은' → silver, 그 외 → other
+CREATE TABLE IF NOT EXISTS mes_sales_rows (
+  row_key TEXT PRIMARY KEY,
+  order_no TEXT NOT NULL DEFAULT '',
+  order_date TEXT NOT NULL DEFAULT '',
+  due_date TEXT NOT NULL DEFAULT '',
+  completion_date TEXT NOT NULL DEFAULT '',
+  customer TEXT NOT NULL DEFAULT '',
+  part_no TEXT NOT NULL DEFAULT '',
+  part_name TEXT NOT NULL DEFAULT '',
+  material TEXT NOT NULL DEFAULT '',
+  plating TEXT NOT NULL DEFAULT '',
+  process TEXT NOT NULL DEFAULT '',
+  line_id TEXT NOT NULL DEFAULT 'other',
+  qty REAL NOT NULL DEFAULT 0,
+  unit TEXT NOT NULL DEFAULT '',
+  unit_price REAL NOT NULL DEFAULT 0,
+  amount REAL NOT NULL DEFAULT 0,
+  surface_area REAL NOT NULL DEFAULT 0,
+  surface_area_total REAL NOT NULL DEFAULT 0,
+  source TEXT NOT NULL DEFAULT 'mes',
+  pulled_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_mes_sales_order_date ON mes_sales_rows(order_date);
+CREATE INDEX IF NOT EXISTS idx_mes_sales_completion_date ON mes_sales_rows(completion_date);
+CREATE INDEX IF NOT EXISTS idx_mes_sales_line ON mes_sales_rows(line_id);
+CREATE INDEX IF NOT EXISTS idx_mes_sales_customer ON mes_sales_rows(customer);
+CREATE INDEX IF NOT EXISTS idx_mes_sales_part_no ON mes_sales_rows(part_no);
+CREATE INDEX IF NOT EXISTS idx_mes_sales_order_no ON mes_sales_rows(order_no);
+
+-- 2027-01-01.2: MES 동기화 메타(key/value) — last_pull_at · last_source · last_count · last_from · last_to · last_status · last_error · last_import_at
+CREATE TABLE IF NOT EXISTS mes_sync_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL DEFAULT 0
+);
+
+-- 2027-01-01.2: 라인별 '인력 사용 시간' 수기 입력(외주·파견) — line_id IN ('silver','electroless') · (work_date, line_id) 당 1행
+-- 총근무시간 = 팀원(team_attendance work_minutes ÷ 60) + 인력(mes_labor_hours hours) · M/H = 완료금액 ÷ 총근무시간
+CREATE TABLE IF NOT EXISTS mes_labor_hours (
+  work_date TEXT NOT NULL,
+  line_id TEXT NOT NULL,
+  hours REAL NOT NULL DEFAULT 0,
+  headcount REAL,
+  note TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (work_date, line_id)
+);

@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-01.1">
+<meta name="team4-version" content="2027-01-01.2">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -2291,6 +2291,78 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .adm-fld span{font-size:11px;font-weight:700;color:var(--muted);}
 .adm-fld input{width:100%;height:38px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:14px;font-weight:700;padding:0 10px;font-family:inherit;box-sizing:border-box;min-width:0;}
 .adm-modal-ft{display:flex;justify-content:flex-end;gap:6px;margin-top:4px;}
+/* 2027-01-01.2: 관리자 전용 실적(MES) — MES 수주/완료 조회 · 품번/바코드 단가 · M/H 자동 산정 */
+.adm-mes-sec{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;margin:0 0 10px;box-shadow:var(--shadow);min-width:0;}
+.adm-mes-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;min-width:0;}
+.adm-mes-sec-hd h3{margin:0;font-size:12.5px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.adm-mes-sec-hd .adm-mini-btn{flex:0 0 auto;}
+.adm-mes-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.adm-mes-actions .adm-primary-btn{flex:1 1 auto;min-width:132px;height:36px;font-size:12.5px;border-radius:10px;}
+.adm-mes-actions .adm-mini-btn{height:36px;padding:0 10px;font-size:11.5px;border-radius:10px;flex:1 1 auto;}
+.adm-mes-meta{margin-top:8px;font-size:10.5px;line-height:1.55;color:var(--muted);font-weight:600;overflow-wrap:anywhere;}
+.adm-mes-meta b{color:var(--text);font-weight:800;}
+.adm-mes-msg{margin-top:6px;font-size:11px;font-weight:700;color:var(--accent);overflow-wrap:anywhere;}
+.adm-mes-msg.warn{color:var(--danger-ink);}
+.adm-mes-pills{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 0 9px;-webkit-overflow-scrolling:touch;}
+.adm-mes-pills::-webkit-scrollbar{display:none;}
+.adm-mes-pill{flex:1 0 auto;height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--btn-bg);color:var(--btn-text);font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap;}
+.adm-mes-pill.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+.adm-mes-datebar{display:flex;align-items:center;gap:6px;margin:0 0 9px;min-width:0;}
+.adm-mes-datebar label{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.adm-mes-datebar input{flex:1 1 auto;min-width:0;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12.5px;font-weight:700;padding:0 8px;font-family:inherit;}
+.adm-mes-range{font-size:10.5px;font-weight:700;color:var(--muted);margin:-3px 0 8px;overflow-wrap:anywhere;}
+.adm-mes-line{border:1px solid var(--line);border-radius:11px;padding:9px 10px;margin:0 0 7px;background:var(--panel2);min-width:0;}
+.adm-mes-line-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;}
+.adm-mes-line-name{font-size:12px;font-weight:800;color:var(--text);white-space:nowrap;}
+.adm-mes-line-name.silver{color:#2563eb;}
+.adm-mes-line-name.electroless{color:#059669;}
+.adm-mes-line-name.team{color:var(--accent);}
+.adm-mes-mh{font-size:15px;font-weight:900;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.adm-mes-mh small{font-size:10px;font-weight:700;color:var(--muted);margin-left:1px;}
+.adm-mes-mh.none{color:var(--muted);font-size:12px;font-weight:800;}
+.adm-mes-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin-top:6px;}
+.adm-mes-kv > div{min-width:0;font-size:10.5px;line-height:1.45;color:var(--muted);font-weight:600;overflow-wrap:anywhere;}
+.adm-mes-kv b{display:block;font-size:12px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.adm-mes-hours{margin-top:5px;font-size:10px;font-weight:600;color:var(--muted);line-height:1.45;overflow-wrap:anywhere;}
+.adm-mes-tbl{width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;}
+.adm-mes-tbl th,.adm-mes-tbl td{padding:5px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;}
+.adm-mes-tbl th{font-size:10px;font-weight:800;color:var(--muted);}
+.adm-mes-tbl th:first-child,.adm-mes-tbl td:first-child{text-align:left;font-weight:800;color:var(--text);}
+.adm-mes-tbl tr.tot td{font-weight:800;color:var(--text);border-bottom:none;}
+.adm-mes-tbl td.warn{color:var(--danger-ink);}
+.adm-mes-tbl td.dim{color:var(--muted);}
+.adm-mes-inp{display:flex;gap:6px;min-width:0;}
+.adm-mes-inp input{flex:1 1 auto;min-width:0;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px;font-weight:700;padding:0 10px;font-family:inherit;}
+.adm-mes-inp .adm-primary-btn{height:36px;padding:0 12px;flex:0 0 auto;}
+.adm-mes-inp .adm-mini-btn{height:36px;padding:0 11px;flex:0 0 auto;font-size:11.5px;}
+.adm-mes-card{border:1px solid var(--line);border-radius:11px;padding:10px 11px;margin-top:8px;background:var(--panel2);min-width:0;}
+.adm-mes-partno{font-size:15px;font-weight:900;color:var(--text);letter-spacing:.2px;overflow-wrap:anywhere;}
+.adm-mes-partnm{font-size:11.5px;font-weight:700;color:var(--muted);margin-top:1px;overflow-wrap:anywhere;}
+.adm-mes-price{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:7px;}
+.adm-mes-price .v{font-size:20px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums;}
+.adm-mes-price .k{font-size:10px;font-weight:700;color:var(--muted);}
+.adm-mes-hist{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;}
+.adm-mes-hist-h{font-size:10.5px;font-weight:800;color:var(--muted);margin-bottom:4px;}
+.adm-mes-hist-row{display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;color:var(--text);padding:2px 0;font-variant-numeric:tabular-nums;}
+.adm-mes-hist-row span:first-child{color:var(--muted);font-weight:600;}
+.adm-mes-hist-row.cur span:last-child{color:var(--accent);font-weight:900;}
+.adm-mes-row{border-top:1px dashed var(--line);padding:6px 0 2px;margin-top:5px;font-size:11px;font-weight:700;color:var(--text);line-height:1.5;overflow-wrap:anywhere;}
+.adm-mes-row .sub{color:var(--muted);font-weight:600;font-size:10.5px;}
+.adm-mes-row .amt{color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums;}
+.adm-mes-lab-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:11.5px;font-weight:700;color:var(--text);overflow-wrap:anywhere;}
+.adm-mes-lab-row:last-child{border-bottom:none;}
+.adm-mes-lab-row .d{color:var(--muted);font-weight:600;font-size:10.5px;}
+.adm-mes-lab-row .x{flex:0 0 auto;height:24px;padding:0 8px;border-radius:7px;border:1px solid var(--danger-line);background:var(--danger-bg);color:var(--danger-ink);font-size:10.5px;font-weight:800;cursor:pointer;font-family:inherit;}
+.adm-mes-scanbox{position:relative;width:100%;background:#000;border-radius:11px;overflow:hidden;margin-bottom:8px;aspect-ratio:4/3;}
+.adm-mes-scanbox video{width:100%;height:100%;object-fit:cover;display:block;}
+.adm-mes-scanbox .guide{position:absolute;left:8%;right:8%;top:34%;height:32%;border:2px solid #35d07a;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none;}
+.adm-mes-scanmsg{font-size:11px;font-weight:700;color:var(--muted);margin:0 0 8px;text-align:center;overflow-wrap:anywhere;}
+.adm-mes-sep{height:1px;background:var(--line);margin:8px 0;}
+.adm-mes-hint{font-size:10px;font-weight:600;color:var(--muted);line-height:1.5;margin-top:6px;overflow-wrap:anywhere;}
+.adm-mes-tog{display:flex;gap:4px;}
+.adm-mes-tog button{flex:1 1 0;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--btn-bg);color:var(--btn-text);font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;}
+.adm-mes-tog button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+
 /* 2027-01-01.1: 요약 — 어제·오늘 근퇴 미입력 개별 알림 칩(미발송 주황 / 발송 완료 파랑·청록) · 약품 탱크명 · 연차 입사일 자동 */
 .adm-kpi-att{cursor:pointer;}
 .adm-att-day{padding:6px 0 2px;border-top:1px dashed var(--line);}
@@ -2625,7 +2697,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-01.1';   // 2027-01-01.1: 요약 개편(어제·오늘 근퇴 개별 알림·약품 탱크명) · 연차 입사일 자동 계산·달력 차감 · 로그·점검 메뉴 제거
+const TEAM4_VERSION = '2027-01-01.2';   // 2027-01-01.2: 관리자 실적(MES) 탭 — MES 수주/완료 조회 · 품번/바코드 단가 · M/H 자동 산정
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2808,8 +2880,8 @@ function positionTabIndicator(animate){
 const TAB_ORDER_KEY = 'team4_nav_order_v1';
 const NAV_ROW1_MAX = 7;   // 한 화면 최대 칸(옵션 1~7 밖의 상한)
 const TAB_ROW1_KEY = 'team4_nav_row1_v1';   // 2026-12-30.2: 보이는 메뉴 수(1~7 · 기본 7 · 모든 사용자 localStorage)
-const TAB_DEFAULT_ORDER = ['electroless','silver','loading','sarc','chem','defects','attendance','edu','alerts','admin-summary','admin-charts','admin-leave'];
-const TAB_LABELS = { electroless:'무전해', silver:'은도금', loading:'로딩바', sarc:'Calc', chem:'약품', defects:'불량', attendance:'근퇴', edu:'EDU', alerts:'알림', 'admin-summary':'요약', 'admin-charts':'그래프', 'admin-leave':'연차' };
+const TAB_DEFAULT_ORDER = ['electroless','silver','loading','sarc','chem','defects','attendance','edu','alerts','admin-summary','admin-charts','admin-leave','admin-mes'];
+const TAB_LABELS = { electroless:'무전해', silver:'은도금', loading:'로딩바', sarc:'Calc', chem:'약품', defects:'불량', attendance:'근퇴', edu:'EDU', alerts:'알림', 'admin-summary':'요약', 'admin-charts':'그래프', 'admin-leave':'연차', 'admin-mes':'실적' };
 function navRow1Count(){
   try{
     const raw = localStorage.getItem(TAB_ROW1_KEY);
@@ -3348,6 +3420,7 @@ function paneElFor(tab){
   if (tab === 'admin-summary') return $('#pane-admin-summary');
   if (tab === 'admin-charts') return $('#pane-admin-charts');
   if (tab === 'admin-leave') return $('#pane-admin-leave');
+  if (tab === 'admin-mes') return $('#pane-admin-mes');
   return null;
 }
 function chemPaneSig(){ return [CHEM.view, CHEM.tankNo || '', CHEM.editMode ? 1 : 0, CHEM.period, CHEM.line].join('|'); }
@@ -3355,10 +3428,11 @@ function paneSig(tab){
   if (tab === 'electroless') return String(state.elView || 'records');
   if (tab === 'silver') return String(state.silverSub || 'input') + '|' + String(state.silverYear || '');
   if (tab === 'chem') return chemPaneSig();
-  if (tab === 'admin-summary' || tab === 'admin-charts' || tab === 'admin-leave'){
+  if (tab === 'admin-summary' || tab === 'admin-charts' || tab === 'admin-leave' || tab === 'admin-mes'){
     try {
       if (tab === 'admin-summary') return 's' + ADMIN.summary.at + '|' + (ADMIN.summary.loading ? 1 : 0) + '|' + (ADMIN.summary.error || '') + '|' + JSON.stringify(ADMIN.summary.remindBusy || {});
       if (tab === 'admin-charts') return 'c' + ADMIN.charts.range + '|' + ADMIN.charts.at + '|' + (ADMIN.charts.loading ? 1 : 0) + '|' + JSON.stringify(ADMIN.charts.sel || {}) + '|' + (ADMIN.charts.error || '');
+      if (tab === 'admin-mes') return 'm' + ADMIN.mes.year + '|' + ADMIN.mes.date + '|' + ADMIN.mes.period + '|' + ADMIN.mes.at + '|' + (ADMIN.mes.loading ? 1 : 0) + '|' + (ADMIN.mes.error || '') + '|' + (ADMIN.mes.pullOpen ? 1 : 0) + '|' + (ADMIN.mes.scanOpen ? 1 : 0) + '|' + (ADMIN.mes.laborOpen ? 1 : 0) + '|' + (ADMIN.mes.custRes ? ADMIN.mes.custRes.name : '') + '|' + (ADMIN.mes.lookRes ? (ADMIN.mes.lookRes.q || '') : '') + '|' + (ADMIN.mes.laborLine || '') + '|' + (ADMIN.mes.pullMsg || '') + '|' + (ADMIN.mes.importMsg || '');
       return 'l' + ADMIN.leave.year + '|' + ADMIN.leave.at + '|' + (ADMIN.leave.loading ? 1 : 0) + '|' + JSON.stringify(ADMIN.leave.open || {}) + '|' + JSON.stringify(ADMIN.leave.edit || null) + '|' + (ADMIN.leave.error || '');
     } catch(e){ return ''; }
   }
@@ -3901,6 +3975,7 @@ function renderPane(tab){
   else if (tab === 'admin-summary') renderAdminSummary();
   else if (tab === 'admin-charts') renderAdminCharts();
   else if (tab === 'admin-leave') renderAdminLeave();
+  else if (tab === 'admin-mes') renderAdminMes();
   else renderOptions();
   markPaneFresh(tab);
 }
@@ -17617,11 +17692,12 @@ window.__team4Ptr = { state: PTR, run: pullToRefreshRun, canStart: ptrCanStart, 
    · adminHashSet('') 잠금 즉시 상태를 비우고 아이콘 · 패널을 제거하며 기본 탭(무전해)으로 돌아간다.
    · 서버 /api/admin/* 는 전부 isAdminPin 필수(무PIN · 틀린 PIN · 라인장 401).
    ============================================================ */
-const ADMIN_TAB_IDS = ['admin-summary', 'admin-charts', 'admin-leave'];
-function admIsAdminTab(t){ return t === 'admin-summary' || t === 'admin-charts' || t === 'admin-leave'; }
+const ADMIN_TAB_IDS = ['admin-summary', 'admin-charts', 'admin-leave', 'admin-mes'];
+function admIsAdminTab(t){ return t === 'admin-summary' || t === 'admin-charts' || t === 'admin-leave' || t === 'admin-mes'; }
 const ADMIN_TAB_DEFS = [
   { id: 'admin-summary', label: '요약', title: '관리자 요약', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8.2" height="8.2" rx="2.2" fill="#6366f1" stroke="#312e81" stroke-width="1.4"/><rect x="12.8" y="3" width="8.2" height="8.2" rx="2.2" fill="#a5b4fc" stroke="#312e81" stroke-width="1.4"/><rect x="3" y="12.8" width="8.2" height="8.2" rx="2.2" fill="#a5b4fc" stroke="#312e81" stroke-width="1.4"/><rect x="12.8" y="12.8" width="8.2" height="8.2" rx="2.2" fill="#4f46e5" stroke="#312e81" stroke-width="1.4"/></svg>' },
   { id: 'admin-charts', label: '그래프', title: '관리자 그래프', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#e0f2fe" stroke="#075985" stroke-width="1.5"/><path d="M6 16.2l3.4-3.6 2.9 2.3 4.9-6.1" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="16.2" r="1.25" fill="#0369a1"/><circle cx="9.4" cy="12.6" r="1.25" fill="#0369a1"/><circle cx="12.3" cy="14.9" r="1.25" fill="#0369a1"/><circle cx="17.2" cy="8.8" r="1.25" fill="#0369a1"/><path d="M14.6 8.8h2.6v2.6" fill="none" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+  { id: 'admin-mes', label: '실적', title: '관리자 실적(MES)', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fef3c7" stroke="#92400e" stroke-width="1.5"/><rect x="6.6" y="13.2" width="2.6" height="5" rx="1" fill="#d97706"/><rect x="10.7" y="9.4" width="2.6" height="8.8" rx="1" fill="#d97706"/><rect x="14.8" y="6.4" width="2.6" height="11.8" rx="1" fill="#b45309"/></svg>' },
   { id: 'admin-leave', label: '연차', title: '관리자 연차', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3.4" fill="#ecfdf5" stroke="#065f46" stroke-width="1.5"/><rect x="3" y="4.5" width="18" height="5" rx="3.4" fill="#10b981" stroke="#065f46" stroke-width="1.5"/><rect x="7.5" y="2.6" width="2.4" height="4.2" rx="1.2" fill="#065f46"/><rect x="14.1" y="2.6" width="2.4" height="4.2" rx="1.2" fill="#065f46"/><path d="M7.4 14.6l3.1 3.1 6.1-6.4" fill="none" stroke="#059669" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
 ];
 const ADMIN = {
@@ -17629,7 +17705,8 @@ const ADMIN = {
   charts: { loaded: false, loading: false, error: '', range: '30d', data: null, at: 0, sel: {} },
   audit: { loaded: false, loading: false, error: '', target: '', items: [], total: 0, offset: 0, hasMore: false, limit: 50, at: 0, busy: 0, moreBusy: false },
   leave: { loaded: false, loading: false, error: '', year: 0, data: null, at: 0, open: {}, edit: null },
-  maint: { loaded: false, loading: false, error: '', data: null, at: 0, busy: 0, modal: null }
+  maint: { loaded: false, loading: false, error: '', data: null, at: 0, busy: 0, modal: null },
+  mes: mesResetState()
 };
 const ADM_RANGES = [['7d', '7일'], ['30d', '30일'], ['90d', '3개월'], ['ytd', '올해']];
 const ADMIN_FILTERS = [['', '전체'], ['attendance', '근퇴'], ['silver_plate', '은판'], ['chem_analysis', '약품'], ['defect', '불량'], ['loadingbar', '로딩바'], ['leave', '연차'], ['maint', '점검']];
@@ -17642,6 +17719,8 @@ function admResetState(){
   ADMIN.audit = { loaded: false, loading: false, error: '', target: '', items: [], total: 0, offset: 0, hasMore: false, limit: 50, at: 0, busy: 0, moreBusy: false };
   ADMIN.leave = { loaded: false, loading: false, error: '', year: 0, data: null, at: 0, open: {}, edit: null };
   ADMIN.maint = { loaded: false, loading: false, error: '', data: null, at: 0, busy: 0, modal: null };
+  try { if (ADMIN.mes) { const sc = ADMIN.mes.scanStream; if (sc) { try { sc.getTracks().forEach(t => t.stop()); } catch(e){} } const tm = ADMIN.mes.scanTimer; if (tm) { try { clearTimeout(tm); } catch(e){} } } } catch(e){}
+  ADMIN.mes = mesResetState();
   try { $$('#tabPanes .adm-pane').forEach(p => { p.innerHTML = ''; }); } catch(e){}
 }
 
@@ -17799,6 +17878,7 @@ function admLoadForTab(tab){
   if (tab === 'admin-summary') admSummaryLoad(true);
   else if (tab === 'admin-charts') admChartsLoad();
   else if (tab === 'admin-leave') admLeaveLoad();
+  else if (tab === 'admin-mes') admMesLoad();
 }
 
 /* ---------- 요약 ---------- */
@@ -18473,6 +18553,754 @@ function renderAdminMaint(){
   el.innerHTML = html;
 }
 
+/* ============================================================
+   2027-01-01.2: 📈 관리자 전용 `실적`(MES) 탭 — MES 수주/완료 조회 · 품번/바코드 단가 · M/H 자동 산정
+   · adminHashGet() 일 때만 아이콘·패널 생성(member·lead DOM 0 · API 0 · 딥링크 차단)
+   · 모든 API 는 /api/admin/mes/* (서버 isAdminPin 401) — 비밀번호·OTP·토큰은 저장하지 않음
+   ============================================================ */
+const MES_PERIODS = [['day', '일'], ['month', '당월'], ['monthly', '월별'], ['half', '상반기'], ['year', '올해']];
+const MES_LINE_NAMES = { silver: '은도금', electroless: '무전해', other: '기타', total: '팀 전체' };
+const MES_LINE_ORDER = ['silver', 'electroless', 'other', 'total'];
+const MES_API = {
+  overview: (qs) => '/api/admin/mes/overview' + (qs ? ('?' + qs) : ''),
+  customer: (qs) => '/api/admin/mes/customer?' + qs,
+  lookup: (qs) => '/api/admin/mes/lookup?' + qs,
+  labor: '/api/admin/mes/labor',
+  pull: '/api/admin/mes/pull',
+  load: '/api/admin/mes/import'
+};
+function mesResetState() {
+  return {
+    loaded: false, loading: false, error: '', at: 0, data: null,
+    year: 0, date: '', period: 'day',
+    pullOpen: false, pullBusy: false, pullMsg: '', pullErr: false, pullOtp: '', pullFrom: '', pullTo: '', pullHasLogin: false,
+    importBusy: false, importMsg: '', importErr: false,
+    custQ: '', custBusy: false, custRes: null, custErr: '',
+    lookQ: '', lookBusy: false, lookRes: null, lookErr: '',
+    scanOpen: false, scanMsg: '', scanBusy: false, scanStop: null, scanStream: null, scanTimer: null,
+    laborOpen: false, laborDate: '', laborLine: 'silver', laborHours: '', laborHead: '', laborNote: '', laborBusy: false
+  };
+}
+function mesFmtMoney(v) {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v); if (!Number.isFinite(n)) return '—';
+  return Math.round(n).toLocaleString('ko-KR') + '원';
+}
+function mesFmtMh(v) { return (v === null || v === undefined || !Number.isFinite(Number(v))) ? '' : (Math.round(Number(v)).toLocaleString('ko-KR') + '원/h'); }
+function mesFmtNum(v, d) {
+  if (v === null || v === undefined || v === '') return '—';
+  const n = Number(v); if (!Number.isFinite(n)) return '—';
+  return n.toLocaleString('ko-KR', { maximumFractionDigits: d === undefined ? 2 : d });
+}
+function mesFmtH(h) { const n = Number(h) || 0; return (Math.round(n * 100) / 100).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + 'h'; }
+function mesYmdLabel(d) { return String(d || '').length >= 10 ? (d.slice(0, 4) + '-' + d.slice(5, 7) + '-' + d.slice(8, 10)) : String(d || ''); }
+function mesYearNow() { return Number(new Date(Date.now() + 9 * 3600 * 1000).getUTCFullYear()) || 2026; }
+function mesTodayKst() { const x = new Date(Date.now() + 9 * 3600 * 1000); const p = (n) => String(n).padStart(2, '0'); return x.getUTCFullYear() + '-' + p(x.getUTCMonth() + 1) + '-' + p(x.getUTCDate()); }
+
+async function admMesLoad(opt) {
+  if (!adminHashGet()) return false;
+  const M = ADMIN.mes;
+  if (opt && opt.year) M.year = Math.round(Number(opt.year)) || M.year;
+  if (opt && opt.date) M.date = String(opt.date);
+  if (M.loading) return false;
+  M.loading = true; M.error = '';
+  admRefreshPane('admin-mes');
+  try {
+    const qs = new URLSearchParams();
+    if (M.year) qs.set('year', String(M.year));
+    if (M.date) qs.set('date', M.date);
+    const res = await fetch(MES_API.overview(qs.toString()), { headers: admHeaders(), cache: 'no-store' });
+    if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
+    if (!adminHashGet()) return false;
+    M.data = j; M.year = Number(j.year) || M.year; M.date = j.date || M.date;
+    M.loaded = true; M.error = ''; M.at = Date.now();
+  } catch (e) { M.error = String((e && e.message) || '실적을 불러오지 못했어요'); }
+  finally { M.loading = false; }
+  admRefreshPane('admin-mes');
+  return !!M.loaded;
+}
+async function admMesYear(y) {
+  if (!adminHashGet()) return;
+  const n = Math.round(Number(y)); if (!Number.isFinite(n) || n < 2000 || n > 2100) return;
+  const M = ADMIN.mes; if (M.year === n && M.data && Number(M.data.year) === n) return;
+  M.year = n; M.date = ''; M.custRes = null;
+  admMesLoad({ year: n });
+}
+function admMesPeriodClick(p) {
+  if (!adminHashGet()) return;
+  const M = ADMIN.mes; if (!MES_PERIODS.some(x => x[0] === p)) return;
+  M.period = p; admRefreshPane('admin-mes');
+}
+
+/* ---------- 고객사 조회 ---------- */
+async function admMesCustSearch(name) {
+  if (!adminHashGet()) return false;
+  const M = ADMIN.mes; const d = M.data; if (!d) return false;
+  const nm = String(name === undefined ? M.custQuery : name).trim();
+  if (!nm) { toast('업체명을 입력해 주세요'); return false; }
+  M.custBusy = true; M.custErr = ''; M.custRes = null;
+  admRefreshPane('admin-mes');
+  try {
+    const per = admMesPeriodRange(d, M);
+    const qs = 'name=' + encodeURIComponent(nm) + '&from=' + encodeURIComponent(per.from) + '&to=' + encodeURIComponent(per.to);
+    const res = await fetch(MES_API.customer(qs), { headers: admHeaders(), cache: 'no-store' });
+    if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
+    if (!adminHashGet()) return false;
+    M.custRes = j;
+  } catch (e) { M.custErr = String((e && e.message) || '업체 실적을 불러오지 못했어요'); }
+  finally { M.custBusy = false; }
+  admRefreshPane('admin-mes');
+  return !!M.custRes;
+}
+
+/* ---------- 품번 · 바코드 단가 조회 ---------- */
+async function admMesLookup(q) {
+  if (!adminHashGet()) return false;
+  const M = ADMIN.mes;
+  const s = String(q === undefined ? M.lookQ : q).trim();
+  if (!s) { toast('품번·바코드를 입력해 주세요'); return false; }
+  M.lookQ = s; M.lookBusy = true; M.lookErr = ''; M.lookRes = null;
+  admRefreshPane('admin-mes');
+  try {
+    const res = await fetch(MES_API.lookup('q=' + encodeURIComponent(s)), { headers: admHeaders(), cache: 'no-store' });
+    if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
+    if (!adminHashGet()) return false;
+    M.lookRes = j;
+    if (!j.matches || !j.matches.length) toast('일치하는 품번이 없어요');
+  } catch (e) { M.lookErr = String((e && e.message) || '단가를 불러오지 못했어요'); }
+  finally { M.lookBusy = false; }
+  admRefreshPane('admin-mes');
+  return !!M.lookRes;
+}
+
+/* ---------- 트래블러 바코드 (BarcodeDetector + 내장 Code128 디코더) ---------- */
+const MES_C128 = "212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112".split(" ");
+const MES_C128_MAP = (() => { const m = {}; for (let i = 0; i < MES_C128.length - 1; i++) m[MES_C128[i]] = i; return m; })();
+const MES_C128_STOP = MES_C128[106];
+function mesQuant6(runs, idx) {
+  if (idx + 6 > runs.length) return null;
+  let tot = 0; for (let i = 0; i < 6; i++) tot += runs[idx + i];
+  if (tot < 6) return null;
+  const mod = tot / 11; let q = "", sum = 0;
+  for (let i = 0; i < 6; i++) { let v = Math.round(runs[idx + i] / mod); if (v < 1) v = 1; if (v > 4) v = 4; q += v; sum += v; }
+  if (sum !== 11) return null;
+  return q;
+}
+function mesC128IsStop(runs, idx) {
+  if (idx + 7 > runs.length) return false;
+  let tot = 0; for (let i = 0; i < 7; i++) tot += runs[idx + i];
+  if (tot < 10) return false;
+  const mod = tot / 13; let q = "", sum = 0;
+  for (let i = 0; i < 7; i++) { let v = Math.round(runs[idx + i] / mod); if (v < 1) v = 1; if (v > 4) v = 4; q += v; sum += v; }
+  return q === MES_C128_STOP && Math.abs(sum - 13) < 2;
+}
+function mesC128Text(vals) {
+  // vals: [start, ...data, checksum]
+  const start = vals[0]; let mode = start === 105 ? "C" : (start === 104 ? "A" : "B");
+  let out = "";
+  for (let i = 1; i < vals.length - 1; i++) {
+    const v = vals[i];
+    if (mode === "C") {
+      if (v === 99) { mode = "B"; continue; }
+      if (v === 100) { mode = "B"; continue; }
+      if (v === 101) { mode = "A"; continue; }
+      if (v > 99) continue;
+      out += String(v).padStart(2, "0");
+    } else if (mode === "B") {
+      if (v === 99) { mode = "C"; continue; }
+      if (v === 101) { mode = "A"; continue; }
+      if (v === 100 || v === 98 || v === 102) continue;
+      if (v >= 0 && v <= 94) out += String.fromCharCode(32 + v);
+      else if (v === 96) out += "]";
+      else if (v <= 106) out += String.fromCharCode(32 + (v - 96));
+    } else {
+      if (v === 99) { mode = "C"; continue; }
+      if (v === 100) { mode = "B"; continue; }
+      if (v === 101 || v === 98 || v === 102) continue;
+      if (v >= 0 && v <= 63) out += String.fromCharCode(32 + v);
+      else if (v >= 64 && v <= 95) out += String.fromCharCode(v - 64);
+    }
+  }
+  return out;
+}
+function mesDecodeCode128Runs(runs) {
+  // runs[0] 은 bar(검정) 부터 시작한다고 가정
+  for (let i = 0; i < runs.length - 20; i++) {
+    const first = mesQuant6(runs, i);
+    if (!first) continue;
+    const v0 = MES_C128_MAP[first];
+    if (!(v0 === 103 || v0 === 104 || v0 === 105)) continue;
+    const vals = [v0]; let idx = i + 6; let ok = false;
+    for (let guard = 0; guard < 80 && idx < runs.length; guard++) {
+      if (mesC128IsStop(runs, idx)) { ok = true; break; }
+      const q = mesQuant6(runs, idx);
+      if (!q) break;
+      const v = MES_C128_MAP[q];
+      if (v === undefined || v > 102) break;
+      vals.push(v); idx += 6;
+    }
+    if (!ok || vals.length < 3) continue;
+    const chk = vals[vals.length - 1];
+    let sum = vals[0]; for (let k = 1; k < vals.length - 1; k++) sum += vals[k] * k;
+    if (sum % 103 !== chk) continue;
+    const text = mesC128Text(vals);
+    if (text) return text;
+  }
+  return "";
+}
+function mesBitsToRuns(bits, n, startDark) {
+  const runs = []; let cur = startDark ? 1 : 0; let len = 0;
+  for (let i = 0; i < n; i++) {
+    const b = bits[i] ? 1 : 0;
+    if (b === cur) len++;
+    else { if (len > 0) runs.push(len); cur = b; len = 1; }
+  }
+  if (len > 0) runs.push(len);
+  return runs;
+}
+function mesDecodeRowBits(bits, n) {
+  // 검정부터 시작하도록 앞 공백(흰칸) run 을 건너뛴다
+  let first = 0; while (first < n && !bits[first]) first++;
+  if (first >= n) return "";
+  for (const rev of [false, true]) {
+    const b2 = new Uint8Array(n);
+    if (!rev) b2.set(bits.subarray(0, n)); else for (let i = 0; i < n; i++) b2[i] = bits[n - 1 - i];
+    let s = 0; while (s < n && !b2[s]) s++;
+    const runs = mesBitsToRuns(b2.subarray(s), n - s, true);
+    if (runs.length < 20) continue;
+    const txt = mesDecodeCode128Runs(runs);
+    if (txt) return txt;
+  }
+  return "";
+}
+function mesGrayFromImageData(img) {
+  const { data, width, height } = img; const g = new Uint8Array(width * height);
+  for (let i = 0, p = 0; i < g.length; i++, p += 4) g[i] = (data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114) | 0;
+  return g;
+}
+function mesDecodeGrayRows(gray, w, h, fracs) {
+  const bits = new Uint8Array(w);
+  for (const f of fracs) {
+    const y = Math.max(0, Math.min(h - 1, Math.round((h - 1) * f)));
+    const off = y * w; let sum = 0;
+    for (let x = 0; x < w; x++) sum += gray[off + x];
+    const mean = sum / w;
+    // 지역 평균 기준 이진화 — 조명 차이가 있어도 바코드 막대를 살린다
+    for (let x = 0; x < w; x++) bits[x] = gray[off + x] < mean * 0.86 ? 1 : 0;
+    const txt = mesDecodeRowBits(bits, w);
+    if (txt) return txt;
+  }
+  return "";
+}
+function mesScanFracs() { const a = []; for (let i = 0; i <= 24; i++) a.push(0.18 + (0.64 * i) / 24); return a; }
+function mesDecodeCanvas(cv) {
+  try {
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    const img = ctx.getImageData(0, 0, cv.width, cv.height);
+    const gray = mesGrayFromImageData(img);
+    return mesDecodeGrayRows(gray, cv.width, cv.height, mesScanFracs());
+  } catch (e) { return ""; }
+}
+async function mesDecodeImageSource(src, w, h) {
+  // 1) 네이티브 BarcodeDetector (지원 기기: QR·Code128·Code39 등)
+  if (typeof window.BarcodeDetector === 'function') {
+    try { const det = new window.BarcodeDetector(); const codes = await det.detect(src); if (codes && codes.length && codes[0].rawValue) return String(codes[0].rawValue); } catch (e) {}
+  }
+  // 2) 내장 Code128 디코더 (정방향 → 90° 회전 → 180°)
+  const mk = (rot) => {
+    const maxDim = 1500; const scale = Math.min(1, maxDim / Math.max(w, h));
+    const cw = Math.round(w * scale), ch = Math.round(h * scale);
+    const cv = document.createElement('canvas');
+    if (rot) { cv.width = ch; cv.height = cw; } else { cv.width = cw; cv.height = ch; }
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    if (rot) { ctx.translate(ch, 0); ctx.rotate(Math.PI / 2); }
+    ctx.drawImage(src, 0, 0, cw, ch);
+    return mesDecodeCanvas(cv);
+  };
+  let t = mk(false); if (t) return t;
+  t = mk(true); if (t) return t;
+  return "";
+}
+async function admMesScanFile(file) {
+  if (!file || !adminHashGet()) return;
+  const M = ADMIN.mes; M.scanMsg = '사진에서 바코드를 읽는 중…'; admRefreshPane('admin-mes');
+  try {
+    let bmp = null;
+    if (typeof createImageBitmap === 'function') bmp = await createImageBitmap(file);
+    let text = '';
+    if (bmp) text = await mesDecodeImageSource(bmp, bmp.width, bmp.height);
+    else {
+      const url = URL.createObjectURL(file);
+      const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      text = await mesDecodeImageSource(im, im.naturalWidth, im.naturalHeight);
+      try { URL.revokeObjectURL(url); } catch (e) {}
+    }
+    text = String(text || '').trim();
+    if (!text) { M.scanMsg = '바코드를 읽지 못했어요 — 바코드 아래 숫자/품번을 직접 입력해 주세요'; admRefreshPane('admin-mes'); return; }
+    admMesStopScan();
+    M.scanOpen = false; M.lookQ = text;
+    toast('바코드 인식 · ' + text);
+    admRefreshPane('admin-mes');
+    admMesLookup(text);
+  } catch (e) { M.scanMsg = '사진을 읽지 못했어요'; admRefreshPane('admin-mes'); }
+}
+async function admMesStartScan() {
+  if (!adminHashGet()) return;
+  const M = ADMIN.mes;
+  M.scanOpen = true; M.scanMsg = '카메라를 준비하는 중…'; admRefreshPane('admin-mes');
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { M.scanMsg = '이 브라우저에서는 실시간 카메라를 쓸 수 없어요 — 아래 사진 촬영을 눌러 주세요'; admRefreshPane('admin-mes'); return; }
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    M.scanStream = stream;
+    const v = document.getElementById('mesScanVideo');
+    if (!v) { try { stream.getTracks().forEach(t => t.stop()); } catch (e) {} M.scanStream = null; return; }
+    v.srcObject = stream; try { await v.play(); } catch (e) {}
+    M.scanMsg = '바코드를 초록 프레임 안에 맞춰 주세요';
+    admRefreshPane('admin-mes');
+    const v2 = document.getElementById('mesScanVideo');
+    if (v2 && v2.srcObject !== stream) { v2.srcObject = stream; try { await v2.play(); } catch (e) {} }
+    const cv = document.createElement('canvas');
+    let native = null;
+    if (typeof window.BarcodeDetector === 'function') { try { native = new window.BarcodeDetector(); } catch (e) { native = null; } }
+    const started = Date.now();
+    const tick = async () => {
+      const MM = ADMIN.mes;
+      if (!MM.scanOpen || !MM.scanStream || !adminHashGet()) return;
+      if (Date.now() - started > 30000) { MM.scanMsg = '시간이 지나 카메라를 껐어요 — 다시 시도하거나 사진 촬영을 눌러 주세요'; admMesStopScan(); admRefreshPane('admin-mes'); return; }
+      const vv = document.getElementById('mesScanVideo');
+      if (vv && vv.videoWidth > 0) {
+        let got = '';
+        if (native) { try { const cs = await native.detect(vv); if (cs && cs.length && cs[0].rawValue) got = String(cs[0].rawValue); } catch (e) {} }
+        if (!got) {
+          const w = 720, h = Math.max(1, Math.round(vv.videoHeight * (w / vv.videoWidth)));
+          if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+          try { cv.getContext('2d', { willReadFrequently: true }).drawImage(vv, 0, 0, w, h); got = mesDecodeCanvas(cv) || ''; } catch (e) { got = ''; }
+        }
+        if (got) {
+          admMesStopScan(); MM.scanOpen = false; MM.lookQ = got.trim();
+          toast('바코드 인식 · ' + got.trim());
+          admRefreshPane('admin-mes');
+          admMesLookup(got.trim());
+          return;
+        }
+      }
+      MM.scanTimer = setTimeout(tick, native ? 260 : 380);
+    };
+    tick();
+  } catch (e) {
+    M.scanMsg = '카메라를 열 수 없어요 — 아래 사진 촬영/앨범을 눌러 주세요';
+    admRefreshPane('admin-mes');
+  }
+}
+function admMesStopScan() {
+  const M = ADMIN.mes;
+  try { if (M.scanTimer) clearTimeout(M.scanTimer); } catch (e) {}
+  M.scanTimer = null;
+  try { if (M.scanStream) M.scanStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  M.scanStream = null;
+}
+function admMesScanClose() { admMesStopScan(); ADMIN.mes.scanOpen = false; ADMIN.mes.scanMsg = ''; admRefreshPane('admin-mes'); }
+
+/* ---------- 인력 사용 시간 저장/삭제 ---------- */
+async function admMesLaborSave() {
+  if (!adminHashGet()) return false;
+  const M = ADMIN.mes; if (M.laborBusy) return false;
+  const dEl = $('#mesLabDate'), hEl = $('#mesLabHours'), hcEl = $('#mesLabHead'), nEl = $('#mesLabNote');
+  const date = dEl ? String(dEl.value || '').trim() : M.laborDate;
+  const hours = hEl ? String(hEl.value || '').trim() : M.laborHours;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('날짜를 골라 주세요'); return false; }
+  const hn = Number(hours);
+  if (hours === '' || !Number.isFinite(hn) || hn < 0 || hn > 48) { toast('인력 사용 시간은 0~48시간으로 넣어 주세요'); return false; }
+  const hc = hcEl && String(hcEl.value || '').trim() !== '' ? Number(hcEl.value) : null;
+  if (hc !== null && (!Number.isFinite(hc) || hc < 0 || hc > 99)) { toast('인원은 0~99명으로 넣어 주세요'); return false; }
+  M.laborBusy = true; admRefreshPane('admin-mes');
+  try {
+    const payload = { work_date: date, line_id: M.laborLine, hours: hn, headcount: hc, note: nEl ? String(nEl.value || '').trim() : '' };
+    const res = await fetch(MES_API.labor, { method: 'PUT', headers: admHeaders(), body: JSON.stringify(payload) });
+    if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j || !j.ok) { toast((j && j.message) || '저장하지 못했어요'); return false; }
+    M.laborOpen = false; M.laborHours = ''; M.laborHead = ''; M.laborNote = '';
+    toast('인력 시간 저장 · ' + date + ' ' + (MES_LINE_NAMES[M.laborLine] || M.laborLine) + ' ' + hn + 'h');
+    await admMesLoad();
+    return true;
+  } catch (e) { toast('저장하지 못했어요'); return false; }
+  finally { M.laborBusy = false; try { admRefreshPane('admin-mes'); } catch (e) {} }
+}
+async function admMesLaborDelete(date, lineId) {
+  if (!adminHashGet() || !date || !lineId) return false;
+  if (!confirm(date + ' ' + (MES_LINE_NAMES[lineId] || lineId) + ' 인력 시간 기록을 삭제할까요?')) return false;
+  try {
+    const res = await fetch(MES_API.labor + '?work_date=' + encodeURIComponent(date) + '&line_id=' + encodeURIComponent(lineId), { method: 'DELETE', headers: admHeaders() });
+    if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j || !j.ok) { toast((j && j.message) || '삭제하지 못했어요'); return false; }
+    toast('삭제됐어요 · ' + date + ' ' + (MES_LINE_NAMES[lineId] || lineId));
+    await admMesLoad();
+    return true;
+  } catch (e) { toast('삭제하지 못했어요'); return false; }
+}
+
+/* ---------- MES 가져오기 (직접 조회) ---------- */
+function admMesPullOpen() {
+  if (!adminHashGet()) return;
+  const M = ADMIN.mes;
+  M.pullOpen = true; M.pullMsg = ''; M.pullErr = false; M.pullOtp = ''; M.pullBusy = false;
+  const d = M.data || {};
+  const today = mesTodayKst();
+  M.pullFrom = M.pullFrom || ((d.meta && d.meta.lastTo) ? d.meta.lastTo : (String(d.year || mesYearNow()) + '-01-01'));
+  M.pullTo = M.pullTo || today;
+  admRefreshPane('admin-mes');
+}
+async function admMesPullRun() {
+  if (!adminHashGet()) return false;
+  const M = ADMIN.mes; if (M.pullBusy) return false;
+  const idEl = $('#mesPullId'), pwEl = $('#mesPullPw'), otpEl = $('#mesPullOtp'), fEl = $('#mesPullFrom'), tEl = $('#mesPullTo');
+  const payload = { from: fEl ? String(fEl.value || '') : M.pullFrom, to: tEl ? String(tEl.value || '') : M.pullTo };
+  const otp = otpEl ? String(otpEl.value || '').replace(/\D/g, '') : M.pullOtp;
+  if (otp.length === 6) payload.otp = otp;
+  const uid = idEl ? String(idEl.value || '').trim() : '';
+  const pw = pwEl ? String(pwEl.value || '') : '';
+  if (uid) payload.username = uid;
+  if (pw) payload.password = pw;
+  M.pullFrom = payload.from; M.pullTo = payload.to; M.pullOtp = otp;
+  M.pullBusy = true; M.pullMsg = 'MES에서 가져오는 중… (월 단위로 조회해요)'; M.pullErr = false;
+  admRefreshPane('admin-mes');
+  try {
+    const res = await fetch(MES_API.pull, { method: 'POST', headers: admHeaders(), body: JSON.stringify(payload) });
+    if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
+    const j = await res.json().catch(() => ({}));
+    if (!adminHashGet()) return false;
+    if (j && j.ok) {
+      M.pullBusy = false; M.pullOpen = false; M.pullMsg = ''; M.pullOtp = '';
+      toast('MES 가져오기 완료 · ' + mesFmtNum(j.upserted, 0) + '건 저장');
+      await admMesLoad();
+      return true;
+    }
+    const code = (j && j.code) || '';
+    M.pullErr = true;
+    if (code === 'OTP_REQUIRED' || code === 'OTP_FAILED') {
+      M.pullMsg = (code === 'OTP_FAILED' ? 'OTP 6자리가 맞지 않았어요. ' : '') + '인증 도구의 현재 OTP 6자리를 입력하고 다시 눌러 주세요.';
+    } else if (code === 'LOGIN_FAILED') {
+      M.pullMsg = (j && j.message) || 'MES 로그인에 실패했어요. 아이디·비밀번호를 확인해 주세요.';
+    } else {
+      M.pullMsg = (j && j.message) || 'MES 가져오기 실패';
+    }
+    return false;
+  } catch (e) { M.pullErr = true; M.pullMsg = 'MES 가져오기 연결 오류 — 잠시 후 다시 시도해 주세요'; return false; }
+  finally { M.pullBusy = false; try { admRefreshPane('admin-mes'); } catch (e) {} }
+}
+/* ---------- CMTS JSON 가져오기 (파일 선택 → 500행씩 나눠 업로드) ---------- */
+function mesExtractRowsFromJson(payload) {
+  if (!payload) return null;
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload.rows)) return payload.rows;
+  if (Array.isArray(payload.data)) return payload.data;
+  if (payload.payload && Array.isArray(payload.payload.orderSalesReportRows)) return payload.payload.orderSalesReportRows;
+  if (payload.payload && Array.isArray(payload.payload.rows)) return payload.payload.rows;
+  return null;
+}
+async function admMesImportFile(file) {
+  if (!file || !adminHashGet()) return;
+  const M = ADMIN.mes; if (M.importBusy) return;
+  M.importBusy = true; M.importErr = false; M.importMsg = '파일 읽는 중…';
+  admRefreshPane('admin-mes');
+  try {
+    const text = await file.text();
+    let data = null;
+    try { data = JSON.parse(text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text); } catch (e) { throw new Error('JSON 파일을 읽지 못했어요'); }
+    const rows = mesExtractRowsFromJson(data);
+    if (!rows || !rows.length) throw new Error('sales_all(orderSalesReportRows) 형식이 아니에요');
+    const CH = 500; let done = 0, up = 0;
+    // 완전히 같은 행(같은 수주번호·품번·공정·수주일·수량·단가·금액)이 청크 경계에서 갈라지지 않게 정렬 후 묶어서 보낸다
+    const mesBaseKey = (r) => { r = r || {}; const p = (a, b) => (r[a] !== undefined && r[a] !== null && r[a] !== '' ? r[a] : (r[b] !== undefined && r[b] !== null ? r[b] : '')); return [p('orderNo', 'salesOrderNo'), p('partNo', 'itemNo'), p('fullProcess', 'combineOperation') || p('process', 'process'), p('orderDate', 'orderedDateTime'), String(p('qty', 'modifyItemQty')), String(p('unitPrice', 'platingUnitPrice')), String(p('amount', 'platingPrice'))].join('|'); };
+    const mesSorted = rows.map((r, i) => ({ r: r, k: mesBaseKey(r), i: i })).sort((a, b) => (a.k < b.k ? -1 : (a.k > b.k ? 1 : (a.i - b.i)))).map(x => x.r);
+    const mesChunks = []; let cur = [];
+    for (let i = 0; i < mesSorted.length;) {
+      let j = i + 1; const k = mesBaseKey(mesSorted[i]);
+      while (j < mesSorted.length && mesBaseKey(mesSorted[j]) === k) j++;
+      const grp = mesSorted.slice(i, j);
+      if (cur.length && cur.length + grp.length > CH) { mesChunks.push(cur); cur = []; }
+      for (const g of grp) { cur.push(g); if (cur.length >= CH) { mesChunks.push(cur); cur = []; } }
+      i = j;
+    }
+    if (cur.length) mesChunks.push(cur);
+    for (let ci = 0; ci < mesChunks.length; ci++) {
+      const part = mesChunks[ci];
+      const res = await fetch(MES_API.load, { method: 'POST', headers: admHeaders(), body: JSON.stringify({ rows: part }) });
+      if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return; }
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('업로드 실패 HTTP ' + res.status));
+      done += part.length; up += Number(j.upserted) || 0;
+      M.importMsg = 'JSON 가져오는 중… ' + done.toLocaleString('ko-KR') + ' / ' + rows.length.toLocaleString('ko-KR') + '행';
+      admRefreshPane('admin-mes');
+    }
+    M.importMsg = 'JSON 가져오기 완료 · ' + up.toLocaleString('ko-KR') + '건 저장';
+    toast('JSON 가져오기 완료 · ' + up.toLocaleString('ko-KR') + '건');
+    M.importBusy = false;
+    await admMesLoad();
+    setTimeout(() => { try { if (ADMIN.mes.importMsg && ADMIN.mes.importMsg.indexOf('완료') >= 0) { ADMIN.mes.importMsg = ''; admRefreshPane('admin-mes'); } } catch (e) {} }, 6000);
+  } catch (e) {
+    M.importErr = true; M.importMsg = 'JSON 가져오기 실패 — ' + String((e && e.message) || e);
+  } finally { M.importBusy = false; try { admRefreshPane('admin-mes'); } catch (e) {} }
+}
+
+/* ---------- 기간 범위 ---------- */
+function admMesPeriodRange(d, M) {
+  if (!d) return { from: mesTodayKst(), to: mesTodayKst() };
+  const p = M.period;
+  if (p === 'monthly') { const y = d.year; return { from: y + '-01-01', to: (y === d.curYear ? d.today : (y + '-12-31')) }; }
+  if (p === 'day') return d.periods.day;
+  if (p === 'month') return d.periods.month;
+  if (p === 'half') return d.periods.half;
+  return d.periods.year;
+}
+function admMesLineCard(name, la, mh, isTeam) {
+  const cls = name;
+  const label = MES_LINE_NAMES[name] || name;
+  const mhTxt = (mh && mh.mh !== null && mh.mh !== undefined) ? mesFmtMh(mh.mh) : '';
+  const hoursLine = (isTeam
+    ? ('팀원 ' + mesFmtH(mh.attHours) + ' + 인력 ' + mesFmtH(mh.laborHours) + ' = ' + mesFmtH(mh.totalHours))
+    : ('팀원 ' + mesFmtH(mh.attHours) + ' + 인력 ' + mesFmtH(mh.laborHours) + ' = ' + mesFmtH(mh.totalHours)));
+  return '<div class="adm-mes-line">'
+    + '<div class="adm-mes-line-hd"><span class="adm-mes-line-name ' + cls + '">' + esc(label) + '</span>'
+    + (mhTxt ? '<span class="adm-mes-mh">' + esc(mhTxt) + '</span>' : '<span class="adm-mes-mh none">M/H —</span>') + '</div>'
+    + '<div class="adm-mes-kv">'
+    + '<div>수주금액<b>' + esc(mesFmtMoney(la.orderAmount)) + '</b></div>'
+    + '<div>완료금액<b>' + esc(mesFmtMoney(la.completeAmount)) + '</b></div>'
+    + '<div>수주 건수·수량<b>' + mesFmtNum(la.orderCount, 0) + '건 · ' + mesFmtNum(la.orderQty, 0) + '</b></div>'
+    + '<div>완료 건수·수량<b>' + mesFmtNum(la.completeCount, 0) + '건 · ' + mesFmtNum(la.completeQty, 0) + '</b></div>'
+    + '</div>'
+    + '<div class="adm-mes-hours">총근무시간 ' + esc(hoursLine) + (mhTxt ? '' : ' · 근무시간 0이라 M/H 산출 불가') + '</div>'
+    + '</div>';
+}
+function admMesSalesTable(lines) {
+  const rows = ['silver', 'electroless', 'other', 'total'].filter(k => k !== 'other' || (lines.other && (lines.other.orderAmount || lines.other.completeAmount))).map(k => {
+    const l = lines[k];
+    return '<tr' + (k === 'total' ? ' class="tot"' : '') + '><td>' + esc(MES_LINE_NAMES[k]) + '</td><td>' + esc(mesFmtNum(l.orderAmount, 0)) + '</td><td>' + esc(mesFmtNum(l.completeAmount, 0)) + '</td><td>' + esc(mesFmtNum(l.orderCount, 0)) + '/' + esc(mesFmtNum(l.completeCount, 0)) + '</td><td>' + esc(mesFmtNum(l.orderQty, 0)) + '/' + esc(mesFmtNum(l.completeQty, 0)) + '</td></tr>';
+  }).join('');
+  return '<div style="overflow-x:auto;"><table class="adm-mes-tbl"><colgroup><col style="width:17%"><col style="width:24%"><col style="width:24%"><col style="width:17%"><col style="width:18%"></colgroup>'
+    + '<thead><tr><th>라인</th><th>수주금액</th><th>완료금액</th><th>건수 수/완</th><th>수량 수/완</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+
+/* ---------- 렌더 ---------- */
+function renderAdminMes() {
+  const el = $('#pane-admin-mes'); if (!el) return;
+  if (!adminHashGet()) { el.innerHTML = ''; return; }
+  const M = ADMIN.mes; const d = M.data;
+  let html = '<div class="adm-head"><div class="adm-headline"><span class="adm-badge">🔒 관리자 전용 · 나만 보임</span><span class="adm-sub">실적 · MES 수주/완료 · 단가 · M/H</span></div>'
+    + '<button type="button" class="adm-refresh" id="admMesRefresh"' + (M.loading ? ' disabled' : '') + '>' + (M.loading ? '불러오는 중…' : '🔄 새로고침') + '</button></div>';
+
+  // 1) MES 가져오기 카드
+  const meta = (d && d.meta) || {};
+  const cfgOk = !!(d && d.config && d.config.credentials);
+  html += '<div class="adm-mes-sec"><div class="adm-mes-sec-hd"><h3>MES 자료</h3></div>'
+    + '<div class="adm-mes-actions"><button type="button" class="adm-primary-btn" id="admMesPullOpen"' + (M.pullBusy ? ' disabled' : '') + '>' + (M.pullBusy ? '가져오는 중…' : '⬇ MES 가져오기') + '</button>'
+    + '<button type="button" class="adm-mini-btn" id="admMesJsonPick"' + (M.importBusy ? ' disabled' : '') + '>📄 CMTS JSON 가져오기</button></div>'
+    + '<input type="file" id="mesJsonFile" accept=".json,application/json" style="display:none;">'
+    + '<div class="adm-mes-meta">'
+    + (meta.lastPullAt ? ('마지막 MES 조회 <b>' + esc(admFmtTime(meta.lastPullAt)) + '</b> · ' + esc(meta.lastSource === 'mes' ? 'MES 직접' : (meta.lastSource || '')) + ' · ' + esc(mesFmtNum(meta.lastCount, 0)) + '건' + (meta.lastFrom ? (' · ' + esc(meta.lastFrom) + '~' + esc(meta.lastTo)) : '') + (meta.lastStatus && meta.lastStatus !== 'ok' ? (' · <b style="color:var(--danger-ink)">' + esc(meta.lastStatus) + '</b>') : '')) : '아직 MES에서 직접 가져온 기록이 없어요.') + '<br>'
+    + '저장된 행 <b>' + esc(mesFmtNum(meta.rowCount, 0)) + '건</b>' + (meta.minOrderDate ? (' · 수주 ' + esc(meta.minOrderDate) + '~' + esc(meta.maxOrderDate)) : '') + (meta.maxCompletionDate ? (' · 완료 최신 ' + esc(meta.maxCompletionDate)) : '') + '<br>'
+    + '라인 매핑: 도금사양에 <b>무전해·NNI·니켈</b> → 무전해 / <b>은</b> → 은도금 / 그 외 → 기타'
+    + '</div>'
+    + (M.importMsg ? ('<div class="adm-mes-msg' + (M.importErr ? ' warn' : '') + '">' + esc(M.importMsg) + '</div>') : '')
+    + '</div>';
+
+  if (M.error) html += '<div class="adm-err"><span>' + esc(M.error) + '</span><button type="button" class="adm-mini-btn" id="admMesRetry">다시 시도</button></div>';
+  if (!d) { html += '<div class="adm-loading">' + (M.loading ? '불러오는 중…' : '실적을 불러와 주세요.') + '</div>'; el.innerHTML = html; return; }
+
+  const year = Number(M.year) || Number(d.year) || mesYearNow();
+  html += '<div class="adm-yearbar" role="group" aria-label="연도 선택">'
+    + '<button type="button" class="adm-year-arrow" data-adm-mes-year="' + (year - 1) + '" aria-label="이전 해">◀</button>'
+    + [year - 1, year, year + 1].map((y, i) => (i ? '<span class="adm-year-sep">|</span>' : '') + '<button type="button" class="adm-year-btn' + (y === year ? ' active' : '') + '" data-adm-mes-year="' + y + '" aria-pressed="' + (y === year ? 'true' : 'false') + '">' + y + '</button>').join('')
+    + '<button type="button" class="adm-year-arrow" data-adm-mes-year="' + (year + 1) + '" aria-label="다음 해">▶</button></div>';
+
+  html += '<div class="adm-mes-pills" role="group" aria-label="기간">' + MES_PERIODS.map(pv => '<button type="button" class="adm-mes-pill' + (M.period === pv[0] ? ' on' : '') + '" data-adm-mes-period="' + pv[0] + '" aria-pressed="' + (M.period === pv[0] ? 'true' : 'false') + '">' + pv[1] + '</button>').join('') + '</div>';
+  if (M.period === 'day') {
+    html += '<div class="adm-mes-datebar"><label for="mesDayDate">기준일</label><input id="mesDayDate" type="date" value="' + esc(M.date || d.date || '') + '"></div>';
+  }
+
+  const per = admMesPeriodRange(d, M);
+  if (M.period === 'monthly') {
+    // 월별 표
+    html += '<div class="adm-mes-sec"><div class="adm-mes-sec-hd"><h3>' + year + '년 월별</h3><span class="adm-mes-range" style="margin:0;">팀 M/H = (은도금+무전해 완료금액) ÷ (팀원+인력)</span></div>'
+      + '<div style="overflow-x:auto;"><table class="adm-mes-tbl"><colgroup><col style="width:12%"><col style="width:24%"><col style="width:24%"><col style="width:19%"><col style="width:21%"></colgroup>'
+      + '<thead><tr><th>월</th><th>수주금액</th><th>완료금액</th><th>은도금 M/H</th><th>무전해 M/H</th></tr></thead><tbody>'
+      + (d.months || []).map(m => {
+        const t = m.lines.total; const sm = m.mh.silver.mh, em = m.mh.electroless.mh;
+        return '<tr><td>' + m.month + '월</td><td>' + esc(mesFmtNum(t.orderAmount, 0)) + '</td><td>' + esc(mesFmtNum(t.completeAmount, 0)) + '</td><td' + (sm === null ? ' class="dim"' : '') + '>' + (sm === null ? '—' : esc(mesFmtNum(sm, 0))) + '</td><td' + (em === null ? ' class="dim"' : '') + '>' + (em === null ? '—' : esc(mesFmtNum(em, 0))) + '</td></tr>';
+      }).join('')
+      + '</tbody></table></div>'
+      + '<div class="adm-mes-hint">팀 전체 M/H 합계: ' + esc(d.mh.year.team.mh === null ? '—' : mesFmtMh(d.mh.year.team.mh)) + ' (' + esc(d.mh.year.from) + '~' + esc(d.mh.year.to) + ')</div>'
+      + '</div>';
+  } else {
+    const pd = d.periods[M.period] || d.periods.day;
+    const mh = d.mh[M.period] || d.mh.day;
+    html += '<div class="adm-mes-range">' + esc(pd.from) + (pd.to !== pd.from ? (' ~ ' + esc(pd.to)) : '') + ' · ' + esc(pd.label) + '</div>';
+    html += '<div class="adm-mes-sec"><div class="adm-mes-sec-hd"><h3>수주 · 완료 금액</h3></div>' + admMesSalesTable(pd.lines) + '</div>';
+    html += '<div class="adm-mes-sec"><div class="adm-mes-sec-hd"><h3>M/H (원/h) = 완료금액 ÷ 총근무시간</h3></div>'
+      + admMesLineCard('silver', pd.lines.silver, mh.silver, false)
+      + admMesLineCard('electroless', pd.lines.electroless, mh.electroless, false)
+      + admMesLineCard('total', pd.lines.total, mh.team, true)
+      + '<div class="adm-mes-hint">총근무시간 = 팀원(근퇴 work_minutes÷60) + 인력(수기 입력). 라인장 근퇴는 팀 전체에만 합산. 완료금액은 작업완료일 기준.' + (mh && (mh.attDays !== undefined) ? (' 이 기간 집계: 근퇴 ' + Number(mh.attDays || 0) + '일 · 인력 ' + Number(mh.laborDays || 0) + '일.') : '') + '</div></div>';
+  }
+
+  // 2) 업체별 수주 금액
+  const custList = (d.customers || []).map(c => '<option value="' + esc(c.name) + '"></option>').join('');
+  html += '<div class="adm-mes-sec"><div class="adm-mes-sec-hd"><h3>업체별 수주 · 완료</h3></div>'
+    + '<datalist id="mesCustList">' + custList + '</datalist>'
+    + '<div class="adm-mes-inp"><input id="mesCustQ" type="text" list="mesCustList" placeholder="업체명 검색" value="' + esc(M.custQ) + '" autocomplete="off">'
+    + '<button type="button" class="adm-primary-btn" id="admMesCustGo"' + (M.custBusy ? ' disabled' : '') + '>' + (M.custBusy ? '…' : '조회') + '</button></div>'
+    + '<div class="adm-mes-hint">기간: ' + esc(per.from) + '~' + esc(per.to) + ' (위 기간 선택을 따름)</div>';
+  if (M.custErr) html += '<div class="adm-mes-msg warn">' + esc(M.custErr) + '</div>';
+  if (M.custRes) {
+    const c = M.custRes;
+    html += '<div class="adm-mes-card"><div class="adm-mes-partno" style="font-size:14px;">' + esc(c.name) + '</div>'
+      + '<div class="adm-mes-kv">'
+      + '<div>수주금액<b>' + esc(mesFmtMoney(c.order.amount)) + '</b></div>'
+      + '<div>완료금액<b>' + esc(mesFmtMoney(c.complete.amount)) + '</b></div>'
+      + '<div>수주 건수·수량<b>' + mesFmtNum(c.order.count, 0) + '건 · ' + mesFmtNum(c.order.qty, 0) + '</b></div>'
+      + '<div>완료 건수·수량<b>' + mesFmtNum(c.complete.count, 0) + '건 · ' + mesFmtNum(c.complete.qty, 0) + '</b></div>'
+      + '</div>'
+      + '<div class="adm-mes-hist"><div class="adm-mes-hist-h">라인별 (수주 / 완료)</div>'
+      + ['silver', 'electroless', 'other', 'total'].filter(k => k !== 'other' || c.byLine.other.orderAmount || c.byLine.other.completeAmount).map(k => '<div class="adm-mes-hist-row"><span>' + esc(MES_LINE_NAMES[k]) + '</span><span>' + esc(mesFmtNum(c.byLine[k].orderAmount, 0)) + ' / ' + esc(mesFmtNum(c.byLine[k].completeAmount, 0)) + '</span></div>').join('')
+      + '</div>'
+      + ((c.recent || []).length ? '<div class="adm-mes-hist">' + c.recent.slice(0, 6).map(r => '<div class="adm-mes-row"><div>' + esc(r.partNo) + ' <span class="sub">' + esc(r.partName) + '</span> <span class="amt">' + esc(mesFmtNum(r.unitPrice, 0)) + '원</span></div><div class="sub">' + esc(r.orderDate || '—') + ' 수주 · ' + esc(r.completionDate || '미완료') + ' 완료 · ' + esc(r.qty) + '개 · ' + esc(mesFmtNum(r.amount, 0)) + '원</div></div>').join('') + '</div>' : '')
+      + '</div>';
+  }
+  html += '</div>';
+
+  // 3) 품번 · 바코드 단가
+  html += '<div class="adm-mes-sec"><div class="adm-mes-sec-hd"><h3>품번 · 바코드 단가</h3></div>'
+    + '<div class="adm-mes-inp"><input id="mesPartQ" type="text" placeholder="품번 · 품명 · 수주번호 · 바코드" value="' + esc(M.lookQ) + '" autocomplete="off">'
+    + '<button type="button" class="adm-primary-btn" id="admMesLookGo"' + (M.lookBusy ? ' disabled' : '') + '>' + (M.lookBusy ? '…' : '조회') + '</button>'
+    + '<button type="button" class="adm-mini-btn" id="admMesScanOpen">📷 스캔</button></div>'
+    + '<div class="adm-mes-hint">트래블러 바코드(사진 촬영·실시간 카메라) 또는 품번 수기 입력 — 일치하는 품번의 최신 단가와 과거 단가 이력을 보여줘요.</div>';
+  if (M.lookErr) html += '<div class="adm-mes-msg warn">' + esc(M.lookErr) + '</div>';
+  if (M.lookRes) {
+    const L = M.lookRes;
+    if (!L.matches || !L.matches.length) {
+      html += '<div class="adm-mes-card"><div class="adm-mes-partnm">일치하는 품번·수주번호가 없어요' + (L.q ? (' — "' + esc(L.q) + '"') : '') + '</div></div>';
+    } else {
+      const top = L.matches[0];
+      html += '<div class="adm-mes-card"><div class="adm-mes-partno">' + esc(top.partNo || '—') + '</div><div class="adm-mes-partnm">' + esc(top.partName || '') + (L.customer ? (' · ' + esc(L.customer)) : '') + '</div>'
+        + '<div class="adm-mes-price"><span class="v">' + esc(mesFmtMoney(top.unitPrice)) + '</span><span class="k">최신 단가 · ' + esc(top.orderDate || top.completionDate || '') + ' · 총 ' + esc(mesFmtNum(L.total, 0)) + '건</span></div>'
+        + '<div class="adm-mes-kv">'
+        + '<div>거래처<b>' + esc(top.customer || '—') + '</b></div>'
+        + '<div>재질<b>' + esc(top.material || '—') + '</b></div>'
+        + '<div>도금·라인<b>' + esc(top.plating || '—') + ' · ' + esc(MES_LINE_NAMES[top.lineId] || top.lineId) + '</b></div>'
+        + '<div>공정<b>' + esc(top.process || '—') + '</b></div>'
+        + '<div>표면적(개당)<b>' + esc(mesFmtNum(top.surfaceArea, 2)) + ' dm²</b></div>'
+        + '<div>수량·금액<b>' + esc(mesFmtNum(top.qty, 0)) + ' ' + esc(top.unit || '') + ' · ' + esc(mesFmtNum(top.amount, 0)) + '원</b></div>'
+        + '<div>수주일<b>' + esc(top.orderDate || '—') + '</b></div>'
+        + '<div>완료일<b>' + esc(top.completionDate || '미완료') + '</b></div>'
+        + '<div>수주번호<b>' + esc(top.orderNo || '—') + '</b></div>'
+        + '<div>요구일<b>' + esc(top.dueDate || '—') + '</b></div>'
+        + '</div>'
+        + ((L.priceHistory || []).length > 1 ? '<div class="adm-mes-hist"><div class="adm-mes-hist-h">단가 변동 이력 (최신순)</div>' + L.priceHistory.map((h, i) => '<div class="adm-mes-hist-row' + (i === 0 ? ' cur' : '') + '"><span>' + esc(h.date) + '</span><span>' + esc(mesFmtMoney(h.unitPrice)) + '</span></div>').join('') + '</div>' : '')
+        + ((L.matches.length > 1) ? '<div class="adm-mes-hist"><div class="adm-mes-hist-h">최근 거래 ' + L.matches.length + '건</div>' + L.matches.slice(1, 8).map(r => '<div class="adm-mes-row"><div>' + esc(r.partNo) + ' <span class="sub">' + esc(r.partName) + '</span> <span class="amt">' + esc(mesFmtNum(r.unitPrice, 0)) + '원</span></div><div class="sub">' + esc(r.customer || '') + ' · ' + esc(r.orderDate || '—') + ' 수주 · ' + esc(r.completionDate || '미완료') + ' 완료 · ' + esc(r.qty) + '개 · 수주 ' + esc(r.orderNo || '—') + '</div></div>').join('') + '</div>' : '')
+        + '</div>';
+    }
+  }
+  html += '</div>';
+
+  // 4) 인력 사용 시간
+  const lab = d.labor || [];
+  html += '<div class="adm-mes-sec"><div class="adm-mes-sec-hd"><h3>인력 사용 시간 (라인별 수기)</h3><button type="button" class="adm-mini-btn" id="admMesLaborOpen">＋ 입력</button></div>';
+  if (!lab.length) html += '<div class="adm-mes-hint">' + year + '년에 입력된 인력 사용 시간이 없어요. 외주·파견 인력이 투입된 날의 라인별 시간을 입력하면 총근무시간과 M/H에 자동 반영돼요.</div>';
+  else html += lab.slice(0, 40).map(r => '<div class="adm-mes-lab-row"><div>' + esc(r.workDate) + ' · <b>' + esc(MES_LINE_NAMES[r.lineId] || r.lineId) + '</b> ' + esc(mesFmtH(r.hours)) + (r.headcount !== null && r.headcount !== undefined ? (' · ' + esc(mesFmtNum(r.headcount, 0)) + '명') : '') + (r.note ? (' <span class="d">' + esc(r.note) + '</span>') : '') + '</div><button type="button" class="x" data-adm-mes-labor-del="' + esc(r.workDate) + '|' + esc(r.lineId) + '">삭제</button></div>').join('')
+    + (lab.length > 40 ? '<div class="adm-mes-hint">최근 40건만 표시 (' + lab.length + '건)</div>' : '');
+  html += '</div>';
+
+  // 모달 — 인력 입력
+  if (M.laborOpen) {
+    const ld = M.laborDate || d.date || mesTodayKst();
+    html += '<div class="adm-modal-back" data-adm-modal-back="mes-labor"><div class="adm-modal" role="dialog" aria-modal="true" aria-label="인력 사용 시간 입력">'
+      + '<div class="adm-modal-hd"><span>인력 사용 시간 입력</span><button type="button" class="adm-modal-x" data-adm-mes-labor-close aria-label="닫기">✕</button></div>'
+      + '<div class="adm-mes-tog" style="margin-bottom:8px;"><button type="button" class="' + (M.laborLine === 'silver' ? 'on' : '') + '" data-adm-mes-labor-line="silver">은도금</button><button type="button" class="' + (M.laborLine === 'electroless' ? 'on' : '') + '" data-adm-mes-labor-line="electroless">무전해</button></div>'
+      + '<label class="adm-fld"><span>날짜</span><input id="mesLabDate" type="date" value="' + esc(ld) + '"></label>'
+      + '<label class="adm-fld"><span>인력 사용 시간 (h)</span><input id="mesLabHours" type="number" inputmode="decimal" step="0.5" min="0" max="48" placeholder="예: 8" value="' + esc(M.laborHours) + '"></label>'
+      + '<label class="adm-fld"><span>인원 (명 · 선택)</span><input id="mesLabHead" type="number" inputmode="numeric" step="1" min="0" max="99" placeholder="예: 2" value="' + esc(M.laborHead) + '"></label>'
+      + '<label class="adm-fld"><span>메모 (선택)</span><input id="mesLabNote" type="text" maxlength="200" placeholder="예: 외주 2명 오전" value="' + esc(M.laborNote) + '"></label>'
+      + '<div class="adm-modal-ft"><button type="button" class="adm-mini-btn" data-adm-mes-labor-close>취소</button><button type="button" class="adm-primary-btn" id="admMesLaborSave"' + (M.laborBusy ? ' disabled' : '') + '>' + (M.laborBusy ? '저장 중…' : '저장') + '</button></div>'
+      + '</div></div>';
+  }
+  // 모달 — MES 가져오기
+  if (M.pullOpen) {
+    html += '<div class="adm-modal-back" data-adm-modal-back="mes-pull"><div class="adm-modal" role="dialog" aria-modal="true" aria-label="MES 가져오기">'
+      + '<div class="adm-modal-hd"><span>MES 가져오기</span><button type="button" class="adm-modal-x" data-adm-mes-pull-close aria-label="닫기">✕</button></div>'
+      + '<div class="adm-mes-hint" style="margin:0 0 8px;">api.cotec.co.kr 에서 수주실적(수주일자 기준 · 월 단위 조회)을 가져와 저장합니다. 비밀번호·OTP는 저장하지 않고, 액세스 토큰만 7일 캐시돼요.</div>'
+      + '<label class="adm-fld"><span>MES 아이디' + (cfgOk ? ' (Worker Secret 설정됨 — 비워도 됨)' : '') + '</span><input id="mesPullId" type="text" autocomplete="off" autocapitalize="off" placeholder="MES 아이디" value=""></label>'
+      + '<label class="adm-fld"><span>MES 비밀번호</span><input id="mesPullPw" type="password" autocomplete="off" placeholder="비밀번호"></label>'
+      + '<label class="adm-fld"><span>OTP 6자리 (인증 도구 · 필요 시)</span><input id="mesPullOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6자리" value="' + esc(M.pullOtp) + '"></label>'
+      + '<div style="display:flex;gap:6px;"><label class="adm-fld" style="flex:1 1 0;"><span>시작일</span><input id="mesPullFrom" type="date" value="' + esc(M.pullFrom) + '"></label><label class="adm-fld" style="flex:1 1 0;"><span>종료일</span><input id="mesPullTo" type="date" value="' + esc(M.pullTo) + '"></label></div>'
+      + (M.pullMsg ? ('<div class="adm-mes-msg' + (M.pullErr ? ' warn' : '') + '">' + esc(M.pullMsg) + '</div>') : '')
+      + '<div class="adm-modal-ft"><button type="button" class="adm-mini-btn" data-adm-mes-pull-close>취소</button><button type="button" class="adm-primary-btn" id="admMesPullRun"' + (M.pullBusy ? ' disabled' : '') + '>' + (M.pullBusy ? '가져오는 중…' : '가져오기') + '</button></div>'
+      + '</div></div>';
+  }
+  // 모달 — 바코드 스캔
+  if (M.scanOpen) {
+    html += '<div class="adm-modal-back" data-adm-modal-back="mes-scan"><div class="adm-modal" role="dialog" aria-modal="true" aria-label="트래블러 바코드 스캔">'
+      + '<div class="adm-modal-hd"><span>트래블러 바코드 스캔</span><button type="button" class="adm-modal-x" data-adm-mes-scan-close aria-label="닫기">✕</button></div>'
+      + '<div class="adm-mes-scanbox"><video id="mesScanVideo" playsinline muted autoplay></video><div class="guide"></div></div>'
+      + '<div class="adm-mes-scanmsg">' + esc(M.scanMsg || '') + '</div>'
+      + '<input type="file" id="mesScanFile" accept="image/*" capture="environment" style="display:none;">'
+      + '<div class="adm-mes-actions"><button type="button" class="adm-primary-btn" id="admMesScanShot">📷 사진 찍기 / 앨범</button><button type="button" class="adm-mini-btn" data-adm-mes-scan-close>닫기</button></div>'
+      + '<div class="adm-mes-hint">iPhone 에서는 사진 촬영이 가장 잘 읽혀요. 바코드가 가로로 꽉 차게 찍어 주세요. 읽지 못하면 바코드 아래 숫자·품번을 직접 입력해도 돼요.</div>'
+      + '</div></div>';
+  }
+  el.innerHTML = html;
+}
+function admMesOnClick(e) {
+  const t = e.target && e.target.closest ? e.target.closest('#admMesRefresh, #admMesRetry, #admMesPullOpen, #admMesJsonPick, #admMesCustGo, #admMesLookGo, #admMesScanOpen, #admMesScanShot, #admMesLaborOpen, #admMesLaborSave, [data-adm-mes-year], [data-adm-mes-period], [data-adm-mes-labor-line], [data-adm-mes-labor-close], [data-adm-mes-labor-del], [data-adm-mes-pull-close], [data-adm-mes-scan-close], [data-adm-modal-back="mes-pull"], [data-adm-modal-back="mes-labor"], [data-adm-modal-back="mes-scan"], #admMesPullRun') : null;
+  if (!t) return;
+  const M = ADMIN.mes;
+  if (t.id === 'admMesRefresh' || t.id === 'admMesRetry') { if (adminHashGet()) admMesLoad(); return; }
+  if (t.hasAttribute('data-adm-mes-year')) { admMesYear(t.getAttribute('data-adm-mes-year')); return; }
+  if (t.hasAttribute('data-adm-mes-period')) { admMesPeriodClick(t.getAttribute('data-adm-mes-period')); return; }
+  if (t.id === 'admMesPullOpen') { admMesPullOpen(); return; }
+  if (t.id === 'admMesPullRun') { admMesPullRun(); return; }
+  if (t.hasAttribute('data-adm-mes-pull-close') || t.getAttribute('data-adm-modal-back') === 'mes-pull') { if (e.target !== t && t.hasAttribute('data-adm-modal-back')) return; M.pullOpen = false; M.pullMsg = ''; admRefreshPane('admin-mes'); return; }
+  if (t.id === 'admMesJsonPick') { const f = document.getElementById('mesJsonFile'); if (f) f.click(); return; }
+  if (t.id === 'admMesCustGo') { const el = $('#mesCustQ'); admMesCustSearch(el ? el.value : ''); return; }
+  if (t.id === 'admMesLookGo') { const el = $('#mesPartQ'); admMesLookup(el ? el.value : ''); return; }
+  if (t.id === 'admMesScanOpen') { admMesStartScan(); return; }
+  if (t.id === 'admMesScanShot') { const f = document.getElementById('mesScanFile'); if (f) f.click(); return; }
+  if (t.hasAttribute('data-adm-mes-scan-close') || t.getAttribute('data-adm-modal-back') === 'mes-scan') { if (e.target !== t && t.hasAttribute('data-adm-modal-back')) return; admMesScanClose(); return; }
+  if (t.id === 'admMesLaborOpen') { M.laborOpen = true; M.laborDate = M.date || (M.data && M.data.date) || mesTodayKst(); M.laborHours = ''; M.laborHead = ''; M.laborNote = ''; admRefreshPane('admin-mes'); return; }
+  if (t.hasAttribute('data-adm-mes-labor-line')) { M.laborLine = t.getAttribute('data-adm-mes-labor-line') === 'electroless' ? 'electroless' : 'silver'; admRefreshPane('admin-mes'); return; }
+  if (t.hasAttribute('data-adm-mes-labor-close') || t.getAttribute('data-adm-modal-back') === 'mes-labor') { if (e.target !== t && t.hasAttribute('data-adm-modal-back')) return; M.laborOpen = false; admRefreshPane('admin-mes'); return; }
+  if (t.id === 'admMesLaborSave') { admMesLaborSave(); return; }
+  if (t.hasAttribute('data-adm-mes-labor-del')) { const v = String(t.getAttribute('data-adm-mes-labor-del') || '').split('|'); admMesLaborDelete(v[0], v[1]); return; }
+}
+document.addEventListener('click', admMesOnClick, false);
+document.addEventListener('change', function (e) {
+  const t = e.target; if (!t || !t.id) return;
+  const M = ADMIN.mes;
+  if (t.id === 'mesDayDate') { if (t.value) admMesLoad({ date: t.value }); return; }
+  if (t.id === 'mesJsonFile') { const f = t.files && t.files[0]; t.value = ''; if (f) admMesImportFile(f); return; }
+  if (t.id === 'mesScanFile') { const f = t.files && t.files[0]; t.value = ''; if (f) admMesScanFile(f); return; }
+}, false);
+document.addEventListener('input', function (e) {
+  const t = e.target; if (!t || !t.id) return;
+  const M = ADMIN.mes;
+  if (t.id === 'mesCustQ') M.custQ = String(t.value || '');
+  else if (t.id === 'mesPartQ') M.lookQ = String(t.value || '');
+  else if (t.id === 'mesPullOtp') M.pullOtp = String(t.value || '');
+  else if (t.id === 'mesPullFrom') M.pullFrom = String(t.value || '');
+  else if (t.id === 'mesPullTo') M.pullTo = String(t.value || '');
+  else if (t.id === 'mesLabHours') M.laborHours = String(t.value || '');
+  else if (t.id === 'mesLabHead') M.laborHead = String(t.value || '');
+  else if (t.id === 'mesLabNote') M.laborNote = String(t.value || '');
+}, false);
+
 /* ---------- 위임 클릭 핸들러 (관리자 전용 요소만 반응 — 요약 · 그래프 · 연차) ---------- */
 function admOnClick(e){
   const t = e.target && e.target.closest ? e.target.closest('[data-adm-att-remind], [data-adm-go], #admSummaryRefresh, #admSummaryRetry, [data-adm-range], #admChartsRefresh, #admChartsRetry, [data-adm-chart], #admLeaveRefresh, #admLeaveRetry, [data-adm-leave-year], [data-adm-leave-toggle], [data-adm-leave-edit], #admLeaveSave, [data-adm-leave-edit-close], #admLeaveAutoToggle, [data-adm-modal-back]') : null;
@@ -18572,7 +19400,8 @@ window.__team4Admin = {
   leaveLoad: admLeaveLoad, leaveSave: admLeaveSave, leaveYear: admLeaveYearSet, leaveEditOpen: admLeaveEditOpen,
   maintLoad: admMaintLoad, maintSave: admMaintSave, maintDone: admMaintDone, maintDelete: admMaintDelete,
   loadForTab: admLoadForTab, reset: admResetState, lock: () => adminHashSet(''),
-  attRemind: admAttRemindSend, leaveCalc: admCalcAnnual
+  attRemind: admAttRemindSend, leaveCalc: admCalcAnnual,
+  mesLoad: admMesLoad, mesLookup: admMesLookup, mesCust: admMesCustSearch, mesState: () => ADMIN.mes, mesPeriod: admMesPeriodClick
 };
 
 if ('serviceWorker' in navigator){
@@ -18581,7 +19410,7 @@ if ('serviceWorker' in navigator){
 try {
   const sp = new URLSearchParams(location.search);
   const qtab = sp.get('tab');
-  const allowed = ['electroless','silver','chem','sarc','loading','defects','edu','options','alerts','attendance','admin-summary','admin-charts','admin-leave'];
+  const allowed = ['electroless','silver','chem','sarc','loading','defects','edu','options','alerts','attendance','admin-summary','admin-charts','admin-leave','admin-mes'];
   if (qtab === 'bath'){ state.tab = 'electroless'; state.elView = 'stats'; }
   else if (qtab === 'chat'){ state.tab = 'alerts'; if (sp.get('room') === 'self' && adminHashGet()) SELF.room = 'self'; }
   else if (qtab && allowed.includes(qtab) && (!admIsAdminTab(qtab) || adminHashGet())) state.tab = qtab;   // 2026-12-31.22: 관리자 전용 딥링크는 관리자만
@@ -18593,7 +19422,7 @@ try {
     if (!qtab) state.tab = 'defects';
   }
 } catch(e){}
-try { syncAdminTabs(); } catch(e){}   // 2027-01-01.1: 관리자 전용 탭 3종(요약·그래프·연차) — 관리자일 때만 DOM 생성(비관리자 0개)
+try { syncAdminTabs(); } catch(e){}   // 2027-01-01.2: 관리자 전용 탭 4종(요약·그래프·연차·실적) — 관리자일 때만 DOM 생성(비관리자 0개)
 syncHeaderButtons();
 syncAdminExcelBtn();
 syncAlertsTab();

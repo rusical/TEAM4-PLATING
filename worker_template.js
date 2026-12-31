@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2027-01-01.1";
-const TEAM4_UPDATE_NOTE = "요약 개편(어제·오늘 근퇴 미입력 개별 알림·약품 탱크명) · 연차 입사일 자동 계산·달력 차감";
+const TEAM4_VERSION = "2027-01-01.2";
+const TEAM4_UPDATE_NOTE = "관리자 실적 탭 — MES 수주·완료 조회 · 품번·바코드 단가 · 라인별·팀 M/H 자동 산정";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -5713,6 +5713,794 @@ async function buildAdminTrends(env, rangeRaw) {
   };
 }
 
+/* ============================================================
+   2027-01-01.2: 📈 관리자(admin) 전용 `실적`(MES) — MES 수주/완료 조회 · 품번/바코드 단가 · M/H 자동 산정
+   · D1: mes_sales_rows · mes_sync_meta · mes_labor_hours (첫 요청에 멱등 생성)
+   · 모든 /api/admin/mes/* 는 isAdminPin 필수 — 무PIN · 틀린 PIN · 라인장 PIN 모두 401
+   · MES 자격증명은 Worker Secret(env.MES_LOGIN_ID / env.MES_PASSWORD / env.MES_OAUTH_BASIC) 또는 요청 본문 1회성만 사용.
+     비밀번호·OTP·토큰은 D1·응답·로그에 남기지 않는다(액세스 토큰만 KV `mes:session:v1` TTL 캐시).
+   · 수주금액 = order_date(수주일자) 기준 amount 합계 · 완료금액 = completion_date(작업완료) 기준 amount 합계
+   · line_id: plating(없으면 process) 에 '무전해·NNI·니켈' → electroless, '은' → silver, 그 외 → other
+   · 총근무시간 = 팀원(team_attendance work_minutes/60) + 인력(mes_labor_hours hours) · M/H = 완료금액 ÷ 총근무시간 (원/h 정수, 0시간이면 null)
+   ============================================================ */
+const MES_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS mes_sales_rows (row_key TEXT PRIMARY KEY, order_no TEXT NOT NULL DEFAULT '', order_date TEXT NOT NULL DEFAULT '', due_date TEXT NOT NULL DEFAULT '', completion_date TEXT NOT NULL DEFAULT '', customer TEXT NOT NULL DEFAULT '', part_no TEXT NOT NULL DEFAULT '', part_name TEXT NOT NULL DEFAULT '', material TEXT NOT NULL DEFAULT '', plating TEXT NOT NULL DEFAULT '', process TEXT NOT NULL DEFAULT '', line_id TEXT NOT NULL DEFAULT 'other', qty REAL NOT NULL DEFAULT 0, unit TEXT NOT NULL DEFAULT '', unit_price REAL NOT NULL DEFAULT 0, amount REAL NOT NULL DEFAULT 0, surface_area REAL NOT NULL DEFAULT 0, surface_area_total REAL NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'mes', pulled_at INTEGER NOT NULL DEFAULT 0)",
+  "CREATE INDEX IF NOT EXISTS idx_mes_sales_order_date ON mes_sales_rows(order_date)",
+  "CREATE INDEX IF NOT EXISTS idx_mes_sales_completion_date ON mes_sales_rows(completion_date)",
+  "CREATE INDEX IF NOT EXISTS idx_mes_sales_line ON mes_sales_rows(line_id)",
+  "CREATE INDEX IF NOT EXISTS idx_mes_sales_customer ON mes_sales_rows(customer)",
+  "CREATE INDEX IF NOT EXISTS idx_mes_sales_part_no ON mes_sales_rows(part_no)",
+  "CREATE INDEX IF NOT EXISTS idx_mes_sales_order_no ON mes_sales_rows(order_no)",
+  "CREATE TABLE IF NOT EXISTS mes_sync_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS mes_labor_hours (work_date TEXT NOT NULL, line_id TEXT NOT NULL, hours REAL NOT NULL DEFAULT 0, headcount REAL, note TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, PRIMARY KEY (work_date, line_id))",
+];
+let mesSchemaReady = false;
+let mesSchemaPromise = null;
+async function ensureMesSchema(env) {
+  if (!dbReady(env)) return false;
+  if (mesSchemaReady) return true;
+  if (!mesSchemaPromise) {
+    mesSchemaPromise = (async () => {
+      for (const sql of MES_D1_SCHEMA) await env.DB.prepare(sql).run();
+      mesSchemaReady = true;
+      return true;
+    })().catch(() => { mesSchemaPromise = null; return false; });
+  }
+  return mesSchemaPromise;
+}
+
+const MES_SALES_COLUMNS = "row_key, order_no, order_date, due_date, completion_date, customer, part_no, part_name, material, plating, process, line_id, qty, unit, unit_price, amount, surface_area, surface_area_total, source, pulled_at";
+const MES_API_BASE = "https://api.cotec.co.kr";
+const MES_OAUTH_BASE = MES_API_BASE + "/authentication/oauth";
+const MES_SESSION_KV_KEY = "mes:session:v1";
+const MES_LABOR_LINES = ["silver", "electroless"];
+const MES_LINE_LABEL = { silver: "은도금", electroless: "무전해", other: "기타", total: "팀 전체" };
+
+function mesRound(n, d) { const p = Math.pow(10, d === undefined ? 2 : d); return Math.round((Number(n) || 0) * p) / p; }
+function mesToNum(v) {
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  const n = Number(String(v).replace(/,/g, "").trim());
+  return Number.isFinite(n) ? n : null;
+}
+function mesNormDate(v) {
+  const s = String(v === null || v === undefined ? "" : v).trim();
+  if (!s) return "";
+  let m = /^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/.exec(s);
+  if (m) return m[1] + "-" + String(m[2]).padStart(2, "0") + "-" + String(m[3]).padStart(2, "0");
+  m = /^(\d{4})(\d{2})(\d{2})$/.exec(s);
+  if (m) return m[1] + "-" + m[2] + "-" + m[3];
+  return "";
+}
+/* 라인 매핑 규칙(화면에 그대로 표기): plating(비면 process) 값에 '무전해·NNI·니켈' → electroless, '은' → silver, 그 외 → other */
+function mesLineFromPlating(plating, process) {
+  const norm = (v) => String(v === null || v === undefined ? "" : v).toLowerCase().replace(/\s+/g, "");
+  let p = norm(plating);
+  if (!p) p = norm(process);
+  if (!p) return "other";
+  if (p.includes("무전해") || p.includes("nni") || p.includes("니켈") || p.includes("electroless") || p.includes("nickel")) return "electroless";
+  if (p.includes("은") || p.includes("silver")) return "silver";
+  return "other";
+}
+function mesHashStr(s) {
+  let h1 = 0x811c9dc5, h2 = 0x9e3779b9 | 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 ^= c; h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 = (h2 + Math.imul(c + i, 0x85ebca6b)) >>> 0; h2 ^= h2 >>> 13;
+  }
+  return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+}
+/* 행 고유키 — 완료일은 빼서 나중에 완료일이 채워져도 같은 행을 갱신(UPSERT)한다.
+   같은 값이 정확히 겹치는 행(MES 도 동일 수주라인을 여러 줄로 내려줄 수 있음)은 dup_seq 를 붙여 따로 보존한다(첫 줄은 접미사 없음). */
+function mesRowKeyOf(r) {
+  const base = "m" + mesHashStr([r.order_no, r.part_no, r.process, r.order_date, String(r.qty), String(r.unit_price), String(r.amount)].join("|"));
+  const q = Number(r && r.dup_seq) || 0;
+  return q > 0 ? (base + "-" + q) : base;
+}
+/* 한 번에 들어온 행들 안에서 완전히 같은 행이 몇 번째인지 dup_seq 로 붙인다 — 재적재해도 같은 키가 나와 멱등 */
+function mesAssignDupSeq(rows) {
+  const seen = new Map();
+  for (const r of rows) {
+    const base = mesRowKeyOf({ order_no: r.order_no, part_no: r.part_no, process: r.process, order_date: r.order_date, qty: r.qty, unit_price: r.unit_price, amount: r.amount, dup_seq: 0 });
+    const c = seen.get(base) || 0;
+    seen.set(base, c + 1);
+    r.dup_seq = c;
+    r.row_key = mesRowKeyOf({ order_no: r.order_no, part_no: r.part_no, process: r.process, order_date: r.order_date, qty: r.qty, unit_price: r.unit_price, amount: r.amount, dup_seq: c });
+  }
+  return rows;
+}
+/* MES API(row: salesResultReport/select/list) · CMTS sales_all(row) 공통 정규화 */
+function mesNormSalesRow(raw, source, nowMs) {
+  if (!raw || typeof raw !== "object") return null;
+  const pickStr = (...keys) => {
+    for (const k of keys) {
+      const v = raw[k];
+      if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
+    }
+    return "";
+  };
+  const pickNum = (...keys) => {
+    for (const k of keys) {
+      const v = raw[k];
+      if (v !== undefined && v !== null && String(v).trim() !== "") {
+        const n = mesToNum(v);
+        if (n !== null) return n;
+      }
+    }
+    return null;
+  };
+  const orderDate = mesNormDate(pickStr("orderDate", "orderedDateTime", "order_date", "received"));
+  const completionDate = mesNormDate(pickStr("completionDate", "processCompletedDate", "completion_date", "completeDate", "workCompleteDate"));
+  const partNo = pickStr("partNo", "itemNo", "item_no", "part_no").toUpperCase();
+  const partName = pickStr("partName", "itemName", "item_name", "part_name");
+  const customer = pickStr("customer", "orderClientName", "clientName", "customerName");
+  const plating = pickStr("plating", "platingName", "plating_name");
+  const process = pickStr("fullProcess", "combineOperation", "process", "operationName", "mainProcessTitle");
+  const qty = pickNum("qty", "modifyItemQty", "itemQty", "orderQty", "quantity") || 0;
+  const unitPrice = pickNum("unitPrice", "platingUnitPrice", "orderedUnitPrice", "unit_price") || 0;
+  let amount = pickNum("amount", "platingPrice", "salesAmount", "orderAmount", "totalAmount");
+  if (amount === null) amount = qty * unitPrice;
+  const surfaceArea = pickNum("surfaceArea", "surface_area") || 0;
+  const surfaceAreaTotal = pickNum("surfaceAreaTotal", "surfaceAreaSum", "surface_area_total") || 0;
+  if (!partNo && !partName && !customer) return null;
+  const row = {
+    order_no: pickStr("orderNo", "salesOrderNo", "customOrderNo", "order_no"),
+    order_date: orderDate,
+    due_date: mesNormDate(pickStr("dueDate", "completeRequestDate", "deliveryDate", "due_date")),
+    completion_date: completionDate,
+    customer,
+    part_no: partNo,
+    part_name: partName,
+    material: pickStr("material", "materialName", "rawMaterial"),
+    plating,
+    process,
+    line_id: mesLineFromPlating(plating, process),
+    qty,
+    unit: pickStr("unit", "itemUnit") || "EA",
+    unit_price: unitPrice,
+    amount,
+    surface_area: surfaceArea,
+    surface_area_total: surfaceAreaTotal,
+    source: String(source || "mes"),
+    pulled_at: Number(nowMs) || Date.now(),
+  };
+  row.row_key = mesRowKeyOf(row);
+  return row;
+}
+function mesRowOut(r) {
+  if (!r) return null;
+  return {
+    key: r.row_key, orderNo: r.order_no || "", orderDate: r.order_date || "", dueDate: r.due_date || "", completionDate: r.completion_date || "",
+    customer: r.customer || "", partNo: r.part_no || "", partName: r.part_name || "", material: r.material || "",
+    plating: r.plating || "", process: r.process || "", lineId: r.line_id || "other",
+    qty: Number(r.qty) || 0, unit: r.unit || "", unitPrice: Number(r.unit_price) || 0, amount: Number(r.amount) || 0,
+    surfaceArea: Number(r.surface_area) || 0, surfaceAreaTotal: Number(r.surface_area_total) || 0, source: r.source || "",
+  };
+}
+/* 트래블러 바코드 문자열 → 수주번호/품번 후보 추출 (완전 일치는 조회 SQL 에서 다시 판정) */
+function mesExtractBarcodeKeys(raw) {
+  const out = { raw: String(raw === null || raw === undefined ? "" : raw).trim(), orderNo: "", partNo: "", tokens: [] };
+  if (!out.raw) return out;
+  const cleaned = out.raw.replace(/[\u0000-\u001f]/g, "").replace(/^\*+|\*+$/g, "").trim();
+  const parts = cleaned.split(/[\s|,;]+/).map((t) => t.replace(/^\*+|\*+$/g, "").trim()).filter(Boolean);
+  const seen = new Set();
+  for (const t0 of [cleaned].concat(parts)) {
+    const t = t0.replace(/^[A-Za-z_]+[-]?\s*[:=]\s*/, "").trim();
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    out.tokens.push(t);
+    const digits = t.replace(/[^0-9]/g, "");
+    if (!out.orderNo && digits.length >= 10 && (digits.length === t.length || /^[A-Za-z]{0,4}[-_]?\d{10,20}$/.test(t))) out.orderNo = digits;
+    if (!out.partNo && !/\s/.test(t) && t.length >= 4 && t.length <= 40 && /[A-Za-z]/.test(t) && /\d/.test(t)) out.partNo = t.toUpperCase();
+  }
+  return out;
+}
+
+async function mesMetaAll(env) {
+  try {
+    const res = await env.DB.prepare("SELECT key, value, updated_at FROM mes_sync_meta").all();
+    const out = {};
+    for (const r of ((res && res.results) || [])) out[r.key] = { value: String(r.value || ""), updated_at: Number(r.updated_at) || 0 };
+    return out;
+  } catch (e) { return {}; }
+}
+async function mesMetaSet(env, key, value) {
+  try {
+    await env.DB.prepare("INSERT INTO mes_sync_meta (key, value, updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(key, String(value), Date.now()).run();
+  } catch (e) {}
+}
+const MES_UPSERT_SQL = "INSERT INTO mes_sales_rows (" + MES_SALES_COLUMNS + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(row_key) DO UPDATE SET order_no = excluded.order_no, order_date = excluded.order_date, due_date = excluded.due_date, completion_date = excluded.completion_date, customer = excluded.customer, part_no = excluded.part_no, part_name = excluded.part_name, material = excluded.material, plating = excluded.plating, process = excluded.process, line_id = excluded.line_id, qty = excluded.qty, unit = excluded.unit, unit_price = excluded.unit_price, amount = excluded.amount, surface_area = excluded.surface_area, surface_area_total = excluded.surface_area_total, source = excluded.source, pulled_at = excluded.pulled_at";
+async function mesUpsertRows(env, rows) {
+  let n = 0;
+  const CHUNK = 100;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const part = rows.slice(i, i + CHUNK);
+    const stmts = part.map((r) => env.DB.prepare(MES_UPSERT_SQL).bind(r.row_key, r.order_no, r.order_date, r.due_date, r.completion_date, r.customer, r.part_no, r.part_name, r.material, r.plating, r.process, r.line_id, r.qty, r.unit, r.unit_price, r.amount, r.surface_area, r.surface_area_total, r.source, r.pulled_at));
+    if (typeof env.DB.batch === "function") await env.DB.batch(stmts);
+    else for (const s of stmts) await s.run();
+    n += part.length;
+  }
+  return n;
+}
+
+/* ---------- 기간 집계 (수주/완료 금액·건수·수량, 라인별) ---------- */
+function mesEmptyLineAgg() { return { orderAmount: 0, orderCount: 0, orderQty: 0, completeAmount: 0, completeCount: 0, completeQty: 0 }; }
+function mesEmptyLines() { return { silver: mesEmptyLineAgg(), electroless: mesEmptyLineAgg(), other: mesEmptyLineAgg(), total: mesEmptyLineAgg() }; }
+function mesAddLineAgg(lines, lineId, side, amt, cnt, qty) {
+  const keys = [lineId === "silver" ? "silver" : (lineId === "electroless" ? "electroless" : "other"), "total"];
+  for (const k of keys) {
+    const t = lines[k];
+    if (side === "order") { t.orderAmount += amt; t.orderCount += cnt; t.orderQty += qty; }
+    else { t.completeAmount += amt; t.completeCount += cnt; t.completeQty += qty; }
+  }
+}
+function mesRoundLines(lines) {
+  const out = {};
+  for (const k of ["silver", "electroless", "other", "total"]) {
+    const t = lines[k];
+    out[k] = { orderAmount: Math.round(t.orderAmount), completeAmount: Math.round(t.completeAmount), orderCount: t.orderCount, completeCount: t.completeCount, orderQty: mesRound(t.orderQty, 2), completeQty: mesRound(t.completeQty, 2) };
+  }
+  return out;
+}
+function mesYearBounds(year) { return { from: year + "-01-01", to: year + "-12-31" }; }
+function mesMonthEnd(year, m) {
+  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return year + "-" + String(m).padStart(2, "0") + "-" + String(last).padStart(2, "0");
+}
+/* M/H: 일별 완료금액 · 팀원 근퇴시간 · 인력시간 → 기간별 합산 */
+function mesMhBlock(silverAmt, elecAmt, silverMin, elecMin, teamMin, silverLabor, elecLabor) {
+  const sAtt = mesRound(silverMin / 60, 2), eAtt = mesRound(elecMin / 60, 2), tAtt = mesRound(teamMin / 60, 2);
+  const sTot = mesRound(silverMin / 60 + silverLabor, 2), eTot = mesRound(elecMin / 60 + elecLabor, 2), tTot = mesRound(teamMin / 60 + silverLabor + elecLabor, 2);
+  const mhOf = (amt, hrs) => (hrs > 0 ? Math.round(amt / hrs) : null);
+  return {
+    silver: { completeAmount: Math.round(silverAmt), attHours: sAtt, laborHours: mesRound(silverLabor, 2), totalHours: sTot, mh: mhOf(silverAmt, sTot) },
+    electroless: { completeAmount: Math.round(elecAmt), attHours: eAtt, laborHours: mesRound(elecLabor, 2), totalHours: eTot, mh: mhOf(elecAmt, eTot) },
+    team: { completeAmount: Math.round(silverAmt + elecAmt), attHours: tAtt, laborHours: mesRound(silverLabor + elecLabor, 2), totalHours: tTot, mh: mhOf(silverAmt + elecAmt, tTot) },
+  };
+}
+/* 일별 맵으로 기간 합산 */
+function mesMhRange(dayMap, from, to) {
+  let sAmt = 0, eAmt = 0, sMin = 0, eMin = 0, tMin = 0, sLab = 0, eLab = 0, attDays = 0, laborDays = 0;
+  for (const d of Object.keys(dayMap)) {
+    if (d < from || d > to) continue;
+    const x = dayMap[d];
+    sAmt += x.silverAmount; eAmt += x.electrolessAmount;
+    sMin += x.silverAttMin; eMin += x.electrolessAttMin; tMin += x.teamAttMin;
+    sLab += x.silverLabor; eLab += x.electrolessLabor;
+    if (x.teamAttMin > 0) attDays++;
+    if (x.silverLabor + x.electrolessLabor > 0) laborDays++;
+  }
+  const out = mesMhBlock(sAmt, eAmt, sMin, eMin, tMin, sLab, eLab);
+  out.attDays = attDays; out.laborDays = laborDays;
+  return out;
+}
+/* 팀원 근퇴 줄 → 라인 판정: '은' 포함 → silver, '무전해' 포함 → electroless, 그 외(라인장 등) → 팀 전체에만 합산 */
+function mesAttLineId(line) {
+  const s = String(line === null || line === undefined ? "" : line).trim();
+  if (!s) return "";
+  if (s.includes("은")) return "silver";
+  if (s.includes("무전해") || s.toLowerCase().includes("electroless")) return "electroless";
+  return "";
+}
+function mesBlankDay() { return { silverAmount: 0, electrolessAmount: 0, silverAttMin: 0, electrolessAttMin: 0, teamAttMin: 0, silverLabor: 0, electrolessLabor: 0 }; }
+
+async function buildMesOverview(env, yearRaw, dateRaw) {
+  const today = kstDateStr();
+  let year = Math.round(Number(yearRaw));
+  if (!Number.isFinite(year) || year < 2000 || year > 2100) year = Number(String(today).slice(0, 4)) || 2026;
+  const curYear = Number(String(today).slice(0, 4));
+  let date = validDateStr(dateRaw) ? String(dateRaw) : "";
+  const yb = mesYearBounds(year);
+
+  // 기본 선택일: 오늘(같은 해) 또는 그 해 마지막 완료일, 없으면 오늘
+  if (!date) {
+    let latest = "";
+    try {
+      const q = year === curYear ? "SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date <= ?" : "SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ?";
+      const row = year === curYear ? await env.DB.prepare(q).bind(today).first() : await env.DB.prepare(q).bind(yb.from, yb.to).first();
+      latest = (row && row.d) ? String(row.d) : "";
+    } catch (e) { latest = ""; }
+    date = latest || (year === curYear ? today : yb.to);
+  }
+
+  // 연간 월별 (수주일 기준 / 완료일 기준)
+  const monOrder = {}, monComplete = {};
+  for (let m = 1; m <= 12; m++) { monOrder[m] = mesEmptyLines(); monComplete[m] = mesEmptyLines(); }
+  try {
+    const r1 = await env.DB.prepare("SELECT substr(order_date,1,7) AS ym, line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE order_date >= ? AND order_date <= ? GROUP BY ym, line_id").bind(yb.from, yb.to).all();
+    for (const r of ((r1 && r1.results) || [])) {
+      const m = Number(String(r.ym || "").slice(5, 7));
+      if (m >= 1 && m <= 12) mesAddLineAgg(monOrder[m], r.line_id, "order", Number(r.amt) || 0, Number(r.cnt) || 0, Number(r.qty) || 0);
+    }
+    const r2 = await env.DB.prepare("SELECT substr(completion_date,1,7) AS ym, line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? GROUP BY ym, line_id").bind(yb.from, yb.to).all();
+    for (const r of ((r2 && r2.results) || [])) {
+      const m = Number(String(r.ym || "").slice(5, 7));
+      if (m >= 1 && m <= 12) mesAddLineAgg(monComplete[m], r.line_id, "complete", Number(r.amt) || 0, Number(r.cnt) || 0, Number(r.qty) || 0);
+    }
+  } catch (e) {}
+
+  const combineLines = (mFrom, mTo) => {
+    const out = mesEmptyLines();
+    for (let m = mFrom; m <= mTo; m++) {
+      for (const k of ["silver", "electroless", "other", "total"]) {
+        out[k].orderAmount += monOrder[m][k].orderAmount; out[k].orderCount += monOrder[m][k].orderCount; out[k].orderQty += monOrder[m][k].orderQty;
+        out[k].completeAmount += monComplete[m][k].completeAmount; out[k].completeCount += monComplete[m][k].completeCount; out[k].completeQty += monComplete[m][k].completeQty;
+      }
+    }
+    return mesRoundLines(out);
+  };
+
+  // 선택일 하루 집계 (수주일 = date · 완료일 = date)
+  const dayLines = mesEmptyLines();
+  try {
+    const rd1 = await env.DB.prepare("SELECT line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE order_date = ? GROUP BY line_id").bind(date).all();
+    for (const r of ((rd1 && rd1.results) || [])) mesAddLineAgg(dayLines, r.line_id, "order", Number(r.amt) || 0, Number(r.cnt) || 0, Number(r.qty) || 0);
+    const rd2 = await env.DB.prepare("SELECT line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE completion_date = ? GROUP BY line_id").bind(date).all();
+    for (const r of ((rd2 && rd2.results) || [])) mesAddLineAgg(dayLines, r.line_id, "complete", Number(r.amt) || 0, Number(r.cnt) || 0, Number(r.qty) || 0);
+  } catch (e) {}
+
+  // M/H용 일별 맵 (완료금액 · 근퇴 분 · 인력 시간)
+  const dayMap = {};
+  const ensureDay = (d) => (dayMap[d] || (dayMap[d] = mesBlankDay()));
+  try {
+    const rc = await env.DB.prepare("SELECT completion_date AS d, line_id, SUM(amount) AS amt FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? GROUP BY d, line_id").bind(yb.from, yb.to).all();
+    for (const r of ((rc && rc.results) || [])) {
+      const d = String(r.d || ""); if (!d) continue;
+      const x = ensureDay(d);
+      if (r.line_id === "silver") x.silverAmount += Number(r.amt) || 0;
+      else if (r.line_id === "electroless") x.electrolessAmount += Number(r.amt) || 0;
+    }
+  } catch (e) {}
+  try {
+    const ra = await env.DB.prepare("SELECT work_date, line, in_time, out_time, leave_type FROM team_attendance WHERE work_date >= ? AND work_date <= ?").bind(yb.from, yb.to).all();
+    for (const r of ((ra && ra.results) || [])) {
+      const d = String(r.work_date || ""); if (!d) continue;
+      const mins = attWorkMinutes(r.in_time, r.out_time, r.leave_type);
+      if (!mins) continue;
+      const x = ensureDay(d);
+      const lid = mesAttLineId(r.line);
+      x.teamAttMin += mins;
+      if (lid === "silver") x.silverAttMin += mins;
+      else if (lid === "electroless") x.electrolessAttMin += mins;
+    }
+  } catch (e) {}
+  let laborRows = [];
+  try {
+    const rl = await env.DB.prepare("SELECT work_date, line_id, hours, headcount, note, updated_at FROM mes_labor_hours WHERE work_date >= ? AND work_date <= ? ORDER BY work_date DESC, line_id ASC").bind(yb.from, yb.to).all();
+    laborRows = ((rl && rl.results) || []).map((r) => ({ workDate: String(r.work_date || ""), lineId: String(r.line_id || ""), hours: Number(r.hours) || 0, headcount: (r.headcount === null || r.headcount === undefined) ? null : Number(r.headcount), note: String(r.note || ""), updatedAt: Number(r.updated_at) || 0 }));
+    for (const r of laborRows) {
+      const x = ensureDay(r.workDate);
+      if (r.lineId === "silver") x.silverLabor += r.hours;
+      else if (r.lineId === "electroless") x.electrolessLabor += r.hours;
+    }
+  } catch (e) {}
+
+  const yearTo = (year === curYear) ? today : yb.to;
+  const monthEndThis = Number(date.slice(5, 7));
+  const monthFrom = date.slice(0, 7) + "-01";
+  const monthTo = (year === curYear && today.slice(0, 7) === date.slice(0, 7)) ? today : mesMonthEnd(year, monthEndThis);
+  const monthIdx = Number(date.slice(5, 7));
+
+  const periods = {
+    day: { key: "day", label: "일", from: date, to: date, lines: mesRoundLines(dayLines) },
+    month: { key: "month", label: "당월", from: monthFrom, to: monthTo, lines: combineLines(monthIdx, monthIdx) },
+    half: { key: "half", label: "상반기", from: yb.from, to: year + "-06-30", lines: combineLines(1, 6) },
+    year: { key: "year", label: "올해", from: yb.from, to: yearTo, lines: combineLines(1, 12) },
+  };
+  const mh = {
+    day: Object.assign({ from: date, to: date }, mesMhRange(dayMap, date, date)),
+    month: Object.assign({ from: monthFrom, to: monthTo }, mesMhRange(dayMap, monthFrom, monthTo)),
+    half: Object.assign({ from: yb.from, to: year + "-06-30" }, mesMhRange(dayMap, yb.from, year + "-06-30")),
+    year: Object.assign({ from: yb.from, to: yearTo }, mesMhRange(dayMap, yb.from, yearTo)),
+  };
+  const months = [];
+  for (let m = 1; m <= 12; m++) {
+    const from = year + "-" + String(m).padStart(2, "0") + "-01";
+    const to = mesMonthEnd(year, m);
+    months.push({
+      month: m, from, to,
+      lines: combineLines(m, m),
+      mh: Object.assign({ from, to }, mesMhRange(dayMap, from, to)),
+    });
+  }
+
+  // meta + 커버리지
+  const meta = await mesMetaAll(env);
+  let stat = { rowCount: 0, minOrderDate: "", maxOrderDate: "", maxCompletionDate: "" };
+  try {
+    const rs = await env.DB.prepare("SELECT COUNT(*) AS c, MIN(order_date) AS mn, MAX(order_date) AS mx, MAX(completion_date) AS mc FROM mes_sales_rows").first();
+    if (rs) stat = { rowCount: Number(rs.c) || 0, minOrderDate: String(rs.mn || ""), maxOrderDate: String(rs.mx || ""), maxCompletionDate: String(rs.mc || "") };
+  } catch (e) {}
+  let customers = [];
+  try {
+    const rcu = await env.DB.prepare("SELECT customer, COUNT(*) AS cnt, MAX(order_date) AS lastDate FROM mes_sales_rows WHERE customer <> '' GROUP BY customer ORDER BY cnt DESC LIMIT 300").all();
+    customers = ((rcu && rcu.results) || []).map((r) => ({ name: String(r.customer || ""), count: Number(r.cnt) || 0, lastDate: String(r.lastDate || "") }));
+  } catch (e) {}
+  let latestDate = "";
+  try {
+    const rl2 = year === curYear ? await env.DB.prepare("SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date <= ?").bind(today).first() : await env.DB.prepare("SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date <= ?").bind(yb.to).first();
+    latestDate = (rl2 && rl2.d) ? String(rl2.d) : "";
+  } catch (e) {}
+
+  return {
+    today, year, date, latestDate, curYear,
+    meta: {
+      lastPullAt: Number(meta.last_pull_at ? meta.last_pull_at.value : 0) || 0,
+      lastSource: meta.last_source ? meta.last_source.value : "",
+      lastCount: Number(meta.last_count ? meta.last_count.value : 0) || 0,
+      lastFrom: meta.last_from ? meta.last_from.value : "",
+      lastTo: meta.last_to ? meta.last_to.value : "",
+      lastStatus: meta.last_status ? meta.last_status.value : "",
+      lastError: meta.last_error ? meta.last_error.value : "",
+      lastImportAt: Number(meta.last_import_at ? meta.last_import_at.value : 0) || 0,
+      ...stat,
+    },
+    config: { credentials: !!(env.MES_LOGIN_ID && env.MES_PASSWORD), oauthBasic: !!env.MES_OAUTH_BASIC },
+    periods, months, mh, labor: laborRows, customers,
+  };
+}
+
+/* ---------- 품번/바코드 단가 조회 ---------- */
+async function buildMesLookup(env, qRaw) {
+  const q = String(qRaw === null || qRaw === undefined ? "" : qRaw).trim().slice(0, 80);
+  const parsed = mesExtractBarcodeKeys(q);
+  const out = { q, parsed, matches: [], priceHistory: [], partNo: "", partName: "", customer: "", total: 0 };
+  if (!q) return out;
+  const like = "%" + escapeLike(q.toUpperCase()) + "%";
+  const likeRaw = "%" + escapeLike(q) + "%";
+  const seen = new Set();
+  const pushRows = (rows) => { for (const r of (rows || [])) { if (!seen.has(r.row_key)) { seen.add(r.row_key); out.matches.push(mesRowOut(r)); } } };
+  try {
+    const terms = [];
+    if (parsed.orderNo) terms.push(parsed.orderNo);
+    if (parsed.partNo) terms.push(parsed.partNo);
+    terms.push(q);
+    for (const t of Array.from(new Set(terms))) {
+      const tt = t.replace(/^\*+|\*+$/g, "").trim();
+      if (!tt) continue;
+      const up = tt.toUpperCase();
+      if (out.matches.length < 30) {
+        const r1 = await env.DB.prepare("SELECT " + MES_SALES_COLUMNS + " FROM mes_sales_rows WHERE order_no = ? OR order_no = ? ORDER BY order_date DESC, completion_date DESC LIMIT 30").bind(tt, tt.replace(/[^0-9]/g, "")).all().catch(() => null);
+        pushRows(r1 && r1.results);
+      }
+      if (out.matches.length < 30) {
+        const r2 = await env.DB.prepare("SELECT " + MES_SALES_COLUMNS + " FROM mes_sales_rows WHERE part_no = ? ORDER BY order_date DESC, completion_date DESC LIMIT 30").bind(up).all().catch(() => null);
+        pushRows(r2 && r2.results);
+      }
+    }
+    if (!out.matches.length) {
+      const r3 = await env.DB.prepare("SELECT " + MES_SALES_COLUMNS + " FROM mes_sales_rows WHERE part_no LIKE ? ESCAPE '\\' OR part_name LIKE ? ESCAPE '\\' OR order_no LIKE ? ESCAPE '\\' ORDER BY order_date DESC, completion_date DESC LIMIT 30").bind("%" + escapeLike(q.toUpperCase()) + "%", likeRaw, "%" + escapeLike(q) + "%").all().catch(() => null);
+      pushRows(r3 && r3.results);
+    }
+  } catch (e) {}
+  let total = out.matches.length;
+  if (out.matches.length) {
+    const top = out.matches[0];
+    out.partNo = top.partNo; out.partName = top.partName; out.customer = top.customer;
+    try {
+      const cntRow = await env.DB.prepare("SELECT COUNT(*) AS c FROM mes_sales_rows WHERE part_no = ?").bind(top.partNo).first().catch(() => null);
+      total = Number(cntRow && cntRow.c) || out.matches.length;
+      // 과거 단가 변동 이력 — 같은 단가가 이어지는 구간은 하나로 합친다(최신 → 과거)
+      const hist = await env.DB.prepare("SELECT order_date, completion_date, unit_price, customer, qty FROM mes_sales_rows WHERE part_no = ? ORDER BY order_date DESC, completion_date DESC, row_key ASC LIMIT 400").bind(top.partNo).all().catch(() => null);
+      const rows = ((hist && hist.results) || []);
+      const asc = rows.slice().reverse();
+      const changes = [];
+      let lastPrice = null;
+      for (const r of asc) {
+        const p = Number(r.unit_price) || 0;
+        if (lastPrice === null || p !== lastPrice) { changes.push({ date: String(r.order_date || r.completion_date || ""), unitPrice: p }); lastPrice = p; }
+      }
+      out.priceHistory = changes.reverse();
+      if (out.priceHistory.length > 30) out.priceHistory = out.priceHistory.slice(0, 30);
+    } catch (e) {}
+  }
+  out.total = total;
+  return out;
+}
+
+/* ---------- 업체별 수주·완료 집계 ---------- */
+async function buildMesCustomer(env, nameRaw, fromRaw, toRaw) {
+  const name = String(nameRaw === null || nameRaw === undefined ? "" : nameRaw).trim().slice(0, 80);
+  const today = kstDateStr();
+  const from = validDateStr(fromRaw) ? String(fromRaw) : (today.slice(0, 4) + "-01-01");
+  const to = validDateStr(toRaw) ? String(toRaw) : today;
+  const out = { name, from, to, order: { amount: 0, count: 0, qty: 0 }, complete: { amount: 0, count: 0, qty: 0 }, byLine: mesEmptyLines(), recent: [] };
+  if (!name) return out;
+  try {
+    const ro = await env.DB.prepare("SELECT line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE customer = ? AND order_date >= ? AND order_date <= ? GROUP BY line_id").bind(name, from, to).all();
+    for (const r of ((ro && ro.results) || [])) {
+      const amt = Number(r.amt) || 0, cnt = Number(r.cnt) || 0, qty = Number(r.qty) || 0;
+      out.order.amount += amt; out.order.count += cnt; out.order.qty += qty;
+      mesAddLineAgg(out.byLine, r.line_id, "order", amt, cnt, qty);
+    }
+    const rc = await env.DB.prepare("SELECT line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE customer = ? AND completion_date >= ? AND completion_date <= ? GROUP BY line_id").bind(name, from, to).all();
+    for (const r of ((rc && rc.results) || [])) {
+      const amt = Number(r.amt) || 0, cnt = Number(r.cnt) || 0, qty = Number(r.qty) || 0;
+      out.complete.amount += amt; out.complete.count += cnt; out.complete.qty += qty;
+      mesAddLineAgg(out.byLine, r.line_id, "complete", amt, cnt, qty);
+    }
+    const rrec = await env.DB.prepare("SELECT " + MES_SALES_COLUMNS + " FROM mes_sales_rows WHERE customer = ? AND (order_date BETWEEN ? AND ? OR completion_date BETWEEN ? AND ?) ORDER BY order_date DESC, completion_date DESC LIMIT 12").bind(name, from, to, from, to).all();
+    out.recent = ((rrec && rrec.results) || []).map(mesRowOut);
+  } catch (e) {}
+  out.order.amount = Math.round(out.order.amount); out.complete.amount = Math.round(out.complete.amount);
+  out.order.qty = mesRound(out.order.qty, 2); out.complete.qty = mesRound(out.complete.qty, 2);
+  out.byLine = mesRoundLines(out.byLine);
+  return out;
+}
+
+/* ---------- 인력 사용 시간 (라인별 수기 입력) ---------- */
+async function buildMesLabor(env, yearRaw) {
+  const today = kstDateStr();
+  let year = Math.round(Number(yearRaw));
+  if (!Number.isFinite(year) || year < 2000 || year > 2100) year = Number(String(today).slice(0, 4)) || 2026;
+  const yb = mesYearBounds(year);
+  let rows = [], att = [];
+  try {
+    const r = await env.DB.prepare("SELECT work_date, line_id, hours, headcount, note, updated_at FROM mes_labor_hours WHERE work_date >= ? AND work_date <= ? ORDER BY work_date DESC, line_id ASC").bind(yb.from, yb.to).all();
+    rows = ((r && r.results) || []).map((x) => ({ workDate: String(x.work_date || ""), lineId: String(x.line_id || ""), hours: Number(x.hours) || 0, headcount: (x.headcount === null || x.headcount === undefined) ? null : Number(x.headcount), note: String(x.note || ""), updatedAt: Number(x.updated_at) || 0 }));
+  } catch (e) {}
+  try {
+    const a = await env.DB.prepare("SELECT work_date, line, in_time, out_time, leave_type FROM team_attendance WHERE work_date >= ? AND work_date <= ?").bind(yb.from, yb.to).all();
+    const map = {};
+    for (const x of ((a && a.results) || [])) {
+      const d = String(x.work_date || ""); if (!d) continue;
+      const mins = attWorkMinutes(x.in_time, x.out_time, x.leave_type);
+      if (!mins) continue;
+      const e = map[d] || (map[d] = { date: d, silverMinutes: 0, electrolessMinutes: 0, teamMinutes: 0 });
+      e.teamMinutes += mins;
+      const lid = mesAttLineId(x.line);
+      if (lid === "silver") e.silverMinutes += mins;
+      else if (lid === "electroless") e.electrolessMinutes += mins;
+    }
+    att = Object.keys(map).sort().reverse().map((d) => ({ date: d, silverHours: mesRound(map[d].silverMinutes / 60, 2), electrolessHours: mesRound(map[d].electrolessMinutes / 60, 2), teamHours: mesRound(map[d].teamMinutes / 60, 2) }));
+  } catch (e) {}
+  return { year, rows, attendance: att };
+}
+async function handleMesLaborPut(request, env, body) {
+  const work_date = validDateStr(body && (body.work_date || body.workDate || body.date)) ? String(body.work_date || body.workDate || body.date) : "";
+  if (!work_date) return jsonResp({ ok: false, message: "날짜 형식이 올바르지 않아요 (YYYY-MM-DD)" }, 400);
+  const line_id = String((body && (body.line_id || body.lineId)) || "").trim();
+  if (!MES_LABOR_LINES.includes(line_id)) return jsonResp({ ok: false, message: "라인은 silver(은도금) · electroless(무전해) 중 하나여야 해요" }, 400);
+  const hours = mesToNum(body && (body.hours !== undefined ? body.hours : body.hours_h));
+  if (hours === null || hours < 0 || hours > 48) return jsonResp({ ok: false, message: "인력 사용 시간은 0~48시간 사이로 넣어 주세요" }, 400);
+  let headcount = mesToNum(body && (body.headcount !== undefined ? body.headcount : body.headCount));
+  if (headcount !== null && (headcount < 0 || headcount > 99)) return jsonResp({ ok: false, message: "인원은 0~99명 사이로 넣어 주세요" }, 400);
+  const note = cleanStr(body && body.note, 200);
+  const now = Date.now();
+  try {
+    await env.DB.prepare("INSERT INTO mes_labor_hours (work_date, line_id, hours, headcount, note, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(work_date, line_id) DO UPDATE SET hours = excluded.hours, headcount = excluded.headcount, note = excluded.note, updated_at = excluded.updated_at").bind(work_date, line_id, mesRound(hours, 2), headcount, note, now).run();
+  } catch (e) { return jsonResp({ ok: false, message: "인력 사용 시간을 저장하지 못했어요" }, 500); }
+  try { await recordAudit(env, request, body, { target: "mes_labor", action: "update", who: "관리자", before: null, after: { work_date, line_id, hours: mesRound(hours, 2), headcount, note }, summary: work_date + " " + (MES_LINE_LABEL[line_id] || line_id) + " 인력 " + mesRound(hours, 2) + "h" }); } catch (e) {}
+  return jsonResp({ ok: true, row: { workDate: work_date, lineId: line_id, hours: mesRound(hours, 2), headcount, note, updatedAt: now } });
+}
+async function handleMesLaborDelete(request, env, url, body) {
+  const work_date = validDateStr((body && (body.work_date || body.workDate || body.date)) || url.searchParams.get("work_date") || url.searchParams.get("date")) ? String((body && (body.work_date || body.workDate || body.date)) || url.searchParams.get("work_date") || url.searchParams.get("date")) : "";
+  const line_id = String((body && (body.line_id || body.lineId)) || url.searchParams.get("line_id") || url.searchParams.get("lineId") || "").trim();
+  if (!work_date || !MES_LABOR_LINES.includes(line_id)) return jsonResp({ ok: false, message: "날짜와 라인(silver|electroless)이 필요해요" }, 400);
+  try {
+    const r = await env.DB.prepare("DELETE FROM mes_labor_hours WHERE work_date = ? AND line_id = ?").bind(work_date, line_id).run();
+    const changes = Number(r && r.meta && r.meta.changes) || 0;
+    if (changes) { try { await recordAudit(env, request, body, { target: "mes_labor", action: "delete", who: "관리자", before: { work_date, line_id }, after: null, summary: work_date + " " + (MES_LINE_LABEL[line_id] || line_id) + " 인력 기록 삭제" }); } catch (e) {} }
+    return jsonResp({ ok: true, deleted: changes, work_date, line_id });
+  } catch (e) { return jsonResp({ ok: false, message: "삭제하지 못했어요" }, 500); }
+}
+
+/* ---------- MES 가져오기 (직접 조회) ---------- */
+async function mesSessionRead(env) {
+  try { if (!env.CMTS_DATA) return null; const raw = await env.CMTS_DATA.get(MES_SESSION_KV_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+async function mesSessionWrite(env, sess) {
+  try { if (env.CMTS_DATA) await env.CMTS_DATA.put(MES_SESSION_KV_KEY, JSON.stringify(sess), { expirationTtl: 7 * 24 * 3600 }); } catch (e) {}
+}
+async function mesSessionClear(env) { try { if (env.CMTS_DATA) await env.CMTS_DATA.delete(MES_SESSION_KV_KEY); } catch (e) {} }
+function mesJwtExpMs(token) {
+  try {
+    const p = String(token || "").split(".");
+    if (p.length < 2) return 0;
+    let b = p[1].replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
+    const j = JSON.parse(atob(b));
+    return j && j.exp ? Number(j.exp) * 1000 : 0;
+  } catch (e) { return 0; }
+}
+function mesFindTokens(obj) {
+  const out = {};
+  const walk = (o) => {
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    for (const [k, v] of Object.entries(o)) {
+      const kk = k.toLowerCase().replace(/[_-]/g, "");
+      if (typeof v === "string" && v) {
+        if ((kk === "accesstoken" || kk === "authtoken") && !out.access) out.access = v;
+        else if (kk === "refreshtoken" && !out.refresh) out.refresh = v;
+      } else if ((kk === "userid" || kk === "id") && (typeof v === "number" || typeof v === "string") && !out.userId) out.userId = String(v);
+      else if (kk === "code" && typeof v === "string" && !out.code) out.code = v;
+      walk(v);
+    }
+  };
+  walk(obj);
+  return out;
+}
+async function mesOauthCall(env, params, basic) {
+  const q = new URLSearchParams(params).toString();
+  const res = await fetch(MES_OAUTH_BASE + "/token?" + q, { method: "POST", headers: { Authorization: "Basic " + basic, Accept: "application/json" } });
+  let json = null; try { json = await res.json(); } catch (e) { json = null; }
+  return { status: res.status, json };
+}
+async function mesApiGet(token, pathWithQuery) {
+  const res = await fetch(MES_API_BASE + pathWithQuery, { headers: { Authorization: "Bearer " + token, Accept: "application/json" } });
+  let json = null; const text = await res.text().catch(() => "");
+  try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
+  return { status: res.status, json, text: text ? text.slice(0, 300) : "" };
+}
+function mesDateDot(ymd) { return String(ymd || "").replace(/-/g, "."); }
+
+async function buildMesPull(env, body) {
+  const today = kstDateStr();
+  const status = { ok: false, code: "", message: "" };
+  try {
+    const basic = String(env.MES_OAUTH_BASIC || "").trim() || (env.MES_OAUTH_USER && env.MES_OAUTH_PASS ? btoa(env.MES_OAUTH_USER + ":" + env.MES_OAUTH_PASS) : "");
+    if (!basic) return Object.assign(status, { code: "NO_OAUTH_BASIC", message: "Worker Secret MES_OAUTH_BASIC 이 설정되지 않았어요 (관리자 설정 필요)" });
+    let sess = await mesSessionRead(env) || {};
+    let token = sess.access && (sess.exp || mesJwtExpMs(sess.access)) > Date.now() + 60000 ? sess.access : "";
+    // 1) 캐시 토큰 → 2) refresh_token → 3) 아이디/비밀번호(요청 1회성 또는 Worker Secret)
+    if (!token && sess.refresh) {
+      const rr = await mesOauthCall(env, { grant_type: "refresh_token", refresh_token: sess.refresh }, basic);
+      const tk = mesFindTokens(rr.json || {});
+      if (rr.status === 200 && tk.access) { token = tk.access; sess = Object.assign({}, sess, { access: tk.access, refresh: tk.refresh || sess.refresh, exp: mesJwtExpMs(tk.access) || (Date.now() + 25 * 60000) }); }
+    }
+    if (!token) {
+      const username = String((body && body.username) || env.MES_LOGIN_ID || "").trim();
+      const password = String((body && body.password) || env.MES_PASSWORD || "");
+      if (!username || !password) return Object.assign(status, { code: "NEED_LOGIN", message: "MES 아이디/비밀번호가 필요해요 (모달에서 한 번 입력하면 토큰만 7일 캐시돼요)" });
+      const lr = await mesOauthCall(env, { username, password, grant_type: "password" }, basic);
+      const tk = mesFindTokens(lr.json || {});
+      if (lr.status !== 200 || !tk.access) {
+        await mesMetaSet(env, "last_status", "login_failed"); await mesMetaSet(env, "last_error", "로그인 실패(" + lr.status + ")");
+        return Object.assign(status, { code: "LOGIN_FAILED", message: "MES 로그인에 실패했어요 (아이디/비밀번호 확인 · HTTP " + lr.status + ")", status: lr.status });
+      }
+      token = tk.access;
+      sess = { access: tk.access, refresh: tk.refresh || "", userId: tk.userId || "", exp: mesJwtExpMs(tk.access) || (Date.now() + 25 * 60000), otpOk: false, at: Date.now() };
+    }
+    // OTP — 토큰 발급과 별개 단계(GET /authentication/oauth/verify-otp/{userId}/{otpCode})
+    const otp = String((body && (body.otp || body.otpCode)) || "").replace(/\D/g, "");
+    if (otp.length === 6) {
+      if (!sess.userId) {
+        try {
+          const pr = await mesApiGet(token, "/authentication/oauth/permission-key");
+          const idm = JSON.stringify(pr.json || {}).match(/"userId"\s*:\s*"?(\d+)/);
+          if (idm) sess.userId = idm[1];
+        } catch (e) {}
+      }
+      if (!sess.userId) return Object.assign(status, { code: "OTP_NEED_ID", message: "토큰 응답에 userId 가 없어 OTP 확인을 할 수 없어요" });
+      const vr = await mesApiGet(token, "/authentication/oauth/verify-otp/" + encodeURIComponent(sess.userId) + "/" + otp);
+      const vj = vr.json || {};
+      const okOtp = vr.status === 200 && ((vj.code && String(vj.code) === "00000") || vj.data === true);
+      if (!okOtp) {
+        await mesMetaSet(env, "last_status", "otp_failed"); await mesMetaSet(env, "last_error", "OTP 확인 실패");
+        return Object.assign(status, { code: "OTP_FAILED", message: "MES OTP 6자리가 맞지 않았어요 (인증 도구의 현재 6자리)" });
+      }
+      sess.otpOk = true;
+    }
+    await mesSessionWrite(env, sess);
+
+    // 기간(기본: 최근 24개월 or 마지막 수집 다음날 ~ 오늘)
+    const meta = await mesMetaAll(env);
+    let from = validDateStr(body && body.from) ? String(body.from) : "";
+    let to = validDateStr(body && body.to) ? String(body.to) : today;
+    if (!from) {
+      const last = meta.last_to ? String(meta.last_to.value || "") : "";
+      if (last) {
+        const d = new Date(last + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - 35);   // 완료일 갱신 여유 35일
+        from = d.toISOString().slice(0, 10);
+      } else {
+        const d = new Date(to + "T00:00:00Z"); d.setUTCFullYear(d.getUTCFullYear() - 2);
+        from = d.toISOString().slice(0, 10);
+      }
+    }
+    if (from > to) return Object.assign(status, { code: "BAD_RANGE", message: "시작일이 종료일보다 늦어요" });
+    const chunks = [];
+    let cy = Number(from.slice(0, 4)), cm = Number(from.slice(5, 7));
+    const ey = Number(to.slice(0, 4)), em = Number(to.slice(5, 7));
+    while ((cy < ey || (cy === ey && cm <= em)) && chunks.length < 36) {
+      const cFrom = cy + "-" + String(cm).padStart(2, "0") + "-01";
+      let cTo = mesMonthEnd(cy, cm);
+      if (cFrom < from) chunks.push({ from: from, to: cTo > to ? to : cTo }); else chunks.push({ from: cFrom, to: cTo > to ? to : cTo });
+      cm++; if (cm > 12) { cm = 1; cy++; }
+    }
+    if (!chunks.length) return Object.assign(status, { code: "BAD_RANGE", message: "기간을 확인해 주세요" });
+
+    let pulled = 0, upserted = 0, failedChunk = null, notFound = 0;
+    const kinds = {};
+    for (const ck of chunks) {
+      const rangeDot = mesDateDot(ck.from) + "~" + mesDateDot(ck.to);
+      let r = await mesApiGet(token, "/sales/api/salesResultReport/select/list?orderedDateTime=" + encodeURIComponent(rangeDot));
+      let rows = (r.json && Array.isArray(r.json.data)) ? r.json.data : null;
+      if (!rows) {
+        // 다른 인코딩 후보: param=JSON · 하이픈 날짜
+        const pj = encodeURIComponent(JSON.stringify({ orderedDateTime: rangeDot }));
+        const r2 = await mesApiGet(token, "/sales/api/salesResultReport/select/list?param=" + pj);
+        rows = (r2.json && Array.isArray(r2.json.data)) ? r2.json.data : null;
+        if (rows) r = r2;
+      }
+      if (!rows) {
+        const dash = ck.from + "~" + ck.to;
+        const r3 = await mesApiGet(token, "/sales/api/salesResultReport/select/list?orderedDateTime=" + encodeURIComponent(dash));
+        rows = (r3.json && Array.isArray(r3.json.data)) ? r3.json.data : null;
+        if (rows) r = r3;
+      }
+      if (!rows) {
+        const code = (r.json && r.json.code) ? String(r.json.code) : ("HTTP " + r.status);
+        const msg = (r.json && (r.json.msg || r.json.message)) ? String(r.json.msg || r.json.message) : (r.text || "");
+        const st = r.status;
+        if (st === 401 || st === 403 || /A0230|A0231|A0301|A0401|OTP/i.test(code + " " + msg)) {
+          await mesSessionClear(env);
+          await mesMetaSet(env, "last_status", "auth_failed"); await mesMetaSet(env, "last_error", code + " " + String(msg).slice(0, 120));
+          return Object.assign(status, { code: "OTP_REQUIRED", message: "MES 인증이 필요해요 — OTP 6자리를 입력해 주세요 (" + code + ")" , otpHint: true });
+        }
+        if (/404/.test(code) || st === 404) { notFound++; failedChunk = { from: ck.from, to: ck.to, code, msg: String(msg).slice(0, 120) }; continue; }
+        failedChunk = { from: ck.from, to: ck.to, code, msg: String(msg).slice(0, 120) };
+        continue;
+      }
+      const now = Date.now();
+      const norm = [];
+      for (const raw of rows) { const n = mesNormSalesRow(raw, "mes", now); if (n) norm.push(n); }
+      mesAssignDupSeq(norm);
+      if (norm.length) { upserted += await mesUpsertRows(env, norm); pulled += rows.length; }
+      kinds[ck.from.slice(0, 4)] = (kinds[ck.from.slice(0, 4)] || 0) + rows.length;
+    }
+    if (failedChunk && !upserted) {
+      await mesMetaSet(env, "last_status", "pull_failed"); await mesMetaSet(env, "last_error", (failedChunk.code + " " + failedChunk.msg).slice(0, 200));
+      return Object.assign(status, { code: notFound && chunks.length === 1 ? "ENDPOINT_NOT_FOUND" : "PULL_FAILED", message: "MES 조회 실패 — " + failedChunk.code + " " + failedChunk.msg, chunk: failedChunk });
+    }
+    await mesMetaSet(env, "last_pull_at", String(Date.now()));
+    await mesMetaSet(env, "last_source", "mes");
+    await mesMetaSet(env, "last_count", String(upserted));
+    await mesMetaSet(env, "last_from", from); await mesMetaSet(env, "last_to", to);
+    await mesMetaSet(env, "last_status", failedChunk ? "partial" : "ok");
+    await mesMetaSet(env, "last_error", failedChunk ? ((failedChunk.code + " " + failedChunk.msg).slice(0, 200)) : "");
+    return Object.assign(status, { ok: true, from, to, chunks: chunks.length, pulled, upserted, failedChunk, notFound });
+  } catch (e) {
+    await mesMetaSet(env, "last_status", "error"); await mesMetaSet(env, "last_error", String((e && e.message) || e).slice(0, 200));
+    return Object.assign(status, { code: "ERROR", message: "MES 가져오기 오류: " + String((e && e.message) || e) });
+  }
+}
+
+/* ---------- CMTS JSON 가져오기 (sales_all / 배열) ---------- */
+function mesExtractImportRows(payload) {
+  if (!payload) return null;
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload.rows)) return payload.rows;
+  if (Array.isArray(payload.data)) return payload.data;
+  if (payload.payload && Array.isArray(payload.payload.orderSalesReportRows)) return payload.payload.orderSalesReportRows;
+  if (payload.payload && Array.isArray(payload.payload.rows)) return payload.payload.rows;
+  if (payload.payload && Array.isArray(payload.payload.data)) return payload.payload.data;
+  return null;
+}
+async function handleMesImport(request, env, body) {
+  const rows = mesExtractImportRows(body);
+  if (!Array.isArray(rows)) return jsonResp({ ok: false, message: "rows 배열(또는 sales_all JSON)이 필요해요" }, 400);
+  if (rows.length > 800) return jsonResp({ ok: false, message: "한 번에 최대 800행까지 올릴 수 있어요 (나눠서 보내 주세요)" }, 413);
+  const now = Date.now();
+  const norm = [];
+  let skipped = 0;
+  for (const raw of rows) { const n = mesNormSalesRow(raw, "cmts_json", now); if (n) norm.push(n); else skipped++; }
+  if (!norm.length) return jsonResp({ ok: false, message: "가져올 수 있는 행이 없어요" }, 400);
+  mesAssignDupSeq(norm);
+  try {
+    const up = await mesUpsertRows(env, norm);
+    await mesMetaSet(env, "last_import_at", String(now));
+    await mesMetaSet(env, "last_source", "cmts_json");
+    await mesMetaSet(env, "last_count", String(up));
+    let stat = { rowCount: 0, maxOrderDate: "", maxCompletionDate: "" };
+    try {
+      const rs = await env.DB.prepare("SELECT COUNT(*) AS c, MAX(order_date) AS mx, MAX(completion_date) AS mc FROM mes_sales_rows").first();
+      if (rs) stat = { rowCount: Number(rs.c) || 0, maxOrderDate: String(rs.mx || ""), maxCompletionDate: String(rs.mc || "") };
+    } catch (e) {}
+    return jsonResp({ ok: true, received: rows.length, upserted: up, skipped, ...stat });
+  } catch (e) { return jsonResp({ ok: false, message: "저장하지 못했어요: " + String((e && e.message) || e) }, 500); }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -6993,6 +7781,55 @@ export default {
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       return await handleAdminMaintDelete(request, env, null, Number(admMaintIdM[1]));
     }
+    /* ---------- 2027-01-01.2: 관리자(admin) 전용 실적(MES) API — 전부 관리자 PIN 해시 필수(무PIN · 틀린 PIN · 라인장 401) ---------- */
+    if (p.startsWith("/api/admin/mes/")) {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      if (!(await ensureMesSchema(env))) return jsonResp({ ok: false, message: "실적 저장소를 사용할 수 없어요" }, 503);
+
+      if (p === "/api/admin/mes/overview" && request.method === "GET") {
+        const ov = await buildMesOverview(env, url.searchParams.get("year"), url.searchParams.get("date"));
+        return jsonResp(Object.assign({ ok: true }, ov));
+      }
+      if (p === "/api/admin/mes/lookup" && request.method === "GET") {
+        return jsonResp(Object.assign({ ok: true }, await buildMesLookup(env, url.searchParams.get("q") || url.searchParams.get("barcode") || "")));
+      }
+      if (p === "/api/admin/mes/customers" && request.method === "GET") {
+        const q = cleanStr(url.searchParams.get("q"), 40).toUpperCase();
+        let rows = [];
+        try {
+          const r = q
+            ? await env.DB.prepare("SELECT customer, COUNT(*) AS cnt, MAX(order_date) AS lastDate FROM mes_sales_rows WHERE customer <> '' AND upper(customer) LIKE ? ESCAPE '\\' ORDER BY cnt DESC LIMIT 30").bind("%" + escapeLike(q) + "%").all()
+            : await env.DB.prepare("SELECT customer, COUNT(*) AS cnt, MAX(order_date) AS lastDate FROM mes_sales_rows WHERE customer <> '' GROUP BY customer ORDER BY cnt DESC LIMIT 300").all();
+          rows = ((r && r.results) || []).map((x) => ({ name: String(x.customer || ""), count: Number(x.cnt) || 0, lastDate: String(x.lastDate || "") }));
+        } catch (e) {}
+        return jsonResp({ ok: true, customers: rows });
+      }
+      if (p === "/api/admin/mes/customer" && request.method === "GET") {
+        return jsonResp(Object.assign({ ok: true }, await buildMesCustomer(env, url.searchParams.get("name") || "", url.searchParams.get("from") || "", url.searchParams.get("to") || "")));
+      }
+      if (p === "/api/admin/mes/labor" && request.method === "GET") {
+        return jsonResp(Object.assign({ ok: true }, await buildMesLabor(env, url.searchParams.get("year"))));
+      }
+      if (p === "/api/admin/mes/labor" && (request.method === "PUT" || request.method === "POST")) {
+        const body = await request.json().catch(() => ({}));
+        return await handleMesLaborPut(request, env, body || {});
+      }
+      if (p === "/api/admin/mes/labor" && request.method === "DELETE") {
+        const body = await request.json().catch(() => ({}));
+        return await handleMesLaborDelete(request, env, url, body || {});
+      }
+      if (p === "/api/admin/mes/import" && request.method === "POST") {
+        const body = await request.json().catch(() => null);
+        return await handleMesImport(request, env, body);
+      }
+      if (p === "/api/admin/mes/pull" && request.method === "POST") {
+        const body = await request.json().catch(() => ({}));
+        const res = await buildMesPull(env, body || {});
+        return jsonResp(res, res.ok ? 200 : 200);
+      }
+      return jsonResp({ ok: false, message: "Not Found" }, 404);
+    }
     if (p === "/api/admin" || p.startsWith("/api/admin/")) {
       if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       return jsonResp({ ok: false, message: "Not Found" }, 404);
@@ -7014,4 +7851,4 @@ export default {
 };
 
 // 2026-12-29.18: 단일 규격 판정 함수 (단위 테스트에서 직접 검증 · 프론트 chemSpecStatus 와 동일 규칙)
-export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay };
+export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay, mesLineFromPlating, mesRowKeyOf, mesExtractBarcodeKeys, mesNormSalesRow };
