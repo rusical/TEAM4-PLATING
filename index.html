@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.4">
+<meta name="team4-version" content="2026-12-31.5">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -67,7 +67,7 @@
   --topbar-bg:#ffffff;
   --tabbar-bg:#ffffff;
   --accent-ink:#ffffff;
-  --tabbar-safe-b:max(6px, calc(env(safe-area-inset-bottom, 0px) - 18px));
+  --tabbar-safe-b:max(12px, env(safe-area-inset-bottom, 0px));   /* 2026-12-31.5: iOS 홈 인디케이터 위로 — 하단 끝 제스처(App Switcher) 간섭 방지 */
   --lb-s-bg:#edf4fd; --lb-s-line:#b4cbe8;
   --lb-e-bg:#e9f7f2; --lb-e-line:#a6d8c7;
   --lb-m-bg:#fff5e8; --lb-m-line:#e7be89; --lb-m-focus:#d97706; --lb-m-ring:rgba(217,119,6,.18);
@@ -96,7 +96,8 @@
   --seg-active-bg:#0f9d50; --seg-active-ink:#ffffff; --seg-shadow:0 1px 2px rgba(14,26,36,.12);
   --tabbar-bg:#f2f4f7; --tabbar-track:#ffffff; --tabbar-h:50px;
   /* 입체 플로팅 바 = 트랙 50px(탭 43px + 상하 패딩 5px + 상하 보더 2px) + 상단 여유 8px + 하단 safe-area 패딩 */
-  --tabbar-total:calc(var(--tabbar-h) + 8px + var(--tabbar-safe-b));
+  --tabexpand-h:28px;   /* 2026-12-31.5: 하단 메뉴 위 ▲ 확장 손잡이 높이(항상 표시) */
+  --tabbar-total:calc(var(--tabbar-h) + 8px + var(--tabbar-safe-b) + var(--tabexpand-h));
   --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
 }
 :root[data-theme="dark"]{
@@ -329,11 +330,12 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 
 /* 하단 메인 메뉴: 입체감 있는 플로팅 바(44px) + 글자 앞 초소형 아이콘 */
 .tabbar{
-  position:absolute;left:0;right:0;bottom:0;width:100%;z-index:99;display:flex;justify-content:center;
+  position:absolute;left:0;right:0;bottom:0;width:100%;z-index:99;display:flex;justify-content:center;align-items:stretch;gap:4px;
   border-radius:0;margin:0;
   background:transparent;border-top:none;box-shadow:none;pointer-events:none;
   -webkit-backdrop-filter:none;backdrop-filter:none;
-  padding:0 10px var(--tabbar-safe-b);
+  /* 2026-12-31.5: 좌우 8px 여백 — 전용 화살표가 화면 끝보다 살짝 안쪽에 서고(너무 끝단 아님) · 트랙은 화살표 안쪽에서 시작해 iOS 끝단 제스처 영역 밖에서 밀 수 있다 */
+  padding:0 8px var(--tabbar-safe-b);
 }
 /* 2026-12-31.3: 하단 메뉴 — 모든 탭을 한 줄 가로 스와이프 바로 통합 (▲ 확장 손잡이·2열 펼침 삭제)
    · 한 화면에 --nav-visible-count 개(기본 7 · 옵션 1~7)가 꼭 맞게 보이고, 나머지 메뉴는 바로 오른쪽에 이어져 왼쪽으로 밀면 나타난다
@@ -341,10 +343,10 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .tabbar-track{
   position:relative;isolation:isolate;
   display:flex;flex-wrap:nowrap;align-items:center;gap:0;
-  width:100%;max-width:none;min-height:var(--tabbar-h);height:auto;padding:4px 2px 3px;
+  flex:1 1 auto;min-width:0;width:auto;max-width:none;min-height:var(--tabbar-h);height:auto;padding:4px 6px 3px;   /* 2026-12-31.5: 전용 좌/우 화살표 칸과 나란히 남은 폭을 채운다 · 안쪽 좌우 여백 6px */
   pointer-events:auto;border-radius:13px;background:var(--panel);border:1px solid rgba(14,26,36,0.14);
   box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16), 0 1px 3px rgba(14,26,36,0.10);
-  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain;
+  overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain;touch-action:pan-x;scroll-padding:0 6px;
 }
 .tabbar-track::-webkit-scrollbar{display:none;width:0;height:0;}
 :root[data-theme="dark"] .tabbar-track{border:1px solid rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58), 0 0 0 1px rgba(255,255,255,0.08);}
@@ -375,16 +377,52 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 .tabbtn span{display:block;white-space:nowrap;line-height:1;pointer-events:none;}
 .tabbtn:active{transform:scale(.94);}
 @media (max-width:380px){ .tabbtn{height:43px;font-size:9.5px;} }
-/* 2026-12-31.3: 오른쪽에 더 볼 메뉴가 있을 때만 보이는 가장자리 페이드 + › 힌트 (끝까지 밀면 사라짐 · 스크롤을 막지 않도록 pointer-events:none) */
-.tabbar-more-hint{
-  position:absolute;right:10px;bottom:var(--tabbar-safe-b);z-index:4;width:36px;height:var(--tabbar-h);
-  display:flex;align-items:center;justify-content:flex-end;padding-right:9px;
-  font-size:19px;font-weight:900;line-height:1;color:var(--accent);
-  background:linear-gradient(to right, rgba(255,255,255,0), var(--panel) 58%);
-  border-radius:0 13px 13px 0;pointer-events:none;opacity:0;transition:opacity .18s ease;
+/* 2026-12-31.5: 하단 메뉴 전용 좌/우 화살표 — 페이드 그라데이션 없음 · 트랙 위에 겹치지 않고 양옆 전용 칸(22px)을 차지한다
+   · 스크롤 위치에 따라 자동 표시: 왼쪽 끝 → › 만 · 중간 → ‹ › 둘 다 · 오른쪽 끝 → ‹ 만 · 넘침 없음 → 둘 다 숨김(자리도 반납) */
+.tabbar-chev{
+  flex:0 0 22px;width:22px;align-self:stretch;min-height:var(--tabbar-h);
+  display:flex;align-items:center;justify-content:center;padding:0;margin:0;
+  border:1px solid rgba(14,26,36,0.14);border-radius:12px;background:var(--panel);
+  box-shadow:0 10px 24px rgba(14,26,36,0.22), 0 3px 8px rgba(14,26,36,0.12);
+  color:var(--accent);font-size:17px;font-weight:900;line-height:1;font-family:inherit;
+  pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:transform .12s ease;
 }
-.tabbar-more-hint.show{opacity:1;}
-:root[data-theme="dark"] .tabbar-more-hint{color:#7dd3a8;}
+.tabbar-chev:active{transform:scale(.9);}
+.tabbar-chev[hidden]{display:none!important;}
+:root[data-theme="dark"] .tabbar-chev{color:#7dd3a8;border-color:rgba(255,255,255,0.18);box-shadow:0 12px 26px rgba(0,0,0,0.6);}
+/* 2026-12-31.5: 하단 메뉴 ▲ 확장 손잡이 — 스크롤 위치와 무관하게 항상 표시(가운데) · 누르면 5열 그리드 전체 메뉴 패널이 위로 부드럽게 펼쳐진다
+   · 패널 순서는 .tabbar-track 의 현재 순서 그대로 고정(가로 스크롤 위치와 무관 · 열 때 scrollLeft 유지) */
+.tabexpand-btn{
+  position:absolute;left:50%;bottom:calc(var(--tabbar-total) - var(--tabexpand-h) + 2px);transform:translateX(-50%);z-index:101;
+  height:24px;min-width:56px;padding:0 14px;border:1px solid rgba(14,26,36,0.14);border-bottom:none;
+  border-radius:12px 12px 4px 4px;background:var(--panel);color:var(--accent);
+  font-size:11px;font-weight:900;line-height:22px;font-family:inherit;text-align:center;
+  box-shadow:0 -4px 12px rgba(14,26,36,0.14);cursor:pointer;-webkit-tap-highlight-color:transparent;pointer-events:auto;
+  transition:transform .12s ease, border-color .18s ease;
+}
+.tabexpand-btn:active{transform:translateX(-50%) scale(.94);}
+.tabexpand-btn[aria-expanded="true"]{border-color:var(--accent);}
+:root[data-theme="dark"] .tabexpand-btn{border-color:rgba(255,255,255,0.18);box-shadow:0 -4px 12px rgba(0,0,0,0.5);}
+.tabexpand-panel{
+  position:absolute;left:8px;right:8px;bottom:calc(var(--tabbar-total) + 6px);z-index:98;
+  max-width:560px;margin:0 auto;pointer-events:auto;
+  background:var(--panel);border:1px solid rgba(14,26,36,0.14);border-radius:14px;
+  box-shadow:0 14px 36px rgba(14,26,36,0.28), 0 6px 14px rgba(14,26,36,0.16);
+  overflow:hidden;max-height:0;opacity:0;transform:translateY(8px);
+  transition:max-height .22s ease-out, opacity .22s ease-out, transform .22s ease-out;
+}
+.tabexpand-panel.open{opacity:1;transform:translateY(0);}
+.tabexpand-panel[hidden]{display:none!important;}
+:root[data-theme="dark"] .tabexpand-panel{border-color:rgba(255,255,255,0.18);box-shadow:0 16px 40px rgba(0,0,0,0.82), 0 6px 16px rgba(0,0,0,0.58);}
+.tabexpand-panel .tabexpand-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:10px 8px;}
+.tabexpand-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:56px;border:1px solid transparent;border-radius:11px;background:var(--panel2);color:var(--muted);font-size:10.5px;font-weight:700;letter-spacing:-.03em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;font-family:inherit;padding:4px 2px;transition:transform .12s ease;}
+.tabexpand-item svg{width:24px;height:24px;display:block;pointer-events:none;overflow:visible;}
+.tabexpand-item span{display:block;pointer-events:none;line-height:1;}
+.tabexpand-item.active{color:var(--accent);background:var(--tint-10);border-color:var(--accent);}
+.tabexpand-item.active span{font-weight:900;}
+.tabexpand-item:active{transform:scale(.95);}
+@media (prefers-reduced-motion: reduce){ .tabexpand-panel,.tabexpand-btn,.tabexpand-item{transition:none;} .tabexpand-btn:active{transform:translateX(-50%);} .tabexpand-item:active{transform:none;} }
 /* 2026-12-29.10: keep-alive 탭 패널 — 고스트 복제 삭제 · 패널 숨김/표시만 */
 #tabPanes{width:100%;}
 .tab-pane{will-change:auto;}
@@ -2028,6 +2066,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 </div>
 
 <nav class="tabbar" aria-label="주요 메뉴">
+ <button type="button" class="tabbar-chev" id="tabbarPrevHint" aria-label="이전 메뉴" title="이전 메뉴" hidden>‹</button>
  <div class="tabbar-track">
   <span class="tab-indicator" aria-hidden="true"></span>
   <button class="tabbtn active" data-tab="electroless" aria-label="무전해 입력" title="무전해 입력">
@@ -2070,8 +2109,11 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
     <span>알림</span>
   </button>
  </div>
- <span class="tabbar-more-hint" id="tabbarMoreHint" aria-hidden="true">›</span>
+ <button type="button" class="tabbar-chev" id="tabbarNextHint" aria-label="다음 메뉴" title="다음 메뉴" hidden>›</button>
 </nav>
+<!-- 2026-12-31.5: 하단 메뉴 ▲ 확장 손잡이(항상 표시) + 5열 그리드 전체 메뉴 패널 -->
+<button type="button" class="tabexpand-btn" id="tabExpandBtn" aria-label="전체 메뉴 펼치기" aria-expanded="false" aria-controls="tabExpandPanel" title="전체 메뉴 펼치기">▲</button>
+<div class="tabexpand-panel" id="tabExpandPanel" role="region" aria-label="전체 메뉴" hidden></div>
 
 <div class="toast" id="toast"></div>
 <!-- 2026-12-30.5: 페이지별 'OOO 입력 중' 인스턴트 알림 (같은 탭에서 다른 사용자가 입력 중일 때만) -->
@@ -2270,7 +2312,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.4';   // 2026-12-31.4: 🚨 긴급 사이렌(회장님 출몰) 강화 — 10초 간격 3회 발송 · 안드로이드 진동 강화 · 앱 열린 화면 위옹위옹 소리 재생
+const TEAM4_VERSION = '2026-12-31.5';   // 2026-12-31.5: 🚨 긴급 사이렌(회장님 출몰) 3회 → 2회(10초 간격) 조정 · 하단 메뉴바 흐림 제거 · 전용 좌/우 화살표(자동 표시·탭 이동) · 상단 ▲ 확장 패널(전체 메뉴 고정 순서 5열 그리드) · iOS 끝단 제스처 간섭 방지
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2449,7 +2491,7 @@ function positionTabIndicator(animate){
 }
 /* 2026-12-31.3: 하단 메뉴 — 모든 탭을 한 줄 가로 스와이프 바로 통합 (기기별 순서 localStorage team4_nav_order_v1)
    · 옵션의 보이는 메뉴 수(기본 7 · 1~7 · localStorage team4_nav_row1_v1)만큼 한 화면에 꼭 맞게 보이고 나머지는 오른쪽에 이어져 밀면 나타난다
-   · ▲ 확장 손잡이·2열 펼침은 삭제 · 오른쪽에 더 볼 메뉴가 있으면 가장자리 페이드+› 힌트 */
+   · ▲ 확장 손잡이·2열 펼침은 삭제 · 2026-12-31.5: 가장자리 페이드 삭제 · 전용 좌/우 화살표 */
 const TAB_ORDER_KEY = 'team4_nav_order_v1';
 const NAV_ROW1_MAX = 7;   // 한 화면 최대 칸(옵션 1~7 밖의 상한)
 const TAB_ROW1_KEY = 'team4_nav_row1_v1';   // 2026-12-30.2: 보이는 메뉴 수(1~7 · 기본 7 · 모든 사용자 localStorage)
@@ -2482,7 +2524,7 @@ function tabNavVisibleTabs(){ return $$('.tabbtn').filter(b => !b.classList.cont
 /* 2026-12-31.3: 하단 메뉴 한 줄 가로 스와이프 — 보이는 메뉴 수만큼 화면에 꼭 맞게, 나머지는 오른쪽에 이어짐
    · 옵션의 보이는 메뉴 수(기본 7 · 1~7 · localStorage team4_nav_row1_v1)만큼 한 화면에 꼭 맞게 보이고 나머지는 오른쪽에 이어져 하단 바를 왼쪽으로 밀면 나타난다
    · 탭 항목 = flex:0 0 calc(100% / var(--nav-visible-count)) · 가로 스크롤 스냅(proximity)
-   · 오른쪽에 더 볼 메뉴가 있으면 가장자리 페이드+› 힌트 표시, 끝까지 밀면 숨김 */
+   · 2026-12-31.5: 가장자리 페이드 삭제(우측 메뉴 흐림 제거) · 전용 좌/우 화살표(트랙 밖 flex 칸) · touch-action:pan-x · iOS 끝단 제스처 밖에서 밀도록 여백 확보 */
 const TABBAR_HINT_GAP = 2;   // 남은 가로 스크롤이 이보다 크면 오른쪽 힌트 표시
 function tabbarVisibleCount(track){
   const vis = $$('.tabbtn', track).filter(b => !b.classList.contains('hidden'));
@@ -2490,10 +2532,35 @@ function tabbarVisibleCount(track){
 }
 function updateTabbarHint(){
   const track = document.querySelector('.tabbar-track'); if (!track) return false;
-  const more = (track.scrollLeft + track.clientWidth) < (track.scrollWidth - TABBAR_HINT_GAP);
-  const hint = $('#tabbarMoreHint'); if (hint) hint.classList.toggle('show', more);
+  // 2026-12-31.5: 전용 좌/우 화살표 — 스크롤 위치별 자동 표시(왼쪽 끝 ›만 · 중간 ‹› · 오른쪽 끝 ‹만 · 넘침 없음 둘 다 숨김)
+  // · 화살표가 숨겨지면 트랙 폭이 넓어져 픽셀 기준 판정이 흔들리므로 "지금 왼쪽에 선 탭 번호(k)"로 판정한다
+  const tabs = $$('.tabbtn', track).filter(b => !b.classList.contains('hidden'));
+  let canLeft, more;
+  if (tabs.length){
+    const tw = tabs[0].getBoundingClientRect().width || 1;
+    const visCount = Math.max(1, Math.min(tabs.length, navRow1Count()));
+    const k = Math.max(0, Math.round((track.scrollLeft || 0) / tw));
+    canLeft = k > 0 || (track.scrollLeft || 0) > 2;
+    more = (k + visCount) < tabs.length;
+  } else {
+    canLeft = (track.scrollLeft || 0) > 2;
+    more = (track.scrollLeft + track.clientWidth) < (track.scrollWidth - TABBAR_HINT_GAP);
+  }
+  const prev = $('#tabbarPrevHint'); if (prev) prev.hidden = !canLeft;
+  const next = $('#tabbarNextHint'); if (next) next.hidden = !more;
   track.classList.toggle('has-more-right', more);
+  track.classList.toggle('has-more-left', canLeft);
   return more;
+}
+/* 2026-12-31.5: 화살표 탭 → 트랙을 한 화면의 60%(최소 120px) 부드럽게 가로 스크롤 */
+function tabbarScrollPage(dir){
+  const track = document.querySelector('.tabbar-track'); if (!track) return false;
+  const step = Math.max(120, Math.round(track.clientWidth * 0.6)) * (dir < 0 ? -1 : 1);
+  try {
+    if (typeof track.scrollBy === 'function') track.scrollBy({ left: step, behavior: 'smooth' });
+    else track.scrollLeft = (track.scrollLeft || 0) + step;
+  } catch(e){ track.scrollLeft = (track.scrollLeft || 0) + step; }
+  return true;
 }
 function applyTabNavLayout(){
   const track = document.querySelector('.tabbar-track');
@@ -2943,6 +3010,7 @@ function applyTabRender(prevTab, dir){
 function goTab(tab, opts){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 탭을 바꾸면 키패드 회피 임시 여백 즉시 원복
   const fromTab = !!(opts && opts.fromTab);   // 2026-12-31.3: 하단 메뉴가 한 줄 가로 스와이프로 통합되어 2열 접힘 상태 없음
+  try { if (typeof tabExpandIsOpen === 'function' && tabExpandIsOpen()) setTabExpandOpen(false); } catch(e){}   // 2026-12-31.5: 탭을 바꾸면 ▲ 확장 패널은 부드럽게 접힌다
   const prevTab = state.tab;
   // 2026-12-30.1: 무전해·은도금·로딩바 입력은 자동 저장 — 탭을 떠나거나 페이지를 닫기 전에 대기 중인 저장을 즉시 flush
   try { agDraftFlush(); } catch(e){}
@@ -3237,12 +3305,92 @@ window.addEventListener('resize', () => { positionTabIndicator(_indReady); updat
 window.addEventListener('orientationchange', () => setTimeout(() => { positionTabIndicator(false); updateTabbarScroll(false); }, 120));
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { positionTabIndicator(_indReady); updateTabbarScroll(false); }).catch(() => {});
 if (window.ResizeObserver){ try { const _tt = document.querySelector('.tabbar-track'); if (_tt) new ResizeObserver(() => { positionTabIndicator(_indReady); updateTabbarScroll(false); }).observe(_tt); } catch(e){} }
-// 2026-12-31.3: 하단 메뉴 가로 스크롤 → 오른쪽 › 힌트 갱신 (스와이프로 탭을 바꾸지 않는다)
+// 2026-12-31.3: 하단 메뉴 가로 스크롤 → 남은 메뉴 상태·전용 화살표 표시 갱신 (스와이프로 탭을 바꾸지 않는다 · 2026-12-31.5 좌/우 화살표)
 (function initTabbarHintScroll(){
   const track = document.querySelector('.tabbar-track');
   if (!track) return;
   track.addEventListener('scroll', () => { try { updateTabbarHint(); } catch(e){} }, { passive: true });
+  const prevHint = $('#tabbarPrevHint'); if (prevHint) prevHint.addEventListener('click', () => { try { tabbarScrollPage(-1); } catch(e){} });
+  const nextHint = $('#tabbarNextHint'); if (nextHint) nextHint.addEventListener('click', () => { try { tabbarScrollPage(1); } catch(e){} });
 })();
+/* 2026-12-31.5: 하단 메뉴 ▲ 확장 패널 — 항상 보이는 손잡이로 5열 그리드(전체 메뉴 · .tabbar-track 과 같은 순서 고정)를 위로 부드럽게 펼친다
+   · 열 때 scrollLeft 를 그대로 둔다(스크롤 위치로 순서를 바꾸지 않음)
+   · 패널에서 탭을 고르면 패널을 접고 탭 전환 → 가로 트랙에서 고른 탭이 보이도록 부드럽게 가운데로 scrollIntoView · 화살표 갱신 */
+let TABEXP_TIMER = 0;
+function tabExpandTabs(){
+  const track = document.querySelector('.tabbar-track'); if (!track) return [];
+  return $$('.tabbtn', track).filter(b => !b.classList.contains('hidden'));
+}
+function renderTabExpandPanel(){
+  const panel = $('#tabExpandPanel'); if (!panel) return 0;
+  const tabs = tabExpandTabs();
+  panel.innerHTML = '<div class="tabexpand-grid">' + tabs.map(b => {
+    const tab = b.dataset.tab; const lbl = TAB_LABELS[tab] || tab;
+    const svg = b.querySelector('svg') ? b.querySelector('svg').outerHTML : '';
+    const on = b.classList.contains('active');
+    return '<button type="button" class="tabexpand-item' + (on ? ' active' : '') + '" data-tab="' + esc(tab) + '" aria-label="' + esc(lbl) + '"' + (on ? ' aria-current="page"' : '') + '>' + svg + '<span>' + esc(lbl) + '</span></button>';
+  }).join('') + '</div>';
+  return tabs.length;
+}
+function tabExpandIsOpen(){
+  const panel = $('#tabExpandPanel');
+  return !!(panel && !panel.hidden && panel.classList.contains('open'));
+}
+function setTabExpandOpen(open){
+  const panel = $('#tabExpandPanel'), btn = $('#tabExpandBtn');
+  if (!panel || !btn) return false;
+  try { clearTimeout(TABEXP_TIMER); } catch(e){}
+  if (open){
+    const scrollKeep = (document.querySelector('.tabbar-track') || {}).scrollLeft || 0;   // 열 때 가로 스크롤 위치 유지
+    renderTabExpandPanel();
+    panel.hidden = false;
+    panel.style.maxHeight = '0px';
+    void panel.offsetHeight;
+    panel.classList.add('open');
+    panel.style.maxHeight = (panel.scrollHeight || 0) + 'px';
+    const track = document.querySelector('.tabbar-track'); if (track) track.scrollLeft = scrollKeep;
+    btn.textContent = '▼';
+    btn.setAttribute('aria-expanded', 'true');
+    btn.setAttribute('aria-label', '전체 메뉴 접기');
+    btn.setAttribute('title', '전체 메뉴 접기');
+  } else {
+    panel.classList.remove('open');
+    panel.style.maxHeight = '0px';
+    btn.textContent = '▲';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', '전체 메뉴 펼치기');
+    btn.setAttribute('title', '전체 메뉴 펼치기');
+    TABEXP_TIMER = setTimeout(() => { if (!tabExpandIsOpen()){ panel.hidden = true; panel.style.maxHeight = ''; } }, 240);
+  }
+  return true;
+}
+function tabExpandPick(tab){
+  if (!tab) return false;
+  setTabExpandOpen(false);
+  try {
+    const track = document.querySelector('.tabbar-track');
+    const btn = track ? track.querySelector('.tabbtn[data-tab="' + tab + '"]') : null;
+    if (btn){
+      try { btn.click(); } catch(e){}
+      try {
+        if (typeof btn.scrollIntoView === 'function') btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        else track.scrollLeft = Math.max(0, btn.offsetLeft - (track.clientWidth - btn.offsetWidth) / 2);
+      } catch(e){ track.scrollLeft = Math.max(0, btn.offsetLeft - (track.clientWidth - btn.offsetWidth) / 2); }
+      try { updateTabbarHint(); } catch(e){}
+    }
+  } catch(e){}
+  return true;
+}
+(function initTabExpand(){
+  const btn = $('#tabExpandBtn'), panel = $('#tabExpandPanel');
+  if (btn) btn.addEventListener('click', () => { try { setTabExpandOpen(!tabExpandIsOpen()); } catch(e){} });
+  if (panel) panel.addEventListener('click', (e) => {
+    const item = (e.target && e.target.closest) ? e.target.closest('.tabexpand-item') : null;
+    if (item && item.dataset && item.dataset.tab){ try { tabExpandPick(item.dataset.tab); } catch(err){} }
+  });
+  window.addEventListener('resize', () => { try { if (tabExpandIsOpen()){ const p = $('#tabExpandPanel'); if (p) p.style.maxHeight = (p.scrollHeight || 0) + 'px'; } } catch(e){} });
+})();
+window.__team4TabExpand = { open: () => setTabExpandOpen(true), close: () => setTabExpandOpen(false), toggle: () => setTabExpandOpen(!tabExpandIsOpen()), isOpen: tabExpandIsOpen, pick: tabExpandPick, render: renderTabExpandPanel, tabs: tabExpandTabs };
 
 // 2026-12-30.17: '알림' 탭은 전 팀원(member·lead·admin)에게 열린다 — 안에 팀 채팅방이 있다.
 // 관리자 전용 예약 메시지·발송 기록은 알림 탭 안에서 관리자 인증(team4_admin_hash) 시에만 보인다.
@@ -10025,7 +10173,7 @@ $$('.tabbtn').forEach(b => b.addEventListener('click', () => {
 }));
 /* 2026-12-31.3: 하단 메뉴 바의 좌우 스와이프는 가로 스크롤(숨은 메뉴 보기) 전용 —
    .2 의 좌우 스와이프 탭 이동 핸들러와 ▲ 확장 손잡이 핸들러는 삭제했다. */
-window.__team4TabNav = { visibleCount: tabbarVisibleCount, updateHint: updateTabbarHint, revealActiveTab, activeInView: tabbarActiveInView };
+window.__team4TabNav = { visibleCount: tabbarVisibleCount, updateHint: updateTabbarHint, scrollPage: tabbarScrollPage, revealActiveTab, activeInView: tabbarActiveInView };
 
 const optHeaderBtn = $('#optionsBtn');
 if (optHeaderBtn) optHeaderBtn.addEventListener('click', () => {
@@ -11418,7 +11566,7 @@ $('#excelBtn').addEventListener('click', openExcelModal);
 const calHeaderBtn = $('#calBtn');
 if (calHeaderBtn) calHeaderBtn.addEventListener('click', () => { openCalendar(CAL.selected || calKstToday()); });
 /* 🚨 긴급 알림(사이렌) — 누르는 즉시 전 팀원에게 "회장님 출몰" 푸시 (2026-12-29.16: 관리자·라인장·일반 전체) */
-/* 🚨 긴급 알림(사이렌) — 터치 실수 방지 확인 모달 (2026-12-29.6) · 발송을 눌러야만 POST /api/push/siren (2026-12-31.4: 3회·10초 간격) */
+/* 🚨 긴급 알림(사이렌) — 터치 실수 방지 확인 모달 (2026-12-29.6) · 발송을 눌러야만 POST /api/push/siren (2026-12-31.5: 2회·10초 간격) */
 /* 🚨 2026-12-31.4: 위옹위옹 사이렌 소리 — 외부 파일 없는 Web Audio 합성(620Hz ↔ 1180Hz · 3회 · 약 2.1초)
    · 서비스 워커의 team4-siren-alert 수신 때 재생 — 앱이 열려 있을 때만 들린다
    · iOS/Android 브라우저는 첫 터치·포인터 제스처 안에서 AudioContext 를 조용히 깨워 둬야 소리가 난다 */
@@ -11500,7 +11648,7 @@ function openSirenConfirm(){
         <div class="cal-sheet-title">긴급 알림 발송</div>
         <button type="button" class="cal-ibtn" id="sirenClose" aria-label="닫기" title="닫기">✕</button>
       </div>
-      <div class="siren-confirm-txt">전 팀원(관리자·라인장 포함)에게 "회장님 출몰" 알림을 3회(10초 간격) 발송할까요?${sender ? `<div class="siren-confirm-sub">발신자: ${esc(sender)}</div>` : ''}</div>
+      <div class="siren-confirm-txt">전 팀원(관리자·라인장 포함)에게 "회장님 출몰" 알림을 2회(10초 간격) 발송할까요?${sender ? `<div class="siren-confirm-sub">발신자: ${esc(sender)}</div>` : ''}</div>
       <div class="cal-sheet-actions">
         <button type="button" class="btn btn-sm" id="sirenCancel">취소</button>
         <button type="button" class="btn btn-primary cal-save-btn siren-send-btn" id="sirenSend">발송</button>
@@ -11513,7 +11661,7 @@ function openSirenConfirm(){
 }
 function sendSiren(){
   toast('🚨 긴급 알림 전송 중…');
-  // 옵션 '내 이름'을 발신자로 함께 보낸다 — 서버 본문 "회장님 출몰 · <이름>" (없으면 "회장님 출몰"), 2026-12-31.4: 1차 즉시 + 10초 뒤 2차 + 다시 10초 뒤 3차
+  // 옵션 '내 이름'을 발신자로 함께 보낸다 — 서버 본문 "회장님 출몰 · <이름>" (없으면 "회장님 출몰"), 2026-12-31.5: 1차 즉시 + 10초 뒤 2차 (2회)
   fetch('/api/push/siren', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ senderName: getUserName() }), keepalive: true })
     .then(async (res) => {
       const j = await res.json().catch(() => ({}));
