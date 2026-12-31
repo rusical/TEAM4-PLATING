@@ -5997,8 +5997,9 @@ async function buildMesOverview(env, yearRaw, dateRaw) {
   if (!date) {
     let latest = "";
     try {
-      const q = year === curYear ? "SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date <= ?" : "SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ?";
-      const row = year === curYear ? await env.DB.prepare(q).bind(today).first() : await env.DB.prepare(q).bind(yb.from, yb.to).first();
+      // 선택한 연도 안에서만 최신 완료일을 찾는다(다른 해 날짜가 기본 선택일로 나오지 않게)
+      const q = year === curYear ? "SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ?" : "SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ?";
+      const row = year === curYear ? await env.DB.prepare(q).bind(yb.from, today).first() : await env.DB.prepare(q).bind(yb.from, yb.to).first();
       latest = (row && row.d) ? String(row.d) : "";
     } catch (e) { latest = ""; }
     date = latest || (year === curYear ? today : yb.to);
