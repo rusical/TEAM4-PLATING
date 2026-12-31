@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.17";
-const TEAM4_UPDATE_NOTE = "팀 채팅 내 관리자 전용 '나에게' 분할 방 추가 · 예약 메시지 나에게 보내기 옵션 삭제";
+const TEAM4_VERSION = "2026-12-31.18";
+const TEAM4_UPDATE_NOTE = "팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;

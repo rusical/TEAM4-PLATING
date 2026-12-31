@@ -48,8 +48,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.17">
-<!-- 2026-12-31.17: 팀 채팅 내 관리자 전용 '나에게' 분할 방 추가 · 예약 메시지 나에게 보내기 옵션 삭제 -->
+<meta name="team4-version" content="2026-12-31.18">
+<!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-light-512.png?v=2026123114">
@@ -1093,11 +1093,16 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .al-hist-time{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;flex:0 0 auto;padding-top:2px;}
 
 /* ===== 2026-12-30.18: 💬 팀 채팅방 — TEAM 4 테마(라이트·다크 토큰) 말풍선 · 좌우 정렬 · 날짜 구분선 · 답장 인용 ===== */
-.chat-room{display:flex;flex-direction:column;height:calc(100vh - var(--topbar-total-h) - var(--tabbar-total) - 26px);height:calc(100dvh - var(--topbar-total-h) - var(--tabbar-total) - 26px);min-height:320px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:var(--shadow);margin-bottom:10px;}
-.chat-room-hd{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;height:42px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line);}
-.chat-room-title{font-size:13px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;}
+/* 2026-12-31.18: 채팅창(팀 채팅·나에게) 위아래 높이 축소 — 46dvh · 최대 360px · 최소 220px (기존 뷰포트 전체 높이 → 읽기 좋은 5~6줄 + 입력줄) */
+.chat-room{display:flex;flex-direction:column;height:46vh;height:46dvh;max-height:360px;min-height:220px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);box-shadow:var(--shadow);margin-bottom:10px;}
+.chat-room-hd{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;height:40px;padding:0 10px;background:var(--panel);border-bottom:1px solid var(--line);}
+.chat-room-title{font-size:13px;font-weight:800;color:var(--text);display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;overflow:hidden;}
 .chat-room-sub{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .chat-room-me{flex:0 0 auto;max-width:44%;font-weight:700;color:var(--accent);}
+.chat-room-meta{flex:0 0 auto;display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;min-width:0;line-height:1;}
+.chat-room-meta .crm-count{font-variant-numeric:tabular-nums;}
+.chat-room-meta .crm-sep{opacity:.55;font-weight:800;}
+.chat-room-meta .crm-me{color:var(--accent);font-weight:800;max-width:92px;overflow:hidden;text-overflow:ellipsis;}
 .chat-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:10px 10px 14px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;}
 .chat-list::-webkit-scrollbar{width:7px;-webkit-appearance:none;display:block;}
 .chat-list::-webkit-scrollbar-track{background:transparent;border-radius:99px;}
@@ -1173,15 +1178,13 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .chat-photo-cell{display:block;padding:0;border:none;background:transparent;cursor:zoom-in;border-radius:8px;overflow:hidden;aspect-ratio:1/1;-webkit-tap-highlight-color:transparent;}
 .chat-photo-cell img{display:block;width:100%;height:100%;object-fit:cover;border-radius:8px;background:var(--panel2);}
 
-/* ===== 2026-12-31.17: 알림 탭 상단 [팀 채팅 | 나에게] 분할 방 토글(관리자 전용) · '나에게' 개인 메모 방 ===== */
-.sc-room-bar{display:flex;align-items:center;gap:8px;margin:0 0 8px;}
-.sc-room-tabs{position:relative;flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:0;padding:3px;margin:0;border-radius:12px;background:var(--seg-track);border:1px solid var(--seg-line);}
-.sc-room-tabs .sc-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:10px;background:var(--seg-active-bg);box-shadow:var(--seg-shadow);transition:transform .18s ease;pointer-events:none;}
+/* ===== 2026-12-31.17/18: 채팅 카드 헤더 안 [ 팀 채팅 | 나에게 ] 컴팩트 분할 토글(관리자 전용 · 1줄 통합) · '나에게' 개인 메모 방 ===== */
+.sc-room-tabs{position:relative;flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:0;box-sizing:border-box;height:32px;padding:2px;margin:0;border-radius:11px;background:var(--seg-track);border:1px solid var(--seg-line);}
+.sc-room-tabs .sc-thumb{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:9px;background:var(--seg-active-bg);box-shadow:var(--seg-shadow);transition:transform .18s ease;pointer-events:none;}
 .sc-room-tabs[data-room="self"] .sc-thumb{transform:translateX(100%);}
-.sc-room-tabs .subtab{position:relative;z-index:1;flex:none;height:32px;min-height:32px;background:transparent;box-shadow:none;}
+.sc-room-tabs .subtab{position:relative;z-index:1;flex:none;height:26px;min-height:26px;padding:0 10px;border-radius:9px;background:transparent;box-shadow:none;font-size:11.5px;font-weight:700;letter-spacing:-.02em;}
 .sc-room-tabs .subtab.active{background:transparent;box-shadow:none;color:var(--seg-active-ink);font-weight:800;}
-.sc-room-badge{flex:0 0 auto;height:24px;padding:0 9px;display:inline-flex;align-items:center;border-radius:999px;background:var(--tint-10);border:1px solid var(--tint-line);color:var(--accent);font-size:10.5px;font-weight:800;white-space:nowrap;}
-.self-notify-btn{flex:0 0 auto;height:28px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
+.self-notify-btn{flex:0 0 auto;height:26px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;}
 .self-notify-btn.on{border-color:var(--tint-line);background:var(--tint-12);color:var(--accent);}
 .self-msg-actions{display:flex;justify-content:flex-end;gap:4px;margin-top:4px;}
 .self-act-btn{height:22px;padding:0 7px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:10.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
@@ -2395,7 +2398,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.17';   // 2026-12-31.17: 팀 채팅 내 관리자 전용 '나에게' 분할 방 추가 · 예약 메시지 '나에게 보내기' 옵션 삭제
+const TEAM4_VERSION = '2026-12-31.18';   // 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -7932,15 +7935,26 @@ function chatReplyBarHTML(){
   if (!r) return '';
   return `<div class="chat-rb-main"><div class="chat-rb-hd">↩ ${esc(r.author || '')}에게 답장</div><div class="chat-rb-txt">${esc(String(r.text || '').replace(/\s+/g, ' '))}</div></div><button type="button" class="chat-rb-x" id="chatReplyCancel" aria-label="답장 취소">✕</button>`;
 }
+function chatCountShort(){
+  return (CHAT.error && !CHAT.loaded) ? '불러오기 실패' : (CHAT.messages.length + '개');
+}
+function chatHeaderMetaHTML(){
+  // 2026-12-31.18: 관리자 = 오른쪽 상태 메타만(7개 · 이름), 왼쪽은 [팀 채팅 | 나에게] 토글 / 비관리자 = 1줄 제목+메타
+  const myName = getUserName();
+  if (adminHashGet()){
+    return `<span class="crm-count" id="chatRoomSub">${esc(chatCountShort())}</span>` + (myName ? ` <span class="crm-sep">·</span> <span class="crm-me" id="chatRoomName">${esc(myName)}</span>` : '');
+  }
+  const cnt = chatCountShort();
+  return `<span class="chat-room-sub" id="chatRoomSub">${esc(myName ? (cnt + ' · 나: ' + myName) : cnt)}</span>`;
+}
 function chatRoomHTML(){
   const myName = getUserName();
-  const cnt = CHAT.messages.length;
-  const sub = CHAT.error && !CHAT.loaded ? '불러오기 실패' : (cnt ? (cnt + '개 메시지') : '메시지는 전 팀원 알림으로');
+  const isAdmin = !!adminHashGet();
+  const head = isAdmin
+    ? `<div class="chat-room-hd chat-room-hd-admin" id="chatRoomHd">${selfRoomTabsHTML('team')}<div class="chat-room-meta" id="chatRoomMeta">${chatHeaderMetaHTML()}</div></div>`
+    : `<div class="chat-room-hd" id="chatRoomHd"><div class="chat-room-title">💬 팀 채팅방${chatHeaderMetaHTML()}</div></div>`;
   return `<div class="chat-room" id="chatRoom" data-chat-room="1">
-    <div class="chat-room-hd">
-      <div class="chat-room-title">💬 팀 채팅방<span class="chat-room-sub" id="chatRoomSub">${esc(sub)}</span></div>
-      <div class="chat-room-sub chat-room-me" id="chatRoomName">${myName ? ('나: ' + esc(myName)) : ''}</div>
-    </div>
+    ${head}
     <div class="chat-list" id="chatList" role="log" aria-live="polite" aria-label="팀 채팅 기록">${chatListHTML(CHAT.messages, myName)}</div>
     <div class="chat-inputbar" id="chatInputBar">
       <div class="chat-namebar${myName ? '' : ' show'}" id="chatNameBar">${myName ? '' : chatNameBarHTML()}</div>
@@ -7993,10 +8007,13 @@ function chatRefreshDom(stickBottom){
   const list = $('#chatList'); if (!list) return;
   const wasAtBottom = CHAT.pendingBottom || list.clientHeight === 0 || (list.scrollHeight - list.scrollTop - list.clientHeight) < 60;
   chatRenderMessages(list, !!(stickBottom || wasAtBottom));
-  const sub = $('#chatRoomSub');
-  if (sub) sub.textContent = CHAT.messages.length ? (CHAT.messages.length + '개 메시지') : '메시지는 전 팀원 알림으로';
-  const nm = $('#chatRoomName');
-  if (nm){ const my = getUserName(); nm.textContent = my ? ('나: ' + my) : ''; }
+  // 2026-12-31.18: 헤더 1줄 메타 갱신 (관리자 = '7개 · 이름' / 비관리자 = '7개 · 나: 이름')
+  const meta = $('#chatRoomMeta');
+  if (meta){ meta.innerHTML = chatHeaderMetaHTML(); }
+  else {
+    const sub = $('#chatRoomSub');
+    if (sub) sub.textContent = (function(){ const my = getUserName(); const cnt = chatCountShort(); return my ? (cnt + ' · 나: ' + my) : cnt; })();
+  }
   chatPatchNameBar();
   chatPatchReplyBar();
   chatBindScroll();
@@ -8075,7 +8092,7 @@ async function chatLoadOlder(){
           chatRenderMessages(listEl, false);
           listEl.scrollTop += (listEl.scrollHeight - before);
         }
-        const sub = $('#chatRoomSub'); if (sub) sub.textContent = CHAT.messages.length + '개 메시지';
+        const meta = $('#chatRoomMeta'); if (meta) meta.innerHTML = chatHeaderMetaHTML(); else { const sub = $('#chatRoomSub'); if (sub) sub.textContent = (function(){ const my = getUserName(); const cnt = chatCountShort(); return my ? (cnt + ' · 나: ' + my) : cnt; })(); }
       }
     }
   } catch(e){}
@@ -8414,24 +8431,23 @@ function selfReplyBarHTML(){
   if (!r) return '';
   return `<div class="chat-rb-main"><div class="chat-rb-hd">↩ 나에게 답장</div><div class="chat-rb-txt">${esc(String(r.text || '').replace(/\s+/g, ' '))}</div></div><button type="button" class="chat-rb-x" id="selfReplyCancel" aria-label="답장 취소">✕</button>`;
 }
-function selfRoomToggleHTML(){
+function selfRoomTabsHTML(room){
   if (!adminHashGet()) return '';   // 비관리자(라인장·일반 팀원)에게는 '나에게' 방 토글 자체를 그리지 않는다
-  const r = SELF.room === 'self' ? 'self' : 'team';
-  return `<div class="sc-room-bar" id="scRoomBar" data-room-toggle="1">
-    <div class="subtabs sc-room-tabs" id="scRoomTabs" data-room="${r}" role="tablist" aria-label="채팅방 전환">
+  const r = room === 'self' ? 'self' : 'team';
+  // 2026-12-31.18: 바깥 #scRoomBar 행 삭제 — 채팅 카드 헤더(.chat-room-hd) 왼쪽 안에 컴팩트 슬라이딩 알약으로 통합
+  return `<div class="sc-room-tabs" id="scRoomTabs" data-room="${r}" data-room-toggle="1" role="tablist" aria-label="채팅방 전환">
       <span class="sc-thumb" aria-hidden="true"></span>
       <button type="button" class="subtab${r === 'team' ? ' active' : ''}" role="tab" aria-selected="${r === 'team' ? 'true' : 'false'}" data-sc-room="team">팀 채팅</button>
       <button type="button" class="subtab${r === 'self' ? ' active' : ''}" role="tab" aria-selected="${r === 'self' ? 'true' : 'false'}" data-sc-room="self">나에게</button>
-    </div>
-  </div>`;
+    </div>`;
 }
 function selfRoomHTML(){
   const cnt = SELF.messages.length;
-  const sub = SELF.error && !SELF.loaded ? '불러오기 실패' : ('관리자 전용 · 나만 보임 · ' + (cnt ? (cnt + '개 메모') : '메모 없음'));
-  return `<div class="chat-room self-room" id="selfRoom" data-self-room="1" data-admin-only="1">
-    <div class="chat-room-hd">
-      <div class="chat-room-title">📝 나에게<span class="chat-room-sub" id="selfRoomSub">${esc(sub)}</span></div>
-      <button type="button" class="self-notify-btn${SELF.notifyPush ? ' on' : ''}" id="selfNotifyBtn" role="switch" aria-checked="${SELF.notifyPush ? 'true' : 'false'}" aria-label="보내면 알림 받기" title="보내면 관리자 기기로만 알림 (지금 쓰는 기기 제외)">${SELF.notifyPush ? '🔔 알림 받기' : '🔕 조용히 저장'}</button>
+  const sub = SELF.error && !SELF.loaded ? '불러오기 실패' : (cnt + '개');
+  return `<div class="chat-room self-room" id="selfRoom" data-self-room="1" data-admin-only="1" aria-label="나에게 — 관리자 전용 · 나만 보임" title="관리자 전용 · 나만 보임">
+    <div class="chat-room-hd chat-room-hd-admin" id="selfRoomHd">
+      ${selfRoomTabsHTML('self')}
+      <div class="chat-room-meta" id="selfRoomMeta"><button type="button" class="self-notify-btn${SELF.notifyPush ? ' on' : ''}" id="selfNotifyBtn" role="switch" aria-checked="${SELF.notifyPush ? 'true' : 'false'}" aria-label="보내면 알림 받기" title="보내면 관리자 기기로만 알림 (지금 쓰는 기기 제외)">${SELF.notifyPush ? '🔔 알림' : '🔕 조용히'}</button> <span class="crm-sep">·</span> <span class="crm-count" id="selfRoomSub">${esc(sub)}</span></div>
     </div>
     <div class="chat-list" id="selfList" role="log" aria-live="polite" aria-label="나에게 보낸 메모">${selfListHTML()}</div>
     <div class="chat-inputbar" id="selfInputBar">
@@ -8476,14 +8492,14 @@ function selfPatchNotifyBtn(){
   const nb = $('#selfNotifyBtn'); if (!nb) return;
   nb.classList.toggle('on', !!SELF.notifyPush);
   nb.setAttribute('aria-checked', SELF.notifyPush ? 'true' : 'false');
-  nb.textContent = SELF.notifyPush ? '🔔 알림 받기' : '🔕 조용히 저장';
+  nb.textContent = SELF.notifyPush ? '🔔 알림' : '🔕 조용히';
 }
 function selfListRefresh(){
   const list = $('#selfList'); if (!list) return;
   const atBottom = SELF.pendingBottom || list.clientHeight === 0 || (list.scrollHeight - list.scrollTop - list.clientHeight) < 60;
   list.innerHTML = selfListHTML();
   const sub = $('#selfRoomSub');
-  if (sub) sub.textContent = SELF.error && !SELF.loaded ? '불러오기 실패' : ('관리자 전용 · 나만 보임 · ' + (SELF.messages.length ? (SELF.messages.length + '개 메모') : '메모 없음'));
+  if (sub) sub.textContent = SELF.error && !SELF.loaded ? '불러오기 실패' : (SELF.messages.length + '개');
   if (atBottom){ SELF.pendingBottom = true; if (list.clientHeight > 0){ list.scrollTop = list.scrollHeight; SELF.pendingBottom = false; } }
   selfPatchReplyBar(); selfPatchPhotoStrip(); selfPatchNotifyBtn();
   selfEnsurePhotos();
@@ -8704,7 +8720,7 @@ function bindSelfDelegation(){
   });
   pane.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'selfList') SELF.pendingBottom = false; }, true);
 }
-window.__team4Self = { state: SELF, reset: selfChatReset, switchRoom: selfSwitchRoom, send: selfSend, load: selfLoad, poll: selfPollNow, delete: selfDelete, roomHTML: selfRoomHTML, listHTML: selfListHTML, toggleHTML: selfRoomToggleHTML, viewing: () => !!(adminHashGet() && SELF.room === 'self') };
+window.__team4Self = { state: SELF, reset: selfChatReset, switchRoom: selfSwitchRoom, send: selfSend, load: selfLoad, poll: selfPollNow, delete: selfDelete, roomHTML: selfRoomHTML, listHTML: selfListHTML, tabsHTML: selfRoomTabsHTML, toggleHTML: selfRoomTabsHTML, viewing: () => !!(adminHashGet() && SELF.room === 'self') };
 
 function renderAlerts(){
   markPaneFresh('alerts');
@@ -8848,8 +8864,8 @@ function renderAlerts(){
     adminHTML = '<div id="alAdminArea" data-alerts-admin="0"></div>';
   }
 
-  // 2026-12-31.17: 알림 탭 상단에 [ 팀 채팅 | 나에게 ] 토글(관리자만) → '나에게' 방과 팀 채팅방을 전환해 그린다
-  pane.innerHTML = `${selfRoomToggleHTML()}${selfMode ? selfRoomHTML() : chatRoomHTML()}${adminHTML}`;
+  // 2026-12-31.18: 바깥 토글 행(#scRoomBar) 삭제 — 관리자는 채팅 카드 헤더 안 1줄 통합 토글로 전환
+  pane.innerHTML = `${selfMode ? selfRoomHTML() : chatRoomHTML()}${adminHTML}`;
 
   // 채팅 목록 스크롤 위치 복원(맨 아래 고정 / 읽던 위치 유지) — 숨겨진 패널이면 pendingBottom 으로 남겨 보이면 적용
   const listEl = pane.querySelector('#chatList');
