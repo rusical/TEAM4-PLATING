@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.15";
-const TEAM4_UPDATE_NOTE = "상단 확성기=공지 빨강 배지 · 하단 알림 탭=채팅 파랑 배지 분리 · 나에게 보내기 라인장 제외(관리자 전용)";
+const TEAM4_VERSION = "2026-12-31.16";
+const TEAM4_UPDATE_NOTE = "근퇴 표 기준(52h) 삭제·근퇴 열 추가(1줄 표시) · 라인장 PIN 재인증 시 라인장 역할(lead)로 정상 전환";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -658,6 +658,16 @@ async function writePushSubs(env, list) {
   if (!env || !env.CMTS_DATA) return;
   await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(clean));
 }
+async function cleanupLegacyAdminSub(env, endpoint, oldEndpoint) {
+  // 2026-12-31.16: admin 이 아닌 구독(lead·member)으로 내려간 기기는 KV 레거시 push:admin_sub 키도 같은 endpoint 면 삭제
+  if (!env || !env.CMTS_DATA) return;
+  try {
+    const raw = await env.CMTS_DATA.get("push:admin_sub");
+    if (!raw) return;
+    const lg = JSON.parse(raw);
+    if (lg && (lg.endpoint === endpoint || (oldEndpoint && lg.endpoint === oldEndpoint))) await env.CMTS_DATA.delete("push:admin_sub");
+  } catch (e) {}
+}
 async function upsertPushSub(env, entry, opts) {
   const oldEndpoint = String((opts && opts.oldEndpoint) || "").trim();
   if (dbReady(env)) {
@@ -669,6 +679,7 @@ async function upsertPushSub(env, entry, opts) {
           // PIN 인증된 관리자 재등록: 같은 기기(UA)의 옛 레거시 관리자 구독(deviceKeyHash 없는 것)은 정리해 중복 발송·adminCount 착시를 없앤다
           await env.DB.prepare("DELETE FROM push_subs WHERE role = 'admin' AND endpoint <> ? AND device_key_hash = '' AND ua = ?").bind(entry.endpoint, entry.ua || "").run();
         }
+        if (entry.role !== "admin") await cleanupLegacyAdminSub(env, entry.endpoint, oldEndpoint);
         await mirrorPushSubsToKV(env);
         return;
       }
@@ -684,12 +695,10 @@ async function upsertPushSub(env, entry, opts) {
   arr.push({ endpoint: entry.endpoint, keys: entry.keys, role: entry.role, ua: entry.ua, updatedAt: entry.updatedAt, deviceKeyHash: entry.deviceKeyHash || "", memberName: entry.memberName || "" });
   if (arr.length > 50) arr = arr.slice(arr.length - 50);
   await env.CMTS_DATA.put(PUSH_SUBS_KEY, JSON.stringify(arr));
-  let legacy = null;
-  try { const raw = await env.CMTS_DATA.get("push:admin_sub"); if (raw) legacy = JSON.parse(raw); } catch (e) { legacy = null; }
   if (entry.role === "admin") {
     await env.CMTS_DATA.put("push:admin_sub", JSON.stringify({ endpoint: entry.endpoint, keys: entry.keys, ua: entry.ua, updatedAt: entry.updatedAt, role: "admin", deviceKeyHash: entry.deviceKeyHash || "", memberName: entry.memberName || "" }));
-  } else if (legacy && (legacy.endpoint === entry.endpoint || (oldEndpoint && legacy.endpoint === oldEndpoint))) {
-    await env.CMTS_DATA.delete("push:admin_sub");
+  } else {
+    await cleanupLegacyAdminSub(env, entry.endpoint, oldEndpoint);
   }
 }
 async function removePushSubByEndpoint(env, endpoint) {
@@ -5334,8 +5343,8 @@ export default {
       const deviceKeyHash = deviceKey ? await sha256Hex(deviceKey) : "";
       // 역할 결정:
       //  ① 관리자 PIN 이 인증된 기기(관리자 잠금 해제 상태)에서 알림을 켜면 일반 토글이어도 admin — 관리자 폰이 토글 재등록·구독 재발급을 거치며 member 로 내려앉지 않게
-      //  ② 라인장 PIN 이 인증된 기기는 lead — 단, 같은 기기가 이미 admin 이면 절대 lead 로 내리지 않는다
-      //  ③ PIN 이 없으면 같은 기기(같은 endpoint · oldEndpoint · deviceKey)의 기존 admin/lead 역할을 승계한다
+      //  ② 라인장 PIN 이 인증되면(role=lead + 라인장 PIN) 반드시 lead — 2026-12-31.16: 이전에 admin 이던 기기도 라인장 재인증 시 lead 로 내린다(라인장은 라인장 기능만)
+      //  ③ PIN 이 없으면 같은 기기(같은 endpoint · oldEndpoint · deviceKey)의 기존 admin/lead 역할을 승계한다 (자동 재구독 member 가 일반 팀원으로 떨어지지 않게)
       //  ④ 그 외에는 요청대로(member).
       const prevSubs = await readPushSubs(env);
       const prev = prevSubs.find((s) => s.endpoint === endpoint)
@@ -5343,7 +5352,7 @@ export default {
         || (deviceKeyHash ? prevSubs.find((s) => s.deviceKeyHash && s.deviceKeyHash === deviceKeyHash) : null);
       let role;
       if (pinOk) role = "admin";
-      else if (roleReq === "lead" && leadOk) role = (prev && prev.role === "admin") ? "admin" : "lead";
+      else if (roleReq === "lead" && leadOk) role = "lead";
       else if (roleReq === "member") {
         if (prev && prev.role === "admin") role = "admin";
         else if (leadOk || (prev && prev.role === "lead")) role = "lead";

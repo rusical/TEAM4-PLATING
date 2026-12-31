@@ -48,7 +48,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.15">
+<meta name="team4-version" content="2026-12-31.16">
+<!-- 2026-12-31.16: 근퇴 표 기준(52h) 열 삭제 · 출근 앞 근퇴 열 추가(오전반차·오후반차·연차·조퇴·휴가 1줄 배지) -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-light-512.png?v=2026123114">
@@ -1913,7 +1914,8 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 /* 2026-12-30.11: 권한별 주간 요약 표 — 잔여 음수 빨강(var(--danger)) */
 .att-sum-rem{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;}
 .att-sum-rem.neg{color:var(--danger);}
-/* 2026-12-30.21: 주간 요약(인원별·팀원) · 이전 기록 — 8열 병합(rowspan) 표 (이름·날짜·출근·퇴근·총근무·잔업·기준·잔여) */
+/* 2026-12-31.16: 주간 요약(인원별·팀원) · 이전 기록 — 8열 병합(rowspan) 표 (이름·날짜·근퇴·출근·퇴근·총근무·잔업·잔여)
+   · 기준(52h) 열 삭제 · 출근 앞 근퇴 열 추가 — 오전반차·오후반차·연차·조퇴·휴가 1줄 배지 */
 .att-table.att-merged-table{font-size:10.5px;table-layout:auto;}
 .att-table.att-merged-table th{font-size:10px;padding:4px 1.5px;text-align:center;letter-spacing:-.03em;}
 .att-table.att-merged-table td{padding:4px 1.5px;text-align:center;font-size:10.5px;line-height:1.25;border-bottom:1px solid var(--line-soft);}
@@ -1921,16 +1923,15 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .att-merged-table td.att-name-cell{font-weight:800;text-align:left;padding-left:3px;white-space:nowrap;}
 .att-merged-table td.att-day-cell{white-space:nowrap;color:var(--text);font-weight:700;}
 .att-merged-table .att-day-date{display:block;font-weight:800;color:var(--muted);}
-.att-merged-table td.att-day-cell .att-leave-badge{display:inline-flex;margin:1px 0 0;height:15px;padding:0 4px;font-size:9px;border-radius:5px;}
-/* 2026-12-31.1: 휴가·연차 배지 칸(출근·퇴근 colspan=2) — 한 줄 높이 유지 · 배지 높이를 일반 행 글자 높이에 맞춤 */
-.att-merged-table td.att-leave-span{padding:4px 1.5px;text-align:center;vertical-align:middle;white-space:nowrap;line-height:0;font-size:0;}
-.att-merged-table td.att-leave-span .att-leave-badge{display:inline-flex;margin:0;height:14px;padding:0 5px;font-size:9px;border-radius:5px;vertical-align:middle;}
+/* 2026-12-31.16: 근퇴 열 — 오전반차·오후반차·연차·조퇴·휴가 1줄 배지(줄바꿈 금지) · 없으면 - */
+.att-merged-table td.att-leave-cell{white-space:nowrap;text-align:center;padding-left:1px;padding-right:1px;}
+.att-merged-table td.att-leave-cell .att-leave-badge{display:inline-flex;align-items:center;margin:0;height:16px;padding:0 5px;font-size:10px;line-height:1;letter-spacing:-.04em;border-radius:5px;vertical-align:middle;white-space:nowrap;}
+.att-merged-table td.att-leave-cell .att-leave-dash{color:var(--muted);font-weight:700;}
 .att-merged-table td.att-in-cell,.att-merged-table td.att-out-cell{font-variant-numeric:tabular-nums;white-space:nowrap;}
 .att-merged-table td.att-in-cell b{color:var(--accent);font-weight:800;}
-.att-merged-table td.att-work-cell,.att-merged-table td.att-ot,.att-merged-table td.att-limit-cell,.att-merged-table td.att-sum-rem{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.att-merged-table td.att-work-cell,.att-merged-table td.att-ot,.att-merged-table td.att-sum-rem{white-space:nowrap;font-variant-numeric:tabular-nums;}
 .att-merged-table td.att-work-cell{font-weight:800;}
 .att-merged-table td.att-ot.has{color:var(--warn);font-weight:800;}
-.att-merged-table td.att-limit-cell{color:var(--muted);font-weight:700;}
 .att-merged-table td.att-sum-rem{font-weight:800;}
 .att-merged-table td.att-sum-rem.neg{color:var(--danger);}
 .att-merged-table tbody tr.att-sum-row > td{border-top:2px solid var(--line);}
@@ -1940,7 +1941,8 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
   .att-table.att-merged-table th{font-size:9.5px;padding:4px 1px;}
   .att-table.att-merged-table td{padding:4px 1px;font-size:10px;}
   .att-merged-table td.att-name-cell{padding-left:2px;}
-  .att-merged-table td.att-leave-span .att-leave-badge{height:13px;padding:0 4px;}
+  .att-merged-table td.att-leave-cell{padding-left:0;padding-right:0;}
+  .att-merged-table td.att-leave-cell .att-leave-badge{height:15px;padding:0 4px;font-size:9.5px;letter-spacing:-.05em;}
 }
 .att-special-badge{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:7px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn);font-size:10px;font-weight:800;white-space:nowrap;flex:0 0 auto;}
 .att-special-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px;}
@@ -2388,7 +2390,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.15';   // 2026-12-31.15: 상단 확성기=공지 빨강 배지 · 하단 알림 탭=팀 채팅 파랑 배지 분리 · 나에게 보내기 라인장 제외(관리자 전용)
+const TEAM4_VERSION = '2026-12-31.16';   // 2026-12-31.16: 근퇴 표 기준(52h) 열 삭제 · 출근 앞 근퇴 열 추가(오전반차·오후반차·연차·조퇴·휴가 1줄 표시)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -7051,6 +7053,7 @@ function initLeadPinCard(){
         const j = await res.json().catch(() => ({}));
         if (!res.ok || !j.ok) throw new Error(j.message || '라인장 PIN이 맞지 않아요');
         pushState.msg = ''; pushState.msgErr = false;   // 이전 관리자 PIN 오류 메시지가 라인장 인증 화면에 남지 않게
+        if (adminHashGet()) adminHashSet('');   // 2026-12-31.16: 라인장 인증 시 남아 있던 관리자 세션을 지우고 라인장 모드로 전환
         leadHashSet(hash);
         leadPinState.leadMsg = '라인장 PIN 인증 완료 — 엑셀 내보내기가 열렸어요.'; leadPinState.leadErr = false;
         let upgraded = false;
@@ -7138,8 +7141,8 @@ async function upgradePushToLead(){
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return false;
     if (Notification.permission !== 'granted') return false;
     const c = pushState.config || {};
-    if (c.deviceRole === 'admin' || savedPushRole() === 'admin') return false;
-    if (c.deviceRole !== 'lead' && c.deviceRole !== 'member' && !savedPushRole()) return false;
+    // 2026-12-31.16: 라인장 PIN 재인증이면 이전에 admin 이던 기기도 반드시 lead 로 내린다(서버도 lead 로 강등 · push:admin_sub 정리)
+    if (c.deviceRole !== 'admin' && c.deviceRole !== 'lead' && c.deviceRole !== 'member' && !savedPushRole()) return false;
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     if (!sub) return false;
@@ -15553,7 +15556,8 @@ function attOptList(list, cur, title){
   l.sort();
   return l.map(v => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
 }
-// 2026-12-30.21: 주간 요약·이전 기록 8열 병합(rowspan) 표 — 한 사람의 날짜별 행(날짜·출근·퇴근)을 세로로 묶는다
+// 2026-12-30.21: 주간 요약·이전 기록 8열 병합(rowspan) 표 — 한 사람의 날짜별 행(날짜·근퇴·출근·퇴근)을 세로로 묶는다
+// 2026-12-31.16: 기준(52h) 열 삭제 · 출근 앞에 근퇴 열 추가 (오전반차·오후반차·연차·조퇴·휴가 1줄 배지)
 function attWeekdayKor(dateStr){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || '')); if (!m) return '';
   return ['일','월','화','수','목','금','토'][new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).getUTCDay()];
@@ -15563,17 +15567,15 @@ function attDayCellsHTML(d){
   const md = String((d && d.work_date) || '').slice(5).replace('-', '/');
   const wd = attWeekdayKor(d && d.work_date);
   const dateTxt = md ? (esc(md) + (wd ? '(' + esc(wd) + ')' : '')) : '-';
-  /* 2026-12-31.1: 시간 없는 근태(휴가·연차)는 날짜 칸을 한 줄(날짜만 · 배지 없음)로 두고,
-     출근·퇴근 두 칸을 합친 칸(colspan=2) 가운데에 배지를 넣는다 → 일반 근무 행과 같은 한 줄 높이 (위아래로 길어지지 않음) */
-  if (attNoTimeLeave(lt)){
-    return `<td class="att-day-cell" data-att-day="${esc(d && d.work_date)}" data-leave="${esc(lt)}"><span class="att-day-date">${dateTxt}</span></td>`
-      + `<td colspan="2" class="att-leave-span" data-leave="${esc(lt)}">${attLeaveBadgeHTML(lt)}</td>`;
-  }
-  const badge = attLeaveBadgeHTML(lt);
-  const inT = (d && d.in_time) || '-';
-  const outT = (d && d.out_time) || '-';
-  return `<td class="att-day-cell" data-att-day="${esc(d && d.work_date)}" data-leave="${esc(lt)}"><span class="att-day-date">${dateTxt}</span>${badge}</td>`
-    + `<td class="att-in-cell"><b>${esc(inT)}</b></td>`
+  /* 2026-12-31.16: 날짜 칸에는 날짜만 · 근퇴 칸(출근 앞)에 근태 배지 1줄(오전반차·오후반차·연차·조퇴·휴가),
+     없으면 흐린 '-'. 연차·휴가 같은 시간 없는 근태도 출근·퇴근에 '-' 만 넣는다(colspan 없음 · 8열 유지). */
+  const noTime = attNoTimeLeave(lt);
+  const badge = attLeaveBadgeHTML(lt) || '<span class="att-leave-dash">-</span>';
+  const inT = noTime ? '-' : ((d && d.in_time) || '-');
+  const outT = noTime ? '-' : ((d && d.out_time) || '-');
+  return `<td class="att-day-cell" data-att-day="${esc(d && d.work_date)}" data-leave="${esc(lt)}"><span class="att-day-date">${dateTxt}</span></td>`
+    + `<td class="att-leave-cell" data-leave="${esc(lt)}">${badge}</td>`
+    + `<td class="att-in-cell">${noTime ? '-' : `<b>${esc(inT)}</b>`}</td>`
     + `<td class="att-out-cell">${esc(outT)}</td>`;
 }
 function attMergedRowsHTML(t, ws){
@@ -15586,7 +15588,6 @@ function attMergedRowsHTML(t, ws){
     + attDayCellsHTML(list[0])
     + `<td class="att-merged att-work-cell" rowspan="${span}">${esc(t.work_h)}</td>`
     + `<td class="att-merged att-ot${t.overtime_minutes > 0 ? ' has' : ''}" rowspan="${span}">${esc(t.overtime_h)}</td>`
-    + `<td class="att-merged att-limit-cell" rowspan="${span}">${esc(String(t.limit_hours))}h</td>`
     + `<td class="att-merged att-sum-rem${neg ? ' neg' : ''}" rowspan="${span}">${esc(t.remaining_h)}</td>`
     + `</tr>`;
   for (let i = 1; i < list.length; i++){
@@ -15639,11 +15640,12 @@ function attSummaryTableHTML(totals, tableId, emptyMsg, weekStart){
   const body = totals.length ? totals.map(t => attMergedRowsHTML(t, weekStart || '')).join('')
     : `<tr class="att-empty-row"><td colspan="8">${esc(emptyMsg || '이 주에 기록이 없어요.')}</td></tr>`;
   return `<div class="att-table-wrap"><table class="att-table att-sum-table att-merged-table" id="${tableId}">`
-    + `<thead><tr><th>이름</th><th>날짜</th><th>출근</th><th>퇴근</th><th>총근무</th><th>잔업</th><th>기준</th><th>잔여</th></tr></thead><tbody>${body}</tbody></table></div>`;
+    + `<thead><tr><th>이름</th><th>날짜</th><th>근퇴</th><th>출근</th><th>퇴근</th><th>총근무</th><th>잔업</th><th>잔여</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 // 2026-12-30.21: 이전 기록도 '인원별 주간 근무시간' 표와 같은 8열 병합(rowspan) 구조 — 주차별 최신순 그룹
+// 2026-12-31.16: 기준(52h) 열 삭제 · 출근 앞 근퇴 열 추가
 function attPrevSummaryHTML(rows, emptyMsg){
-  const thead = `<thead><tr><th>이름</th><th>날짜</th><th>출근</th><th>퇴근</th><th>총근무</th><th>잔업</th><th>기준</th><th>잔여</th></tr></thead>`;
+  const thead = `<thead><tr><th>이름</th><th>날짜</th><th>근퇴</th><th>출근</th><th>퇴근</th><th>총근무</th><th>잔업</th><th>잔여</th></tr></thead>`;
   if (!rows || !rows.length) return `<div class="att-table-wrap"><table class="att-table att-sum-table att-merged-table" id="attPrevTable">${thead}<tbody><tr class="att-empty-row"><td colspan="8">${esc(emptyMsg || '이전 기록이 없어요.')}</td></tr></tbody></table></div>`;
   const groups = new Map();
   for (const r of rows){
