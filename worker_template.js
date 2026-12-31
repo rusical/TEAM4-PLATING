@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.5";
-const TEAM4_UPDATE_NOTE = "긴급 사이렌 3회 → 2회(10초 간격) · 하단 메뉴바 흐림 제거 · 전용 좌/우 화살표(자동 표시·탭 이동) · 상단 ▲ 확장 패널(전체 메뉴 고정 순서 5열 그리드) · iOS 제스처 간섭 방지";
+const TEAM4_VERSION = "2026-12-31.6";
+const TEAM4_UPDATE_NOTE = "하단 메뉴바 개편 — 바 내부 좌/우 화살표 통합 · 칸 단위 스냅 스크롤(잘림 방지) · 메뉴바 자체 확장(1단 외 숨겨진 메뉴만 동일 크기·간격으로 표시)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
