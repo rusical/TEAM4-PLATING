@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.22";
-const TEAM4_UPDATE_NOTE = "관리자 전용 개별 메뉴(요약·그래프·로그) 추가 · 5종 곡선 그래프 · 변경 감사 로그 및 되돌리기";
+const TEAM4_VERSION = "2026-12-31.23";
+const TEAM4_UPDATE_NOTE = "관리자 전용 연차(잔여 자동 차감)·점검(설비·약품 교체 주기 D-day) 메뉴 추가";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -5028,6 +5028,284 @@ async function handleAdminAuditRevert(request, env, body, id) {
   return jsonResp({ ok: true, id, reverted_at: now, restored: true, target: log.target, log: auditRowToJson(newRow) });
 }
 
+/* ============================================================
+   2026-12-31.23: 관리자(admin) 전용 연차 · 점검 (admin_leave_allocations · admin_maint_items)
+   · 모든 /api/admin/leave* · /api/admin/maint* 는 isAdminPin(관리자 PIN 해시) 필수 — 무PIN · 틀린 PIN · 라인장 PIN 401
+   · 연차 사용일 = D1 team_attendance 의 연도별 leave_type — 연차(annual)=1일 · 오전/오후반차(am_half/pm_half · legacy 반차)=0.5일 자동 차감
+     휴가(vacation)·조퇴(early)·기타는 연차에서 빼고 otherLeave 로 따로 보여 준다(숨기지 않음)
+   · 점검 항목은 표가 완전히 비어 있을 때만(count 0) 샘플 6종을 시드한다(마지막 점검일 빈 값 = 미기록, 가짜 점검 기록 없음)
+   · 연차 부여 변경·점검 추가/수정/완료/삭제는 audit_logs(target 'leave' / 'maint') 에 best-effort 기록
+   ============================================================ */
+const ADMIN_EXTRA_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS admin_leave_allocations (year INTEGER NOT NULL, member TEXT NOT NULL, granted_days REAL NOT NULL DEFAULT 15, note TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL, PRIMARY KEY (year, member))",
+  "CREATE TABLE IF NOT EXISTS admin_maint_items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, area TEXT DEFAULT '', cycle_days INTEGER NOT NULL, last_done_date TEXT DEFAULT '', note TEXT DEFAULT '', sort_order INTEGER DEFAULT 0, updated_at INTEGER NOT NULL, created_at INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS idx_maint_sort ON admin_maint_items(sort_order, id)",
+];
+let adminExtraSchemaReady = false;
+let adminExtraSchemaPromise = null;
+async function ensureAdminExtraSchema(env) {
+  if (!dbReady(env)) return false;
+  if (adminExtraSchemaReady) return true;
+  if (!adminExtraSchemaPromise) {
+    adminExtraSchemaPromise = (async () => {
+      for (const sql of ADMIN_EXTRA_D1_SCHEMA) await env.DB.prepare(sql).run();
+      adminExtraSchemaReady = true;
+      return true;
+    })().catch(() => { adminExtraSchemaPromise = null; return false; });
+  }
+  return adminExtraSchemaPromise;
+}
+
+/* ---------- 연차 · 휴가 잔여 (연도별) ---------- */
+const ADM_LEAVE_DEFAULT_GRANTED = 15;
+/* 연차에서 차감하는 근태 구분 — 연차 1일 · 반차(오전/오후 · legacy '반차') 0.5일. 휴가·조퇴·기타는 otherLeave 로 분리 */
+const ADM_LEAVE_WEIGHT = { annual: 1, "연차": 1, am_half: 0.5, pm_half: 0.5, "반차": 0.5, "오전반차": 0.5, "오후반차": 0.5 };
+const ADM_LEAVE_LABEL = { annual: "연차", am_half: "오전반차", pm_half: "오후반차", "반차": "반차", "연차": "연차", "오전반차": "오전반차", "오후반차": "오후반차", vacation: "휴가", early: "조퇴" };
+function admRound2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+function admFmtDays(n) { const v = admRound2(n); return (Math.abs(v - Math.round(v)) < 0.001) ? String(Math.round(v)) : String(v); }
+function admParseYear(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 0;
+  const y = Math.round(n);
+  return (y >= 2000 && y <= 2100) ? y : 0;
+}
+function admDaysBetween(fromStr, toStr) {
+  const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fromStr || ""));
+  const b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(toStr || ""));
+  if (!a || !b) return null;
+  const da = Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]));
+  const db = Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3]));
+  return Math.round((db - da) / 86400000);
+}
+function admLeaveRawType(r) { return String((r && r.leave_type) || "").trim(); }
+function admLeaveKey(r) { return admLeaveRawType(r).toLowerCase(); }
+function admLeaveDaysOf(r) { const k = admLeaveKey(r); return Object.prototype.hasOwnProperty.call(ADM_LEAVE_WEIGHT, k) ? ADM_LEAVE_WEIGHT[k] : 0; }
+function admLeaveLabelOf(r) { const k = admLeaveKey(r); return ADM_LEAVE_LABEL[k] || admLeaveRawType(r) || "기타"; }
+
+async function buildAdminLeave(env, yearRaw) {
+  const today = kstDateStr();
+  const year = admParseYear(yearRaw) || Number(today.slice(0, 4));
+  const from = year + "-01-01", to = year + "-12-31";
+  let allocs = [];
+  try { const r = await env.DB.prepare("SELECT * FROM admin_leave_allocations WHERE year = ?").bind(year).all(); allocs = (r && r.results) || []; } catch (e) {}
+  const allocMap = new Map();
+  for (const a of allocs) { const nm = String(a.member || "").trim(); if (nm) allocMap.set(nm, a); }
+  let attRows = [];
+  try {
+    await ensureAttendanceSchema(env);
+    const r = await env.DB.prepare("SELECT work_date, name, leave_type FROM team_attendance WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, id ASC").bind(from, to).all();
+    attRows = (r && r.results) || [];
+  } catch (e) {}
+  /* 명단 = 활성 로스터(불량 작성자 동기화) → 부여 기록 → 근퇴 기록 순 — 어느 쪽도 빠지지 않게 합친다 */
+  const order = [];
+  const lineOf = new Map();
+  const addName = (nm, line) => { const n = String(nm || "").trim(); if (!n || lineOf.has(n)) return; lineOf.set(n, String(line || "")); order.push(n); };
+  try { const au = await readDefectAuthors(env); for (const a of ((au && au.authors) || [])) addName(a && a.name, a && a.line); } catch (e) {}
+  for (const a of allocs) addName(a.member, "");
+  for (const r of attRows) addName(r.name, "");
+  const byName = new Map();
+  for (const nm of order) byName.set(nm, { name: nm, line: lineOf.get(nm) || "", alloc: allocMap.get(nm) || null, used: 0, records: [], other: [] });
+  for (const r of attRows) {
+    const raw = admLeaveRawType(r);
+    if (!raw) continue;
+    const m = byName.get(String(r.name || "").trim());
+    if (!m) continue;
+    const date = String(r.work_date || "");
+    const days = admLeaveDaysOf(r);
+    if (days > 0) {
+      m.used = admRound2(m.used + days);
+      m.records.push({ date, type: admLeaveKey(r), label: admLeaveLabelOf(r), days });
+    } else {
+      m.other.push({ date, type: admLeaveKey(r), label: admLeaveLabelOf(r) });
+    }
+  }
+  const members = order.map((nm) => {
+    const m = byName.get(nm);
+    const alloc = m.alloc;
+    const granted = (alloc && Number.isFinite(Number(alloc.granted_days))) ? admRound2(Number(alloc.granted_days)) : ADM_LEAVE_DEFAULT_GRANTED;
+    const used = admRound2(m.used);
+    m.records.sort((a, b) => (a.date < b.date ? 1 : (a.date > b.date ? -1 : 0)));
+    m.other.sort((a, b) => (a.date < b.date ? 1 : (a.date > b.date ? -1 : 0)));
+    return {
+      name: m.name, line: m.line, granted, used, remaining: admRound2(granted - used),
+      note: alloc ? String(alloc.note || "") : "", hasAllocation: !!alloc,
+      records: m.records, otherLeave: m.other.length, otherLeaveRecords: m.other,
+    };
+  });
+  const totalGranted = admRound2(members.reduce((s, m) => s + m.granted, 0));
+  const totalUsed = admRound2(members.reduce((s, m) => s + m.used, 0));
+  const totalRemaining = admRound2(totalGranted - totalUsed);
+  const summary = { totalGranted, totalUsed, totalRemaining, memberCount: members.length };
+  return { year, today, defaultGranted: ADM_LEAVE_DEFAULT_GRANTED, members, summary, totalGranted, totalUsed, totalRemaining };
+}
+async function handleAdminLeavePut(request, env, body) {
+  if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "연차 저장소를 사용할 수 없어요" }, 503);
+  const b = body || {};
+  const year = admParseYear(b.year);
+  if (!year) return jsonResp({ ok: false, message: "연도를 확인해 주세요" }, 400);
+  const member = cleanStr(b.member, 30);
+  if (!member) return jsonResp({ ok: false, message: "이름을 확인해 주세요" }, 400);
+  const gRaw = Number(b.grantedDays !== undefined ? b.grantedDays : b.granted_days);
+  if (!Number.isFinite(gRaw) || gRaw < 0 || gRaw > 366) return jsonResp({ ok: false, message: "부여 일수는 0~366 사이 숫자로 넣어 주세요" }, 400);
+  const granted = admRound2(gRaw);
+  const note = cleanStr(b.note, 200);
+  let prev = null;
+  try { prev = await env.DB.prepare("SELECT * FROM admin_leave_allocations WHERE year = ? AND member = ?").bind(year, member).first(); } catch (e) {}
+  const now = Date.now();
+  if (prev) {
+    await env.DB.prepare("UPDATE admin_leave_allocations SET granted_days = ?, note = ?, updated_at = ? WHERE year = ? AND member = ?").bind(granted, note, now, year, member).run();
+  } else {
+    await env.DB.prepare("INSERT INTO admin_leave_allocations (year, member, granted_days, note, updated_at) VALUES (?,?,?,?,?)").bind(year, member, granted, note, now).run();
+  }
+  const before = prev ? { granted: admRound2(Number(prev.granted_days)), note: String(prev.note || "") } : null;
+  const after = { granted, note };
+  const prevG = before ? before.granted : ADM_LEAVE_DEFAULT_GRANTED;
+  try {
+    await recordAudit(env, request, body, {
+      action: prev ? "update" : "create", target: "leave", targetId: year + ":" + member,
+      summary: "연차 " + member + " " + year + " 부여 " + admFmtDays(prevG) + "→" + admFmtDays(granted) + "일" + (note ? (" · " + note) : ""),
+      before, after,
+    });
+  } catch (e) {}
+  const data = await buildAdminLeave(env, year);
+  const item = (data.members || []).find((m) => m.name === member) || { name: member, granted, used: 0, remaining: granted, note, hasAllocation: true, records: [], otherLeave: 0, otherLeaveRecords: [] };
+  return jsonResp({ ok: true, year, member, granted, note, item });
+}
+
+/* ---------- 설비 점검 · 교체 주기 (타이머 · D-day) ---------- */
+const ADM_MAINT_SEED = [
+  { name: "필터 교체", area: "공통", cycle_days: 14, note: "샘플 · 수정·삭제 가능" },
+  { name: "히터 점검", area: "공통", cycle_days: 30, note: "샘플 · 수정·삭제 가능" },
+  { name: "정류기 점검", area: "공통", cycle_days: 30, note: "샘플 · 수정·삭제 가능" },
+  { name: "전극 점검", area: "공통", cycle_days: 30, note: "샘플 · 수정·삭제 가능" },
+  { name: "건욕·용액 교체", area: "공통", cycle_days: 90, note: "샘플 · 수정·삭제 가능" },
+  { name: "배기·덕트 점검", area: "공통", cycle_days: 90, note: "샘플 · 수정·삭제 가능" },
+];
+const ADM_MAINT_SEED_KEY = "admin_maint_seeded";   // 한 번 시드하면 기록 — 관리자가 전부 지워도 샘플이 다시 살아나지 않는다
+async function admMaintSeedIfEmpty(env) {
+  try {
+    const c = await env.DB.prepare("SELECT COUNT(*) AS c FROM admin_maint_items").first();
+    if (Number((c && c.c) || 0) > 0) return false;
+    let seededOnce = "";
+    try { seededOnce = String((await getAppSetting(env, ADM_MAINT_SEED_KEY)) || ""); } catch (e) {}
+    if (seededOnce === "1") return false;
+    const now = Date.now();
+    let i = 0;
+    for (const s of ADM_MAINT_SEED) {
+      await env.DB.prepare("INSERT INTO admin_maint_items (name, area, cycle_days, last_done_date, note, sort_order, updated_at, created_at) VALUES (?,?,?,?,?,?,?,?)")
+        .bind(s.name, s.area, s.cycle_days, "", s.note, i++, now, now).run();
+    }
+    try { await setAppSetting(env, ADM_MAINT_SEED_KEY, "1"); } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
+function admMaintStateOf(dDay) { return dDay === null ? "unset" : (dDay < 0 ? "overdue" : (dDay <= 7 ? "dueSoon" : "ok")); }
+function admMaintJson(r, today) {
+  const last = validDateStr(r.last_done_date) ? String(r.last_done_date) : "";
+  const cycle = Math.max(1, Math.round(Number(r.cycle_days) || 0));
+  const nextDueDate = last ? chemAddDays(last, cycle) : null;
+  const dDay = last ? admDaysBetween(today, nextDueDate) : null;
+  return {
+    id: Number(r.id) || 0, name: String(r.name || ""), area: String(r.area || ""), cycle_days: cycle,
+    last_done_date: last, note: String(r.note || ""), sort_order: Number(r.sort_order) || 0,
+    updated_at: Number(r.updated_at) || 0, created_at: Number(r.created_at) || 0,
+    nextDueDate, dDay, state: admMaintStateOf(dDay),
+  };
+}
+async function buildAdminMaint(env) {
+  const today = kstDateStr();
+  const seeded = await admMaintSeedIfEmpty(env);
+  const r = await env.DB.prepare("SELECT * FROM admin_maint_items ORDER BY sort_order ASC, id ASC").all();
+  const items = ((r && r.results) || []).map((x) => admMaintJson(x, today));
+  const summary = { total: items.length, overdue: 0, dueSoon: 0, ok: 0, unset: 0 };
+  for (const it of items) summary[it.state] = (summary[it.state] || 0) + 1;
+  return { today, seeded, items, summary };
+}
+function admMaintParseFields(body, existing) {
+  const src = body || {};
+  const has = (k) => Object.prototype.hasOwnProperty.call(src, k) && src[k] !== undefined;
+  const name = has("name") ? cleanStr(src.name, 60) : (existing ? String(existing.name || "") : "");
+  if (!name) return { error: "항목명을 넣어 주세요" };
+  const area = has("area") ? cleanStr(src.area, 40) : (existing ? String(existing.area || "") : "");
+  const cyRaw = has("cycle_days") ? src.cycle_days : (has("cycleDays") ? src.cycleDays : (existing ? existing.cycle_days : 30));
+  const cy = Number(cyRaw);
+  if (!Number.isFinite(cy) || cy < 1 || cy > 3650) return { error: "주기는 1~3650일 사이 숫자로 넣어 주세요" };
+  const cycle_days = Math.round(cy);
+  const ldRaw = has("last_done_date") ? src.last_done_date : (has("lastDoneDate") ? src.lastDoneDate : (existing ? existing.last_done_date : ""));
+  const ld = cleanStr(ldRaw, 10);
+  if (ld && !validDateStr(ld)) return { error: "마지막 점검일은 YYYY-MM-DD 형식으로 넣어 주세요" };
+  const note = has("note") ? cleanStr(src.note, 200) : (existing ? String(existing.note || "") : "");
+  const soRaw = has("sort_order") ? src.sort_order : (existing ? existing.sort_order : undefined);
+  const soN = Number(soRaw);
+  const sort_order = (soRaw === undefined || soRaw === null || soRaw === "" || !Number.isFinite(soN)) ? (existing ? (Number(existing.sort_order) || 0) : 0) : Math.round(soN);
+  return { name, area, cycle_days, last_done_date: ld, note, sort_order };
+}
+async function handleAdminMaintCreate(request, env, body) {
+  if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "점검 저장소를 사용할 수 없어요" }, 503);
+  const f = admMaintParseFields(body, null);
+  if (f.error) return jsonResp({ ok: false, message: f.error }, 400);
+  const now = Date.now();
+  const r = await env.DB.prepare("INSERT INTO admin_maint_items (name, area, cycle_days, last_done_date, note, sort_order, updated_at, created_at) VALUES (?,?,?,?,?,?,?,?)")
+    .bind(f.name, f.area, f.cycle_days, f.last_done_date, f.note, f.sort_order, now, now).run();
+  const id = Number(r && r.meta && r.meta.last_row_id) || 0;
+  const row = await env.DB.prepare("SELECT * FROM admin_maint_items WHERE id = ?").bind(id).first();
+  const today = kstDateStr();
+  const item = admMaintJson(row, today);
+  try {
+    await recordAudit(env, request, body, { action: "create", target: "maint", targetId: String(id), summary: "점검 항목 추가 · " + f.name + " (" + f.cycle_days + "일)", before: null, after: item });
+  } catch (e) {}
+  const data = await buildAdminMaint(env);
+  return jsonResp(Object.assign({ ok: true, item }, { summary: data.summary, today }), 201);
+}
+async function handleAdminMaintUpdate(request, env, body, id) {
+  if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "점검 저장소를 사용할 수 없어요" }, 503);
+  const cur = await env.DB.prepare("SELECT * FROM admin_maint_items WHERE id = ?").bind(id).first();
+  if (!cur) return jsonResp({ ok: false, message: "점검 항목을 찾을 수 없어요" }, 404);
+  const f = admMaintParseFields(body, cur);
+  if (f.error) return jsonResp({ ok: false, message: f.error }, 400);
+  const now = Date.now();
+  await env.DB.prepare("UPDATE admin_maint_items SET name = ?, area = ?, cycle_days = ?, last_done_date = ?, note = ?, sort_order = ?, updated_at = ? WHERE id = ?")
+    .bind(f.name, f.area, f.cycle_days, f.last_done_date, f.note, f.sort_order, now, id).run();
+  const row = await env.DB.prepare("SELECT * FROM admin_maint_items WHERE id = ?").bind(id).first();
+  const today = kstDateStr();
+  const before = admMaintJson(cur, today);
+  const item = admMaintJson(row, today);
+  try {
+    await recordAudit(env, request, body, { action: "update", target: "maint", targetId: String(id), summary: "점검 항목 수정 · " + f.name + " (" + f.cycle_days + "일" + (f.last_done_date ? (" · 마지막 " + f.last_done_date) : "") + ")", before, after: item });
+  } catch (e) {}
+  const data = await buildAdminMaint(env);
+  return jsonResp(Object.assign({ ok: true, item }, { summary: data.summary, today }));
+}
+async function handleAdminMaintDone(request, env, body, id) {
+  if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "점검 저장소를 사용할 수 없어요" }, 503);
+  const cur = await env.DB.prepare("SELECT * FROM admin_maint_items WHERE id = ?").bind(id).first();
+  if (!cur) return jsonResp({ ok: false, message: "점검 항목을 찾을 수 없어요" }, 404);
+  const today = kstDateStr();
+  const b = body || {};
+  const dIn = cleanStr(b.date !== undefined ? b.date : b.last_done_date, 10);
+  const date = validDateStr(dIn) ? dIn : today;
+  const now = Date.now();
+  await env.DB.prepare("UPDATE admin_maint_items SET last_done_date = ?, updated_at = ? WHERE id = ?").bind(date, now, id).run();
+  const row = await env.DB.prepare("SELECT * FROM admin_maint_items WHERE id = ?").bind(id).first();
+  const item = admMaintJson(row, today);
+  try {
+    await recordAudit(env, request, body, { action: "update", target: "maint", targetId: String(id), summary: "점검 완료 · " + String(cur.name || "") + " (" + date + ")", before: { last_done_date: String(cur.last_done_date || "") }, after: { last_done_date: date } });
+  } catch (e) {}
+  const data = await buildAdminMaint(env);
+  return jsonResp(Object.assign({ ok: true, item }, { summary: data.summary, today }));
+}
+async function handleAdminMaintDelete(request, env, body, id) {
+  if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "점검 저장소를 사용할 수 없어요" }, 503);
+  const cur = await env.DB.prepare("SELECT * FROM admin_maint_items WHERE id = ?").bind(id).first();
+  if (!cur) return jsonResp({ ok: false, message: "점검 항목을 찾을 수 없어요" }, 404);
+  await env.DB.prepare("DELETE FROM admin_maint_items WHERE id = ?").bind(id).run();
+  try {
+    await recordAudit(env, request, body, { action: "delete", target: "maint", targetId: String(id), summary: "점검 항목 삭제 · " + String(cur.name || "") + " (" + Number(cur.cycle_days) + "일)", before: admMaintJson(cur, kstDateStr()), after: null });
+  } catch (e) {}
+  const data = await buildAdminMaint(env);
+  return jsonResp(Object.assign({ ok: true, id }, { summary: data.summary, today: data.today }));
+}
+
 /* ---------- /api/admin/summary — 실시간 1화면 요약 ---------- */
 async function buildAdminSummary(env) {
   const today = kstDateStr();
@@ -6434,6 +6712,50 @@ export default {
       if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       return await handleAdminAuditRevert(request, env, body, Number(admRevertM[1]));
+    }
+    /* ---------- 2026-12-31.23: 관리자(admin) 전용 연차 · 점검 API — 전부 관리자 PIN 해시 필수(무PIN · 틀린 PIN · 라인장 401) ---------- */
+    if (p === "/api/admin/leave" && request.method === "GET") {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "연차 저장소를 사용할 수 없어요" }, 503);
+      return jsonResp(Object.assign({ ok: true }, await buildAdminLeave(env, url.searchParams.get("year"))));
+    }
+    if (p === "/api/admin/leave" && (request.method === "PUT" || request.method === "POST")) {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return await handleAdminLeavePut(request, env, body);
+    }
+    if (p === "/api/admin/maint" && request.method === "GET") {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "점검 저장소를 사용할 수 없어요" }, 503);
+      return jsonResp(Object.assign({ ok: true }, await buildAdminMaint(env)));
+    }
+    if (p === "/api/admin/maint" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return await handleAdminMaintCreate(request, env, body);
+    }
+    const admMaintDoneM = /^\/api\/admin\/maint\/(\d+)\/done$/.exec(p);
+    if (admMaintDoneM && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return await handleAdminMaintDone(request, env, body, Number(admMaintDoneM[1]));
+    }
+    const admMaintIdM = /^\/api\/admin\/maint\/(\d+)$/.exec(p);
+    if (admMaintIdM && request.method === "PUT") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return await handleAdminMaintUpdate(request, env, body, Number(admMaintIdM[1]));
+    }
+    if (admMaintIdM && request.method === "DELETE") {
+      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return await handleAdminMaintDelete(request, env, null, Number(admMaintIdM[1]));
     }
     if (p === "/api/admin" || p.startsWith("/api/admin/")) {
       if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);

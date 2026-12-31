@@ -316,3 +316,31 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_target ON audit_logs(target, created_at DESC);
+
+-- 2026-12-31.23: 관리자 전용 '연차'(연도별 부여 일수 · 사용/잔여 자동 계산) — worker_template.js ensureAdminExtraSchema() 가 첫 요청 시 동일 문장을 자동 실행한다.
+-- granted_days = 연간 부여 일수(기본 15 · 관리자 수정) · used 는 team_attendance.leave_type 에서 자동 계산(annual=1일 · am_half/pm_half/legacy 반차=0.5일 · 휴가·조퇴는 otherLeave 로 분리)
+-- PUT /api/admin/leave · GET /api/admin/leave?year=2026 — 전부 관리자 PIN 해시(isAdminPin) 필수 · 변경은 audit_logs(target 'leave') 에 기록
+CREATE TABLE IF NOT EXISTS admin_leave_allocations (
+  year INTEGER NOT NULL,
+  member TEXT NOT NULL,
+  granted_days REAL NOT NULL DEFAULT 15,
+  note TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (year, member)
+);
+
+-- 2026-12-31.23: 관리자 전용 '점검'(설비 점검·교체 주기 타이머) — worker_template.js ensureAdminExtraSchema() 가 첫 요청 시 동일 문장을 자동 실행한다.
+-- cycle_days = 주기(일) · last_done_date = 마지막 점검일(빈 값 = 미기록 · 가짜 점검 기록 없음) · 다음 예정일 = last_done_date + cycle_days · D-day 는 KST 오늘 기준
+-- 표가 비어 있으면 샘플 6종을 한 번만 시드(app_settings 'admin_maint_seeded') · POST/PUT/POST :id/done/DELETE 모두 관리자 PIN 해시(isAdminPin) 필수 · audit_logs(target 'maint')
+CREATE TABLE IF NOT EXISTS admin_maint_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  area TEXT DEFAULT '',
+  cycle_days INTEGER NOT NULL,
+  last_done_date TEXT DEFAULT '',
+  note TEXT DEFAULT '',
+  sort_order INTEGER DEFAULT 0,
+  updated_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_maint_sort ON admin_maint_items(sort_order, id);
