@@ -9,8 +9,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.11";
-const TEAM4_UPDATE_NOTE = "상단 알림 배지 카운트에 팀 채팅 안 읽은 메시지 수 포함 (업데이트 공지 제외 유지)";
+const TEAM4_VERSION = "2026-12-31.12";
+const TEAM4_UPDATE_NOTE = "은판 무게 산정 2027-01-01 신규 공식 적용(직전 측정+추가−현 측정, 2026년 마지막 기록 연계) · 무게/추가/총무게 직접 수정 지원";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -2930,11 +2930,24 @@ function normalizeSilverPlate(r) {
     updated_at: String(r.updated_at || ""),
   };
 }
-// 2026-12-30.12: 사용량 규칙 — 날짜 오름차순으로 각 행의 직전 기준값(prevBase = prev.total_kg > 0 ? prev.total_kg : prev.weight_kg)과
-// 이번 측정 무게(weight_kg)의 차이 diff = round2(prevBase − currMeasured).
+// 2026-12-30.12: 사용량 규칙 — 날짜 오름차순으로 각 행의 직전 기준값(prevBase)과 이번 측정 무게(weight_kg)의 차이 diff = round2(prevBase − currMeasured).
 //   diff >= 0 → 사용량 = diff kg · diff < 0 (무게 증가 = 은판 추가) → 증가분 제외 사용량 0.00 kg (usage_increased: true)
+//   2026-12-31.12: 2027-01-01 이후 기록은 새 공식(직전 기록의 added_kg > 0 → weight+added, 아니면 total_kg > 0 ? total_kg : weight_kg),
+//     2026-12-31 이하 기록은 기존 공식(total_kg > 0 ? total_kg : weight_kg) 그대로 — 2027 첫 기록은 2026년 마지막 기록에서 이어진다.
 // 가장 오래된 날짜는 null(—). 월별 사용량(usage_kg 합계 · 측정 건수 · 최신 월 우선) + 총합도 함께 반환.
 function spRound2(v) { return Math.round((Number(v) || 0) * 100) / 100; }
+// 2026-12-31.12: 은판 사용량 기준값(직전 기록 → 기준 무게)
+function spPrevBaseFor(prev, curDate) {
+  if (!prev) return NaN;
+  const w = Number(prev.weight_kg);
+  const newRule = String(curDate || "") >= "2027-01-01";
+  if (newRule) {
+    const a = (prev.added_kg === null || prev.added_kg === undefined || String(prev.added_kg) === "") ? NaN : Number(prev.added_kg);
+    if (Number.isFinite(a) && a > 0 && Number.isFinite(w)) return Math.round((w + a) * 1000) / 1000;
+  }
+  const t = (prev.total_kg === null || prev.total_kg === undefined || String(prev.total_kg) === "") ? NaN : Number(prev.total_kg);
+  return (Number.isFinite(t) && t > 0) ? t : w;
+}
 function silverPlateWithUsage(rows) {
   const asc = (rows || []).map(normalizeSilverPlate).filter(Boolean).sort((a, b) => a.log_date.localeCompare(b.log_date));
   const out = [];
@@ -2943,7 +2956,7 @@ function silverPlateWithUsage(rows) {
     let usage = null, increased = false;
     if (i > 0) {
       const prev = asc[i - 1];
-      const base = (prev.total_kg !== null && prev.total_kg !== undefined && Number(prev.total_kg) > 0) ? Number(prev.total_kg) : Number(prev.weight_kg);
+      const base = spPrevBaseFor(prev, cur.log_date);
       if (Number.isFinite(base) && Number.isFinite(Number(cur.weight_kg))) {
         const diff = spRound2(base - Number(cur.weight_kg));
         if (diff >= 0) usage = diff;
@@ -2983,12 +2996,15 @@ function validateSilverPlateBody(b) {
     added_kg = Math.round(a * 1000) / 1000;
   }
   const tRaw = b.total_kg !== undefined ? b.total_kg : b.total;
+  // 2026-12-31.12: 총 무게는 사용자가 보낸 값을 그대로 저장 — total_kg 키가 아예 없을 때만(구버전 클라이언트) added 가 있으면 weight+added 로 자동 채움
+  //   키가 있는데 빈값/null 이면 사용자가 비운 것이므로 null 로 저장한다(자동 계산으로 되살리지 않음)
+  const tProvided = (b.total_kg !== undefined && b.total_kg !== null) || (b.total !== undefined && b.total !== null) || Object.prototype.hasOwnProperty.call(b, 'total_kg') || Object.prototype.hasOwnProperty.call(b, 'total');
   let total_kg = null;
   if (tRaw !== null && tRaw !== undefined && String(tRaw).trim() !== "") {
     const t = Number(tRaw);
     if (!Number.isFinite(t) || t < 0 || t > 100000) return { error: "총 무게(kg)는 0 이상의 숫자여야 해요" };
     total_kg = Math.round(t * 1000) / 1000;
-  } else if (added_kg !== null) {
+  } else if (!tProvided && added_kg !== null) {
     total_kg = Math.round((weight_kg + added_kg) * 1000) / 1000;
   }
   // 2026-12-30.12: 특이사항(note) 삭제 — 새로 저장·수정할 때도 note 는 항상 ''

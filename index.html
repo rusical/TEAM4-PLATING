@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.11">
+<meta name="team4-version" content="2026-12-31.12">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=20261225">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png?v=20261225">
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js" defer></script>
@@ -2376,7 +2376,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.11';   // 2026-12-31.11: 알림 배지 카운트에 팀 채팅 안 읽은 메시지 수 포함 (업데이트 공지 제외 유지)
+const TEAM4_VERSION = '2026-12-31.12';   // 2026-12-31.12: 은판 무게 산정 2027-01-01 신규 공식(직전 측정+추가−현 측정 · 2026년 마지막 기록 연계) · 무게/추가/총무게 직접 수정
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -14947,7 +14947,10 @@ async function saveChemTankModal(){
 
 /* ---------- 2026-12-30.6: 은판 무게 기록 모달 (D1 silver_plate_logs · 25건 초기 시드 · 사용량 자동 계산) ----------
    2026-12-30.12: 특이사항(note) 입력·열 삭제 · 추가 무게 라벨 정리 · 은판 1개 3,204g 안내
-   사용량 = 직전 기준값(prev.total_kg > 0 ? total_kg : weight_kg) − 이번 측정 무게(weight_kg) · round2
+   사용량 = 직전 기준값 − 이번 측정 무게(weight_kg) · round2
+   2026-12-31.12: 2027-01-01 이후 기록은 새 공식 — 직전 기록의 추가 무게(added_kg > 0)가 있으면 (직전 측정 무게 + 추가 무게), 없으면 (직전 총 무게 > 0 ? 총 무게 : 측정 무게)
+     · 2026-12-31 이하 기록은 기존 공식 그대로(직전 total_kg > 0 ? total_kg : weight_kg) · 2027 첫 기록은 2026년 마지막 기록에서 이어받는다
+     · 무게 · 추가 무게 · 총 무게 3칸 모두 직접 수정 가능(직접 넣은 총 무게는 자동 계산이 덮어쓰지 않음 · 비우면 null 로 저장)
    무게가 늘면(은판 추가) 증가분을 사용량에서 제외 → 0.00 kg (증가 표시) · 월별 사용량 표 추가 ---------- */
 function spFmt(v){ const n = Number(v); if (v === null || v === undefined || v === '' || !Number.isFinite(n)) return '—'; return String(Math.round(n * 1000) / 1000); }
 function spFmt2(v){ const n = Number(v); return Number.isFinite(n) ? n.toFixed(2) : '0.00'; }
@@ -14955,6 +14958,7 @@ function spUsageFor(logs, date, weight){
   // 2026-12-30.12: 반환 { usage, increased, increase } 또는 null(가장 오래된 날 · 빈값)
   //   diff = round2(prevBase − weight) · diff >= 0 → 사용량 diff · diff < 0(증가=은판 추가) → 사용량 0 · increased=true · increase=증가분
   //   2026-12-31.7: 증가분(increase)은 사용량 계산에 쓰지 않고 '추가' 열의 자동 증가 표시(+20.79)에만 사용 — 합계 100% 그대로
+  //   2026-12-31.12: 기준값(prevBase)은 spPrevBaseFor — 2027-01-01 이후 날짜는 새 공식, 2026-12-31 이하는 기존 공식
   const w = Number(weight);
   if (!date || String(weight) === '' || !Number.isFinite(w)) return null;
   let prev = null;
@@ -14963,13 +14967,33 @@ function spUsageFor(logs, date, weight){
     if (!prev || l.log_date > prev.log_date) prev = l;
   }
   if (!prev) return null;
-  const base = (prev.total_kg !== null && prev.total_kg !== undefined && Number(prev.total_kg) > 0) ? Number(prev.total_kg) : Number(prev.weight_kg);
+  const base = spPrevBaseFor(prev, date);
   if (!Number.isFinite(base)) return null;
   const diff = Math.round((base - w) * 100) / 100;
   if (diff >= 0) return { usage: diff, increased: false, increase: 0 };
   return { usage: 0, increased: true, increase: Math.round((w - base) * 100) / 100 };
 }
+// 2026-12-31.12: 은판 사용량 기준값(직전 기록 → 기준 무게)
+//   새 공식(기록 날짜 >= 2027-01-01): prev.added_kg > 0 → (prev.weight_kg + prev.added_kg) · 아니면 (prev.total_kg > 0 ? total_kg : weight_kg)
+//   기존 공식(기록 날짜 <= 2026-12-31): prev.total_kg > 0 ? total_kg : weight_kg — 2026년 합계는 그대로
+function spPrevBaseFor(prev, curDate){
+  if (!prev) return NaN;
+  const w = Number(prev.weight_kg);
+  const newRule = String(curDate || '') >= '2027-01-01';
+  if (newRule){
+    const a = (prev.added_kg === null || prev.added_kg === undefined || String(prev.added_kg) === '') ? NaN : Number(prev.added_kg);
+    if (Number.isFinite(a) && a > 0 && Number.isFinite(w)) return Math.round((w + a) * 1000) / 1000;
+  }
+  const t = (prev.total_kg === null || prev.total_kg === undefined || String(prev.total_kg) === '') ? NaN : Number(prev.total_kg);
+  return (Number.isFinite(t) && t > 0) ? t : w;
+}
 const SP_PAGE_SIZE = 10;   // 2026-12-31.7: 은판 무게 기록 10행 고정 페이지
+// 2026-12-31.12: 모달 미리보기용 — 수정 중인 기록 자신은 직전 기록에서 제외(날짜를 옮겨도 자기 자신과 비교하지 않는다)
+function spPreviewUsage(logs, m){
+  if (!m) return null;
+  const list = (logs || []).filter(l => !(m.id && l && Number(l.id) === Number(m.id)));
+  return spUsageFor(list, m.log_date, m.weight_kg);
+}
 function spShortDate(ds){ const s = String(ds || ''); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(2) : s; }
 function spMonthly(logs){
   // 서버 monthly 우선 · 없으면 로그에서 월별 합계 계산 (최신 월 우선)
@@ -14988,7 +15012,7 @@ function spMonthly(logs){
   return { monthly, total: { usage_kg: Math.round(monthly.reduce((s, m) => s + m.usage_kg, 0) * 100) / 100, count: monthly.reduce((s, m) => s + m.count, 0) } };
 }
 async function silverLoad(force){
-  if (CHEM.silverLoading) return;
+  if (CHEM.silverLoading && !force) return;   // 2026-12-31.12: 저장 직후 강제 새로고침은 진행 중 로드가 있어도 다시 불러온다
   CHEM.silverLoading = true;
   try {
     const res = await fetch('/api/chem/silver-plate', { cache: 'no-store' });
@@ -15025,18 +15049,21 @@ function spGrab(){
 }
 function spRefreshPreview(){
   const m = CHEM.silverModal; if (!m) return;
-  const u = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
+  const u = spPreviewUsage(CHEM.silverLogs, m);
   const uv = $('#spUsageVal'); if (uv) uv.textContent = (u === null) ? '—' : (spFmt2(u.usage) + ' kg');
   const w = Number(m.weight_kg), a = Number(m.added_kg);
   const tot = $('#spTotal');
+  // 2026-12-31.12: 총 무게는 사용자가 직접 고치기 전(totalTouched=false)일 때만 weight + added 로 자동 갱신 · 비면 빈칸 유지
   if (tot && !m.totalTouched){
-    if (String(m.added_kg || '') !== '' && Number.isFinite(w) && Number.isFinite(a)) tot.value = spFmt(Math.round((w + a) * 1000) / 1000);
+    if (String(m.weight_kg || '') !== '' && String(m.added_kg || '') !== '' && Number.isFinite(w) && Number.isFinite(a)) {
+      tot.value = spFmt(Math.round((w + a) * 1000) / 1000); m.total_kg = tot.value;
+    } else { tot.value = ''; m.total_kg = ''; }
   }
 }
 function drawSilverPlateModal(){
   const host = $('#chemModalHost'); const m = CHEM.silverModal; if (!host || !m) return;
   const logs = (CHEM.silverLogs || []).slice().sort((a, b) => String(b.log_date).localeCompare(String(a.log_date)));
-  const u0 = spUsageFor(CHEM.silverLogs, m.log_date, m.weight_kg);
+  const u0 = spPreviewUsage(CHEM.silverLogs, m);   // 2026-12-31.12: 2027-01-01 이후 날짜는 새 공식으로 미리보기
   // 2026-12-31.7: 10행 고정 페이지네이션 — 안쪽 세로 스크롤 없이 ◀ 1 / N ▶ 으로 넘긴다
   const pageCount = Math.max(1, Math.ceil(logs.length / SP_PAGE_SIZE));
   const page = Math.min(Math.max(1, Number(CHEM.silverPage) || 1), pageCount);
@@ -15132,8 +15159,10 @@ function drawSilverPlateModal(){
   for (const id of ['spWeight', 'spAdded', 'spTotal']){
     const el = $('#' + id); if (!el) continue;
     el.addEventListener('input', () => {
-      if (id === 'spTotal') CHEM.silverModal.totalTouched = String(el.value || '').trim() !== '';
-      spGrab(); spRefreshPreview();
+      spGrab();
+      // 2026-12-31.12: 총 무게 칸을 직접 고치면(비우는 것 포함) 그 뒤로는 자동 계산(weight+added)이 덮어쓰지 않는다
+      if (id === 'spTotal') CHEM.silverModal.totalTouched = true;
+      spRefreshPreview();
     });
   }
   if ($('#spDate')) $('#spDate').addEventListener('change', () => { spGrab(); spRefreshPreview(); });
@@ -15141,7 +15170,13 @@ function drawSilverPlateModal(){
     const id = Number(btn.dataset.spEdit) || 0;
     const l = (CHEM.silverLogs || []).find(x => Number(x.id) === id);
     if (!l) return;
-    CHEM.silverModal = { id: Number(l.id) || 0, log_date: l.log_date || '', weight_kg: spFmt(l.weight_kg) === '—' ? '' : String(l.weight_kg), added_kg: (l.added_kg === null || l.added_kg === undefined) ? '' : String(l.added_kg), total_kg: (l.total_kg === null || l.total_kg === undefined) ? '' : String(l.total_kg), totalTouched: (l.total_kg !== null && l.total_kg !== undefined) };
+    // 2026-12-31.12: 무게 · 추가 무게 · 총 무게 3칸 모두 자유롭게 수정 — 저장된 총 무게가 자동값(weight+added)이면 수정 때 다시 자동 계산, 직접 넣은 값이면 그대로 유지
+    const ew = spFmt(l.weight_kg) === '—' ? '' : String(l.weight_kg);
+    const ea = (l.added_kg === null || l.added_kg === undefined) ? '' : String(l.added_kg);
+    const et = (l.total_kg === null || l.total_kg === undefined) ? '' : String(l.total_kg);
+    const autoT = (ea !== '' && ew !== '') ? Math.round((Number(ew) + Number(ea)) * 1000) / 1000 : null;
+    const totalTouched = et !== '' && !(autoT !== null && Math.abs(Number(et) - autoT) < 0.0005);
+    CHEM.silverModal = { id: Number(l.id) || 0, log_date: l.log_date || '', weight_kg: ew, added_kg: ea, total_kg: et, totalTouched: totalTouched };
     CHEM.silverErr = '';
     drawSilverPlateModal();
   }));
