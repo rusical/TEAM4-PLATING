@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2026-12-31.14">
+<meta name="team4-version" content="2026-12-31.15">
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-light-512.png?v=2026123114">
@@ -467,6 +467,10 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 /* 2026-12-29.13: 하단 메뉴 아이콘 = 컬러 채움 SVG (글자 위 · 24px / ≤380px 22px) — 2026-12-31.6 확장 칸(.tabexpand-item)도 같은 크기 */
 .tabbtn svg,.tabexpand-item svg{width:24px;height:24px;flex:0 0 auto;display:block;overflow:visible;stroke-width:1.3;}
 @media (max-width:380px){ .tabbtn svg,.tabexpand-item svg{width:22px;height:22px;} }
+/* 2026-12-31.15: 하단 알림(팀 채팅) 탭 파랑 배지(#2563eb) — 아이콘 우상단 · 1열 .tabbtn 과 확장 패널 .tabexpand-item 둘 다 동일 · 0 이면 hidden */
+.tabbtn .tab-chat-badge,.tabexpand-item .tab-chat-badge{position:absolute;top:2px;left:calc(50% + 5px);min-width:15px;height:15px;padding:0 3px;box-sizing:border-box;border-radius:999px;background:#2563eb;color:#ffffff;border:1.5px solid var(--tabbar-bg);font-size:9.5px;font-weight:900;line-height:12px;text-align:center;letter-spacing:-.02em;pointer-events:none;font-variant-numeric:tabular-nums;z-index:2;display:block;}
+.tabbtn .tab-chat-badge.hidden,.tabexpand-item .tab-chat-badge.hidden{display:none!important;}
+.tabbtn.active .tab-chat-badge,.tabexpand-item.active .tab-chat-badge{color:#ffffff;font-weight:900;}
 @media (prefers-reduced-motion: reduce){ .tabbtn:active{transform:none;} .tabexpand-item:active{transform:none;} }
 
 /* 2026-12-30.2: 옵션 — 하단 메뉴 1열 표시 개수(1~7 · 기본 7) 사용자 설정 */
@@ -1039,9 +1043,9 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 /* 2026-12-31.1: 예약 메시지 관리자 전용 '나에게 보내기' — 체크박스 행 + '나에게만' 배지 */
 .al-chip.only-admin{background:#ede9fe;color:#4338ca;border-color:rgba(99,102,241,.45);}
 :root[data-theme="dark"] .al-chip.only-admin{background:rgba(129,140,248,.22);color:#c7d2fe;border-color:rgba(129,140,248,.5);}
-.al-only-admin{display:flex;align-items:center;gap:7px;height:38px;padding:0 10px;margin:0 0 8px;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.al-only-admin{display:flex;align-items:center;gap:7px;min-height:38px;padding:5px 10px;margin:0 0 8px;border-radius:10px;border:1px solid var(--input-line);background:var(--input);color:var(--text);font-size:12.5px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .al-only-admin input{width:17px;height:17px;margin:0;accent-color:var(--accent);flex:0 0 auto;}
-.al-only-admin span{display:inline-flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;}
+.al-only-admin span{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 5px;min-width:0;white-space:normal;line-height:1.3;}
 .al-only-admin em{font-style:normal;font-size:11px;font-weight:700;color:var(--muted);}
 .al-only-admin.on{border-color:rgba(99,102,241,.55);background:rgba(99,102,241,.08);color:#4338ca;}
 :root[data-theme="dark"] .al-only-admin.on{background:rgba(129,140,248,.16);color:#c7d2fe;}
@@ -2179,6 +2183,7 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
   <button class="tabbtn hidden" data-tab="alerts" id="tabAlerts" hidden aria-hidden="true" aria-label="알림" title="알림">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 3.4h15.2a2.8 2.8 0 0 1 2.8 2.8v8.6a2.8 2.8 0 0 1-2.8 2.8H10.6l-4.8 3.5c-.8.5-1.8-.1-1.8-1v-2.5h-.2a2.8 2.8 0 0 1-2.2-2.8V6.2a2.8 2.8 0 0 1 2.8-2.8z" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.8 7.8h10.4M6.8 10.8h10.4M6.8 13.8h6.4" stroke="#fff1f2" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.4" cy="13.8" r="1.25" fill="#fde047"/></svg>
     <span>알림</span>
+    <span class="tab-chat-badge hidden" id="tabAlertsBadge" data-tab-chat-badge="1" aria-hidden="true">0</span>
   </button>
    </div>
    <button type="button" class="tabbar-chev" id="tabbarNextHint" aria-label="다음 메뉴" title="다음 메뉴" disabled>›</button>
@@ -2383,7 +2388,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2026-12-31.14';   // 2026-12-31.14: 라이트(실버)·다크(차콜) 전용 TEAM 4 아이콘 적용
+const TEAM4_VERSION = '2026-12-31.15';   // 2026-12-31.15: 상단 확성기=공지 빨강 배지 · 하단 알림 탭=팀 채팅 파랑 배지 분리 · 나에게 보내기 라인장 제외(관리자 전용)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3504,7 +3509,11 @@ function renderTabExpandArea(){
     const svg = b.querySelector('svg') ? b.querySelector('svg').outerHTML : '';
     const on = b.classList.contains('active');
     const today = b.classList.contains('has-today');
-    return '<button type="button" class="tabexpand-item' + (on ? ' active' : '') + (today ? ' has-today' : '') + '" data-tab="' + esc(tab) + '" aria-label="' + esc(lbl) + '"' + (on ? ' aria-current="page"' : '') + '>' + svg + '<span>' + esc(lbl) + '</span></button>';
+    // 2026-12-31.15: 확장 패널에도 알림(팀 채팅) 파랑 배지를 1열 탭과 똑같이 붙인다
+    const chatN = (tab === 'alerts' && typeof noticeChatUnread === 'function') ? noticeChatUnread() : 0;
+    const chatBadge = (tab === 'alerts' && typeof chatTabBadgeHTML === 'function') ? chatTabBadgeHTML() : '';
+    const lblFull = (tab === 'alerts' && chatN > 0) ? (lbl + ' · 팀 채팅 (새 채팅 ' + (typeof chatTabBadgeCountText === 'function' ? chatTabBadgeCountText() : String(chatN)) + '건)') : (tab === 'alerts' ? '알림 · 팀 채팅' : lbl);
+    return '<button type="button" class="tabexpand-item' + (on ? ' active' : '') + (today ? ' has-today' : '') + (tab === 'alerts' && chatN > 0 ? ' has-chat-unread' : '') + '" data-tab="' + esc(tab) + '" aria-label="' + esc(lblFull) + '"' + (on ? ' aria-current="page"' : '') + '>' + svg + '<span>' + esc(lbl) + '</span>' + chatBadge + '</button>';
   }).join('');
   TAB_EXP_LASTKEY = tabExpandKey();
   return hidden.length;
@@ -3587,6 +3596,7 @@ function syncAlertsTab(){
   const track = document.querySelector('.tabbar-track');
   if (track){ track.classList.remove('tabs-7'); track.classList.add('tabs-8'); }
   try { if (typeof updateTabbarScroll === 'function') updateTabbarScroll(false); } catch(e){}
+  try { chatTabBadgeUpdate(); } catch(e){}   // 2026-12-31.15: 하단 알림 탭 파랑 배지(팀 채팅) 표시 유지
   return true;
 }
 function render(){
@@ -8378,7 +8388,7 @@ function renderAlerts(){
         </div>
         <div class="al-past-hint" id="alPastHint" role="status">지금/지난 시간 · 등록 즉시 발송</div>
         <div class="al-field${isOnce ? ' hidden' : ''}" id="alEndRow"><label for="alEndDate">반복 종료 날짜 <span class="al-opt">(선택 · 비우면 계속)</span></label><input type="date" id="alEndDate" value="${esc(f.end_date || '')}"></div>
-        <label class="al-only-admin${f.only_admin ? ' on' : ''}" for="alOnlyAdmin"><input type="checkbox" id="alOnlyAdmin"${f.only_admin ? ' checked' : ''}><span>나에게 보내기 <em>관리자만 수신</em></span></label>
+        <label class="al-only-admin${f.only_admin ? ' on' : ''}" for="alOnlyAdmin"><input type="checkbox" id="alOnlyAdmin"${f.only_admin ? ' checked' : ''}><span>나에게 보내기 <em>관리자만 수신 (라인장·일반 팀원 제외)</em></span></label>
         <div class="al-actions${isEdit ? ' al-split' : ''}">
           ${isEdit ? '<button type="button" class="al-btn" id="alCancelEdit">취소</button>' : ''}
           <button type="button" class="al-btn primary" id="alSave" ${alertsState.saving ? 'disabled' : ''}>${alertsState.saving ? '저장 중…' : (isEdit ? '수정 저장' : '예약 등록')}</button>
@@ -8491,6 +8501,7 @@ const NOTICES = {
   shown: { alerts: 10, updates: 10 },
   latestTs: { alerts: 0, updates: 0 }, latestIds: { alerts: 0, updates: 0 },
   chatUnread: 0, chatLatestTs: 0, chatLatestId: 0,   // 2026-12-31.11: 팀 채팅 안 읽은 메시지 수 · 서버 최신 시각/ID (/api/notices?chat_since=)
+  chatToasted: 0,   // 2026-12-31.15: 이번에 토스트로 알린 팀 채팅 안 읽은 수(중복 토스트 방지)
   detail: null, detailTab: 'alerts',
   openSeen: {}, snapshotUnread: { alerts: 0, updates: 0 },
   toasted: {}, toastTimer: 0, toastTab: 'alerts',
@@ -8549,6 +8560,7 @@ function chatMarkSeen(ts){
   const mx = Math.max(Number(ts) || 0, chatLatestLoadedTs(), Number(NOTICES.chatLatestTs) || 0);
   if (mx > 0) chatSetSeenTs(mx);
   NOTICES.chatUnread = 0;
+  NOTICES.chatToasted = 0;   // 2026-12-31.15: 알림 탭을 열어 읽었으니 다음 새 채팅도 다시 토스트
   noticeBadgeUpdate();
   return chatSeenTs();
 }
@@ -8570,14 +8582,39 @@ function noticeDisplayUnread(tab){
   if (NOTICES.open && NOTICES.tab === tab && NOTICES.snapshotUnread) return Number(NOTICES.snapshotUnread[tab]) || 0;
   return noticeUnread(tab);
 }
+/* 2026-12-31.15: 색상 분리 — 상단 확성기(#noticeBtn/#noticeBadge) = 공지(alerts) 안 읽음만 빨강(#ef4444) · '업데이트'(app_update) 제외
+   · 팀 채팅 안 읽음은 상단 확성기에 절대 표시하지 않고 하단 알림(팀 채팅) 탭 버튼에 파랑(#2563eb) 배지로만 표시한다
+   · 공지 모달을 열면 alerts 만 읽음 → 빨간 배지 즉시 0(사라짐) · 알림 탭을 열면 chatMarkSeen → 파란 배지 즉시 0(사라짐) */
+function chatTabBadgeCountText(){ const n = noticeChatUnread(); return n > 99 ? '99+' : String(n); }
+function chatTabBadgeHTML(){
+  const n = noticeChatUnread();
+  return '<span class="tab-chat-badge' + (n > 0 ? '' : ' hidden') + '" data-tab-chat-badge="1" aria-hidden="true">' + chatTabBadgeCountText() + '</span>';
+}
+function chatTabBadgeUpdate(){
+  const n = noticeChatUnread();
+  const txt = chatTabBadgeCountText();
+  const badge = $('#tabAlertsBadge'); const btn = document.querySelector('.tabbtn[data-tab="alerts"]');
+  if (badge){ badge.textContent = txt; badge.classList.toggle('hidden', n <= 0); }
+  if (btn){
+    btn.classList.toggle('has-chat-unread', n > 0);
+    const lbl = n > 0 ? ('알림 · 팀 채팅 (새 채팅 ' + txt + '건)') : '알림 · 팀 채팅';
+    btn.setAttribute('aria-label', lbl); btn.setAttribute('title', lbl);
+  }
+  $$('.tabexpand-item[data-tab="alerts"]').forEach(el => {
+    const b = el.querySelector('.tab-chat-badge');
+    if (b){ b.textContent = txt; b.classList.toggle('hidden', n <= 0); }
+    el.classList.toggle('has-chat-unread', n > 0);
+  });
+}
 function noticeBadgeUpdate(){
-  const total = noticeUnreadTotal();
+  const total = noticeUnread('alerts');   // 2026-12-31.15: 상단 확성기 빨간 배지 = 공지(alerts)만 · 팀 채팅은 하단 알림 탭 파랑 배지
   const badge = $('#noticeBadge'); const btn = $('#noticeBtn');
   if (badge){ badge.textContent = total > 99 ? '99+' : String(total); badge.classList.toggle('hidden', total <= 0); }
   if (btn){
     btn.classList.toggle('has-unread', total > 0);
     btn.setAttribute('aria-label', total > 0 ? ('공지 · 새 알림 ' + total + '건') : '공지');
   }
+  chatTabBadgeUpdate();
 }
 function noticeTabNewHTML(tab){
   const n = noticeDisplayUnread(tab);
@@ -8751,7 +8788,10 @@ function noticeMaybeToast(){
   if (!NOTICES.loaded) return;
   const newA = noticeUnreadLoaded('alerts').filter(it => !NOTICES.toasted[noticeSeenKey(it)]);
   const newU = noticeUnreadLoaded('updates').filter(it => !NOTICES.toasted[noticeSeenKey(it)]);
-  if (!newA.length && !newU.length) return;
+  // 2026-12-31.15: 팀 채팅 새 메시지도 토스트에 함께 — 이번에 알린 수(chatToasted)보다 많을 때만
+  const curChat = noticeChatUnread();
+  const newChat = curChat > (Number(NOTICES.chatToasted) || 0) ? curChat : 0;
+  if (!newA.length && !newU.length && !newChat) return;
   // 같은 세션에서 이미 토스트한 항목은 다시 띄우지 않는다
   for (const it of newA) NOTICES.toasted[noticeSeenKey(it)] = 1;
   for (const it of newU) NOTICES.toasted[noticeSeenKey(it)] = 1;
@@ -8759,9 +8799,13 @@ function noticeMaybeToast(){
   const cntA = Math.max(newA.length, noticeUnread('alerts'));
   const cntU = Math.max(newU.length, noticeUnread('updates'));
   let text = ''; let tab = 'alerts';
-  if (cntA && cntU) text = `새 알림 ${cntA}건 · 새 업데이트 ${cntU}건이 있어요`;
+  if (cntA && newChat) text = `새 알림 ${cntA}건 · 새 채팅 ${newChat}건이 있어요`;
+  else if (cntA && cntU) text = `새 알림 ${cntA}건 · 새 업데이트 ${cntU}건이 있어요`;
   else if (cntA) text = `새 알림 ${cntA}건이 있어요`;
+  else if (newChat && cntU) text = `새 채팅 ${newChat}건 · 새 업데이트 ${cntU}건이 있어요`;
+  else if (newChat) text = `새 채팅 ${newChat}건이 있어요`;
   else { text = cntU > 1 ? `새 업데이트 ${cntU}건이 있어요` : '새 업데이트가 있어요'; tab = 'updates'; }
+  NOTICES.chatToasted = curChat;
   noticeShowToast(text, tab);
 }
 async function noticeLoad(force){
@@ -8823,7 +8867,7 @@ const noticeToastEl = $('#noticeToast');
 if (noticeToastEl) noticeToastEl.addEventListener('click', () => {
   openNoticeModal(NOTICES.toastTab === 'updates' ? 'updates' : 'alerts');
 });
-window.__team4Notices = { state: NOTICES, unreadTotal: noticeUnreadTotal, badgeUpdate: noticeBadgeUpdate, markSeen: noticeMarkSeen, load: noticeLoad };   // 2026-12-31.11: 디버그/검증용 훅
+window.__team4Notices = { state: NOTICES, unreadTotal: noticeUnreadTotal, badgeUpdate: noticeBadgeUpdate, markSeen: noticeMarkSeen, load: noticeLoad, chatTabBadgeUpdate };   // 2026-12-31.11: 디버그/검증용 훅 (2026-12-31.15: chatTabBadgeUpdate 추가)
 
 /* ============================================================
    4-6. 불량 공유 탭 (D1 메타 · R2 사진 · 관리자 PIN 승인 · 엑셀 임베드)

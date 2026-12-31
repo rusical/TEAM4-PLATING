@@ -3,6 +3,12 @@
 모바일(iPhone Safari PWA) 및 PC에서 무전해 턴수(`DDDA`)와 은도금 `Ah`·표면적(`dm²`)을 실시간으로 기입·조회·엑셀 내보내기할 수 있는 TEAM 4 공정 관리 앱입니다.
 
 ## 주요 기능
+- **🔴🔵 TEAM 4 2026-12-31.15 — 상단 확성기=공지 빨강 배지 · 하단 알림 탭=채팅 파랑 배지 분리 · 나에게 보내기 라인장 제외(관리자 전용)** — 앱 업데이트 요약: `상단 확성기=공지 빨강 배지 · 하단 알림 탭=채팅 파랑 배지 분리 · 나에게 보내기 라인장 제외(관리자 전용) · 앱을 다시 열어 주세요.`
+  - **상단 확성기(`#noticeBtn` / `#noticeBadge`) = 공지(alerts) 전용 빨강 배지(`#ef4444`)**: 안 읽은 공지(`NOTICES.unread.alerts`, `app_update` 제외)만 센다. `.11` 이 합쳐 두었던 팀 채팅 수는 상단에서 완전히 빠졌다 — 공지 모달을 열면 빨간 배지가 즉시 0(사라짐).
+  - **하단 `알림`(팀 채팅) 탭 = 팀 채팅 전용 파랑 배지(`#2563eb`)**: `chatUnread`(`NOTICES.chat.unread` — `/api/notices?chat_since=` 의 chat.unread) > 0 일 때만 아이콘 우상단에 표시. 1열 스와이프 탭 버튼(`.tabbtn #tabAlertsBadge`)과 `▲` 확장 패널의 클론(`.tabexpand-item .tab-chat-badge`) 모두 동일. `알림` 탭을 열어 채팅방이 보이면 `chatMarkSeen` → 즉시 0(숨김).
+  - **토스트**: `새 알림 N건 · 새 채팅 M건이 있어요` / `새 채팅 M건이 있어요` — 채팅 새 메시지도 토스트로 알린다(`NOTICES.chatToasted` 로 중복 방지 · 알림 탭을 열면 초기화).
+  - **`나에게 보내기`(`only_admin`) = 관리자(admin) 단독 수신**: 서버 `sendMemberOnly` 의 `onlyAdmin` 분기는 `role === "admin"` 만 고른다(라인장 lead·일반 팀원 member 완전 제외 — 즉시 발송·크론 예약 모두). 체크박스 문구도 `나에게 보내기 관리자만 수신 (라인장·일반 팀원 제외)` 로 정리(390px 에서 줄바꿈 허용).
+  - **기존 유지**: `.14` 라이트(실버)·다크(차콜) 전용 아이콘 · `.13` 은도금 확정 알림 구분 · `.12` 은판 2027 공식 · `.11` 팀 채팅 안 읽음 집계(`chat_since`·`team4_chat_seen_ts`) · `.10` 엑셀 개선 · 하단 메뉴바·사이렌 2회 전부 그대로, `schema.sql` 변경 없음. 공지(업데이트 탭) 전용 · 푸시 0.
 - **🎨 TEAM 4 2026-12-31.14 — 라이트 모드(실버)·다크 모드(차콜) 전용 TEAM 4 아이콘 적용** — 앱 업데이트 요약: `라이트 모드(실버)·다크 모드(차콜) 전용 TEAM 4 아이콘 적용 · 앱을 다시 열어 주세요.`
   - **라이트/다크 전용 아이콘**: 라이트 모드 = `4번 라이트 실버`(`/icon-light-512.png` · `/apple-touch-icon-light.png`), 다크 모드 = `2번 차콜 블랙`(`/icon-dark-512.png` · `/apple-touch-icon-dark.png`). 기본 경로 `apple-touch-icon.png`(180×180) · `icon-512.png`(512×512)는 라이트(실버)로 교체.
   - **헤더 로고**: 라이트/다크 아이콘 `<img>` 둘을 미리 불러 두고 `:root[data-theme="dark"]` CSS 로 즉시 전환 — 테마를 바꿔도 깜빡임이 없다. (`.brand img.brand-ico-light` / `.brand img.brand-ico-dark`)

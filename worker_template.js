@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2026-12-31.14";
-const TEAM4_UPDATE_NOTE = "라이트 모드(실버)·다크 모드(차콜) 전용 TEAM 4 아이콘 적용";
+const TEAM4_VERSION = "2026-12-31.15";
+const TEAM4_UPDATE_NOTE = "상단 확성기=공지 빨강 배지 · 하단 알림 탭=채팅 파랑 배지 분리 · 나에게 보내기 라인장 제외(관리자 전용)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1380,6 +1380,7 @@ function schedRowToJson(r) {
 // 팀원·라인장(role === "member" || "lead") 발송 — 관리자 구독은 절대 포함하지 않는다. 관리자 수는 제외 인원으로 함께 돌려준다.
 // 2026-12-29.12: 라인장도 같이 받게 — memberCount 는 호환성을 위해 member + lead 총 대상 수, leadCount 를 따로 함께 돌려준다.
 // 2026-12-31.1: opts.onlyAdmin === true 이면 관리자(role === 'admin') 구독만 대상 — 예약 메시지 '나에게 보내기'
+// 2026-12-31.15: '나에게 보내기'(only_admin=1)는 관리자(role === 'admin') 단독 — 라인장(lead)·일반 팀원(member) 완전 제외 (onlyAdmin 분기에는 lead 가 절대 포함되지 않는다)
 async function sendMemberOnly(env, title, body, extra, opts) {
   const all = await readPushSubs(env);
   const onlyAdmin = !!(opts && opts.onlyAdmin);
@@ -1564,6 +1565,7 @@ async function runScheduledMessagePush(env, nowMs) {
         continue;
       }
       // 2026-12-31.1: only_admin === 1 이면 관리자(role === 'admin') 기기로만 발송 · 0 이면 기존 전체(팀원·라인장) 발송 그대로
+      // 2026-12-31.15: only_admin=1 은 관리자 단독(라인장 완전 제외) — sendMemberOnly 가 role === "admin" 만 고른다
       const out = await sendMemberOnly(env, s.title, s.body, { tag: "team4-sched-" + s.id }, { onlyAdmin: Number(s.only_admin) === 1 });
       await addPushHistory(env, { kind: "scheduled", schedule_id: s.id, title: s.title, body: s.body, sent: out.sent, failed: out.failed, excluded_admin: out.adminCount, member_count: out.memberCount });
       const nextAt = s.repeat_type === "once" ? 0 : (schedNextOccurrence(s, Math.max(at, prevRun), false) || 0);
