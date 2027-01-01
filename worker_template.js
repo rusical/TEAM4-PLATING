@@ -13,8 +13,8 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
 // 2027-01-01.5: 실적 `종합` 카드(완료금액 · M/H · 근무시간) + 그래프 Y축 압축·L/T spanGaps·라인별 토글·그래프 숨김·공정 현황표 기본 접힘(+mesLatest)
-const TEAM4_VERSION = "2027-01-01.5";
-const TEAM4_UPDATE_NOTE = "실적 종합 카드 — 완료금액 · M/H · 근무시간만 표시(수주금액·건수·수량 제거) · 그래프 Y축 안 잘림 · L/T 주말 연결 · 라인별 토글 · 그래프 숨김 · 공정 현황표 기본 접힘";
+const TEAM4_VERSION = "2027-01-01.6";
+const TEAM4_UPDATE_NOTE = "요약 — 확정 전에도 미확정 로딩바 수·공표·작표 표시 · 약품 이탈 초과 빨강·이하 파랑 점멸 · 미확인 알림 카드";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -5620,7 +5620,8 @@ async function handleAttendanceRemind(request, env, body) {
     .bind(date, name, sentAt, "admin", sent).run();
   return jsonResp({ ok: true, sent, failed, date, name, sentAt, deviceCount: sent });
 }
-async function buildAdminSummary(env) {
+async function buildAdminSummary(env, params, role) {
+  const sp = (params && typeof params.get === "function") ? params : null;
   const today = kstDateStr();
   const yesterday = chemAddDays(today, -1);
   /* 1) 오늘 · 어제 근퇴 (휴일·주말 포함 판별 · reminded = 그날 그 이름에게 알림 보낸 기록) */
@@ -5648,11 +5649,29 @@ async function buildAdminSummary(env) {
   try { ag = await getAg(env); } catch (e) {}
   try { el = await getEl(env); } catch (e) {}
   const confMap = await getLbConfirmMap(env, yesterday);
+  /* 2027-01-01.6: 확정 버튼을 누르기 전(confirmed === false)에도 그날 입력된 로딩바 수(live total) · 공표(publicCount) · 작표(workCount) · parts(오전/오후/잔업/수작업)를 함께 돌려준다 */
   const lbOf = (d) => {
     const st = loadingBarDayStatus(ag, el, d);
     const c = confMap[d] || {};
-    const mk = (line) => { const c0 = c[line] || null; const conf = !!(c0 && c0.at); const liveTotal = Math.max(0, Math.round(Number(st[line] && st[line].total) || 0)); const confTotal = conf ? Math.max(0, Math.round(Number(c0.total) || 0)) : 0; return { confirmed: conf, by: (c0 && c0.by) || "", at: (c0 && c0.at) || "", total: conf ? (confTotal || liveTotal) : liveTotal, has: !!(st[line] && st[line].has) }; };
-    return { date: d, silver: mk("silver"), electroless: mk("electroless") };
+    const agDoc = dayDocInfo(ag, d);
+    const elDoc = dayDocInfo(el, d);
+    const mk = (line, doc) => {
+      const c0 = c[line] || null;
+      const conf = !!(c0 && c0.at);
+      const sl = st[line] || {};
+      const liveTotal = Math.max(0, Math.round(Number(sl.total) || 0));
+      const confTotal = conf ? Math.max(0, Math.round(Number(c0.total) || 0)) : 0;
+      const parts = (conf && c0.parts) ? c0.parts : (sl.parts || null);
+      return {
+        confirmed: conf, by: (c0 && c0.by) || "", at: (c0 && c0.at) || "",
+        total: conf ? (confTotal || liveTotal) : liveTotal,
+        has: !!sl.has,
+        parts: parts || null,
+        publicCount: doc ? Math.max(0, Math.round(Number(doc.gongpyo) || 0)) : 0,
+        workCount: doc ? Math.max(0, Math.round(Number(doc.jakpyo) || 0)) : 0,
+      };
+    };
+    return { date: d, silver: mk("silver", agDoc), electroless: mk("electroless", elDoc) };
   };
   const loadingBar = { today: lbOf(today), yesterday: lbOf(yesterday) };
   /* 3) 약품 규격 이탈 (항목별 최신 분석값 vs 규격 · 탱크 표시명 = display_name || tank_name) */
@@ -5724,12 +5743,29 @@ async function buildAdminSummary(env) {
   let selfUnacked = 0, latestChatAt = "", latestChatId = 0, chatCount = 0;
   try { if (await ensureSelfChatSchema(env)) selfUnacked = await countSelfUnacked(env); } catch (e) {}
   try { if (await ensureChatSchema(env)) { const r = await env.DB.prepare("SELECT MAX(created_at) AS m, MAX(id) AS id, COUNT(*) AS c FROM team_chat_messages").first(); latestChatAt = String((r && r.m) || ""); latestChatId = Number((r && r.id) || 0); chatCount = Number((r && r.c) || 0); } } catch (e) {}
+  /* 7) 2027-01-01.6: 미확인 알림 — 공지(unread alerts · since 이후) · 팀 채팅(unread · since 이후) · 나에게(미확인, 관리자만)
+     · 클라이언트가 마지막으로 읽은 시각(alerts_since · chat_since ms)을 주면 그 시각 이후 새 항목 수를 센다(헤더 배지와 같은 함수·같은 기준).
+     · since 가 없으면 0 — 값 없이 새 알림 수를 추정하지 않는다. */
+  const admNumParam = (k) => {
+    const raw = sp ? sp.get(k) : null;
+    if (raw === null || raw === undefined || String(raw).trim() === "") return null;
+    const n = Number(raw);
+    return (Number.isFinite(n) && n >= 0) ? Math.round(n) : null;
+  };
+  const alertsSince = admNumParam("alerts_since");
+  const chatSince = admNumParam("chat_since");
+  let unreadAlerts = 0, unreadTeamChat = 0;
+  try { if (alertsSince !== null) unreadAlerts = await countNoticeUnread(env, false, alertsSince); } catch (e) {}
+  try { if (chatSince !== null) unreadTeamChat = Number((await chatNoticeSummary(env, chatSince)).unread) || 0; } catch (e) {}
+  const isAdminRole = (role === undefined || role === null || role === "admin");
+  const unread = { alerts: unreadAlerts, teamChat: unreadTeamChat, selfChat: isAdminRole ? selfUnacked : 0 };
   return {
     serverNow: Date.now(), today, yesterday,
     attendance, loadingBar, chem,
     defects: { pending: pendingDefects },
     workHours,
     chat: { selfUnacked, latestChatAt, latestChatId, count: chatCount },
+    unread,
   };
 }
 
@@ -8126,9 +8162,10 @@ export default {
       return jsonResp({ ok: true, items: saved.items, updatedAt: saved.updatedAt });
     }
     if (p === "/api/admin/summary" && request.method === "GET") {
-      if (!(await requireRoleOrAdmin(request, env, null, "admin-summary")).ok) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      const admAcc = await requireRoleOrAdmin(request, env, null, "admin-summary");
+      if (!admAcc.ok) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
-      const admSummary = await buildAdminSummary(env);
+      const admSummary = await buildAdminSummary(env, url.searchParams, admAcc.role);
       return jsonResp(Object.assign({ ok: true }, admSummary));
     }
     if (p === "/api/admin/trends" && request.method === "GET") {

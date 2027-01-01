@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-01.5">
+<meta name="team4-version" content="2027-01-01.6">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -2157,10 +2157,36 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .adm-lb-day{font-size:11px;font-weight:800;color:var(--muted);min-width:30px;}
 .adm-pill{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);white-space:nowrap;}
 .adm-pill.on{background:var(--ok-bg);border-color:var(--ok-line);color:var(--accent);}
+.adm-pill.off{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn);}
+.adm-lb-lines{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px;}
+.adm-lb-line{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0;}
+.adm-lb-name{font-size:11px;font-weight:800;color:var(--text);min-width:30px;}
+.adm-lb-cnt{font-size:11px;font-weight:700;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.adm-lb-cnt b{font-weight:900;}
+.adm-lb-parts{font-size:10px;font-weight:600;color:var(--muted);white-space:nowrap;}
 .adm-off{font-size:10px;font-weight:700;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:999px;padding:1px 6px;margin-left:4px;}
 .adm-list-line{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;padding:3px 0;border-top:1px dashed var(--line);}
 .adm-list-line:first-of-type{border-top:none;}
 .adm-list-line .v{font-weight:800;color:var(--danger-ink);white-space:nowrap;}
+/* 2027-01-01.6: 약품 이탈 — 규격 초과(▲ high)=선명한 빨강 · 규격 이하(▼ low)=선명한 파랑 + 점멸(admSpecPulse) */
+@keyframes admSpecPulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+.adm-list-line .v.adm-spec.high{color:#dc2626;animation:admSpecPulse 1.2s ease-in-out infinite;}
+.adm-list-line .v.adm-spec.low{color:#2563eb;animation:admSpecPulse 1.2s ease-in-out infinite;}
+.adm-list-line .v.adm-spec::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle;background:currentColor;}
+:root[data-theme="dark"] .adm-list-line .v.adm-spec.high{color:#f87171;}
+:root[data-theme="dark"] .adm-list-line .v.adm-spec.low{color:#60a5fa;}
+@media (prefers-reduced-motion: reduce){ .adm-list-line .v.adm-spec.high,.adm-list-line .v.adm-spec.low{animation:none;} }
+/* 2027-01-01.6: 미확인 알림 카드 — 공지 · 팀 채팅 · 나에게 (칩을 누르면 해당 화면으로 바로 이동) */
+.adm-unread-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+.adm-unread-chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;}
+.adm-unread-chip:active{transform:scale(.97);}
+.adm-unread-chip .adm-unread-n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--line);color:var(--muted);font-size:10.5px;font-weight:900;font-variant-numeric:tabular-nums;}
+.adm-unread-chip.on{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn);}
+.adm-unread-chip.on .adm-unread-n{background:#ef4444;color:#fff;}
+.adm-unread-chip.on[data-adm-unread="teamChat"] .adm-unread-n{background:#2563eb;}
+.adm-unread-chip.on[data-adm-unread="selfChat"] .adm-unread-n{background:#facc15;color:#111827;}
+.adm-unread-chip.zero{opacity:.72;}
+.adm-unread-sum{font-size:11px;font-weight:900;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:999px;padding:2px 8px;white-space:nowrap;}
 /* 그래프 */
 .adm-ranges{display:flex;gap:4px;background:var(--seg-track);border:1px solid var(--seg-line);border-radius:999px;padding:3px;margin:0 0 10px;}
 .adm-range-btn{flex:1 1 0;min-width:0;height:32px;border:none;border-radius:999px;background:transparent;color:var(--seg-ink);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;}
@@ -2863,7 +2889,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-01.5';   // 2027-01-01.5: 실적 종합 카드(완료금액 · M/H · 근무시간)
+const TEAM4_VERSION = '2027-01-01.6';   // 2027-01-01.6: 요약 — 미확정 로딩바 수·공표·작표 · 약품 이탈 색상·점멸 · 미확인 알림 카드
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -18041,7 +18067,9 @@ async function admSummaryLoad(force){
   S.loading = true; S.error = '';
   admRefreshPane('admin-summary');
   try {
-    const res = await fetch('/api/admin/summary', { headers: admHeaders(), cache: 'no-store' });
+    let sumQs = '';
+    try { sumQs = '?alerts_since=' + encodeURIComponent(String(noticeSeenTs('alerts') || 0)) + '&chat_since=' + encodeURIComponent(String(chatSeenTs() || 0)); } catch(e){ sumQs = ''; }
+    const res = await fetch('/api/admin/summary' + sumQs, { headers: admHeaders(), cache: 'no-store' });
     if (res.status === 401){ adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
@@ -18221,6 +18249,19 @@ function renderAdminSummary(){
     const attBlocks = yBlock + tBlock;
     const anyAttMissing = (!todayOff && (att.missing || 0) > 0) || (attY && !yOff && (attY.missing || 0) > 0);
     const attInner = attBlocks || '<div class="adm-okline adm-offline">휴일·주말 — 근퇴 미입력 표시 제외</div>';
+    /* 2027-01-01.6: 미확인 알림 — 공지 · 팀 채팅 · 나에게(관리자 PIN 있는 기기만) · 칩을 누르면 해당 화면으로 바로 이동 */
+    const un = d.unread || {};
+    const uA = Math.max(0, Math.round(Number(un.alerts) || 0));
+    const uT = Math.max(0, Math.round(Number(un.teamChat) || 0));
+    const uS = Math.max(0, Math.round(Number(un.selfChat) || 0));
+    const uTotal = uA + uT + uS;
+    const uChip = (key, lbl, n) => '<button type="button" class="adm-unread-chip' + (n > 0 ? ' on' : ' zero') + '" data-adm-unread="' + key + '" aria-label="' + esc(lbl) + ' 미확인 ' + n + '건 — 바로 가기">'
+      + '<span>' + lbl + '</span><span class="adm-unread-n">' + (n > 99 ? '99+' : String(n)) + '</span></button>';
+    html += '<div class="adm-kpi adm-kpi-unread' + (uTotal > 0 ? ' tone-warn' : '') + '" data-adm-unread-card="1">'
+      + '<div class="adm-kpi-top"><span class="adm-kpi-title">미확인 알림</span>' + (uTotal > 0 ? '<span class="adm-unread-sum">' + uTotal + '건</span>' : '') + '</div>'
+      + '<div class="adm-kpi-sub">공지 · 팀 채팅 · 나에게 — 눌러서 바로 이동</div>'
+      + '<div class="adm-unread-chips">' + uChip('alerts', '공지', uA) + uChip('teamChat', '팀 채팅', uT) + (adminHashGet() ? uChip('selfChat', '나에게', uS) : '') + '</div>'
+      + '</div>';
     // 안쪽에 알림 버튼이 들어가므로 바깥은 button 이 아닌 div(role=button) — 카드를 누르면 근퇴 탭 이동
     html += '<div class="adm-kpi adm-kpi-att' + (anyAttMissing ? ' tone-warn' : '') + '" data-adm-go="attendance" role="button" tabindex="0">'
       + '<div class="adm-kpi-top"><span class="adm-kpi-title">근퇴 미입력</span><span class="adm-kpi-arrow" aria-hidden="true">›</span></div>'
@@ -18228,20 +18269,43 @@ function renderAdminSummary(){
       + '<div class="adm-kpi-body">' + attInner + '</div>'
       + '</div>';
     const lb = d.loadingBar || {};
+    /* 2027-01-01.6: 확정 버튼을 누르기 전에도 그날 입력한 로딩바 수(미확정 live) · 공표 · 작표 · 오전/오후/잔업/수작업을 그대로 보여 준다 */
+    const lbPartsText = (o) => {
+      const p = o && o.parts; if (!p) return '';
+      const bits = [];
+      if (Number(p.am) > 0) bits.push('오전 ' + p.am);
+      if (Number(p.pm) > 0) bits.push('오후 ' + p.pm);
+      if (Number(p.ot) > 0) bits.push('잔업 ' + p.ot);
+      if (Number(p.manual) > 0) bits.push('수작업 ' + p.manual);
+      return bits.join(' · ');
+    };
+    const lbLine = (name, o) => {
+      o = o || {};
+      const conf = !!o.confirmed;
+      const total = Math.max(0, Math.round(Number(o.total) || 0));
+      const pc = Math.max(0, Math.round(Number(o.publicCount) || 0));
+      const wc = Math.max(0, Math.round(Number(o.workCount) || 0));
+      const pts = lbPartsText(o);
+      return '<div class="adm-lb-line" data-adm-lb-line="' + (conf ? 'on' : 'off') + '">'
+        + '<span class="adm-lb-name">' + name + '</span>'
+        + '<span class="adm-pill ' + (conf ? 'on' : 'off') + '">' + (conf ? '확정' : '미확정') + '</span>'
+        + '<span class="adm-lb-cnt">로딩바 <b>' + total + '</b>개 · 공표 <b>' + pc + '</b> · 작표 <b>' + wc + '</b></span>'
+        + (pts ? '<span class="adm-lb-parts">' + pts + '</span>' : '')
+        + '</div>';
+    };
     const lbRow = (label, day) => {
       if (!day) return '';
       const sm = day.silver || {}, elc = day.electroless || {};
-      const pill = (name, o) => '<span class="adm-pill ' + (o.confirmed ? 'on' : 'off') + '">' + name + ' ' + (o.confirmed ? ('확정 ' + (o.total || 0) + '개') : '미확정') + '</span>';
-      return '<div class="adm-lb-row"><span class="adm-lb-day">' + label + '</span>' + pill('은도금', sm) + pill('무전해', elc) + '</div>';
+      return '<div class="adm-lb-row"><span class="adm-lb-day">' + label + '</span><div class="adm-lb-lines">' + lbLine('은도금', sm) + lbLine('무전해', elc) + '</div></div>';
     };
-    html += admKpiCard('로딩바 확정', '오늘 · 어제 은도금 / 무전해 확정 상태', 'loading',
+    html += admKpiCard('로딩바 확정', '오늘 · 어제 은도금 / 무전해 — 확정 전에도 입력한 로딩바 수 · 공표 · 작표 표시', 'loading',
       lbRow('오늘', lb.today) + lbRow('어제', lb.yesterday), '');
     const chem = d.chem || {};
     const cItems = chem.items || [];
     const tankLabel = (it) => String(it.tank_name || it.tank_display_name || '').trim() || '탱크명 미등록';
     html += admKpiCard('약품 이탈', '최신 분석값 기준 규격 이탈 · 탱크 명칭', 'chem',
       '<div class="adm-big"><b>기준치 이탈 ' + (chem.outOfSpecCount || 0) + '건</b></div>'
-      + (cItems.length ? cItems.map(it => '<div class="adm-list-line"><span>' + esc(tankLabel(it)) + ' · ' + esc(it.item_name) + (it.unit ? ' (' + esc(it.unit) + ')' : '') + '</span><span class="v">' + admFmtNum(it.value, 2) + ' ' + (it.dir === 'high' ? '▲' : '▼') + '</span></div>').join('') : '<div class="adm-okline">이탈 항목 없음</div>'),
+      + (cItems.length ? cItems.map(it => '<div class="adm-list-line adm-chem-line"><span>' + esc(tankLabel(it)) + ' · ' + esc(it.item_name) + (it.unit ? ' (' + esc(it.unit) + ')' : '') + '</span><span class="v adm-spec ' + (it.dir === 'high' ? 'high' : 'low') + '">' + admFmtNum(it.value, 2) + ' ' + (it.dir === 'high' ? '▲' : '▼') + '</span></div>').join('') : '<div class="adm-okline">이탈 항목 없음</div>'),
       chem.outOfSpecCount ? 'tone-danger' : '');
     const df = d.defects || {};
     html += admKpiCard('미승인 불량', '관리자 승인 대기', 'defects',
@@ -20216,7 +20280,7 @@ document.addEventListener('toggle', function (e){ try { const el = e.target; if 
 
 /* ---------- 위임 클릭 핸들러 (관리자 전용 요소만 반응 — 요약 · 그래프 · 연차) ---------- */
 function admOnClick(e){
-  const t = e.target && e.target.closest ? e.target.closest('[data-adm-att-remind], [data-adm-go], #admSummaryRefresh, #admSummaryRetry, [data-adm-chart-mode], [data-adm-chart-nav], [data-adm-proc-line], [data-adm-proc-only], [data-adm-line-chart], [data-adm-chart-vis], [data-adm-chart-vis-all], [data-adm-chart-lg], [data-adm-wh-view], [data-adm-member], #admChartsRefresh, #admChartsRetry, [data-adm-chart], #admLeaveRefresh, #admLeaveRetry, [data-adm-leave-year], [data-adm-leave-toggle], [data-adm-leave-edit], #admLeaveSave, [data-adm-leave-edit-close], #admLeaveAutoToggle, [data-self-leave-go-options], [data-adm-modal-back]') : null;
+  const t = e.target && e.target.closest ? e.target.closest('[data-adm-unread], [data-adm-att-remind], [data-adm-go], #admSummaryRefresh, #admSummaryRetry, [data-adm-chart-mode], [data-adm-chart-nav], [data-adm-proc-line], [data-adm-proc-only], [data-adm-line-chart], [data-adm-chart-vis], [data-adm-chart-vis-all], [data-adm-chart-lg], [data-adm-wh-view], [data-adm-member], #admChartsRefresh, #admChartsRetry, [data-adm-chart], #admLeaveRefresh, #admLeaveRetry, [data-adm-leave-year], [data-adm-leave-toggle], [data-adm-leave-edit], #admLeaveSave, [data-adm-leave-edit-close], #admLeaveAutoToggle, [data-self-leave-go-options], [data-adm-modal-back]') : null;
   if (!t) return;
   if (t.hasAttribute('data-adm-att-remind')){
     if (!adminHashGet()) return;
@@ -20224,6 +20288,14 @@ function admOnClick(e){
     const nm = t.getAttribute('data-adm-att-name') || '';
     const already = t.getAttribute('data-adm-att-sent') === '1';
     admAttRemindSend(date, nm, already);
+    return;
+  }
+  if (t.hasAttribute('data-adm-unread')){
+    /* 2027-01-01.6: 미확인 알림 칩 — 공지(공지 모달) · 팀 채팅(알림 탭 팀 채팅방) · 나에게(알림 탭 나에게 방 · 관리자만) */
+    const k = t.getAttribute('data-adm-unread') || '';
+    if (k === 'alerts'){ try { openNoticeModal('alerts'); } catch(e){} return; }
+    if (k === 'teamChat'){ try { SELF.room = 'team'; } catch(e){} goTab('alerts'); return; }
+    if (k === 'selfChat'){ try { if (adminHashGet()) SELF.room = 'self'; else SELF.room = 'team'; } catch(e){} goTab('alerts'); return; }
     return;
   }
   if (t.hasAttribute('data-adm-go')){
