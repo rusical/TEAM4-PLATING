@@ -1,4 +1,4 @@
-// TEAM 4 서비스 워커 (v2027-01-01.3) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// TEAM 4 서비스 워커 (v2027-01-01.4) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
 // 2026-12-31.20: 하단 알림 아이콘 회색(#64748b/#94a3b8) · 배지 노란색(#facc15)+검은 글자(#111827) — index.html CSS만 변경
 // 2026-12-31.19: '나에게'(self_chat) 알림은 앱 창이 열려 있고 포커스 중이어도·보낸 기기여도 절대 생략하지 않고 무조건 showNotification 을 호출한다.
 // 2026-12-31.21: 근무시간표 인원별 흰색·연한 회색 교대 배경 — index.html CSS·attMergedRowsHTML만 변경
@@ -6,8 +6,9 @@
 // 2026-12-31.23: 관리자 전용 연차(잔여 자동 차감)·점검(교체 주기 D-day) 메뉴 추가 — index.html·worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2026-12-31.23)
 // 2027-01-01.1: 요약 개편(어제·오늘 근퇴 미입력 개별 알림 · 약품 탱크명 · 주의/초과 0명 카드 숨김) · 연차 입사일 자동 계산·달력 차감 · 관리자 메뉴에서 로그·점검 제거 — index.html·worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.1)
 // 2027-01-01.2: 관리자 전용 실적(MES) 탭 — MES 수주/완료 조회 · 품번/바코드 단가 · M/H 자동 산정 (D1 mes_sales_rows·mes_labor_hours·mes_sync_meta · /api/admin/mes/*) — index.html·worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.2)
+// 2027-01-01.4: 그래프 7종 개편(달력 6기간) · 좌우 스와이프 삭제 · 옵션 메뉴 공개 설정(팀원·라인장) — index.html·worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.4)
 // 2027-01-01.3: 연차 탭 전원 공개(관리자 황태성=전원 연차·수정 · 라인장·팀원=본인 연차만 읽기 전용 · GET /api/leave/self) · 황태성 카드 맨 위 고정 · 근퇴 탭 관리자 전용 인력 사용 시간 월별 달력 입력 — index.html·worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.3)
-const SW_VERSION = 'v2027-01-01.3';
+const SW_VERSION = 'v2027-01-01.4';
 const DEFECT_ACK_MS = 700;   // 2026-12-30.16: 열린 창이 team4-open-defect-ack 를 보내기를 기다리는 시간(한 번 → 두 번까지 보냄)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });

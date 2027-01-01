@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2027-01-01.3";
-const TEAM4_UPDATE_NOTE = "연차 탭 전원 공개 — 관리자(황태성)는 전원 연차 · 라인장·팀원은 본인 연차만(읽기 전용) · 근퇴 탭 관리자 전용 인력 사용 시간 월별 달력 입력";
+const TEAM4_VERSION = "2027-01-01.4";
+const TEAM4_UPDATE_NOTE = "그래프 7종 개편(달력 기준 1주·1개월·3개월·상반기·하반기·올해) · 좌우 스와이프 삭제 · 옵션 메뉴 공개 설정(팀원·라인장)";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1358,6 +1358,70 @@ async function isLeadPin(request, env, body) {
 async function isAdminOrLead(request, env, body) {
   if (await isAdminPin(request, env, body)) return true;
   return isLeadPin(request, env, body);
+}
+
+/* ============================================================
+   2027-01-01.4: 메뉴 공개 설정 (app_settings 'menu_visibility_v1')
+   · 관리자(황태성)는 항상 모든 메뉴를 본다 — 설정은 팀원(member) · 라인장(lead) 공개 여부만 정한다
+   · 기본값: 요약·그래프·실적 = 팀원 X · 라인장 X / 연차 = 팀원 O · 라인장 O / 표준 메뉴 = 전부 O
+   · GET /api/menu-visibility 는 공개 플래그만(민감 정보 없음) · PUT /api/admin/menu-visibility 는 관리자 PIN 필수 401
+   ============================================================ */
+const MENU_VIS_SETTING_KEY = "menu_visibility_v1";
+const MENU_VIS_KEYS = ["admin-summary", "admin-charts", "admin-mes", "admin-leave", "electroless", "silver", "loading", "calc", "chem", "defects", "calendar", "attendance", "edu", "alerts"];
+function menuVisibilityDefaults() {
+  const out = {};
+  for (const k of MENU_VIS_KEYS) out[k] = { member: true, lead: true };
+  for (const k of ["admin-summary", "admin-charts", "admin-mes"]) out[k] = { member: false, lead: false };
+  out["admin-leave"] = { member: true, lead: true };
+  return out;
+}
+function normalizeMenuVisibility(raw) {
+  const def = menuVisibilityDefaults();
+  const src = (raw && typeof raw === "object") ? raw : {};
+  const out = {};
+  for (const k of MENU_VIS_KEYS) {
+    const d = def[k];
+    const v = src[k];
+    let member = d.member, lead = d.lead;
+    if (v && typeof v === "object") {
+      if (typeof v.member === "boolean") member = v.member;
+      if (typeof v.lead === "boolean") lead = v.lead;
+    } else if (typeof v === "boolean") { member = v; lead = v; }
+    out[k] = { member: !!member, lead: !!lead };
+  }
+  return out;
+}
+async function getMenuVisibility(env) {
+  let raw = "";
+  try { raw = await getAppSetting(env, MENU_VIS_SETTING_KEY); } catch (e) { raw = ""; }
+  if (!raw) return { items: menuVisibilityDefaults(), updatedAt: 0 };
+  try {
+    const parsed = JSON.parse(raw);
+    const src = (parsed && typeof parsed === "object" && parsed.items && typeof parsed.items === "object") ? parsed.items : parsed;
+    return { items: normalizeMenuVisibility(src), updatedAt: Number(parsed && parsed.updatedAt) || 0 };
+  } catch (e) { return { items: menuVisibilityDefaults(), updatedAt: 0 }; }
+}
+async function saveMenuVisibility(env, rawItems) {
+  const items = normalizeMenuVisibility(rawItems);
+  const updatedAt = Date.now();
+  await setAppSetting(env, MENU_VIS_SETTING_KEY, JSON.stringify({ items, updatedAt }));
+  return { items, updatedAt };
+}
+/* 관리자 PIN 은 항상 통과 · 라인장 PIN 은 lead 플래그가 true 일 때만 · PIN 없음(팀원)은 member 플래그가 true 일 때만 통과 */
+async function requireRoleOrAdmin(request, env, body, key) {
+  if (await isAdminPin(request, env, body)) return { ok: true, role: "admin" };
+  const mv = await getMenuVisibility(env);
+  const vis = (mv.items && mv.items[key]) || { member: false, lead: false };
+  if (await isLeadPin(request, env, body)) return { ok: !!vis.lead, role: "lead" };
+  return { ok: !!vis.member, role: "member" };
+}
+/* 연차 본인 조회(/api/leave/self): 관리자 PIN · 또는 공개된 팀원/라인장만 — 팀원 비공개면 403 */
+async function leaveSelfAllowed(request, env) {
+  if (await isAdminPin(request, env)) return true;
+  const mv = await getMenuVisibility(env);
+  const vis = (mv.items && mv.items["admin-leave"]) || { member: true, lead: true };
+  if (await isLeadPin(request, env)) return !!(vis.lead || vis.member);
+  return !!vis.member;
 }
 
 function validDateStr(s) {
@@ -5668,7 +5732,72 @@ async function buildAdminSummary(env) {
   };
 }
 
-/* ---------- /api/admin/trends?range=7d|30d|90d|ytd — 5종 일별 곡선 데이터 ---------- */
+/* ============================================================
+   2027-01-01.4: 그래프 7종 — 달력 기준 6기간(1주·1개월·3개월·상반기·하반기·올해)
+   · period: GET /api/admin/trends?mode=week|month|quarter|h1|h2|year&anchor=YYYY-MM-DD (기본 week · 오늘)
+   · 1주 = 월~일(anchor 포함 주) · 1개월 = 1일~말일 · 3개월 = 분기(Q1~Q4) · 상반기 01-01~06-30 · 하반기 07-01~12-31 · 올해 01-01~12-31
+   · ‹/› 이동: 1주 ±7일 · 1개월 ±1개월 · 3개월 ±3개월 · 상반기/하반기/올해 ±1년
+   · 그래프 7종: ① 일별 공정 현황(입고·완료·재공) ② 수주금액 ③ 리드 타임(L/T) ④ 로딩바 수(은도금·무전해만) ⑤ 근무시간(개인별·팀/라인별+용역) ⑥ M/H(용역 포함/제외) ⑦ 은판 사용량(막대)
+   · 은도금 Ah · 잔업(h) 는 제외. 세부 공정 5단계(전라인·샌드·마스킹·도금·포장)는 MES 공정진행 연동 대기 컬럼(null)으로 구조만 유지.
+   ============================================================ */
+const ADM_TREND_MODES = ["week", "month", "quarter", "h1", "h2", "year"];
+const ADM_PROCESS_STAGES = ["전라인", "샌드", "마스킹", "도금", "포장"];
+function admPad2(n) { return String(n).padStart(2, "0"); }
+function admIsoAddDays(ymd, delta) {
+  const p = admYmdParts(ymd); if (!p) return "";
+  const dt = new Date(Date.UTC(p.y, p.m - 1, p.d + delta));
+  return dt.getUTCFullYear() + "-" + admPad2(dt.getUTCMonth() + 1) + "-" + admPad2(dt.getUTCDate());
+}
+function admMonthLastDay(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
+function admYmdOf(y, m, d) { return y + "-" + admPad2(m) + "-" + admPad2(d); }
+function admCalRange(modeRaw, anchorRaw, todayRaw) {
+  let mode = String(modeRaw === null || modeRaw === undefined ? "" : modeRaw).trim().toLowerCase();
+  const alias = { "7d": "week", "1주": "week", "week": "week", "30d": "month", "1개월": "month", "month": "month", "90d": "quarter", "3개월": "quarter", "quarter": "quarter", "h1": "h1", "상반기": "h1", "h2": "h2", "하반기": "h2", "ytd": "year", "year": "year", "올해": "year" };
+  mode = alias[mode] || "week";
+  const today = validDateStr(todayRaw) ? String(todayRaw) : kstDateStr();
+  const anchor = validDateStr(anchorRaw) ? String(anchorRaw) : today;
+  const p = admYmdParts(anchor);
+  let from = "", to = "", prevFrom = "", prevTo = "";
+  if (mode === "week") {
+    const dow = new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay();   // 0=일요일
+    const back = (dow + 6) % 7;                                       // 월요일까지 되돌릴 일수
+    from = admIsoAddDays(anchor, -back); to = admIsoAddDays(from, 6);
+    prevFrom = admIsoAddDays(from, -7); prevTo = admIsoAddDays(from, -1);
+  } else if (mode === "month") {
+    from = admYmdOf(p.y, p.m, 1); to = admYmdOf(p.y, p.m, admMonthLastDay(p.y, p.m));
+    const py = p.m === 1 ? p.y - 1 : p.y, pm = p.m === 1 ? 12 : p.m - 1;
+    prevFrom = admYmdOf(py, pm, 1); prevTo = admYmdOf(py, pm, admMonthLastDay(py, pm));
+  } else if (mode === "quarter") {
+    const q = Math.floor((p.m - 1) / 3), sm = q * 3 + 1, em = sm + 2;
+    from = admYmdOf(p.y, sm, 1); to = admYmdOf(p.y, em, admMonthLastDay(p.y, em));
+    let psm = sm - 3, pey = p.y; if (psm < 1) { psm += 12; pey -= 1; }
+    prevFrom = admYmdOf(pey, psm, 1); prevTo = admYmdOf(pey, psm + 2, admMonthLastDay(pey, psm + 2));
+  } else if (mode === "h1") {
+    from = p.y + "-01-01"; to = p.y + "-06-30"; prevFrom = (p.y - 1) + "-01-01"; prevTo = (p.y - 1) + "-06-30";
+  } else if (mode === "h2") {
+    from = p.y + "-07-01"; to = p.y + "-12-31"; prevFrom = (p.y - 1) + "-07-01"; prevTo = (p.y - 1) + "-12-31";
+  } else {
+    from = p.y + "-01-01"; to = p.y + "-12-31"; prevFrom = (p.y - 1) + "-01-01"; prevTo = (p.y - 1) + "-12-31";
+  }
+  return { mode, anchor, from, to, prevFrom, prevTo };
+}
+function admShiftAnchor(modeRaw, anchorRaw, dir, todayRaw) {
+  const r = admCalRange(modeRaw, anchorRaw, todayRaw);
+  const step = (Number(dir) < 0) ? -1 : 1;
+  const p = admYmdParts(r.from);
+  if (r.mode === "week") return admIsoAddDays(r.anchor, 7 * step);
+  if (r.mode === "month") {
+    let y = p.y, m = p.m + step;
+    if (m < 1) { m = 12; y -= 1; } else if (m > 12) { m = 1; y += 1; }
+    return admYmdOf(y, m, 1);
+  }
+  if (r.mode === "quarter") {
+    let y = p.y, m = p.m + 3 * step;
+    if (m < 1) { m += 12; y -= 1; } else if (m > 12) { m -= 12; y += 1; }
+    return admYmdOf(y, m, 1);
+  }
+  return (p.y + step) + r.from.slice(4);
+}
 function admTrendStat(vals) {
   const arr = (vals || []).filter((v) => v !== null && v !== undefined && Number.isFinite(Number(v)));
   const act = arr.filter((v) => Number(v) > 0);
@@ -5678,72 +5807,303 @@ function admTrendStat(vals) {
   const max = arr.length ? Math.max(...arr.map(Number)) : 0;
   return { total, avg, latest: Math.round(latest * 100) / 100, max: Math.round(max * 100) / 100, activeDays: act.length, points: arr.length };
 }
-async function buildAdminTrends(env, rangeRaw) {
-  const range = (rangeRaw === "7d" || rangeRaw === "90d" || rangeRaw === "ytd") ? rangeRaw : "30d";
+function admTrendRound(v, d) { const p = Math.pow(10, d === undefined ? 2 : d); return Math.round((Number(v) || 0) * p) / p; }
+function admBlankLineCounts() { return { silver: 0, electroless: 0, other: 0 }; }
+function admLineSum(m) { return (Number(m.silver) || 0) + (Number(m.electroless) || 0) + (Number(m.other) || 0); }
+async function buildAdminTrends(env, params) {
+  const sp = (params && typeof params.get === "function") ? params : null;
+  const modeRaw = sp ? (sp.get("mode") || sp.get("range") || "") : (typeof params === "string" ? params : "");
+  const anchorRaw = sp ? (sp.get("anchor") || "") : "";
   const today = kstDateStr();
-  const from = range === "ytd" ? (today.slice(0, 4) + "-01-01") : chemAddDays(today, -(range === "7d" ? 6 : (range === "90d" ? 89 : 29)));
+  const rg = admCalRange(modeRaw || "week", anchorRaw, today);
+  const { mode, anchor, from, to, prevFrom, prevTo } = rg;
   const dates = [];
-  { let cur = from, guard = 0; while (cur <= today && guard++ < 400) { dates.push(cur); cur = chemAddDays(cur, 1); } }
+  { let cur = from, guard = 0; while (cur <= to && guard++ < 800) { dates.push(cur); cur = admIsoAddDays(cur, 1); } }
+  try { await ensureMesSchema(env); } catch (e) {}
+  try { await ensureAttendanceSchema(env); } catch (e) {}
+
+  /* ---- MES: 일별 입고(수주) · 완료 (라인별) ---- */
+  const intake = new Map(), complete = new Map();
+  try {
+    const r = await env.DB.prepare("SELECT order_date AS d, line_id, COUNT(*) AS c FROM mes_sales_rows WHERE order_date >= ? AND order_date <= ? GROUP BY order_date, line_id").bind(from, to).all();
+    for (const x of ((r && r.results) || [])) {
+      const d = String(x.d || ""); if (!d) continue;
+      const m = intake.get(d) || admBlankLineCounts();
+      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
+      m[lid] += Number(x.c) || 0; intake.set(d, m);
+    }
+    const r2 = await env.DB.prepare("SELECT completion_date AS d, line_id, COUNT(*) AS c FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? GROUP BY completion_date, line_id").bind(from, to).all();
+    for (const x of ((r2 && r2.results) || [])) {
+      const d = String(x.d || ""); if (!d) continue;
+      const m = complete.get(d) || admBlankLineCounts();
+      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
+      m[lid] += Number(x.c) || 0; complete.set(d, m);
+    }
+  } catch (e) {}
+  const mesBaselineAt = async (cut) => {
+    const o = admBlankLineCounts(), c = admBlankLineCounts();
+    try {
+      const r = await env.DB.prepare("SELECT line_id, COUNT(*) AS c FROM mes_sales_rows WHERE order_date <> '' AND order_date < ? GROUP BY line_id").bind(cut).all();
+      for (const x of ((r && r.results) || [])) { const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other"); o[lid] += Number(x.c) || 0; }
+      const r2 = await env.DB.prepare("SELECT line_id, COUNT(*) AS c FROM mes_sales_rows WHERE completion_date <> '' AND completion_date < ? GROUP BY line_id").bind(cut).all();
+      for (const x of ((r2 && r2.results) || [])) { const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other"); c[lid] += Number(x.c) || 0; }
+    } catch (e) {}
+    return { order: o, complete: c };
+  };
+  const baseFrom = await mesBaselineAt(from);
+  const basePrevFrom = await mesBaselineAt(prevFrom);
+  const basePrevEnd = await mesBaselineAt(admIsoAddDays(prevTo, 1));
+  const wip = {
+    silver: Math.max(0, baseFrom.order.silver - baseFrom.complete.silver),
+    electroless: Math.max(0, baseFrom.order.electroless - baseFrom.complete.electroless),
+    other: Math.max(0, baseFrom.order.other - baseFrom.complete.other),
+  };
+  const procTotals = { all: { intake: 0, complete: 0, wip: 0 }, silver: { intake: 0, complete: 0, wip: 0 }, electroless: { intake: 0, complete: 0, wip: 0 } };
+  const procSeries = dates.map((d) => {
+    const im = intake.get(d) || admBlankLineCounts(), cm = complete.get(d) || admBlankLineCounts();
+    for (const k of ["silver", "electroless", "other"]) wip[k] = Math.max(0, wip[k] + im[k] - cm[k]);
+    const allI = admLineSum(im), allC = admLineSum(cm), allW = admLineSum(wip);
+    procTotals.all.intake += allI; procTotals.all.complete += allC; procTotals.all.wip = allW;
+    procTotals.silver.intake += im.silver; procTotals.silver.complete += cm.silver; procTotals.silver.wip = wip.silver;
+    procTotals.electroless.intake += im.electroless; procTotals.electroless.complete += cm.electroless; procTotals.electroless.wip = wip.electroless;
+    const stages = {};
+    for (const st of ADM_PROCESS_STAGES) stages[st] = null;   // MES operationProgressList/wipFlowList 연결 대기
+    return {
+      date: d,
+      all: { intake: allI, complete: allC, wip: allW },
+      silver: { intake: im.silver, complete: cm.silver, wip: wip.silver },
+      electroless: { intake: im.electroless, complete: cm.electroless, wip: wip.electroless },
+      stages,
+    };
+  });
+  if (!dates.length) { procTotals.all.wip = admLineSum(wip); procTotals.silver.wip = wip.silver; procTotals.electroless.wip = wip.electroless; }
+  const prevWip = {
+    silver: Math.max(0, basePrevEnd.order.silver - basePrevEnd.complete.silver),
+    electroless: Math.max(0, basePrevEnd.order.electroless - basePrevEnd.complete.electroless),
+    other: Math.max(0, basePrevEnd.order.other - basePrevEnd.complete.other),
+  };
+  const prevDelta = (endKey, startKey) => ({ silver: endKey.order.silver - startKey.order.silver, electroless: endKey.order.electroless - startKey.order.electroless, other: endKey.order.other - startKey.order.other });
+  const prevIntake = prevDelta(basePrevEnd, basePrevFrom);
+  const prevComplete = { silver: basePrevEnd.complete.silver - basePrevFrom.complete.silver, electroless: basePrevEnd.complete.electroless - basePrevFrom.complete.electroless, other: basePrevEnd.complete.other - basePrevFrom.complete.other };
+  const prevTotals = {
+    all: { intake: admLineSum(prevIntake), complete: admLineSum(prevComplete), wip: admLineSum(prevWip) },
+    silver: { intake: prevIntake.silver, complete: prevComplete.silver, wip: prevWip.silver },
+    electroless: { intake: prevIntake.electroless, complete: prevComplete.electroless, wip: prevWip.electroless },
+  };
+  const process = {
+    stages: ADM_PROCESS_STAGES, stageAvailable: false, stageNote: "MES 공정 진행 연동 대기",
+    series: procSeries, totals: procTotals, prev: prevTotals,
+  };
+
+  /* ---- ② 수주금액 (은도금 · 무전해 · 4팀 전체) ---- */
+  const oaMap = new Map();
+  try {
+    const r = await env.DB.prepare("SELECT order_date AS d, line_id, SUM(amount) AS amt FROM mes_sales_rows WHERE order_date >= ? AND order_date <= ? GROUP BY order_date, line_id").bind(from, to).all();
+    for (const x of ((r && r.results) || [])) {
+      const d = String(x.d || ""); if (!d) continue;
+      const m = oaMap.get(d) || { silver: 0, electroless: 0, other: 0 };
+      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
+      m[lid] += Number(x.amt) || 0; oaMap.set(d, m);
+    }
+  } catch (e) {}
+  const oaSeries = dates.map((d) => {
+    const m = oaMap.get(d) || { silver: 0, electroless: 0, other: 0 };
+    return { date: d, silver: Math.round(m.silver), electroless: Math.round(m.electroless), total: Math.round(m.silver + m.electroless + m.other) };
+  });
+  const orderAmount = {
+    series: oaSeries,
+    stat: {
+      silver: admTrendStat(oaSeries.map((x) => x.silver)),
+      electroless: admTrendStat(oaSeries.map((x) => x.electroless)),
+      total: admTrendStat(oaSeries.map((x) => x.total)),
+    },
+  };
+
+  /* ---- ③ 리드 타임 (L/T, 일) — 완료일 - 수주일 (음수·무효 날짜 제외) ---- */
+  const ltMap = new Map();
+  try {
+    const r = await env.DB.prepare("SELECT completion_date AS d, line_id, SUM(julianday(completion_date) - julianday(order_date)) AS sd, COUNT(*) AS c FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? AND completion_date <> '' AND order_date <> '' AND julianday(order_date) IS NOT NULL AND julianday(completion_date) IS NOT NULL AND julianday(completion_date) >= julianday(order_date) GROUP BY completion_date, line_id").bind(from, to).all();
+    for (const x of ((r && r.results) || [])) {
+      const d = String(x.d || ""); if (!d) continue;
+      const m = ltMap.get(d) || { silver: { sd: 0, c: 0 }, electroless: { sd: 0, c: 0 }, other: { sd: 0, c: 0 } };
+      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
+      m[lid].sd += Number(x.sd) || 0; m[lid].c += Number(x.c) || 0; ltMap.set(d, m);
+    }
+  } catch (e) {}
+  const ltAcc = { silver: { sd: 0, c: 0 }, electroless: { sd: 0, c: 0 }, total: { sd: 0, c: 0 } };
+  const ltSeries = dates.map((d) => {
+    const m = ltMap.get(d) || { silver: { sd: 0, c: 0 }, electroless: { sd: 0, c: 0 }, other: { sd: 0, c: 0 } };
+    const allSd = m.silver.sd + m.electroless.sd + m.other.sd, allC = m.silver.c + m.electroless.c + m.other.c;
+    ltAcc.silver.sd += m.silver.sd; ltAcc.silver.c += m.silver.c;
+    ltAcc.electroless.sd += m.electroless.sd; ltAcc.electroless.c += m.electroless.c;
+    ltAcc.total.sd += allSd; ltAcc.total.c += allC;
+    return {
+      date: d,
+      silver: m.silver.c > 0 ? admTrendRound(m.silver.sd / m.silver.c, 2) : null,
+      electroless: m.electroless.c > 0 ? admTrendRound(m.electroless.sd / m.electroless.c, 2) : null,
+      total: allC > 0 ? admTrendRound(allSd / allC, 2) : null,
+    };
+  });
+  const leadTime = {
+    series: ltSeries,
+    avg: {
+      silver: ltAcc.silver.c > 0 ? admTrendRound(ltAcc.silver.sd / ltAcc.silver.c, 2) : null,
+      electroless: ltAcc.electroless.c > 0 ? admTrendRound(ltAcc.electroless.sd / ltAcc.electroless.c, 2) : null,
+      total: ltAcc.total.c > 0 ? admTrendRound(ltAcc.total.sd / ltAcc.total.c, 2) : null,
+    },
+    counts: { silver: ltAcc.silver.c, electroless: ltAcc.electroless.c, total: ltAcc.total.c },
+  };
+
+  /* ---- ④ 로딩바 수 (은도금 · 무전해만 — 합계 계열 없음) ---- */
   let ag = { days: [] }, el = { records: [] };
   try { ag = await getAg(env); } catch (e) {}
   try { el = await getEl(env); } catch (e) {}
-  try { await ensureAttendanceSchema(env); } catch (e) {}
-  try { await ensureChemSchema(env); } catch (e) {}
+  const lbSeries = dates.map((d) => {
+    const st = loadingBarDayStatus(ag, el, d);
+    return {
+      date: d,
+      silver: Math.max(0, Math.round(Number(st.silver && st.silver.total) || 0)),
+      electroless: Math.max(0, Math.round(Number(st.electroless && st.electroless.total) || 0)),
+    };
+  });
+  const loading = {
+    series: lbSeries,
+    stat: { silver: admTrendStat(lbSeries.map((x) => x.silver)), electroless: admTrendStat(lbSeries.map((x) => x.electroless)) },
+  };
+
+  /* ---- 근퇴 · 인력 시간 (일별 · 이름별) ---- */
+  let attRows = [];
+  try { const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, id ASC").bind(from, to).all(); attRows = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean); } catch (e) {}
+  const dayWork = new Map();
+  const memberMap = new Map();
+  for (const r of attRows) {
+    const d = String(r.work_date || ""); if (!d) continue;
+    const mins = Number(r.work_minutes) || 0;
+    if (!mins && !r.name) continue;
+    const w = dayWork.get(d) || { silverMin: 0, electrolessMin: 0, teamMin: 0, silverLabor: 0, electrolessLabor: 0 };
+    const lid = mesAttLineId(r.line);
+    w.teamMin += mins;
+    if (lid === "silver") w.silverMin += mins; else if (lid === "electroless") w.electrolessMin += mins;
+    dayWork.set(d, w);
+    if (r.name && mins > 0) {
+      let mm = memberMap.get(r.name);
+      if (!mm) { mm = { name: r.name, line: String(r.line || ""), totalMin: 0, byDate: new Map() }; memberMap.set(r.name, mm); }
+      if (!mm.line && r.line) mm.line = String(r.line);
+      mm.totalMin += mins; mm.byDate.set(d, (mm.byDate.get(d) || 0) + mins);
+    }
+  }
+  try {
+    const rl = await env.DB.prepare("SELECT work_date, line_id, hours FROM mes_labor_hours WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, line_id ASC").bind(from, to).all();
+    for (const x of ((rl && rl.results) || [])) {
+      const d = String(x.work_date || ""); if (!d) continue;
+      const w = dayWork.get(d) || { silverMin: 0, electrolessMin: 0, teamMin: 0, silverLabor: 0, electrolessLabor: 0 };
+      const h = Number(x.hours) || 0;
+      if (x.line_id === "silver") w.silverLabor += h; else if (x.line_id === "electroless") w.electrolessLabor += h;
+      dayWork.set(d, w);
+    }
+  } catch (e) {}
+  const blankWork = () => ({ silverMin: 0, electrolessMin: 0, teamMin: 0, silverLabor: 0, electrolessLabor: 0 });
+  /* ⑤ 근무시간 — 개인별 */
+  const members = Array.from(memberMap.values()).sort((a, b) => (b.totalMin - a.totalMin) || String(a.name).localeCompare(String(b.name), "ko"));
+  const indivMembers = members.map((m) => ({
+    name: m.name, line: m.line || "",
+    total: admTrendRound(m.totalMin / 60, 2),
+    values: dates.map((d) => admTrendRound((m.byDate.get(d) || 0) / 60, 2)),
+  }));
+  /* ⑤ 근무시간 — 팀·라인별 (용역 시간 항상 포함) */
+  const whTeamSeries = dates.map((d) => {
+    const w = dayWork.get(d) || blankWork();
+    const silverAtt = admTrendRound(w.silverMin / 60, 2), electrolessAtt = admTrendRound(w.electrolessMin / 60, 2), teamAtt = admTrendRound(w.teamMin / 60, 2);
+    const silverLabor = admTrendRound(w.silverLabor, 2), electrolessLabor = admTrendRound(w.electrolessLabor, 2);
+    return {
+      date: d,
+      silver: admTrendRound(silverAtt + silverLabor, 2),
+      electroless: admTrendRound(electrolessAtt + electrolessLabor, 2),
+      total: admTrendRound(teamAtt + silverLabor + electrolessLabor, 2),
+      silverAtt, electrolessAtt, teamAtt, silverLabor, electrolessLabor,
+    };
+  });
+  const workHours = {
+    individual: { members: indivMembers },
+    team: {
+      series: whTeamSeries,
+      stat: {
+        silver: admTrendStat(whTeamSeries.map((x) => x.silver)),
+        electroless: admTrendStat(whTeamSeries.map((x) => x.electroless)),
+        total: admTrendStat(whTeamSeries.map((x) => x.total)),
+      },
+    },
+  };
+
+  /* ⑥ M/H (원/h) — 완료금액 ÷ 근무시간 (용역시간 포함/제외) · 0시간이면 null */
+  const amtMap = new Map();
+  try {
+    const r = await env.DB.prepare("SELECT completion_date AS d, line_id, SUM(amount) AS amt FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? GROUP BY completion_date, line_id").bind(from, to).all();
+    for (const x of ((r && r.results) || [])) {
+      const d = String(x.d || ""); if (!d) continue;
+      const m = amtMap.get(d) || { silver: 0, electroless: 0, other: 0 };
+      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
+      m[lid] += Number(x.amt) || 0; amtMap.set(d, m);
+    }
+  } catch (e) {}
+  const mhRate = (amt, hrs) => (hrs > 0 ? Math.round(amt / hrs) : null);
+  const mhAcc = { silver: { amt: 0, h: 0, hNo: 0 }, electroless: { amt: 0, h: 0, hNo: 0 }, total: { amt: 0, h: 0, hNo: 0 } };
+  const mhSeries = dates.map((d) => {
+    const w = dayWork.get(d) || blankWork();
+    const m = amtMap.get(d) || { silver: 0, electroless: 0, other: 0 };
+    const silverAtt = w.silverMin / 60, electrolessAtt = w.electrolessMin / 60, teamAtt = w.teamMin / 60;
+    const h = { silver: silverAtt + w.silverLabor, electroless: electrolessAtt + w.electrolessLabor };
+    h.total = teamAtt + w.silverLabor + w.electrolessLabor;
+    const hNo = { silver: silverAtt, electroless: electrolessAtt, total: teamAtt };
+    const amt = { silver: Number(m.silver) || 0, electroless: Number(m.electroless) || 0 };
+    amt.total = amt.silver + amt.electroless;
+    mhAcc.silver.amt += amt.silver; mhAcc.silver.h += h.silver; mhAcc.silver.hNo += hNo.silver;
+    mhAcc.electroless.amt += amt.electroless; mhAcc.electroless.h += h.electroless; mhAcc.electroless.hNo += hNo.electroless;
+    mhAcc.total.amt += amt.total; mhAcc.total.h += h.total; mhAcc.total.hNo += hNo.total;
+    return {
+      date: d,
+      silver: mhRate(amt.silver, h.silver), electroless: mhRate(amt.electroless, h.electroless), total: mhRate(amt.total, h.total),
+      silverNo: mhRate(amt.silver, hNo.silver), electrolessNo: mhRate(amt.electroless, hNo.electroless), totalNo: mhRate(amt.total, hNo.total),
+      silverAmount: Math.round(amt.silver), electrolessAmount: Math.round(amt.electroless), totalAmount: Math.round(amt.total),
+      silverHours: admTrendRound(h.silver, 2), electrolessHours: admTrendRound(h.electroless, 2), totalHours: admTrendRound(h.total, 2),
+    };
+  });
+  const mhPeriod = {
+    withLabor: { silver: mhRate(mhAcc.silver.amt, mhAcc.silver.h), electroless: mhRate(mhAcc.electroless.amt, mhAcc.electroless.h), total: mhRate(mhAcc.total.amt, mhAcc.total.h) },
+    noLabor: { silver: mhRate(mhAcc.silver.amt, mhAcc.silver.hNo), electroless: mhRate(mhAcc.electroless.amt, mhAcc.electroless.hNo), total: mhRate(mhAcc.total.amt, mhAcc.total.hNo) },
+    amount: { silver: Math.round(mhAcc.silver.amt), electroless: Math.round(mhAcc.electroless.amt), total: Math.round(mhAcc.total.amt) },
+    hoursWith: { silver: admTrendRound(mhAcc.silver.h, 2), electroless: admTrendRound(mhAcc.electroless.h, 2), total: admTrendRound(mhAcc.total.h, 2) },
+    hoursNo: { silver: admTrendRound(mhAcc.silver.hNo, 2), electroless: admTrendRound(mhAcc.electroless.hNo, 2), total: admTrendRound(mhAcc.total.hNo, 2) },
+  };
+  const mh = { series: mhSeries, period: mhPeriod };
+
+  /* ⑦ 은판 사용량 (kg) — 측정 단위 막대 (기간 내 측정 기록) */
   let spRows = [];
   try { const r = await env.DB.prepare("SELECT * FROM silver_plate_logs ORDER BY log_date ASC, id ASC").all(); spRows = ((r && r.results) || []); } catch (e) {}
-  let attRows = [];
-  try { const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, id ASC").bind(from, today).all(); attRows = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean); } catch (e) {}
   const spw = silverPlateWithUsage(spRows);
-  const spByDate = new Map();
-  for (const l of (spw.logs || [])) spByDate.set(String(l.log_date || ""), l);
-  const attByDate = new Map();
-  for (const r of attRows) {
-    if (!attByDate.has(r.work_date)) attByDate.set(r.work_date, []);
-    attByDate.get(r.work_date).push(r);
+  const spSeries = [];
+  for (const l of (spw.logs || [])) {
+    const d = String(l.log_date || ""); if (!d || d < from || d > to) continue;
+    spSeries.push({
+      date: d,
+      usage_kg: (l.usage_kg === null || l.usage_kg === undefined) ? null : Number(l.usage_kg),
+      weight_kg: Number(l.weight_kg) || 0,
+      total_kg: (l.total_kg === null || l.total_kg === undefined) ? null : Number(l.total_kg),
+      added_kg: (l.added_kg === null || l.added_kg === undefined) ? null : Number(l.added_kg),
+      increased: !!l.usage_increased,
+    });
   }
-  const daysMap = new Map();
-  for (const d of ((ag && ag.days) || [])) if (d && d.date) daysMap.set(String(d.date), d);
-  const loadingSeries = [], hoursSeries = [], ahSeries = [], otSeries = [], spSeries = [];
-  const otByMember = new Map();
-  for (const d of dates) {
-    const st = loadingBarDayStatus(ag, el, d);
-    const silverLB = Math.max(0, Math.round(Number(st.silver && st.silver.total) || 0));
-    const elLB = Math.max(0, Math.round(Number(st.electroless && st.electroless.total) || 0));
-    loadingSeries.push({ date: d, silver: silverLB, electroless: elLB, total: silverLB + elLB });
-    const recs = attByDate.get(d) || [];
-    let wMin = 0, oMin = 0;
-    for (const r of recs) {
-      wMin += Number(r.work_minutes) || 0;
-      oMin += Number(r.overtime_minutes) || 0;
-      if ((Number(r.overtime_minutes) || 0) > 0) {
-        let m = otByMember.get(r.name);
-        if (!m) { m = { name: r.name, overtime_minutes: 0, work_minutes: 0, days: 0 }; otByMember.set(r.name, m); }
-        m.overtime_minutes += Number(r.overtime_minutes) || 0;
-        m.work_minutes += Number(r.work_minutes) || 0;
-        m.days += 1;
-      }
-    }
-    hoursSeries.push({ date: d, hours: Math.round((wMin / 60) * 100) / 100, members: recs.length });
-    otSeries.push({ date: d, hours: Math.round((oMin / 60) * 100) / 100 });
-    const agI = agDayInfo(ag, d);
-    const dayObj = daysMap.get(d);
-    let dm2 = 0;
-    if (dayObj) {
-      dm2 = Number(dayObj.total_dm2);
-      if (!Number.isFinite(dm2)) dm2 = (dayObj.items || []).reduce((s, it) => s + (Number(it && it.dm2) || 0), 0);
-    }
-    ahSeries.push({ date: d, ah: Math.round((Number(agI.totalAh) || 0) * 100) / 100, dm2: Math.round((Number(dm2) || 0) * 100) / 100 });
-    const sp = spByDate.get(d);
-    if (sp) spSeries.push({ date: d, usage_kg: (sp.usage_kg === null || sp.usage_kg === undefined) ? null : Number(sp.usage_kg), weight_kg: Number(sp.weight_kg), total_kg: (sp.total_kg === null || sp.total_kg === undefined) ? null : Number(sp.total_kg), added_kg: (sp.added_kg === null || sp.added_kg === undefined) ? null : Number(sp.added_kg), increased: !!sp.usage_increased });
-  }
-  const byMember = Array.from(otByMember.values()).map((m) => ({ name: m.name, overtime_minutes: m.overtime_minutes, overtime_hours: Math.round((m.overtime_minutes / 60) * 100) / 100, work_hours: Math.round((m.work_minutes / 60) * 100) / 100, days: m.days })).sort((a, b) => b.overtime_minutes - a.overtime_minutes);
+  spSeries.sort((a, b) => (a.date < b.date ? -1 : (a.date > b.date ? 1 : 0)));
+  const silverPlate = {
+    series: spSeries,
+    stat: admTrendStat(spSeries.map((x) => x.usage_kg)),
+    count: spSeries.length,
+    measuredCount: spSeries.filter((x) => x.usage_kg !== null).length,
+  };
+
   return {
-    range, from, to: today, dayCount: dates.length, dates,
-    loading: { series: loadingSeries, stat: admTrendStat(loadingSeries.map((x) => x.total)), silverStat: admTrendStat(loadingSeries.map((x) => x.silver)), electrolessStat: admTrendStat(loadingSeries.map((x) => x.electroless)) },
-    workHours: { series: hoursSeries, stat: admTrendStat(hoursSeries.map((x) => x.hours)) },
-    silverAh: { series: ahSeries, stat: admTrendStat(ahSeries.map((x) => x.ah)), dm2Total: Math.round(ahSeries.reduce((s, x) => s + x.dm2, 0) * 100) / 100 },
-    overtime: { series: otSeries, stat: admTrendStat(otSeries.map((x) => x.hours)), byMember },
-    silverPlate: { series: spSeries, stat: admTrendStat(spSeries.map((x) => x.usage_kg)), count: spSeries.length, monthly: spw.monthly || [], monthlyTotal: spw.monthlyTotal || { usage_kg: 0, count: 0 } },
+    mode, anchor, from, to, prevFrom, prevTo, dayCount: dates.length, dates,
+    process, orderAmount, leadTime, loading, workHours, mh, silverPlate,
   };
 }
 
@@ -7748,16 +8108,28 @@ export default {
       return await handleAttendanceRemind(request, env, body);
     }
     /* ---------- 2026-12-31.22: 관리자(admin) 전용 요약 · 그래프 · 로그 API — 전부 관리자 PIN 해시 필수(무PIN · 틀린 PIN · 라인장 401) ---------- */
+    /* ---------- 2027-01-01.4: 메뉴 공개 설정 — GET 공개 플래그(읽기 전용) · PUT 관리자 PIN 필수 ---------- */
+    if (p === "/api/menu-visibility" && request.method === "GET") {
+      const mv = await getMenuVisibility(env);
+      return jsonResp({ ok: true, items: mv.items, updatedAt: mv.updatedAt });
+    }
+    if (p === "/api/admin/menu-visibility" && request.method === "PUT") {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      const saved = await saveMenuVisibility(env, (body && body.items) || body || {});
+      return jsonResp({ ok: true, items: saved.items, updatedAt: saved.updatedAt });
+    }
     if (p === "/api/admin/summary" && request.method === "GET") {
-      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await requireRoleOrAdmin(request, env, null, "admin-summary")).ok) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       const admSummary = await buildAdminSummary(env);
       return jsonResp(Object.assign({ ok: true }, admSummary));
     }
     if (p === "/api/admin/trends" && request.method === "GET") {
-      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      if (!(await requireRoleOrAdmin(request, env, null, "admin-charts")).ok) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
-      const admTrends = await buildAdminTrends(env, url.searchParams.get("range") || "30d");
+      const admTrends = await buildAdminTrends(env, url.searchParams);
       return jsonResp(Object.assign({ ok: true }, admTrends));
     }
     if (p === "/api/admin/audit" && request.method === "GET") {
@@ -7774,7 +8146,9 @@ export default {
     }
     /* ---------- 2026-12-31.23: 관리자(admin) 전용 연차 · 점검 API — 전부 관리자 PIN 해시 필수(무PIN · 틀린 PIN · 라인장 401) ---------- */
     if (p === "/api/admin/leave" && request.method === "GET") {
-      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      /* 2027-01-01.4: 관리자 PIN 항상 통과 · 라인장 PIN 은 admin-leave lead 공개 시 읽기 허용 · 팀원은 본인 조회(/api/leave/self)만 */
+      const lvAcc = await requireRoleOrAdmin(request, env, null, "admin-leave");
+      if (!lvAcc.ok || lvAcc.role === "member") return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "연차 저장소를 사용할 수 없어요" }, 503);
       return jsonResp(Object.assign({ ok: true }, await buildAdminLeave(env, url.searchParams.get("year"))));
@@ -7791,6 +8165,8 @@ export default {
     if (p === "/api/leave/self" || p.startsWith("/api/leave/self/")) {
       if (request.method !== "GET") return jsonResp({ ok: false, message: "연차 본인 조회는 읽기 전용이에요" }, 405);
       if (p !== "/api/leave/self") return jsonResp({ ok: false, message: "Not Found" }, 404);
+      /* 2027-01-01.4: 메뉴 공개 설정 — admin-leave 팀원 공개가 꺼져 있으면 403 (관리자·공개된 라인장은 허용) */
+      if (!(await leaveSelfAllowed(request, env))) return jsonResp({ ok: false, message: "연차 메뉴가 공개되지 않았어요" }, 403);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "연차 저장소를 사용할 수 없어요" }, 503);
       return jsonResp(await buildSelfLeave(env, url.searchParams.get("year"), url.searchParams.get("name")));
@@ -7828,7 +8204,12 @@ export default {
     }
     /* ---------- 2027-01-01.2: 관리자(admin) 전용 실적(MES) API — 전부 관리자 PIN 해시 필수(무PIN · 틀린 PIN · 라인장 401) ---------- */
     if (p.startsWith("/api/admin/mes/")) {
-      if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      /* 2027-01-01.4: 읽기(GET)는 requireRoleOrAdmin(admin-mes 공개 설정) · 쓰기(import/pull/labor 저장·삭제)는 관리자 PIN 전용 */
+      if (request.method === "GET") {
+        if (!(await requireRoleOrAdmin(request, env, null, "admin-mes")).ok) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      } else {
+        if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+      }
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       if (!(await ensureMesSchema(env))) return jsonResp({ ok: false, message: "실적 저장소를 사용할 수 없어요" }, 503);
 
@@ -7896,4 +8277,4 @@ export default {
 };
 
 // 2026-12-29.18: 단일 규격 판정 함수 (단위 테스트에서 직접 검증 · 프론트 chemSpecStatus 와 동일 규칙)
-export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay, mesLineFromPlating, mesRowKeyOf, mesExtractBarcodeKeys, mesNormSalesRow };
+export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay, mesLineFromPlating, mesRowKeyOf, mesExtractBarcodeKeys, mesNormSalesRow, admCalRange, admShiftAnchor, menuVisibilityDefaults, normalizeMenuVisibility };

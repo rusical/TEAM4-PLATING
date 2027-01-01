@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-01.3">
+<meta name="team4-version" content="2027-01-01.4">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -2435,6 +2435,96 @@ button.adm-att-chip:active{transform:scale(.96);}
 .adm-lv-pv-tag.auto{background:var(--ok-bg);border-color:var(--ok-line);color:var(--accent);}
 .adm-auto-btn{width:100%;height:32px;margin:0 0 4px;}
 .adm-auto-btn.on{background:var(--ok-bg);border-color:var(--ok-line);color:var(--accent);font-weight:800;}
+
+/* ============================================================
+   2027-01-01.4: 그래프 7종 개편 · 달력 6기간 · 옵션 메뉴 공개 설정
+   ============================================================ */
+.adm-period{margin:0 0 10px;}
+.adm-ranges6{gap:3px;}
+.adm-ranges6 .adm-range-btn{font-size:11px;padding:0 2px;letter-spacing:-.2px;}
+.adm-period-nav{display:flex;align-items:center;gap:6px;margin-top:6px;}
+.adm-period-arrow{flex:0 0 34px;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:16px;font-weight:800;line-height:1;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;}
+.adm-period-arrow:active{transform:scale(.96);}
+.adm-period-range{flex:1 1 auto;min-width:0;text-align:center;font-size:12px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.adm-seg-row{display:flex;align-items:center;justify-content:flex-start;margin:5px 0 7px;}
+.adm-seg{display:inline-flex;gap:2px;background:var(--seg-track);border:1px solid var(--seg-line);border-radius:999px;padding:2px;}
+.adm-seg-btn{height:27px;padding:0 11px;border:none;border-radius:999px;background:transparent;color:var(--seg-ink);font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit;}
+.adm-seg-btn.active{background:var(--seg-active-bg);color:var(--seg-active-ink);box-shadow:var(--seg-shadow);font-weight:800;}
+.adm-pcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0 7px;}
+.adm-pcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 7px;min-width:0;}
+.adm-pcard-k{font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.adm-pcard-v{font-size:16px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.15;margin-top:1px;}
+.adm-pcard-v i{font-style:normal;font-size:9.5px;font-weight:700;color:var(--muted);margin-left:1px;}
+.adm-kdelta{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:9px;font-weight:800;margin-top:1px;line-height:1.2;}
+.adm-kdelta i{font-style:normal;font-weight:600;color:var(--muted);}
+.adm-kdelta.up{color:#0b7f40;} .adm-kdelta.down{color:#c2410c;} .adm-kdelta.flat{color:var(--muted);}
+:root[data-theme="dark"] .adm-kdelta.up{color:#35d07a;} :root[data-theme="dark"] .adm-kdelta.down{color:#fb923c;}
+.adm-lg-btn{display:inline-flex;align-items:center;gap:3px;border:none;background:transparent;padding:1px 2px;margin:0;font-size:10px;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit;white-space:nowrap;}
+.adm-lg-btn.off{opacity:.38;text-decoration:line-through;}
+.adm-legend i.adm-sw.adm-sw-bar{border-radius:2px;}
+.adm-legend i.adm-sw-c1,.adm-legend i.adm-sw.adm-sw-bar.c1{background:#2563eb;}
+.adm-legend i.adm-sw-adm-sw-silver,.adm-legend i.adm-sw.adm-sw-silver{background:#94a3b8;}
+:root[data-theme="dark"] .adm-legend i.adm-sw.adm-sw-silver{background:#cbd5e1;}
+.adm-svg .adm-bar-c1{fill:#2563eb;} .adm-svg .adm-bar-c2{fill:#0f9d50;}
+.adm-svg .adm-bar-silver{fill:#94a3b8;}
+:root[data-theme="dark"] .adm-svg .adm-bar-c1{fill:#60a5fa;} :root[data-theme="dark"] .adm-svg .adm-bar-c2{fill:#35d07a;}
+:root[data-theme="dark"] .adm-svg .adm-bar-silver{fill:#cbd5e1;}
+.adm-bar-lbl{fill:var(--text);font-size:8.5px;font-weight:800;}
+.adm-proc-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 2px;max-width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);}
+.adm-proc-tbl{border-collapse:collapse;width:100%;min-width:540px;font-size:10.5px;}
+.adm-proc-tbl th{text-align:center;font-size:9.5px;font-weight:800;color:var(--muted);padding:6px 5px;background:var(--panel2);border-bottom:1px solid var(--line);white-space:nowrap;}
+.adm-proc-tbl td{text-align:center;padding:6px 5px;border-top:1px solid var(--line);color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.adm-proc-tbl tr:first-child td{border-top:none;}
+.adm-proc-tbl td.dt{font-weight:800;color:var(--muted);}
+.adm-proc-tbl td.na{color:var(--muted);}
+.adm-proc-tbl td.b{font-weight:800;}
+.adm-mchips{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 6px;}
+.adm-mchip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;}
+.adm-mchip i{display:inline-block;width:8px;height:8px;border-radius:50%;flex:0 0 auto;}
+.adm-mchip.off{opacity:.4;text-decoration:line-through;}
+.adm-mchip.mc1 i{background:#2563eb;} .adm-mchip.mc2 i{background:#0f9d50;} .adm-mchip.mc3 i{background:#d97706;}
+.adm-mchip.mc4 i{background:#dc2626;} .adm-mchip.mc5 i{background:#7c3aed;} .adm-mchip.mc6 i{background:#0891b2;}
+.adm-mchip.mc7 i{background:#db2777;} .adm-mchip.mc8 i{background:#65a30d;} .adm-mchip.mc9 i{background:#ea580c;}
+.adm-mchip.mc10 i{background:#475569;}
+.adm-svg .mc1{stroke:#2563eb;} .adm-svg .adm-dot.mc1{fill:#2563eb;}
+.adm-svg .mc2{stroke:#0f9d50;} .adm-svg .adm-dot.mc2{fill:#0f9d50;}
+.adm-svg .mc3{stroke:#d97706;} .adm-svg .adm-dot.mc3{fill:#d97706;}
+.adm-svg .mc4{stroke:#dc2626;} .adm-svg .adm-dot.mc4{fill:#dc2626;}
+.adm-svg .mc5{stroke:#7c3aed;} .adm-svg .adm-dot.mc5{fill:#7c3aed;}
+.adm-svg .mc6{stroke:#0891b2;} .adm-svg .adm-dot.mc6{fill:#0891b2;}
+.adm-svg .mc7{stroke:#db2777;} .adm-svg .adm-dot.mc7{fill:#db2777;}
+.adm-svg .mc8{stroke:#65a30d;} .adm-svg .adm-dot.mc8{fill:#65a30d;}
+.adm-svg .mc9{stroke:#ea580c;} .adm-svg .adm-dot.mc9{fill:#ea580c;}
+.adm-svg .mc10{stroke:#475569;} .adm-svg .adm-dot.mc10{fill:#475569;}
+:root[data-theme="dark"] .adm-svg .mc1{stroke:#60a5fa;} :root[data-theme="dark"] .adm-svg .adm-dot.mc1{fill:#60a5fa;}
+:root[data-theme="dark"] .adm-svg .mc2{stroke:#35d07a;} :root[data-theme="dark"] .adm-svg .adm-dot.mc2{fill:#35d07a;}
+:root[data-theme="dark"] .adm-svg .mc3{stroke:#fbbf24;} :root[data-theme="dark"] .adm-svg .adm-dot.mc3{fill:#fbbf24;}
+:root[data-theme="dark"] .adm-svg .mc4{stroke:#f87171;} :root[data-theme="dark"] .adm-svg .adm-dot.mc4{fill:#f87171;}
+:root[data-theme="dark"] .adm-svg .mc5{stroke:#a78bfa;} :root[data-theme="dark"] .adm-svg .adm-dot.mc5{fill:#a78bfa;}
+:root[data-theme="dark"] .adm-svg .mc6{stroke:#22d3ee;} :root[data-theme="dark"] .adm-svg .adm-dot.mc6{fill:#22d3ee;}
+:root[data-theme="dark"] .adm-svg .mc7{stroke:#f472b6;} :root[data-theme="dark"] .adm-svg .adm-dot.mc7{fill:#f472b6;}
+:root[data-theme="dark"] .adm-svg .mc8{stroke:#a3e635;} :root[data-theme="dark"] .adm-svg .adm-dot.mc8{fill:#a3e635;}
+:root[data-theme="dark"] .adm-svg .mc9{stroke:#fb923c;} :root[data-theme="dark"] .adm-svg .adm-dot.mc9{fill:#fb923c;}
+:root[data-theme="dark"] .adm-svg .mc10{stroke:#94a3b8;} :root[data-theme="dark"] .adm-svg .adm-dot.mc10{fill:#94a3b8;}
+.adm-mh-toggle{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:var(--muted);margin-left:3px;vertical-align:middle;white-space:nowrap;}
+.adm-mh-toggle input{width:14px;height:14px;margin:0;accent-color:var(--accent);}
+/* 옵션 — 관리자 전용 메뉴 공개 설정 접이식 카드 (기본 접힘) */
+.opt-menu-vis{padding:0;}
+.opt-menu-vis-sum{display:flex;align-items:center;gap:6px;padding:12px 13px;cursor:pointer;list-style:none;font-family:inherit;}
+.opt-menu-vis-sum::-webkit-details-marker{display:none;}
+.opt-menu-vis-sum::before{content:'▸';font-size:12px;font-weight:800;color:var(--muted);transition:transform .15s ease;}
+.opt-menu-vis[open] .opt-menu-vis-sum::before{transform:rotate(90deg);}
+.opt-menu-vis-title{font-size:13px;font-weight:800;color:var(--text);}
+.opt-menu-vis-sub{font-size:10.5px;font-weight:600;color:var(--muted);margin-left:auto;white-space:nowrap;}
+.opt-menu-vis-body{padding:0 11px 11px;border-top:1px solid var(--line);overflow-x:auto;}
+.menu-vis-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:7px;}
+.menu-vis-tbl th{font-size:10.5px;font-weight:800;color:var(--muted);padding:5px 4px;text-align:center;border-bottom:1px solid var(--line);}
+.menu-vis-tbl th:first-child{text-align:left;}
+.menu-vis-tbl td{padding:5px 4px;border-top:1px solid var(--line);color:var(--text);}
+.menu-vis-tbl tr:first-child td{border-top:none;}
+.menu-vis-tbl td.mv-name{font-weight:700;}
+.menu-vis-tbl td.mv-chk{text-align:center;width:64px;}
+.menu-vis-tbl input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer;}
 </style>
 </head>
 <body>
@@ -2751,7 +2841,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-01.3';   // 2027-01-01.3: 연차 탭 전원 공개(관리자 황태성=전원·팀원·라인장=본인만) · 황태성 카드 맨 위 · 근퇴 탭 관리자 전용 인력 사용 시간 월별 달력
+const TEAM4_VERSION = '2027-01-01.4';   // 2027-01-01.4: 그래프 7종 개편(달력 기준 6기간) · 좌우 스와이프 삭제 · 옵션 메뉴 공개 설정(팀원·라인장)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3198,7 +3288,6 @@ function navOrdBegin(item, x, y){
   if (empty){ d.emptyEl = empty; empty.style.display = 'none'; }
   document.body.classList.add('nav-ord-dragging');
   try { if (navigator.vibrate) navigator.vibrate(12); } catch(e){}
-  try { _edgeSwipe = null; } catch(e){}
 }
 function navOrdMove(x, y){
   const d = NAVORD_DRAG; if (!d.active) return;
@@ -3500,7 +3589,7 @@ function paneSig(tab){
   if (tab === 'admin-summary' || tab === 'admin-charts' || tab === 'admin-leave' || tab === 'admin-mes'){
     try {
       if (tab === 'admin-summary') return 's' + ADMIN.summary.at + '|' + (ADMIN.summary.loading ? 1 : 0) + '|' + (ADMIN.summary.error || '') + '|' + JSON.stringify(ADMIN.summary.remindBusy || {});
-      if (tab === 'admin-charts') return 'c' + ADMIN.charts.range + '|' + ADMIN.charts.at + '|' + (ADMIN.charts.loading ? 1 : 0) + '|' + JSON.stringify(ADMIN.charts.sel || {}) + '|' + (ADMIN.charts.error || '');
+      if (tab === 'admin-charts') return 'c' + ADMIN.charts.mode + '|' + ADMIN.charts.anchor + '|' + ADMIN.charts.at + '|' + (ADMIN.charts.loading ? 1 : 0) + '|' + ADMIN.charts.line + '|' + ADMIN.charts.whView + '|' + (ADMIN.charts.mhLabor ? 1 : 0) + '|' + JSON.stringify(ADMIN.charts.sel || {}) + '|' + JSON.stringify(ADMIN.charts.hidden || {}) + '|' + JSON.stringify(ADMIN.charts.memberOff || {}) + '|' + (ADMIN.charts.error || '');
       if (tab === 'admin-mes') return 'm' + ADMIN.mes.year + '|' + ADMIN.mes.date + '|' + ADMIN.mes.period + '|' + ADMIN.mes.at + '|' + (ADMIN.mes.loading ? 1 : 0) + '|' + (ADMIN.mes.error || '') + '|' + (ADMIN.mes.pullOpen ? 1 : 0) + '|' + (ADMIN.mes.scanOpen ? 1 : 0) + '|' + (ADMIN.mes.laborOpen ? 1 : 0) + '|' + (ADMIN.mes.custRes ? ADMIN.mes.custRes.name : '') + '|' + (ADMIN.mes.lookRes ? (ADMIN.mes.lookRes.q || '') : '') + '|' + (ADMIN.mes.laborLine || '') + '|' + (ADMIN.mes.pullMsg || '') + '|' + (ADMIN.mes.importMsg || '');
       return 'l' + ADMIN.leave.year + '|' + ADMIN.leave.at + '|' + (ADMIN.leave.loading ? 1 : 0) + '|' + JSON.stringify(ADMIN.leave.open || {}) + '|' + JSON.stringify(ADMIN.leave.edit || null) + '|' + (ADMIN.leave.error || '');
     } catch(e){ return ''; }
@@ -3555,7 +3644,7 @@ function applyTabRender(prevTab, dir){
 }
 function goTab(tab, opts){
   try { kbClearPad(); } catch(e){}   // 2026-12-30.15: 탭을 바꾸면 키패드 회피 임시 여백 즉시 원복
-  if (admIsAdminTab(tab) && !(typeof adminHashGet === 'function' && adminHashGet())) return;   // 2026-12-31.22: 관리자 전용 탭 — 비관리자는 열 수 없다
+  if (!menuVisAllows(tab)) return;   // 2027-01-01.4: 메뉴 공개 설정 — 관리자(황태성)는 전부, 팀원·라인장은 공개된 탭만
   const fromTab = !!(opts && opts.fromTab);   // 2026-12-31.3: 하단 메뉴가 한 줄 가로 스와이프로 통합되어 2열 접힘 상태 없음
   try { if (typeof tabExpandIsOpen === 'function' && tabExpandIsOpen()) setTabExpandOpen(false); } catch(e){}   // 2026-12-31.5: 탭을 바꾸면 ▲ 확장 패널은 부드럽게 접힌다
   const prevTab = state.tab;
@@ -6436,6 +6525,8 @@ function renderOptions(){
       <div class="nav-ord-note">아이콘을 그대로 끌어 옮기면 주변 메뉴가 밀리며 순서가 바뀌고 바로 저장돼요. 보이는 메뉴 수를 줄이면 나머지 메뉴는 하단 바를 왼쪽으로 밀면 이어서 나와요.</div>
     </div>
 
+    ${menuVisOptionsHTML()}
+
     <div class="card opt-card opt-alert-card" id="pushCard" data-unified="1"></div>
 
     <div class="card opt-card">
@@ -6741,6 +6832,11 @@ function renderOptions(){
     }
   });
 
+  const mvCard = $('#menuVisCard');
+  if (mvCard){
+    mvCard.addEventListener('toggle', () => { MENU_VIS.open = !!mvCard.open; });
+    if (!MENU_VIS.loaded && !MENU_VIS.loading) menuVisLoad();
+  }
   initPushCard();
   drawLeadPinCard();
   initLeadPinCard();
@@ -6820,8 +6916,15 @@ function syncHeaderButtons(){
     excel.hidden = !show;
     excel.setAttribute('aria-hidden', show ? 'false' : 'true');
   }
+  const role = admin ? 'admin' : (lead ? 'lead' : 'member');
+  const cal = $('#calBtn');
+  if (cal){
+    const showCal = (typeof menuVisAllows === 'function') ? menuVisAllows('calendar', role) : true;
+    cal.classList.toggle('hidden', !showCal); cal.hidden = !showCal;
+    cal.setAttribute('aria-hidden', showCal ? 'false' : 'true');
+  }
   const hdr = $('#headerActions');
-  if (hdr) hdr.setAttribute('data-role', admin ? 'admin' : (lead ? 'lead' : 'member'));
+  if (hdr) hdr.setAttribute('data-role', role);
 }
 const pushState = { hash: '', unlocked: false, config: null, msg: '', msgErr: false, endpoint: '', synced: false, diag: '' };
 pushState.hash = adminHashGet();
@@ -13530,99 +13633,7 @@ function navRestore(loc){
   NAV.current = navSnapshot();
 }
 
-/* ---------- 양 끝단 엣지 스와이프 (탭 전환 ↔ 하위 화면 뒤로/앞으로) ---------- */
-const EDGE_SWIPE_ZONE = 28;
-const EDGE_SWIPE_MIN_DX = 55;
-let _edgeSwipe = null;
-function edgeSwipeBlocked(target){
-  if (typeof CHEM_DRAG === 'object' && CHEM_DRAG && (CHEM_DRAG.active || CHEM_DRAG.pending)) return true;   // 카드 드래그 중 무시
-  if (typeof NAVORD_DRAG === 'object' && NAVORD_DRAG && (NAVORD_DRAG.active || NAVORD_DRAG.pending)) return true;   // 하단 메뉴 순서 드래그 중 무시
-  // 입력 중(포커스된 입력칸) — 사용자가 글자를 넣고 있으면 스와이프를 받지 않는다
-  const ae = document.activeElement;
-  if (ae && ae !== document.body){
-    const tag = (ae.tagName || '').toUpperCase();
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable) return true;
-  }
-  if (!target || !target.closest) return false;
-  if (target.closest('input,textarea,select,[contenteditable="true"],.accent-strip,.tabbar,.topbar')) return true;
-  // 폼이 열린 모달·바텀시트는 스와이프 내비게이션 대상에서 제외 (불량 상세 보기 · 달력 보기 · 엑셀 선택만 허용)
-  if (target.closest('#chemModalHost .cal-sheet, #calEditHost .cal-sheet, #sirenModalHost .cal-sheet, #alRosterHost .cal-sheet, #agCalcHost .agc-panel')) return true;
-  if (typeof alertsState === 'object' && alertsState && alertsState.rosterOpen) return true;
-  if (target.closest('#dfModalHost')){
-    if (DF.modal !== 'detail') return true;                 // 등록 모달 등 폼 모달
-    if (DF.edit || DF.approval) return true;                // 수정·승인 폼 열림
-    if (target.closest('.df-edit-panel, .df-approve-panel')) return true;
-  }
-  // 가로 스크롤 영역(표·차트·슬라이더 등)에서 시작한 팬은 그 요소가 먹는다
-  let el = target;
-  while (el && el !== document.body){
-    try { const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 4) return true; } catch(e){}
-    el = el.parentElement;
-  }
-  return false;
-}
-function edgeSwipeStart(e){
-  _edgeSwipe = null;
-  if (!e.touches || e.touches.length !== 1) return;
-  const t = e.touches[0];
-  const w = window.innerWidth || document.documentElement.clientWidth || 0;
-  let dir = 0;
-  if (t.clientX <= EDGE_SWIPE_ZONE) dir = -1;          // 왼쪽 끝 → 오른쪽 스와이프
-  else if (t.clientX >= w - EDGE_SWIPE_ZONE) dir = 1;  // 오른쪽 끝 → 왼쪽 스와이프
-  if (!dir) return;
-  const target = (e.target && e.target.nodeType === 1) ? e.target : (e.target && e.target.parentElement);
-  if (edgeSwipeBlocked(target)) return;
-  const loc = navSnapshot();
-  if (navIsSub(loc)){
-    // 하위 화면: 왼쪽 끝 = 뒤로 · 오른쪽 끝 = 앞으로 (스택이 비어 있으면 아무것도 하지 않는다 — 탭 전환 금지)
-    if (dir === -1 && !NAV.backStack.length) return;
-    if (dir === 1 && !NAV.forwardStack.length) return;
-    _edgeSwipe = { x: t.clientX, y: t.clientY, dir, blocked: false, mode: 'nav' };
-    return;
-  }
-  // 최상위 탭 페이지: 오른쪽 끝→왼쪽 스와이프는 '앞으로' 기록이 남아 있으면 그 하위 화면으로 복귀(뒤로 갔다가 다시 앞으로),
-  // 기록이 없을 때만 다음 탭으로 전환한다.
-  if (dir === 1 && NAV.forwardStack.length){
-    _edgeSwipe = { x: t.clientX, y: t.clientY, dir, blocked: false, mode: 'nav' };
-    return;
-  }
-  const order = visibleTabOrder();
-  const idx = order.indexOf(state.tab);
-  if (idx < 0) return;   // 옵션 화면 등 하단 탭이 아닌 화면은 전환 대상 아님
-  _edgeSwipe = { x: t.clientX, y: t.clientY, dir, idx, blocked: false, mode: 'tab' };
-}
-function edgeSwipeMove(e){
-  if (!_edgeSwipe || !e.touches || !e.touches.length) return;
-  const t = e.touches[0];
-  const dx = t.clientX - _edgeSwipe.x, dy = t.clientY - _edgeSwipe.y;
-  if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) _edgeSwipe.blocked = true;
-}
-function edgeSwipeEnd(e){
-  const s = _edgeSwipe; _edgeSwipe = null;
-  if (!s || s.blocked) return;
-  const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
-  if (!t) return;
-  const dx = t.clientX - s.x, dy = t.clientY - s.y;
-  if (Math.abs(dx) < EDGE_SWIPE_MIN_DX || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-  if ((s.dir === -1 && dx < 0) || (s.dir === 1 && dx > 0)) return;   // 스와이프 방향 반대
-  if (s.mode === 'nav'){
-    if (s.dir === -1) navBack(); else navForward();
-    return;
-  }
-  const order = visibleTabOrder();
-  const curIdx = order.indexOf(state.tab);
-  if (curIdx < 0 || curIdx !== s.idx) return;
-  const nextIdx = s.idx + s.dir;
-  if (nextIdx < 0 || nextIdx >= order.length) return;   // 첫/끝 탭에서 멈춤(순환 없음)
-  goTab(order[nextIdx]);
-}
-(function initEdgeSwipe(){
-  // 2026-12-29.8: #mainScroll 뿐 아니라 달력·불량 상세·엑셀 등 화면 밖 오버레이에서도 스와이프를 받도록 document 에 건다
-  document.addEventListener('touchstart', edgeSwipeStart, { passive: true });
-  document.addEventListener('touchmove', edgeSwipeMove, { passive: true });
-  document.addEventListener('touchend', edgeSwipeEnd, { passive: true });
-  document.addEventListener('touchcancel', () => { _edgeSwipe = null; }, { passive: true });
-})();
+/* 2027-01-01.4: 좌우 화면 스와이프(엣지 스와이프 탭 전환·뒤로/앞으로) 완전 삭제 — 차트·스크롤·입력 중 오탭 방지 */
 
 /* ============================================================
    2026-12-29.6: 약품투입 탭 v1 — 라인별 탱크 카드 → 탱크 상세(CMTS 스타일 그래프·분석값 표·입력 기록)
@@ -14745,7 +14756,6 @@ function chemDragBegin(card, x, y){
   document.body.classList.add('chem-dragging');
   if (wrap){ const svg = wrap.querySelector('svg[data-chem-link-svg]'); if (svg) svg.style.visibility = 'hidden'; const gt = wrap.querySelector('[data-chem-group-tags]'); if (gt) gt.style.visibility = 'hidden'; }
   try { if (navigator.vibrate) navigator.vibrate(20); } catch(e){}
-  _edgeSwipe = null;   // 드래그 중에는 스와이프 내비게이션 무시
   return true;
 }
 function chemDragMoveTo(x, y){
@@ -15073,7 +15083,6 @@ function chemItemDragBegin(grip, x, y){
   card.classList.add('chem-item-drag-src');
   document.body.classList.add('chem-item-dragging');
   try { if (navigator.vibrate) navigator.vibrate(10); } catch(e){}
-  try { _edgeSwipe = null; } catch(e){}
   return true;
 }
 function chemItemEdgeSpeed(y){
@@ -17790,20 +17799,20 @@ const ADMIN_TAB_DEFS = [
 ];
 const ADMIN = {
   summary: { loaded: false, loading: false, error: '', data: null, at: 0, remindBusy: {} },
-  charts: { loaded: false, loading: false, error: '', range: '30d', data: null, at: 0, sel: {} },
+  charts: { loaded: false, loading: false, error: '', mode: 'week', anchor: '', data: null, at: 0, sel: {}, line: 'all', whView: 'individual', mhLabor: true, hidden: {}, memberOff: {} },
   audit: { loaded: false, loading: false, error: '', target: '', items: [], total: 0, offset: 0, hasMore: false, limit: 50, at: 0, busy: 0, moreBusy: false },
   leave: { loaded: false, loading: false, error: '', year: 0, data: null, at: 0, open: {}, edit: null },
   maint: { loaded: false, loading: false, error: '', data: null, at: 0, busy: 0, modal: null },
   mes: mesResetState()
 };
-const ADM_RANGES = [['7d', '7일'], ['30d', '30일'], ['90d', '3개월'], ['ytd', '올해']];
+const ADM_CHART_MODES = [['week', '1주'], ['month', '1개월'], ['quarter', '3개월'], ['h1', '상반기'], ['h2', '하반기'], ['year', '올해']];
 const ADMIN_FILTERS = [['', '전체'], ['attendance', '근퇴'], ['silver_plate', '은판'], ['chem_analysis', '약품'], ['defect', '불량'], ['loadingbar', '로딩바'], ['leave', '연차'], ['maint', '점검']];
 const ADMIN_TARGET_LABEL = { attendance: '근퇴', silver_plate: '은판', chem_analysis: '약품', defect: '불량', loadingbar: '로딩바', leave: '연차', maint: '점검' };
 const ADMIN_ACTION_LABEL = { create: '추가', update: '수정', delete: '삭제', revert: '되돌리기' };
 
 function admResetState(){
   ADMIN.summary = { loaded: false, loading: false, error: '', data: null, at: 0, remindBusy: {} };
-  ADMIN.charts = { loaded: false, loading: false, error: '', range: '30d', data: null, at: 0, sel: {} };
+  ADMIN.charts = { loaded: false, loading: false, error: '', mode: 'week', anchor: '', data: null, at: 0, sel: {}, line: 'all', whView: 'individual', mhLabor: true, hidden: {}, memberOff: {} };
   ADMIN.audit = { loaded: false, loading: false, error: '', target: '', items: [], total: 0, offset: 0, hasMore: false, limit: 50, at: 0, busy: 0, moreBusy: false };
   ADMIN.leave = { loaded: false, loading: false, error: '', year: 0, data: null, at: 0, open: {}, edit: null };
   ADMIN.maint = { loaded: false, loading: false, error: '', data: null, at: 0, busy: 0, modal: null };
@@ -17814,53 +17823,159 @@ function admResetState(){
 }
 
 /* ---------- 하단 탭바 아이콘 3종 + 탭 패널: 관리자일 때만 DOM 에 생성, 잠금 시 완전 제거 ---------- */
+/* ============================================================
+   2027-01-01.4: 옵션 — 관리자(황태성) 전용 `메뉴 공개 설정` + 탭 공개 동적 반영
+   · 기본 접힘 <details> · adminHashGet() 일 때만 DOM 생성(팀원·라인장은 0개)
+   · 관리자(황태성)는 항상 모든 메뉴 표시 · 팀원·라인장은 설정된 메뉴만 탭바에 표시
+   ============================================================ */
+const MENU_VIS_META = [
+  ['admin-summary', '요약'], ['admin-charts', '그래프'], ['admin-mes', '실적'], ['admin-leave', '연차'],
+  ['electroless', '무전해'], ['silver', '은도금'], ['loading', '로딩바'], ['calc', 'Calc'], ['chem', '약품'],
+  ['defects', '불량'], ['calendar', '달력'], ['attendance', '근퇴'], ['edu', 'EDU'], ['alerts', '알림']
+];
+const MENU_VIS_KEY_BY_TAB = { sarc: 'calc' };
+const MENU_VIS = { loaded: false, loading: false, saving: false, error: '', items: null, open: false };
+function menuVisDefaults(){
+  const out = {};
+  MENU_VIS_META.forEach(([k]) => { out[k] = { member: true, lead: true }; });
+  ['admin-summary', 'admin-charts', 'admin-mes'].forEach(k => { out[k] = { member: false, lead: false }; });
+  out['admin-leave'] = { member: true, lead: true };
+  return out;
+}
+function menuVisNormalize(raw){
+  const def = menuVisDefaults(); const src = (raw && typeof raw === 'object') ? raw : {}; const out = {};
+  for (const [k] of MENU_VIS_META){
+    const d = def[k] || { member: true, lead: true }; const v = src[k];
+    let member = d.member, lead = d.lead;
+    if (v && typeof v === 'object'){ if (typeof v.member === 'boolean') member = v.member; if (typeof v.lead === 'boolean') lead = v.lead; }
+    else if (typeof v === 'boolean'){ member = v; lead = v; }
+    out[k] = { member: !!member, lead: !!lead };
+  }
+  return out;
+}
+function menuVisItems(){ return MENU_VIS.items || menuVisDefaults(); }
+function admCurrentRole(){ return adminHashGet() ? 'admin' : ((typeof leadHashGet === 'function' && leadHashGet()) ? 'lead' : 'member'); }
+function menuVisKeyForTab(tab){ return MENU_VIS_KEY_BY_TAB[tab] || tab; }
+function menuVisAllows(tab, role){
+  const r = role || admCurrentRole();
+  if (r === 'admin') return true;               // 관리자(황태성)는 항상 모든 메뉴
+  if (!tab || tab === 'options') return true;
+  const key = menuVisKeyForTab(tab); const items = menuVisItems();
+  if (!Object.prototype.hasOwnProperty.call(items, key)) return true;
+  const v = items[key]; if (!v) return true;
+  return !!v[r];
+}
+async function menuVisLoad(force){
+  if (MENU_VIS.loading) return false;
+  if (MENU_VIS.loaded && !force) return true;
+  MENU_VIS.loading = true;
+  try {
+    const res = await fetch('/api/menu-visibility', { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok && j && j.ok && j.items){ MENU_VIS.items = menuVisNormalize(j.items); MENU_VIS.loaded = true; MENU_VIS.error = ''; }
+  } catch(e){ MENU_VIS.error = String((e && e.message) || ''); }
+  finally { MENU_VIS.loading = false; }
+  try { syncAdminTabs(); } catch(e){}
+  try { if (typeof menuVisDrawCard === 'function') menuVisDrawCard(); } catch(e){}
+  return MENU_VIS.loaded;
+}
+async function menuVisSave(nextItems){
+  if (!adminHashGet() || MENU_VIS.saving) return false;
+  MENU_VIS.saving = true; MENU_VIS.error = '';
+  try {
+    const res = await fetch('/api/admin/menu-visibility', { method: 'PUT', headers: admHeaders(), body: JSON.stringify({ items: nextItems }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401){ adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
+    if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
+    MENU_VIS.items = menuVisNormalize(j.items || nextItems); MENU_VIS.loaded = true;
+    try { syncAdminTabs(); } catch(e){}
+    try { menuVisDrawCard(); } catch(e){}
+    toast('메뉴 공개 설정을 저장했어요');
+    return true;
+  } catch(e){
+    MENU_VIS.error = String((e && e.message) || '저장하지 못했어요');
+    toast(MENU_VIS.error);
+    try { menuVisDrawCard(); } catch(e2){}
+    return false;
+  } finally { MENU_VIS.saving = false; }
+}
+function menuVisCardTableHTML(){
+  if (!MENU_VIS.loaded && MENU_VIS.loading) return '<div class="adm-okline" style="padding:10px 2px;">불러오는 중…</div>';
+  const items = menuVisItems();
+  const row = ([k, l]) => {
+    const v = items[k] || { member: true, lead: true };
+    return '<tr data-menu-vis-row="' + esc(k) + '"><td class="mv-name">' + esc(l) + '</td>'
+      + '<td class="mv-chk"><input type="checkbox" data-menu-vis-key="' + esc(k) + '" data-menu-vis-role="member"' + (v.member ? ' checked' : '') + ' aria-label="' + esc(l) + ' 팀원 공개"></td>'
+      + '<td class="mv-chk"><input type="checkbox" data-menu-vis-key="' + esc(k) + '" data-menu-vis-role="lead"' + (v.lead ? ' checked' : '') + ' aria-label="' + esc(l) + ' 라인장 공개"></td></tr>';
+  };
+  return '<table class="menu-vis-tbl"><thead><tr><th>메뉴</th><th>팀원</th><th>라인장</th></tr></thead><tbody>'
+    + MENU_VIS_META.map(row).join('') + '</tbody></table>'
+    + '<div class="adm-okline" style="margin-top:6px;">관리자(황태성)는 항상 모든 메뉴를 봅니다 · 체크하면 바로 저장돼요</div>';
+}
+function menuVisDrawCard(){
+  const body = $('#menuVisBody'); if (!body) return;
+  if (!adminHashGet()){ body.innerHTML = ''; return; }
+  body.innerHTML = menuVisCardTableHTML();
+}
+function menuVisOptionsHTML(){
+  if (!adminHashGet()) return '';   // 관리자(황태성) 전용 — 팀원·라인장 DOM 0
+  return '<details class="card opt-card opt-menu-vis" id="menuVisCard"' + (MENU_VIS.open ? ' open' : '') + '>'
+    + '<summary class="opt-menu-vis-sum"><span class="opt-menu-vis-title">메뉴 공개 설정</span><span class="opt-menu-vis-sub">팀원 · 라인장에게 보여 줄 메뉴</span></summary>'
+    + '<div class="opt-menu-vis-body" id="menuVisBody">' + menuVisCardTableHTML() + '</div></details>';
+}
 function syncAdminTabs(){
-  const isAdm = !!adminHashGet();
+  const role = admCurrentRole();
+  const isAdm = role === 'admin';
   const track = document.querySelector('.tabbar-track');
   const host = $('#tabPanes');
-  if (!isAdm){
-    $$('.tabbtn.adm-tabbtn').forEach(b => { try { b.remove(); } catch(e){} });
-    $$('#tabPanes .tab-pane.adm-pane').forEach(p => { try { p.remove(); } catch(e){} });
-    try { admResetState(); } catch(e){}
-    try { if (TAB_EXP_OPEN) setTabExpandOpen(false); } catch(e){}
-    try { const g = $('#tabExpandGrid'); if (g) g.innerHTML = ''; } catch(e){}
-    try { applyTabNavLayout(); } catch(e){}
-    if (admIsAdminTab(state.tab)){
-      try { goTab('electroless'); } catch(e){ state.tab = 'electroless'; try { render(); } catch(e2){} }
+  /* 1) 관리자 전용 메뉴(요약·그래프·실적): 관리자에게는 항상, 팀원·라인장은 공개 설정이 켜진 것만 DOM 생성 */
+  for (const def of ADMIN_TAB_DEFS){
+    const allowed = isAdm || menuVisAllows(def.id, role);
+    const btn = track ? track.querySelector('.tabbtn[data-tab="' + def.id + '"]') : null;
+    const pane = host ? host.querySelector('#pane-' + def.id) : null;
+    if (!allowed){
+      if (btn){ try { btn.remove(); } catch(e){} }
+      if (pane){ try { pane.remove(); } catch(e){} }
+      continue;
     }
-    /* 2027-01-01.3: 연차는 공개 탭이지만 잠금(비관리자) 시 관리자 화면(전원 명단) 흔적을 DOM 에 남기지 않는다 */
-    try { const lp = $('#pane-admin-leave'); if (lp){ lp.innerHTML = ''; lp._rendered = false; lp._sig = ''; } } catch(e){}
-    try { if (typeof selfLeaveReset === 'function') selfLeaveReset(); } catch(e){}
-    try { if (typeof laborCalReset === 'function') laborCalReset(); } catch(e){}
-    try { renderTabChrome(); } catch(e){}
-    return false;
-  }
-  if (track && !track.querySelector('.tabbtn[data-tab="admin-summary"]')){
-    for (const def of ADMIN_TAB_DEFS){
+    if (track && !btn){
       const b = document.createElement('button');
-      b.className = 'tabbtn adm-tabbtn';
-      b.dataset.tab = def.id;
-      b.setAttribute('aria-label', def.title);
-      b.title = def.title;
+      b.className = 'tabbtn adm-tabbtn'; b.dataset.tab = def.id;
+      b.setAttribute('aria-label', def.title); b.title = def.title;
       b.innerHTML = def.svg + '<span>' + def.label + '</span>';
       b.addEventListener('click', () => { goTab(def.id, { fromTab: true }); });
       track.appendChild(b);
     }
-  }
-  if (host && !host.querySelector('#pane-admin-summary')){
-    for (const def of ADMIN_TAB_DEFS){
+    if (host && !pane){
       const m = document.createElement('main');
       m.className = 'wrap tab-pane hidden adm-pane';
-      m.id = 'pane-' + def.id;
-      m.dataset.pane = def.id;
+      m.id = 'pane-' + def.id; m.dataset.pane = def.id;
       host.appendChild(m);
     }
   }
-  try { applyTabNavLayout(); } catch(e){}
+  /* 2) 모든 하단 탭 공개 여부 반영 (관리자는 전부 보임) */
+  $$('.tabbtn').forEach(b => {
+    const t = b.dataset.tab;
+    const allow = isAdm || menuVisAllows(t, role);
+    b.classList.toggle('hidden', !allow);
+    b.hidden = !allow;
+    b.setAttribute('aria-hidden', allow ? 'false' : 'true');
+  });
+  if (!isAdm){
+    try { admResetState(); } catch(e){}
+    try { const lp = $('#pane-admin-leave'); if (lp){ lp.innerHTML = ''; lp._rendered = false; lp._sig = ''; } } catch(e){}
+    try { if (typeof selfLeaveReset === 'function') selfLeaveReset(); } catch(e){}
+    try { if (typeof laborCalReset === 'function') laborCalReset(); } catch(e){}
+  }
+  if (state.tab && state.tab !== 'options' && !menuVisAllows(state.tab, role)){
+    state.tab = 'electroless';
+    try { goTab('electroless'); } catch(e){}
+  }
+  if (track) { try { applyTabNavLayout(); } catch(e){} }
   try { renderTabChrome(); } catch(e){}
   try { if (typeof positionTabIndicator === 'function') positionTabIndicator(false); } catch(e){}
   try { if (TAB_EXP_OPEN) renderTabExpandArea(); } catch(e){}
-  return true;
+  return isAdm;
 }
 
 /* ---------- 공용 ---------- */
@@ -17868,6 +17983,7 @@ function admHeaders(){
   const h = { 'Content-Type': 'application/json' };
   const a = adminHashGet();
   if (a) h['X-Admin-Pin-Hash'] = a;
+  else { const lh = (typeof leadHashGet === 'function') ? leadHashGet() : ''; if (lh) h['X-Lead-Pin-Hash'] = lh; }
   return h;
 }
 function admFmtTime(ms){
@@ -17882,10 +17998,10 @@ function admFmtNum(v, d){
   return n.toLocaleString('ko-KR', { maximumFractionDigits: d === undefined ? 2 : d });
 }
 function admRefreshPane(tab){
-  try { if (adminHashGet() && state.tab === tab && paneElFor(tab)) renderPane(tab); } catch(e){}
+  try { if (state.tab === tab && paneElFor(tab) && menuVisAllows(tab)) renderPane(tab); } catch(e){}
 }
 async function admSummaryLoad(force){
-  if (!adminHashGet()) return false;
+  if (!menuVisAllows('admin-summary')) return false;
   const S = ADMIN.summary;
   if (S.loading) return false;
   S.loading = true; S.error = '';
@@ -17895,27 +18011,34 @@ async function admSummaryLoad(force){
     if (res.status === 401){ adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
-    if (!adminHashGet()) return false;
+    if (!menuVisAllows('admin-summary')) return false;
     S.data = j; S.loaded = true; S.error = ''; S.at = Date.now(); S.remindBusy = {};
   } catch(e){ S.error = String((e && e.message) || '요약을 불러오지 못했어요'); }
   finally { S.loading = false; }
   admRefreshPane('admin-summary');
   return !!S.loaded;
 }
-async function admChartsLoad(range){
-  if (!adminHashGet()) return false;
+async function admChartsLoad(opts){
+  if (!menuVisAllows('admin-charts')) return false;
   const C = ADMIN.charts;
-  if (range) C.range = range;
+  if (typeof opts === 'string') opts = { mode: opts };
+  opts = opts || {};
+  if (opts.mode) C.mode = opts.mode;
+  if (opts.anchor !== undefined) C.anchor = String(opts.anchor || '');
   if (C.loading) return false;
   C.loading = true; C.error = '';
   admRefreshPane('admin-charts');
   try {
-    const res = await fetch('/api/admin/trends?range=' + encodeURIComponent(C.range), { headers: admHeaders(), cache: 'no-store' });
-    if (res.status === 401){ adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
+    let qs = 'mode=' + encodeURIComponent(C.mode || 'week');
+    if (C.anchor) qs += '&anchor=' + encodeURIComponent(C.anchor);
+    const res = await fetch('/api/admin/trends?' + qs, { headers: admHeaders(), cache: 'no-store' });
+    if (res.status === 401){ if (adminHashGet()) adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
-    if (!adminHashGet()) return false;
+    if (!menuVisAllows('admin-charts')) return false;
     C.data = j; C.loaded = true; C.error = ''; C.at = Date.now(); C.sel = {};
+    if (j.mode) C.mode = j.mode;
+    if (j.anchor) C.anchor = j.anchor;
   } catch(e){ C.error = String((e && e.message) || '그래프를 불러오지 못했어요'); }
   finally { C.loading = false; }
   admRefreshPane('admin-charts');
@@ -17968,7 +18091,7 @@ async function admAuditRevert(id){
 }
 function admLoadForTab(tab){
   if (tab === 'admin-leave' && !adminHashGet()){ try { selfLeaveLoad(); } catch(e){} return; }
-  if (!adminHashGet()) return;
+  if (!menuVisAllows(tab)) return;
   if (tab === 'admin-summary') admSummaryLoad(true);
   else if (tab === 'admin-charts') admChartsLoad();
   else if (tab === 'admin-leave') admLeaveLoad();
@@ -18046,7 +18169,7 @@ async function admAttRemindSend(date, name, alreadySent){
 }
 function renderAdminSummary(){
   const el = $('#pane-admin-summary'); if (!el) return;
-  if (!adminHashGet()){ el.innerHTML = ''; return; }
+  if (!menuVisAllows('admin-summary')){ el.innerHTML = ''; return; }
   const S = ADMIN.summary; const d = S.data;
   let html = '<div class="adm-head">'
     + '<div class="adm-headline"><span class="adm-badge">🔒 관리자 전용 · 나만 보임</span><span class="adm-sub">' + esc(d ? (d.today || '') : '실시간 요약') + '</span></div>'
@@ -18116,27 +18239,47 @@ function admNiceMax(v){
   return Math.round(n * 1000) / 1000;
 }
 function admAxisNum(v){ const n = Number(v) || 0; return (Math.abs(n - Math.round(n)) < 0.001) ? String(Math.round(n)) : String(Math.round(n * 10) / 10); }
-function admSmoothPath(pts){
-  if (!pts.length) return '';
-  if (pts.length === 1) return 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+/* 2027-01-01.4: 단조 3차 에르미트(Fritsch–Carlson) 보간 — 곡선이 0 아래로 내려가는(dip) 현상 없음 */
+function admMonoPath(pts){
+  const n = pts.length;
+  if (!n) return '';
+  if (n === 1) return 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
+  const dx = [], sl = [];
+  for (let i = 0; i < n - 1; i++){ const ddx = pts[i + 1][0] - pts[i][0]; dx.push(ddx); sl.push(ddx !== 0 ? (pts[i + 1][1] - pts[i][1]) / ddx : 0); }
+  const m = new Array(n).fill(0);
+  m[0] = sl[0]; m[n - 1] = sl[n - 2];
+  for (let i = 1; i < n - 1; i++){
+    if (sl[i - 1] * sl[i] <= 0) m[i] = 0;
+    else {
+      const w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1];
+      m[i] = (w1 + w2) / (w1 / sl[i - 1] + w2 / sl[i]);
+    }
+  }
+  for (let i = 0; i < n - 1; i++){
+    if (sl[i] === 0){ m[i] = 0; m[i + 1] = 0; continue; }
+    const a = m[i] / sl[i], b = m[i + 1] / sl[i];
+    const q = a * a + b * b;
+    if (q > 9){ const t = 3 / Math.sqrt(q); m[i] = t * a * sl[i]; m[i + 1] = t * b * sl[i]; }
+  }
   let d = 'M' + pts[0][0].toFixed(1) + ' ' + pts[0][1].toFixed(1);
-  for (let i = 0; i < pts.length - 1; i++){
-    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
-    const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
-    const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
-    d += ' C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1);
+  for (let i = 0; i < n - 1; i++){
+    const h = dx[i];
+    const c1x = pts[i][0] + h / 3, c1y = pts[i][1] + m[i] * h / 3;
+    const c2x = pts[i + 1][0] - h / 3, c2y = pts[i + 1][1] - m[i + 1] * h / 3;
+    d += ' C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1) + ' ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1) + ' ' + pts[i + 1][0].toFixed(1) + ' ' + pts[i + 1][1].toFixed(1);
   }
   return d;
 }
 function admChartSVG(key, dates, lines){
-  const W = 320, H = 140, PL = 30, PR = 8, PT = 10, PB = 20;
+  const W = 320, H = 144, PL = 30, PR = 8, PT = 10, PB = 20;
   const plotW = W - PL - PR, plotH = H - PT - PB;
   const n = dates.length;
   const vals = [];
-  for (const ln of lines) for (const v of ln.values) if (v !== null && v !== undefined && Number.isFinite(Number(v))) vals.push(Number(v));
+  for (const ln of lines) for (const v of ln.values) if (v !== null && v !== undefined && Number.isFinite(Number(v))) vals.push(Math.max(0, Number(v)));
   const maxV = admNiceMax(vals.length ? Math.max(...vals) : 0);
   const X = (i) => n <= 1 ? (PL + plotW / 2) : (PL + (plotW * i) / (n - 1));
   const Y = (v) => PT + plotH - (Math.max(0, Number(v)) / maxV) * plotH;
+  const clampY = (y) => Math.max(PT, Math.min(PT + plotH, y));
   let g = '<svg class="adm-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="그래프">';
   for (let k = 0; k <= 2; k++){
     const y = Y(maxV * k / 2);
@@ -18149,16 +18292,17 @@ function admChartSVG(key, dates, lines){
     const anchor = (n > 1 && i === 0) ? 'start' : ((n > 1 && i === n - 1) ? 'end' : 'middle');
     g += '<text class="adm-axis" x="' + X(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">' + esc(String(dates[i]).slice(5).replace('-', '/')) + '</text>';
   }
+  const showDots = n <= 45;
   for (const ln of lines){
     const segs = []; let run = [];
     ln.values.forEach((v, i) => {
       if (v === null || v === undefined || !Number.isFinite(Number(v))){ if (run.length){ segs.push(run); run = []; } return; }
-      run.push([X(i), Y(Number(v))]);
+      run.push([X(i), clampY(Y(Number(v)))]);
     });
     if (run.length) segs.push(run);
     for (const seg of segs){
-      if (seg.length > 1) g += '<path class="adm-line ' + ln.cls + (ln.dashed ? ' dashed' : '') + '" d="' + admSmoothPath(seg) + '"/>';
-      for (const p of seg) g += '<circle class="adm-dot ' + ln.cls + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.3"/>';
+      if (seg.length > 1) g += '<path class="adm-line ' + ln.cls + (ln.dashed ? ' dashed' : '') + '" d="' + admMonoPath(seg) + '"/>';
+      if (showDots || seg.length === 1) for (const p of seg) g += '<circle class="adm-dot ' + ln.cls + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.3"/>';
     }
   }
   if (n > 0) g += '<rect class="adm-hit" data-adm-chart="' + esc(key) + '" data-adm-n="' + n + '" x="' + PL + '" y="' + PT + '" width="' + plotW + '" height="' + plotH + '" fill="transparent" pointer-events="all"/>';
@@ -18170,90 +18314,338 @@ function admReadDate(dates, i){ return (i >= 0 && dates[i]) ? String(dates[i]).s
 function admPickIdx(sel, key, len, values){
   let i = sel[key];
   if (i === undefined || i === null || !(i >= 0 && i < len)) i = values ? admLastIdx(values) : (len - 1);
+  if (i < 0) i = len - 1;
   return i;
 }
-function admKpiChips(st, unit){
+function admKpiChips(st, unit, digits){
   if (!st) return '';
-  return '<span class="adm-chart-kpis">합계 ' + admFmtNum(st.total, 1) + unit + ' · 평균 ' + admFmtNum(st.avg, 1) + unit + ' · 최신 ' + admFmtNum(st.latest, 1) + unit + '</span>';
+  const dg = (digits === undefined) ? 1 : digits;
+  return '<span class="adm-chart-kpis">합계 ' + admFmtNum(st.total, dg) + unit + ' · 평균 ' + admFmtNum(st.avg, dg) + unit + ' · 최신 ' + admFmtNum(st.latest, dg) + unit + '</span>';
+}
+function admLgOn(key, sk){
+  const C = ADMIN.charts; const h = C.hidden && C.hidden[key];
+  return !(h && h[sk]);
 }
 function admChartCard(key, title, dates, lines, readText, kpiHtml, extraHtml, emptyText){
+  const lg = lines.map(l => {
+    if (l.sk){
+      const on = admLgOn(key, l.sk);
+      return '<button type="button" class="adm-lg-btn' + (on ? '' : ' off') + '" data-adm-chart-lg="' + esc(key + ':' + l.sk) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><i class="adm-sw ' + l.cls + '"></i>' + esc(l.label) + '</button>';
+    }
+    return '<span><i class="adm-sw ' + l.cls + '"></i>' + esc(l.label) + '</span>';
+  }).join('');
+  const vis = lines.filter(l => !l.sk || admLgOn(key, l.sk));
+  let body;
+  if (emptyText) body = '<div class="adm-okline" style="padding:14px 2px;">' + esc(emptyText) + '</div>';
+  else if (!vis.length) body = '<div class="adm-okline" style="padding:14px 2px;">표시할 계열이 없어요</div>';
+  else body = admChartSVG(key, dates, vis) + '<div class="adm-chart-read" data-adm-read="' + esc(key) + '">' + readText + '</div>';
   return '<section class="adm-chart-card" data-adm-card="' + esc(key) + '">'
     + '<div class="adm-chart-hd"><span class="adm-chart-title">' + title + '</span>' + (kpiHtml || '') + '</div>'
-    + '<div class="adm-legend">' + lines.map(l => '<span><i class="adm-sw ' + l.cls + '"></i>' + esc(l.label) + '</span>').join('') + '</div>'
-    + (emptyText ? ('<div class="adm-okline" style="padding:14px 2px;">' + esc(emptyText) + '</div>') : admChartSVG(key, dates, lines))
-    + (emptyText ? '' : '<div class="adm-chart-read" data-adm-read="' + esc(key) + '">' + readText + '</div>')
+    + '<div class="adm-legend">' + lg + '</div>'
+    + body
     + (extraHtml || '')
     + '</section>';
 }
+function admShiftAnchorJs(mode, anchor, dir){
+  const pad = (n) => String(n).padStart(2, '0');
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(anchor || ''));
+  if (!m) return '';
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]); const step = (dir < 0) ? -1 : 1;
+  if (mode === 'week'){
+    const dt = new Date(Date.UTC(y, mo - 1, d + 7 * step));
+    return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1) + '-' + pad(dt.getUTCDate());
+  }
+  if (mode === 'month'){ let ny = y, nm = mo + step; if (nm < 1){ nm = 12; ny -= 1; } else if (nm > 12){ nm = 1; ny += 1; } return ny + '-' + pad(nm) + '-01'; }
+  if (mode === 'quarter'){ const q = Math.floor((mo - 1) / 3); let sm = q * 3 + 1 + 3 * step, ny = y; if (sm < 1){ sm += 12; ny -= 1; } else if (sm > 12){ sm -= 12; ny += 1; } return ny + '-' + pad(sm) + '-01'; }
+  return (y + step) + '-' + pad(mo) + '-' + pad(d);
+}
+function admDeltaHint(cur, prev){
+  const c = Number(cur) || 0, pv = Number(prev) || 0;
+  if (!pv && !c) return '<span class="adm-kdelta flat">전기간 0</span>';
+  const diff = c - pv;
+  const cls = diff > 0 ? 'up' : (diff < 0 ? 'down' : 'flat');
+  const sign = diff > 0 ? '+' : (diff < 0 ? '−' : '');
+  const txt = diff === 0 ? '변동 없음' : (sign + Math.abs(diff).toLocaleString('ko-KR'));
+  return '<span class="adm-kdelta ' + cls + '">' + (diff > 0 ? '▲ ' : (diff < 0 ? '▼ ' : '– ')) + txt + ' <i>전기간 ' + pv.toLocaleString('ko-KR') + '</i></span>';
+}
+function admFmtRate(v){ if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—'; return admFmtNum(Number(v), 0) + '원/h'; }
+function admProcessSVG(line, series, stages){
+  const W = 340, H = 190, PL = 30, PR = 8, PT = 14, PB = 24;
+  const plotW = W - PL - PR, plotH = H - PT - PB;
+  const n = series.length;
+  const get = (x) => (x && x[line]) || { intake: 0, complete: 0, wip: 0 };
+  const vals = [];
+  series.forEach(x => { const v = get(x); vals.push(Number(v.intake) || 0, Number(v.complete) || 0, Number(v.wip) || 0); });
+  const maxV = admNiceMax(vals.length ? Math.max(...vals) : 0);
+  const X = (i) => n <= 1 ? (PL + plotW / 2) : (PL + (plotW * i) / (n - 1));
+  const Y = (v) => PT + plotH - (Math.max(0, Number(v)) / maxV) * plotH;
+  let g = '<svg class="adm-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="일별 공정 현황">';
+  for (let k = 0; k <= 2; k++){
+    const y = Y(maxV * k / 2);
+    g += '<line class="adm-grid" x1="' + PL + '" y1="' + y.toFixed(1) + '" x2="' + (W - PR) + '" y2="' + y.toFixed(1) + '"/>';
+    g += '<text class="adm-axis" x="' + (PL - 4) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + esc(admAxisNum(maxV * k / 2)) + '</text>';
+  }
+  const xIdx = n <= 1 ? [0] : (n === 2 ? [0, 1] : [0, Math.floor((n - 1) / 2), n - 1]);
+  for (const i of xIdx){
+    const dt = series[i] && series[i].date; if (!dt) continue;
+    const anchor = (n > 1 && i === 0) ? 'start' : ((n > 1 && i === n - 1) ? 'end' : 'middle');
+    g += '<text class="adm-axis" x="' + X(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">' + esc(String(dt).slice(5).replace('-', '/')) + '</text>';
+  }
+  const slot = n > 1 ? plotW / (n - 1) : plotW;
+  const bw = Math.max(1.5, Math.min(16, slot * 0.52));
+  series.forEach((x, i) => {
+    const v = get(x); const cx = X(i); const bx = cx - bw / 2;
+    if (line === 'all'){
+      const a = Number(x.silver && x.silver.intake) || 0, b = Number(x.electroless && x.electroless.intake) || 0;
+      if (a > 0){ const ya = Y(a); g += '<rect class="adm-bar-c1" x="' + bx.toFixed(1) + '" y="' + ya.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, Y(0) - ya).toFixed(1) + '" rx="1.2"/>'; }
+      if (b > 0){ const ya = Y(a), yb = Y(a + b); g += '<rect class="adm-bar-c2" x="' + bx.toFixed(1) + '" y="' + yb.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, ya - yb).toFixed(1) + '" rx="1.2"/>'; }
+    } else {
+      const a = Number(v.intake) || 0;
+      if (a > 0){ const ya = Y(a); g += '<rect class="' + (line === 'silver' ? 'adm-bar-c1' : 'adm-bar-c2') + '" x="' + bx.toFixed(1) + '" y="' + ya.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, Y(0) - ya).toFixed(1) + '" rx="1.2"/>'; }
+    }
+  });
+  const drawLine = (cls, field, dashed) => {
+    const pts = series.map((x, i) => [X(i), Math.max(PT, Math.min(PT + plotH, Y(Number(get(x)[field]) || 0)))]);
+    if (pts.length > 1) g += '<path class="adm-line ' + cls + (dashed ? ' dashed' : '') + '" d="' + admMonoPath(pts) + '"/>';
+    if (n <= 45) pts.forEach(pt => { g += '<circle class="adm-dot ' + cls + '" cx="' + pt[0].toFixed(1) + '" cy="' + pt[1].toFixed(1) + '" r="2.2"/>'; });
+  };
+  drawLine('c6', 'wip', false);
+  drawLine('c3', 'complete', true);
+  if (n > 0) g += '<rect class="adm-hit" data-adm-chart="process" data-adm-n="' + n + '" x="' + PL + '" y="' + PT + '" width="' + plotW + '" height="' + plotH + '" fill="transparent" pointer-events="all"/>';
+  g += '</svg>';
+  return g;
+}
+function admProcessTableHTML(series, line, stages){
+  const stgList = stages || [];
+  const get = (x) => (x && x[line]) || { intake: 0, complete: 0, wip: 0 };
+  const head = '<tr><th>일자</th>' + stgList.map(st => '<th>' + esc(st) + '</th>').join('') + '<th>미완료(재공)</th><th>완료</th></tr>';
+  const rows = series.slice().reverse().map(x => {
+    const v = get(x); const stg = x.stages || {};
+    return '<tr><td class="dt">' + esc(String(x.date || '').slice(5).replace('-', '/')) + '</td>'
+      + stgList.map(st => { const sv = stg[st]; return '<td class="' + (sv === null || sv === undefined ? 'na' : '') + '">' + ((sv === null || sv === undefined) ? '—' : esc(String(sv))) + '</td>'; }).join('')
+      + '<td class="b">' + (Number(v.wip) || 0) + '</td><td class="b">' + (Number(v.complete) || 0) + '</td></tr>';
+  }).join('');
+  return '<div class="adm-proc-tbl-wrap"><table class="adm-proc-tbl"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>';
+}
+function admSilverBarsSVG(series){
+  const W = 340, H = 170, PL = 26, PR = 8, PT = 22, PB = 26;
+  const plotW = W - PL - PR, plotH = H - PT - PB;
+  const n = series.length;
+  const vals = series.map(x => (x.usage_kg === null || x.usage_kg === undefined) ? 0 : Math.max(0, Number(x.usage_kg) || 0));
+  const maxV = admNiceMax(vals.length ? Math.max(...vals) : 0);
+  const slot = plotW / Math.max(1, n);
+  const bw = Math.max(8, Math.min(34, slot * 0.55));
+  const Y = (v) => PT + plotH - (Math.max(0, Number(v)) / maxV) * plotH;
+  let g = '<svg class="adm-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="은판 사용량 막대">';
+  for (let k = 0; k <= 2; k++){
+    const y = Y(maxV * k / 2);
+    g += '<line class="adm-grid" x1="' + PL + '" y1="' + y.toFixed(1) + '" x2="' + (W - PR) + '" y2="' + y.toFixed(1) + '"/>';
+    g += '<text class="adm-axis" x="' + (PL - 4) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end">' + esc(admAxisNum(maxV * k / 2)) + '</text>';
+  }
+  series.forEach((x, i) => {
+    const cx = PL + slot * (i + 0.5); const bx = cx - bw / 2; const v = x.usage_kg;
+    if (v === null || v === undefined){
+      g += '<text class="adm-axis" x="' + cx.toFixed(1) + '" y="' + (PT + plotH - 4) + '" text-anchor="middle">—</text>';
+    } else {
+      const y = Y(v);
+      g += '<rect class="adm-bar-silver" x="' + bx.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, PT + plotH - y).toFixed(1) + '" rx="2"/>';
+      g += '<text class="adm-bar-lbl" x="' + cx.toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle">' + esc(admFmtNum(v, 2)) + '</text>';
+    }
+    g += '<text class="adm-axis" x="' + cx.toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle">' + esc(String(x.date || '').slice(5).replace('-', '/')) + '</text>';
+  });
+  g += '</svg>';
+  return g;
+}
 function renderAdminCharts(){
   const el = $('#pane-admin-charts'); if (!el) return;
-  if (!adminHashGet()){ el.innerHTML = ''; return; }
+  if (!menuVisAllows('admin-charts')){ el.innerHTML = ''; return; }
   const C = ADMIN.charts; const d = C.data;
-  let html = '<div class="adm-head"><div class="adm-headline"><span class="adm-badge">🔒 관리자 전용 · 나만 보임</span><span class="adm-sub">' + (d ? esc(d.from + ' ~ ' + d.to + ' · ' + d.dayCount + '일') : '일별 추이') + '</span></div>'
+  const isAdm = admCurrentRole() === 'admin';
+  let html = '<div class="adm-head"><div class="adm-headline"><span class="adm-badge">' + (isAdm ? '🔒 관리자 전용 · 나만 보임' : '📊 그래프') + '</span><span class="adm-sub">' + (d ? esc(d.from + ' ~ ' + d.to + ' · ' + d.dayCount + '일') : '달력 기준 기간별 추이') + '</span></div>'
     + '<button type="button" class="adm-refresh" id="admChartsRefresh"' + (C.loading ? ' disabled' : '') + '>' + (C.loading ? '불러오는 중…' : '🔄 새로고침') + '</button></div>';
-  html += '<div class="adm-ranges" role="tablist" aria-label="기간">' + ADM_RANGES.map(([k, l]) => '<button type="button" class="adm-range-btn' + (C.range === k ? ' active' : '') + '" data-adm-range="' + k + '" role="tab" aria-selected="' + (C.range === k ? 'true' : 'false') + '">' + l + '</button>').join('') + '</div>';
+  html += '<div class="adm-period">'
+    + '<div class="adm-ranges adm-ranges6" role="tablist" aria-label="기간">' + ADM_CHART_MODES.map(([k, l]) => '<button type="button" class="adm-range-btn' + (C.mode === k ? ' active' : '') + '" data-adm-chart-mode="' + k + '" role="tab" aria-selected="' + (C.mode === k ? 'true' : 'false') + '">' + l + '</button>').join('') + '</div>'
+    + '<div class="adm-period-nav"><button type="button" class="adm-period-arrow" data-adm-chart-nav="-1" aria-label="이전 기간">‹</button>'
+    + '<span class="adm-period-range" id="admChartRangeLabel">' + (d ? esc(d.from + ' ~ ' + d.to) : esc(C.anchor || '')) + '</span>'
+    + '<button type="button" class="adm-period-arrow" data-adm-chart-nav="1" aria-label="다음 기간">›</button></div>'
+    + '</div>';
   if (C.error) html += '<div class="adm-err"><span>' + esc(C.error) + '</span><button type="button" class="adm-mini-btn" id="admChartsRetry">다시 시도</button></div>';
   if (!d){
-    html += '<div class="adm-loading">' + (C.loading ? '불러오는 중…' : '기간을 눌러 그래프를 불러와 주세요.') + '</div>';
+    html += '<div class="adm-loading">' + (C.loading ? '불러오는 중…' : '그래프를 불러와 주세요.') + '</div>';
     el.innerHTML = html; return;
   }
   const dates = d.dates || [];
   const sel = C.sel || {};
-  /* ① 로딩바 수 */
+
+  /* ① 일별 공정 현황 (입고 · 완료 · 재공) — 5공정(전라인·샌드·마스킹·도금·포장) */
   {
-    const s = (d.loading && d.loading.series) || [];
-    const sv = s.map(x => x.silver), ev = s.map(x => x.electroless), tv = s.map(x => x.total);
-    const i = admPickIdx(sel, 'loading', s.length, tv);
-    const rd = i >= 0 && s[i] ? (admReadDate(dates, i) + ' · 은도금 ' + (s[i].silver || 0) + ' · 무전해 ' + (s[i].electroless || 0) + ' · 합계 ' + (s[i].total || 0)) : '기록이 없어요';
-    const lines = [{ cls: 'c1', label: '은도금', values: sv }, { cls: 'c2', label: '무전해', values: ev }, { cls: 'c3', label: '합계', values: tv, dashed: true }];
-    html += admChartCard('loading', '① 로딩바 수', dates, lines, esc(rd), admKpiChips(d.loading && d.loading.stat, '개'), '', s.length ? '' : '기간 내 로딩바 기록이 없어요');
+    const P = d.process || { stages: [], series: [], totals: {}, prev: {} };
+    const ps = P.series || [];
+    let line = C.line || 'all'; if (line !== 'all' && line !== 'silver' && line !== 'electroless') line = 'all';
+    const get = (x) => (x && x[line]) || { intake: 0, complete: 0, wip: 0 };
+    const keyOf = (line === 'all') ? 'all' : line;
+    const tot = (P.totals && P.totals[keyOf]) || { intake: 0, complete: 0, wip: 0 };
+    const prv = (P.prev && P.prev[keyOf]) || { intake: 0, complete: 0, wip: 0 };
+    const hits = ps.map(x => { const v = get(x); return (Number(v.intake) || 0) + (Number(v.complete) || 0) + (Number(v.wip) || 0); });
+    const i = admPickIdx(sel, 'process', ps.length, hits);
+    const rd = (i >= 0 && ps[i]) ? (admReadDate(ps.map(x => x.date), i) + ' · 입고 ' + (Number(get(ps[i]).intake) || 0) + ' · 완료 ' + (Number(get(ps[i]).complete) || 0) + ' · 재공 ' + (Number(get(ps[i]).wip) || 0)) : '기록이 없어요';
+    const lineBtns = [['all', '전체'], ['silver', '은도금'], ['electroless', '무전해']].map(([k, l]) => '<button type="button" class="adm-seg-btn' + (line === k ? ' active' : '') + '" data-adm-proc-line="' + k + '" aria-pressed="' + (line === k ? 'true' : 'false') + '">' + l + '</button>').join('');
+    const kcard = (title, val, prev) => '<div class="adm-pcard"><div class="adm-pcard-k">' + title + '</div><div class="adm-pcard-v">' + admFmtNum(val, 0) + '<i>건</i></div>' + admDeltaHint(val, prev) + '</div>';
+    html += '<section class="adm-chart-card" data-adm-card="process">'
+      + '<div class="adm-chart-hd"><span class="adm-chart-title">① 일별 공정 현황</span><span class="adm-chart-kpis">입고 · 완료 · 재공(미완료)</span></div>'
+      + '<div class="adm-seg-row"><div class="adm-seg" role="tablist" aria-label="라인">' + lineBtns + '</div></div>'
+      + '<div class="adm-pcards">' + kcard('기간 입고', tot.intake, prv.intake) + kcard('기간 완료', tot.complete, prv.complete) + kcard('기간말 재공(미완료)', tot.wip, prv.wip) + '</div>'
+      + '<div class="adm-legend"><span><i class="adm-sw adm-sw-bar c1"></i>입고(은도금)</span><span><i class="adm-sw adm-sw-bar c2"></i>입고(무전해)</span><span><i class="adm-sw c6"></i>재공</span><span><i class="adm-sw c3"></i>완료</span></div>'
+      + admProcessSVG(line, ps, P.stages || [])
+      + '<div class="adm-chart-read" data-adm-read="process">' + esc(rd) + '</div>'
+      + admProcessTableHTML(ps, line, P.stages || [])
+      + '<div class="adm-okline">세부 공정(전라인·샌드·마스킹·도금·포장)은 MES 공정 진행 연동 대기 · 일별 입고·완료·재공은 MES 실적 기준</div>'
+      + '</section>';
   }
-  /* ② 근무시간 */
+
+  /* ② 수주금액 — 은도금 · 무전해 · 4팀 전체 */
   {
-    const w = (d.workHours && d.workHours.series) || [];
-    const wv = w.map(x => x.hours);
-    const i = admPickIdx(sel, 'workHours', w.length, wv);
-    const rd = i >= 0 && w[i] ? (admReadDate(dates, i) + ' · ' + admFmtNum(w[i].hours, 1) + 'h (' + (w[i].members || 0) + '명)') : '기록이 없어요';
-    const lines = [{ cls: 'c4', label: '근무시간(h)', values: wv }];
-    html += admChartCard('workHours', '② 근무시간 (h)', dates, lines, esc(rd), admKpiChips(d.workHours && d.workHours.stat, 'h'), '', wv.some(v => Number(v) > 0) ? '' : '기간 내 근퇴 기록이 없어요');
+    const A = d.orderAmount || {}; const s = A.series || [];
+    const dd = s.map(x => x.date);
+    const tv = s.map(x => x.total);
+    const i = admPickIdx(sel, 'orderAmount', s.length, tv);
+    const rd = (i >= 0 && s[i]) ? (admReadDate(dd, i) + ' · 은도금 ' + admFmtNum(s[i].silver, 0) + '원 · 무전해 ' + admFmtNum(s[i].electroless, 0) + '원 · 4팀 전체 ' + admFmtNum(s[i].total, 0) + '원') : '기록이 없어요';
+    const lines = [
+      { cls: 'c1', label: '은도금', sk: 'silver', values: s.map(x => x.silver) },
+      { cls: 'c2', label: '무전해', sk: 'electroless', values: s.map(x => x.electroless) },
+      { cls: 'c3', label: '4팀 전체', sk: 'total', values: s.map(x => x.total) }
+    ];
+    const st = (A.stat && A.stat.total) || null;
+    const kpi = st ? '<span class="adm-chart-kpis">4팀 전체 합계 ' + admFmtNum(st.total, 0) + '원 · 평균 ' + admFmtNum(st.avg, 0) + '원</span>' : '';
+    html += admChartCard('orderAmount', '② 수주금액', dd, lines, esc(rd), kpi, '', tv.some(v => Number(v) > 0) ? '' : '기간 내 수주 기록이 없어요');
   }
-  /* ③ 은도금 Ah */
+
+  /* ③ 리드 타임 (L/T, 일) — 은도금 · 무전해 · 4팀 전체 */
   {
-    const a = (d.silverAh && d.silverAh.series) || [];
-    const av = a.map(x => x.ah);
-    const i = admPickIdx(sel, 'silverAh', a.length, av);
-    const rd = i >= 0 && a[i] ? (admReadDate(dates, i) + ' · ' + admFmtNum(a[i].ah, 1) + ' Ah · dm² ' + admFmtNum(a[i].dm2, 1)) : '기록이 없어요';
-    const lines = [{ cls: 'c1', label: '은도금 Ah', values: av }];
-    const extra = '<div class="adm-okline">dm² 합계 ' + admFmtNum(d.silverAh && d.silverAh.dm2Total, 1) + '</div>';
-    html += admChartCard('silverAh', '③ 은도금 Ah', dates, lines, esc(rd), admKpiChips(d.silverAh && d.silverAh.stat, ' Ah'), extra, av.some(v => Number(v) > 0) ? '' : '기간 내 은도금 기록이 없어요');
+    const L = d.leadTime || {}; const s = L.series || [];
+    const dd = s.map(x => x.date);
+    const pickVals = s.map(x => (x.total === null || x.total === undefined) ? null : x.total);
+    const i = admPickIdx(sel, 'leadTime', s.length, pickVals);
+    const fmtD = (v) => (v === null || v === undefined || !Number.isFinite(Number(v))) ? '—' : (admFmtNum(v, 1) + '일');
+    const rd = (i >= 0 && s[i]) ? (admReadDate(dd, i) + ' · 은도금 ' + fmtD(s[i].silver) + ' · 무전해 ' + fmtD(s[i].electroless) + ' · 4팀 전체 ' + fmtD(s[i].total)) : '기록이 없어요';
+    const lines = [
+      { cls: 'c1', label: '은도금', sk: 'silver', values: s.map(x => x.silver) },
+      { cls: 'c2', label: '무전해', sk: 'electroless', values: s.map(x => x.electroless) },
+      { cls: 'c3', label: '4팀 전체', sk: 'total', values: s.map(x => x.total) }
+    ];
+    const av = L.avg || {}; const cnt = L.counts || {};
+    const kpi = '<span class="adm-chart-kpis">기간 평균 은도금 ' + fmtD(av.silver) + ' · 무전해 ' + fmtD(av.electroless) + ' · 4팀 전체 ' + fmtD(av.total) + '</span>';
+    html += admChartCard('leadTime', '③ 리드 타임 (L/T, 일)', dd, lines, esc(rd), kpi, '', (Number(cnt.total) || 0) > 0 ? '' : '기간 내 완료 기록이 없어요');
   }
-  /* ④ 잔업 */
+
+  /* ④ 로딩바 수 — 은도금 · 무전해만 (합계 없음) */
   {
-    const o = (d.overtime && d.overtime.series) || [];
-    const ov = o.map(x => x.hours);
-    const i = admPickIdx(sel, 'overtime', o.length, ov);
-    const rd = i >= 0 && o[i] ? (admReadDate(dates, i) + ' · 잔업 ' + admFmtNum(o[i].hours, 1) + 'h') : '기록이 없어요';
-    const lines = [{ cls: 'c3', label: '잔업(h)', values: ov }];
-    const bm = (d.overtime && d.overtime.byMember) || [];
-    let extra = '';
-    if (bm.length){
-      const top = bm.slice(0, 6);
-      const maxH = Math.max(...top.map(m => Number(m.overtime_hours) || 0)) || 1;
-      extra = '<div class="adm-bars" aria-label="인원별 잔업 누적">' + top.map(m => '<div class="adm-bar-row"><span class="adm-bar-name">' + esc(m.name) + '</span><span class="adm-bar-track"><span class="adm-bar-fill" style="width:' + Math.max(4, Math.round((Number(m.overtime_hours) || 0) / maxH * 100)) + '%"></span></span><span class="adm-bar-val">' + admFmtNum(m.overtime_hours, 1) + 'h</span></div>').join('') + '</div>';
+    const Ld = d.loading || {}; const s = Ld.series || [];
+    const dd = s.map(x => x.date);
+    const pickVals = s.map(x => (Number(x.silver) || 0) + (Number(x.electroless) || 0));
+    const i = admPickIdx(sel, 'loading', s.length, pickVals);
+    const rd = (i >= 0 && s[i]) ? (admReadDate(dd, i) + ' · 은도금 ' + (s[i].silver || 0) + '개 · 무전해 ' + (s[i].electroless || 0) + '개') : '기록이 없어요';
+    const lines = [
+      { cls: 'c1', label: '은도금', sk: 'silver', values: s.map(x => x.silver) },
+      { cls: 'c2', label: '무전해', sk: 'electroless', values: s.map(x => x.electroless) }
+    ];
+    const st = Ld.stat || {};
+    const kpi = '<span class="adm-chart-kpis">은도금 합계 ' + admFmtNum(st.silver && st.silver.total, 0) + '개 · 무전해 합계 ' + admFmtNum(st.electroless && st.electroless.total, 0) + '개</span>';
+    html += admChartCard('loading', '④ 로딩바 수', dd, lines, esc(rd), kpi, '', pickVals.some(v => v > 0) ? '' : '기간 내 로딩바 기록이 없어요');
+  }
+
+  /* ⑤ 근무시간 (h) — [개인별 | 팀·라인별] */
+  {
+    const W = d.workHours || {};
+    const view = (C.whView === 'team') ? 'team' : 'individual';
+    let wh = '<section class="adm-chart-card" data-adm-card="workHours">'
+      + '<div class="adm-chart-hd"><span class="adm-chart-title">⑤ 근무시간 (h)</span>';
+    let kpi = '';
+    if (view === 'individual'){
+      const M = (W.individual && W.individual.members) || [];
+      const totalAll = M.reduce((s, m) => s + (Number(m.total) || 0), 0);
+      kpi = '<span class="adm-chart-kpis">기간 합계 ' + admFmtNum(totalAll, 1) + 'h · ' + M.length + '명</span>';
+      wh += kpi + '</div>'
+        + '<div class="adm-seg-row"><div class="adm-seg" role="tablist" aria-label="근무시간 보기">'
+        + '<button type="button" class="adm-seg-btn active" data-adm-wh-view="individual" aria-pressed="true">개인별</button>'
+        + '<button type="button" class="adm-seg-btn" data-adm-wh-view="team" aria-pressed="false">팀·라인별</button></div></div>';
+      if (!M.length){
+        wh += '<div class="adm-okline" style="padding:14px 2px;">기간 내 근퇴 기록이 없어요</div>';
+      } else {
+        const off = C.memberOff || {};
+        wh += '<div class="adm-mchips" aria-label="인원 선택">' + M.map((m, idx) => {
+          const isOff = !!off[m.name];
+          return '<button type="button" class="adm-mchip mc' + (idx % 10 + 1) + (isOff ? ' off' : '') + '" data-adm-member="' + esc(m.name) + '" aria-pressed="' + (isOff ? 'false' : 'true') + '"><i></i>' + esc(m.name) + '</button>';
+        }).join('') + '</div>';
+        const visM = M.map((m, idx) => ({ m, idx })).filter(o => !off[o.m.name]);
+        const lines = visM.map(o => ({ cls: 'mc' + (o.idx % 10 + 1), label: o.m.name, values: o.m.values }));
+        const dayTotals = dates.map((_, i) => M.reduce((s, m) => s + (Number(m.values[i]) || 0), 0));
+        const i = admPickIdx(sel, 'workHours', dates.length, dayTotals);
+        const rd = (i >= 0 && dates[i]) ? (admReadDate(dates, i) + ' · ' + (visM.length ? visM.map(o => o.m.name + ' ' + admFmtNum(o.m.values[i] || 0, 1) + 'h').join(' · ') : '선택된 인원 없음')) : '기록이 없어요';
+        if (!visM.length) wh += '<div class="adm-okline" style="padding:14px 2px;">표시할 인원이 없어요</div>';
+        else wh += admChartSVG('workHours', dates, lines) + '<div class="adm-chart-read" data-adm-read="workHours">' + esc(rd) + '</div>';
+        wh += '<div class="adm-okline">이름 칩을 눌러 표시/숨김 · 사람별 색상으로 구분</div>';
+      }
+    } else {
+      const TS = (W.team && W.team.series) || [];
+      const stat = (W.team && W.team.stat) || {};
+      kpi = admKpiChips(stat.total, 'h', 1);
+      wh += kpi + '</div>'
+        + '<div class="adm-seg-row"><div class="adm-seg" role="tablist" aria-label="근무시간 보기">'
+        + '<button type="button" class="adm-seg-btn" data-adm-wh-view="individual" aria-pressed="false">개인별</button>'
+        + '<button type="button" class="adm-seg-btn active" data-adm-wh-view="team" aria-pressed="true">팀·라인별</button></div></div>';
+      const lines = [
+        { cls: 'c1', label: '은도금', sk: 'silver', values: TS.map(x => x.silver) },
+        { cls: 'c2', label: '무전해', sk: 'electroless', values: TS.map(x => x.electroless) },
+        { cls: 'c3', label: '4팀 전체', sk: 'total', values: TS.map(x => x.total) }
+      ];
+      const tv = TS.map(x => x.total);
+      const i = admPickIdx(sel, 'workHours', TS.length, tv);
+      const rd = (i >= 0 && TS[i]) ? (admReadDate(dates, i) + ' · 은도금 ' + admFmtNum(TS[i].silver, 1) + 'h · 무전해 ' + admFmtNum(TS[i].electroless, 1) + 'h · 4팀 전체 ' + admFmtNum(TS[i].total, 1) + 'h') : '기록이 없어요';
+      wh += '<div class="adm-legend">' + lines.map(l => '<button type="button" class="adm-lg-btn' + (admLgOn('workHours', l.sk) ? '' : ' off') + '" data-adm-chart-lg="workHours:' + l.sk + '" aria-pressed="' + (admLgOn('workHours', l.sk) ? 'true' : 'false') + '"><i class="adm-sw ' + l.cls + '"></i>' + esc(l.label) + '</button>').join('') + '</div>';
+      const vis = lines.filter(l => admLgOn('workHours', l.sk));
+      if (!tv.some(v => Number(v) > 0)) wh += '<div class="adm-okline" style="padding:14px 2px;">기간 내 근무 기록이 없어요</div>';
+      else if (!vis.length) wh += '<div class="adm-okline" style="padding:14px 2px;">표시할 계열이 없어요</div>';
+      else wh += admChartSVG('workHours', dates, vis) + '<div class="adm-chart-read" data-adm-read="workHours">' + esc(rd) + '</div>';
+      wh += '<div class="adm-okline">용역(인력) 시간 포함</div>';
     }
-    html += admChartCard('overtime', '④ 잔업 (h)', dates, lines, esc(rd), admKpiChips(d.overtime && d.overtime.stat, 'h'), extra, ov.some(v => Number(v) > 0) ? '' : '기간 내 잔업 기록이 없어요');
+    wh += '</section>';
+    html += wh;
   }
-  /* ⑤ 은판 사용량 */
+
+  /* ⑥ M/H (원/h) — [☑ 용역시간 포함] */
   {
-    const sp = (d.silverPlate && d.silverPlate.series) || [];
-    const spDates = sp.map(x => x.date);
-    const spv = sp.map(x => x.usage_kg);
-    const i = admPickIdx(sel, 'silverPlate', sp.length, spv);
-    const rd = (i >= 0 && sp[i]) ? (admReadDate(spDates, i) + ' · 사용량 ' + admFmtNum(sp[i].usage_kg, 2) + ' kg (측정 ' + admFmtNum(sp[i].weight_kg, 2) + ' kg)') : '기록이 없어요';
-    const lines = [{ cls: 'c5', label: '은판 사용량(kg)', values: spv }];
-    const extra = '<div class="adm-okline">측정 ' + (d.silverPlate ? (d.silverPlate.count || 0) : 0) + '건 · 월별 합계 ' + admFmtNum(d.silverPlate && d.silverPlate.monthlyTotal && d.silverPlate.monthlyTotal.usage_kg, 2) + ' kg</div>';
-    html += admChartCard('silverPlate', '⑤ 은판 사용량 (kg)', spDates, lines, esc(rd), admKpiChips(d.silverPlate && d.silverPlate.stat, ' kg'), extra, sp.length ? '' : '기간 내 은판 기록이 없어요');
+    const MH = d.mh || {}; const s = MH.series || [];
+    const useL = !!C.mhLabor;
+    const val = (x, k) => useL ? x[k] : x[k + 'No'];
+    const dd = s.map(x => x.date);
+    const lines = [
+      { cls: 'c1', label: '은도금', sk: 'silver', values: s.map(x => val(x, 'silver')) },
+      { cls: 'c2', label: '무전해', sk: 'electroless', values: s.map(x => val(x, 'electroless')) },
+      { cls: 'c3', label: '4팀 전체', sk: 'total', values: s.map(x => val(x, 'total')) }
+    ];
+    const tv = s.map(x => val(x, 'total'));
+    const i = admPickIdx(sel, 'mh', s.length, tv);
+    const rd = (i >= 0 && s[i]) ? (admReadDate(dd, i) + ' · 은도금 ' + admFmtRate(val(s[i], 'silver')) + ' · 무전해 ' + admFmtRate(val(s[i], 'electroless')) + ' · 4팀 전체 ' + admFmtRate(val(s[i], 'total'))) : '기록이 없어요';
+    const per = (MH.period && (useL ? MH.period.withLabor : MH.period.noLabor)) || {};
+    const kpi = '<span class="adm-chart-kpis">기간 은도금 ' + admFmtRate(per.silver) + ' · 무전해 ' + admFmtRate(per.electroless) + ' · 4팀 전체 ' + admFmtRate(per.total) + '</span>';
+    const title = '⑥ M/H (원/h) <label class="adm-mh-toggle"><input type="checkbox" data-adm-mh-labor' + (useL ? ' checked' : '') + '><span>용역시간 포함</span></label>';
+    const extra = '<div class="adm-okline">' + (useL ? '완료금액 ÷ (팀원 근퇴 + 인력 시간)' : '완료금액 ÷ 팀원 근퇴') + '</div>';
+    html += admChartCard('mh', title, dd, lines, esc(rd), kpi, extra, tv.some(v => v !== null && v !== undefined) ? '' : '기간 내 완료금액·근무시간 기록이 없어요');
   }
+
+  /* ⑦ 은판 사용량 (kg) — 세로 막대 */
+  {
+    const SP = d.silverPlate || {}; const sp = SP.series || [];
+    const st = SP.stat || {};
+    html += '<section class="adm-chart-card" data-adm-card="silverPlate">'
+      + '<div class="adm-chart-hd"><span class="adm-chart-title">⑦ 은판 사용량 (kg)</span><span class="adm-chart-kpis">합계 ' + admFmtNum(st.total, 2) + ' kg · 평균 ' + admFmtNum(st.avg, 2) + ' kg</span></div>'
+      + '<div class="adm-legend"><span><i class="adm-sw adm-sw-bar adm-sw-silver"></i>측정 사용량(kg)</span></div>'
+      + (sp.length ? admSilverBarsSVG(sp) : '<div class="adm-okline" style="padding:14px 2px;">기간 내 은판 기록이 없어요</div>')
+      + '<div class="adm-okline">측정 ' + (Number(SP.measuredCount) || 0) + '건 · 합계 ' + admFmtNum(st.total, 2) + ' kg · 평균 ' + admFmtNum(st.avg, 2) + ' kg</div>'
+      + '</section>';
+  }
+
   el.innerHTML = html;
 }
 
@@ -18809,7 +19201,7 @@ function mesYearNow() { return Number(new Date(Date.now() + 9 * 3600 * 1000).get
 function mesTodayKst() { const x = new Date(Date.now() + 9 * 3600 * 1000); const p = (n) => String(n).padStart(2, '0'); return x.getUTCFullYear() + '-' + p(x.getUTCMonth() + 1) + '-' + p(x.getUTCDate()); }
 
 async function admMesLoad(opt) {
-  if (!adminHashGet()) return false;
+  if (!menuVisAllows('admin-mes')) return false;
   const M = ADMIN.mes;
   if (opt && opt.year) M.year = Math.round(Number(opt.year)) || M.year;
   if (opt && opt.date) M.date = String(opt.date);
@@ -18824,7 +19216,7 @@ async function admMesLoad(opt) {
     if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
-    if (!adminHashGet()) return false;
+    if (!menuVisAllows('admin-mes')) return false;
     M.data = j; M.year = Number(j.year) || M.year; M.date = j.date || M.date;
     M.loaded = true; M.error = ''; M.at = Date.now();
   } catch (e) { M.error = String((e && e.message) || '실적을 불러오지 못했어요'); }
@@ -18833,21 +19225,21 @@ async function admMesLoad(opt) {
   return !!M.loaded;
 }
 async function admMesYear(y) {
-  if (!adminHashGet()) return;
+  if (!menuVisAllows('admin-mes')) return;
   const n = Math.round(Number(y)); if (!Number.isFinite(n) || n < 2000 || n > 2100) return;
   const M = ADMIN.mes; if (M.year === n && M.data && Number(M.data.year) === n) return;
   M.year = n; M.date = ''; M.custRes = null;
   admMesLoad({ year: n });
 }
 function admMesPeriodClick(p) {
-  if (!adminHashGet()) return;
+  if (!menuVisAllows('admin-mes')) return;
   const M = ADMIN.mes; if (!MES_PERIODS.some(x => x[0] === p)) return;
   M.period = p; admRefreshPane('admin-mes');
 }
 
 /* ---------- 고객사 조회 ---------- */
 async function admMesCustSearch(name) {
-  if (!adminHashGet()) return false;
+  if (!menuVisAllows('admin-mes')) return false;
   const M = ADMIN.mes; const d = M.data; if (!d) return false;
   const nm = String(name === undefined ? M.custQuery : name).trim();
   if (!nm) { toast('업체명을 입력해 주세요'); return false; }
@@ -18870,7 +19262,7 @@ async function admMesCustSearch(name) {
 
 /* ---------- 품번 · 바코드 단가 조회 ---------- */
 async function admMesLookup(q) {
-  if (!adminHashGet()) return false;
+  if (!menuVisAllows('admin-mes')) return false;
   const M = ADMIN.mes;
   const s = String(q === undefined ? M.lookQ : q).trim();
   if (!s) { toast('품번·바코드를 입력해 주세요'); return false; }
@@ -18881,7 +19273,7 @@ async function admMesLookup(q) {
     if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
-    if (!adminHashGet()) return false;
+    if (!menuVisAllows('admin-mes')) return false;
     M.lookRes = j;
     if (!j.matches || !j.matches.length) toast('일치하는 품번이 없어요');
   } catch (e) { M.lookErr = String((e && e.message) || '단가를 불러오지 못했어요'); }
@@ -19279,7 +19671,7 @@ function admMesSalesTable(lines) {
 /* ---------- 렌더 ---------- */
 function renderAdminMes() {
   const el = $('#pane-admin-mes'); if (!el) return;
-  if (!adminHashGet()) { el.innerHTML = ''; return; }
+  if (!menuVisAllows('admin-mes')) { el.innerHTML = ''; return; }
   const M = ADMIN.mes; const d = M.data;
   let html = '<div class="adm-head"><div class="adm-headline"><span class="adm-badge">🔒 관리자 전용 · 나만 보임</span><span class="adm-sub">실적 · MES 수주/완료 · 단가 · M/H</span></div>'
     + '<button type="button" class="adm-refresh" id="admMesRefresh"' + (M.loading ? ' disabled' : '') + '>' + (M.loading ? '불러오는 중…' : '🔄 새로고침') + '</button></div>';
@@ -19701,7 +20093,7 @@ document.addEventListener('click', laborCalOnClick, false);
 
 /* ---------- 위임 클릭 핸들러 (관리자 전용 요소만 반응 — 요약 · 그래프 · 연차) ---------- */
 function admOnClick(e){
-  const t = e.target && e.target.closest ? e.target.closest('[data-adm-att-remind], [data-adm-go], #admSummaryRefresh, #admSummaryRetry, [data-adm-range], #admChartsRefresh, #admChartsRetry, [data-adm-chart], #admLeaveRefresh, #admLeaveRetry, [data-adm-leave-year], [data-adm-leave-toggle], [data-adm-leave-edit], #admLeaveSave, [data-adm-leave-edit-close], #admLeaveAutoToggle, [data-self-leave-go-options], [data-adm-modal-back]') : null;
+  const t = e.target && e.target.closest ? e.target.closest('[data-adm-att-remind], [data-adm-go], #admSummaryRefresh, #admSummaryRetry, [data-adm-chart-mode], [data-adm-chart-nav], [data-adm-proc-line], [data-adm-chart-lg], [data-adm-wh-view], [data-adm-member], #admChartsRefresh, #admChartsRetry, [data-adm-chart], #admLeaveRefresh, #admLeaveRetry, [data-adm-leave-year], [data-adm-leave-toggle], [data-adm-leave-edit], #admLeaveSave, [data-adm-leave-edit-close], #admLeaveAutoToggle, [data-self-leave-go-options], [data-adm-modal-back]') : null;
   if (!t) return;
   if (t.hasAttribute('data-adm-att-remind')){
     if (!adminHashGet()) return;
@@ -19718,16 +20110,56 @@ function admOnClick(e){
     return;
   }
   if (t.id === 'admSummaryRefresh' || t.id === 'admSummaryRetry'){ if (adminHashGet()) admSummaryLoad(true); return; }
-  if (t.hasAttribute('data-adm-range')){
-    if (!adminHashGet()) return;
-    const r = t.getAttribute('data-adm-range') || '30d';
-    if (r !== ADMIN.charts.range || !ADMIN.charts.data) admChartsLoad(r);
+  if (t.hasAttribute('data-adm-chart-mode')){
+    if (!menuVisAllows('admin-charts')) return;
+    const m = t.getAttribute('data-adm-chart-mode') || 'week';
+    const C = ADMIN.charts;
+    if (m !== C.mode || !C.data) admChartsLoad({ mode: m });
     else admRefreshPane('admin-charts');
     return;
   }
-  if (t.id === 'admChartsRefresh' || t.id === 'admChartsRetry'){ if (adminHashGet()) admChartsLoad(ADMIN.charts.range); return; }
+  if (t.hasAttribute('data-adm-chart-nav')){
+    if (!menuVisAllows('admin-charts')) return;
+    const dir = Number(t.getAttribute('data-adm-chart-nav')) || 1;
+    const C = ADMIN.charts;
+    const cur = C.anchor || (C.data && C.data.anchor) || '';
+    const next = admShiftAnchorJs(C.mode, cur, dir);
+    if (next) admChartsLoad({ anchor: next });
+    return;
+  }
+  if (t.hasAttribute('data-adm-proc-line')){
+    if (!menuVisAllows('admin-charts')) return;
+    ADMIN.charts.line = t.getAttribute('data-adm-proc-line') || 'all';
+    admRefreshPane('admin-charts');
+    return;
+  }
+  if (t.hasAttribute('data-adm-chart-lg')){
+    if (!menuVisAllows('admin-charts')) return;
+    const raw = t.getAttribute('data-adm-chart-lg') || ''; const ix = raw.indexOf(':');
+    if (ix > 0){
+      const key = raw.slice(0, ix), sk = raw.slice(ix + 1);
+      const C = ADMIN.charts; C.hidden = C.hidden || {}; C.hidden[key] = C.hidden[key] || {};
+      C.hidden[key][sk] = !C.hidden[key][sk];
+      admRefreshPane('admin-charts');
+    }
+    return;
+  }
+  if (t.hasAttribute('data-adm-wh-view')){
+    if (!menuVisAllows('admin-charts')) return;
+    const v = t.getAttribute('data-adm-wh-view') === 'team' ? 'team' : 'individual';
+    ADMIN.charts.whView = v;
+    admRefreshPane('admin-charts');
+    return;
+  }
+  if (t.hasAttribute('data-adm-member')){
+    if (!menuVisAllows('admin-charts')) return;
+    const nm = t.getAttribute('data-adm-member') || '';
+    if (nm){ const C = ADMIN.charts; C.memberOff = C.memberOff || {}; C.memberOff[nm] = !C.memberOff[nm]; admRefreshPane('admin-charts'); }
+    return;
+  }
+  if (t.id === 'admChartsRefresh' || t.id === 'admChartsRetry'){ if (menuVisAllows('admin-charts')) admChartsLoad(); return; }
   if (t.hasAttribute('data-adm-chart')){
-    if (!adminHashGet()) return;
+    if (!menuVisAllows('admin-charts')) return;
     const key = t.getAttribute('data-adm-chart'); const n = Number(t.getAttribute('data-adm-n')) || 0;
     const r = t.getBoundingClientRect ? t.getBoundingClientRect() : null;
     if (!n || !r || !(r.width > 0)) return;
@@ -19782,6 +20214,28 @@ function admOnClick(e){
   }
 }
 document.addEventListener('click', admOnClick, false);
+/* 2027-01-01.4: 그래프 M/H 용역시간 체크박스 · 옵션 메뉴 공개 설정 체크박스 저장 */
+function menuVisClone(){ const src = menuVisItems(); const out = {}; Object.keys(src).forEach(k => { out[k] = { member: !!src[k].member, lead: !!src[k].lead }; }); return out; }
+document.addEventListener('change', (e) => {
+  const cb = e.target && e.target.closest ? e.target.closest('[data-adm-mh-labor], [data-menu-vis-key]') : null;
+  if (!cb) return;
+  if (cb.hasAttribute('data-adm-mh-labor')){
+    if (!menuVisAllows('admin-charts')) return;
+    ADMIN.charts.mhLabor = !!cb.checked;
+    admRefreshPane('admin-charts');
+    return;
+  }
+  if (cb.hasAttribute('data-menu-vis-key')){
+    if (!adminHashGet()) return;
+    const key = cb.getAttribute('data-menu-vis-key') || '';
+    const role = cb.getAttribute('data-menu-vis-role') === 'lead' ? 'lead' : 'member';
+    const items = menuVisClone();
+    if (!items[key]) return;
+    items[key][role] = !!cb.checked;
+    menuVisSave(items);
+    return;
+  }
+}, false);
 /* 2027-01-01.1: 연차 모달 — 입사일 입력 시 자동 계산 미리보기 · 입사일을 넣으면 자동 적용, 부여 일수를 직접 고치면 수동 전환 */
 document.addEventListener('input', function(e){
   const t = e.target; if (!t || !t.id) return;
@@ -19822,7 +20276,7 @@ try {
   const allowed = ['electroless','silver','chem','sarc','loading','defects','edu','options','alerts','attendance','admin-summary','admin-charts','admin-leave','admin-mes'];
   if (qtab === 'bath'){ state.tab = 'electroless'; state.elView = 'stats'; }
   else if (qtab === 'chat'){ state.tab = 'alerts'; if (sp.get('room') === 'self' && adminHashGet()) SELF.room = 'self'; }
-  else if (qtab && allowed.includes(qtab) && (!admIsAdminTab(qtab) || adminHashGet())) state.tab = qtab;   // 2026-12-31.22: 관리자 전용 딥링크는 관리자만
+  else if (qtab && allowed.includes(qtab) && menuVisAllows(qtab)) state.tab = qtab;   // 2027-01-01.4: 메뉴 공개 설정에 따라 허용된 탭만
   const dl0 = defectDeepLinkFromUrl();
   if (dl0){
     DF.pendingOpenId = dl0.id;
@@ -19831,7 +20285,8 @@ try {
     if (!qtab) state.tab = 'defects';
   }
 } catch(e){}
-try { syncAdminTabs(); } catch(e){}   // 2027-01-01.3: 관리자 전용 탭 3종(요약·그래프·실적) — 관리자일 때만 DOM 생성(비관리자 0개) · 연차는 전원 공개
+try { syncAdminTabs(); } catch(e){}
+try { menuVisLoad(); } catch(e){}   // 2027-01-01.4: 메뉴 공개 설정 불러와 팀원·라인장 탭 공개 반영
 syncHeaderButtons();
 syncAdminExcelBtn();
 syncAlertsTab();
