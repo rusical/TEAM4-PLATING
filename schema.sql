@@ -423,3 +423,43 @@ CREATE TABLE IF NOT EXISTS mes_labor_hours (
 -- 2027-01-01.3: 새 테이블·컬럼 없음 (D1 스키마 변경 0)
 -- · 연차 본인 조회 GET /api/leave/self 는 기존 admin_leave_allocations · admin_leave_profiles · team_attendance · team_calendar_events 를 읽기만 한다
 -- · 인력 사용 시간 월별 달력 입력은 기존 mes_labor_hours(work_date, line_id, hours, headcount, note, updated_at) 를 그대로 PUT/DELETE 한다
+
+
+-- 2027-01-01.7: 🔗 CMTS V1.1.134 실시간 연동 — 그룹웨어 「주차근무확인」 근무시간(gw_work_hours) · 동기화 이력(sync_log)
+-- · CMTS attendance_all.rows 만 적재한다 — team_attendance · mes_sales_rows · mes_labor_hours · chem_* 스키마/데이터는 건드리지 않는다
+-- · work_minutes = max(0, (clock_out - clock_in) - 겹침 12:00~13:00 - 겹침 17:00~17:30)  (CMTS worktime-core.js 와 동일)
+-- · line_id = 'silver' | 'electroless' | ''(라인장·미매핑 → 팀 합계만, 억지 배분 금지)
+CREATE TABLE IF NOT EXISTS gw_work_hours (
+  work_date TEXT NOT NULL,
+  staff_no TEXT NOT NULL,
+  name TEXT NOT NULL,
+  department TEXT NOT NULL DEFAULT '',
+  team TEXT NOT NULL DEFAULT '',
+  line_id TEXT NOT NULL DEFAULT '',
+  clock_in TEXT NOT NULL DEFAULT '',
+  clock_out TEXT NOT NULL DEFAULT '',
+  admin_start TEXT NOT NULL DEFAULT '',
+  admin_end TEXT NOT NULL DEFAULT '',
+  work_minutes INTEGER NOT NULL DEFAULT 0,
+  admin_minutes INTEGER NOT NULL DEFAULT 0,
+  overtime_minutes INTEGER NOT NULL DEFAULT 0,
+  source TEXT NOT NULL DEFAULT 'cmts_gw',
+  batch_id TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (work_date, staff_no)
+);
+CREATE INDEX IF NOT EXISTS idx_gw_work_hours_name ON gw_work_hours(name, work_date);
+CREATE INDEX IF NOT EXISTS idx_gw_work_hours_line ON gw_work_hours(line_id, work_date);
+
+-- 2027-01-01.7: 동기화 이력(언제 · 종류 · 건수 · 범위 · 클라이언트 · 메모)
+CREATE TABLE IF NOT EXISTS sync_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0,
+  from_date TEXT NOT NULL DEFAULT '',
+  to_date TEXT NOT NULL DEFAULT '',
+  client TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_sync_log_at ON sync_log(at DESC);

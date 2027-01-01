@@ -13,8 +13,9 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
 // 2027-01-01.5: 실적 `종합` 카드(완료금액 · M/H · 근무시간) + 그래프 Y축 압축·L/T spanGaps·라인별 토글·그래프 숨김·공정 현황표 기본 접힘(+mesLatest)
-const TEAM4_VERSION = "2027-01-01.6";
-const TEAM4_UPDATE_NOTE = "요약 — 확정 전에도 미확정 로딩바 수·공표·작표 표시 · 약품 이탈 초과 빨강·이하 파랑 점멸 · 미확인 알림 카드";
+// 2027-01-01.7: CMTS 실시간 연동 — 그룹웨어 근무시간(gw_work_hours) 반영 · 동기화 API(X-Sync-Key) · 용액 가져오기 · M/H 근무시간 우선순위 · 요약 로딩바 parts 문구 제거
+const TEAM4_VERSION = "2027-01-01.7";
+const TEAM4_UPDATE_NOTE = "CMTS 연동 — 그룹웨어 근무시간(gw_work_hours) 반영 · 동기화 API · 용액 가져오기 · M/H 근무시간 우선순위 · 요약 로딩바 한 줄 정리";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -6013,26 +6014,28 @@ async function buildAdminTrends(env, params) {
   };
 
   /* ---- 근퇴 · 인력 시간 (일별 · 이름별) ---- */
-  let attRows = [];
-  try { const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, id ASC").bind(from, to).all(); attRows = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean); } catch (e) {}
+  /* 2027-01-01.7: gw_work_hours(그룹웨어) 우선 → team_attendance 폴백 · 같은 (날짜, 이름) 중복 계상 금지 */
   const dayWork = new Map();
   const memberMap = new Map();
-  for (const r of attRows) {
-    const d = String(r.work_date || ""); if (!d) continue;
-    const mins = Number(r.work_minutes) || 0;
-    if (!mins && !r.name) continue;
-    const w = dayWork.get(d) || { silverMin: 0, electrolessMin: 0, teamMin: 0, silverLabor: 0, electrolessLabor: 0 };
-    const lid = mesAttLineId(r.line);
-    w.teamMin += mins;
-    if (lid === "silver") w.silverMin += mins; else if (lid === "electroless") w.electrolessMin += mins;
-    dayWork.set(d, w);
-    if (r.name && mins > 0) {
-      let mm = memberMap.get(r.name);
-      if (!mm) { mm = { name: r.name, line: String(r.line || ""), totalMin: 0, byDate: new Map() }; memberMap.set(r.name, mm); }
-      if (!mm.line && r.line) mm.line = String(r.line);
-      mm.totalMin += mins; mm.byDate.set(d, (mm.byDate.get(d) || 0) + mins);
+  try {
+    const merged = await loadMergedWorkRows(env, from, to);
+    for (const r of merged) {
+      const d = String(r.work_date || ""); if (!d) continue;
+      const mins = Number(r.mins) || 0;
+      if (!mins) continue;
+      const lineTxt = r.line_id === "silver" ? "은도금" : (r.line_id === "electroless" ? "무전해" : "");
+      const w = dayWork.get(d) || { silverMin: 0, electrolessMin: 0, teamMin: 0, silverLabor: 0, electrolessLabor: 0 };
+      w.teamMin += mins;
+      if (r.line_id === "silver") w.silverMin += mins; else if (r.line_id === "electroless") w.electrolessMin += mins;
+      dayWork.set(d, w);
+      if (r.name && mins > 0) {
+        let mm = memberMap.get(r.name);
+        if (!mm) { mm = { name: r.name, line: lineTxt, totalMin: 0, byDate: new Map() }; memberMap.set(r.name, mm); }
+        if (!mm.line && lineTxt) mm.line = lineTxt;
+        mm.totalMin += mins; mm.byDate.set(d, (mm.byDate.get(d) || 0) + mins);
+      }
     }
-  }
+  } catch (e) {}
   try {
     const rl = await env.DB.prepare("SELECT work_date, line_id, hours FROM mes_labor_hours WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, line_id ASC").bind(from, to).all();
     for (const x of ((rl && rl.results) || [])) {
@@ -6149,6 +6152,479 @@ async function buildAdminTrends(env, params) {
 }
 
 /* ============================================================
+   2027-01-01.7: 🔗 CMTS V1.1.134 실시간 연동 — 그룹웨어 근무시간(gw_work_hours) · 동기화 인증 · 용액 가져오기 · 번들
+   · gw_work_hours : WSS 「주차근무확인」 스냅샷(CMTS attendance_all.rows)만 적재 — team_attendance 는 절대 수정하지 않는다
+   · sync_log      : 동기화 이력(언제 · 누가 · 몇 건)
+   · 인증          : X-Sync-Key(SHA-256 hex = Worker Secret SYNC_KEY_HASH, 또는 토큰 원문의 SHA-256 이 SYNC_KEY_HASH) ∥ X-Admin-Pin-Hash(isAdminPin)
+   · 근무 분 계산   : max(0, (out-in) − 겹침(12:00~13:00) − 겹침(17:00~17:30)) — CMTS worktime-core.js workMinutesBetween 과 동일
+   · 근무시간 우선순위: gw_work_hours(work_minutes>0) → team_attendance 폴백 · 같은 (날짜, 이름) 중복 계상 금지
+   ============================================================ */
+const GW_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS gw_work_hours (work_date TEXT NOT NULL, staff_no TEXT NOT NULL, name TEXT NOT NULL, department TEXT NOT NULL DEFAULT '', team TEXT NOT NULL DEFAULT '', line_id TEXT NOT NULL DEFAULT '', clock_in TEXT NOT NULL DEFAULT '', clock_out TEXT NOT NULL DEFAULT '', admin_start TEXT NOT NULL DEFAULT '', admin_end TEXT NOT NULL DEFAULT '', work_minutes INTEGER NOT NULL DEFAULT 0, admin_minutes INTEGER NOT NULL DEFAULT 0, overtime_minutes INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'cmts_gw', batch_id TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (work_date, staff_no))",
+  "CREATE INDEX IF NOT EXISTS idx_gw_work_hours_name ON gw_work_hours(name, work_date)",
+  "CREATE INDEX IF NOT EXISTS idx_gw_work_hours_line ON gw_work_hours(line_id, work_date)",
+  "CREATE TABLE IF NOT EXISTS sync_log (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, kind TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, from_date TEXT NOT NULL DEFAULT '', to_date TEXT NOT NULL DEFAULT '', client TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '')",
+  "CREATE INDEX IF NOT EXISTS idx_sync_log_at ON sync_log(at DESC)",
+];
+let gwSchemaReady = false;
+let gwSchemaPromise = null;
+async function ensureGwSchema(env) {
+  if (!dbReady(env)) return false;
+  if (gwSchemaReady) return true;
+  if (!gwSchemaPromise) {
+    gwSchemaPromise = (async () => {
+      for (const sql of GW_D1_SCHEMA) await env.DB.prepare(sql).run();
+      gwSchemaReady = true;
+      return true;
+    })().catch(() => { gwSchemaPromise = null; return false; });
+  }
+  return gwSchemaPromise;
+}
+/* 2027-01-01.7: 동기화 인증 — X-Sync-Key(64-hex) 가 SYNC_KEY_HASH 와 같거나, 원문 토큰의 SHA-256 이 SYNC_KEY_HASH 인 경우 · 관리자 PIN 해시도 허용 */
+async function isSyncAuthorized(request, env, body) {
+  if (await isAdminPin(request, env, body)) return true;
+  const hdr = (request && request.headers && request.headers.get && request.headers.get("X-Sync-Key")) || (body && body.syncKey) || "";
+  const k = String(hdr).trim().toLowerCase();
+  if (!k || k.length > 200) return false;
+  const envHash = String((env && env.SYNC_KEY_HASH) || "").trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(envHash)) return false;
+  if (safeEqualStr(k, envHash)) return true;                 // 이미 해시된 값(64-hex)을 그대로 보낸 경우
+  try { if (safeEqualStr(await sha256Hex(k), envHash)) return true; } catch (e) {}   // 원문 토큰을 보낸 경우
+  return false;
+}
+/* 그룹웨어 시각 → 분 (HH:MM · H:MM · HHMM) */
+function gwToMin(hhmm) {
+  const s = String(hhmm === null || hhmm === undefined ? "" : hhmm).trim();
+  if (!s) return null;
+  let h = NaN, mi = NaN;
+  let m = /^(\d{1,2}):(\d{2})/.exec(s);
+  if (m) { h = Number(m[1]); mi = Number(m[2]); }
+  else {
+    m = /^(\d{3,4})$/.exec(s);
+    if (m) { const d = m[1]; h = Number(d.slice(0, d.length - 2)); mi = Number(d.slice(-2)); }
+  }
+  if (!Number.isFinite(h) || !Number.isFinite(mi) || h < 0 || h > 23 || mi < 0 || mi > 59) return null;
+  return h * 60 + mi;
+}
+function gwNormTime(v) {
+  const mm = gwToMin(v);
+  if (mm === null) return "";
+  return String(Math.floor(mm / 60)).padStart(2, "0") + ":" + String(mm % 60).padStart(2, "0");
+}
+function gwOverlapMin(a1, a2, b1, b2) { return Math.max(0, Math.min(a2, b2) - Math.max(a1, b1)); }
+/* CMTS worktime-core.js workMinutesBetween 과 동일한 식 — 점심 12:00~13:00 · 17:00~17:30 겹침 차감 */
+function gwWorkMinutesBetween(startMin, endMin) {
+  if (startMin === null || endMin === null || endMin <= startMin) return 0;
+  let m = endMin - startMin;
+  m -= gwOverlapMin(startMin, endMin, 12 * 60, 13 * 60);
+  m -= gwOverlapMin(startMin, endMin, 17 * 60, 17 * 60 + 30);
+  return Math.max(0, m);
+}
+/* 라인 값 정규화 — 'silver' | 'electroless' | ''(그 외·라인장·미매핑 → 팀 합계만, 억지 배분 금지) */
+function gwLineIdOf(raw) {
+  const s = String(raw === null || raw === undefined ? "" : raw).trim();
+  if (!s) return "";
+  const low = s.toLowerCase();
+  if (low === "silver" || low === "ag" || s === "은도금" || s === "은") return "silver";
+  if (low === "electroless" || low === "electroless_nickel" || low === "electroless-nickel" || s === "무전해" || s === "무전해니켈") return "electroless";
+  return "";
+}
+/* 이름 → line_id : KV defect_authors(라인장=팀 합계만) 우선, 요청 roster 가 있으면 그 값으로 덮어쓴다 */
+async function gwRosterLineMap(env, roster) {
+  const map = new Map();
+  try {
+    const au = await readDefectAuthors(env);
+    for (const a of ((au && au.authors) || [])) {
+      const nm = cleanStr(a && a.name, 30); if (!nm) continue;
+      const lineTxt = String((a && a.line) || "").trim();
+      if (!lineTxt) continue;
+      map.set(nm, gwLineIdOf(lineTxt));   // '라인장' → '' (팀 합계만)
+    }
+  } catch (e) {}
+  if (Array.isArray(roster)) {
+    for (const r of roster) {
+      if (!r || typeof r !== "object") continue;
+      const nm = cleanStr(r.name, 30); if (!nm) continue;
+      if (r.line_id === undefined && r.line === undefined) continue;
+      map.set(nm, gwLineIdOf(r.line_id !== undefined ? r.line_id : r.line));
+    }
+  }
+  return map;
+}
+async function gwInsertSyncLog(env, kind, count, from, to, client, note) {
+  try {
+    await env.DB.prepare("INSERT INTO sync_log (at, kind, count, from_date, to_date, client, note) VALUES (?,?,?,?,?,?,?)")
+      .bind(Date.now(), String(kind || ""), Number(count) || 0, String(from || ""), String(to || ""), String(client || ""), String(note || "").slice(0, 200)).run();
+  } catch (e) {}
+}
+function gwMonthListOf(rows) {
+  const set = new Set();
+  for (const r of rows) { const m = String(r.work_date || "").slice(0, 7); if (/^\d{4}-\d{2}$/.test(m)) set.add(m); }
+  return Array.from(set).sort();
+}
+const GW_UPSERT_SQL = "INSERT INTO gw_work_hours (work_date, staff_no, name, department, team, line_id, clock_in, clock_out, admin_start, admin_end, work_minutes, admin_minutes, overtime_minutes, source, batch_id, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(work_date, staff_no) DO UPDATE SET name = excluded.name, department = excluded.department, team = excluded.team, line_id = CASE WHEN excluded.line_id <> '' THEN excluded.line_id ELSE gw_work_hours.line_id END, clock_in = excluded.clock_in, clock_out = excluded.clock_out, admin_start = excluded.admin_start, admin_end = excluded.admin_end, work_minutes = excluded.work_minutes, admin_minutes = excluded.admin_minutes, overtime_minutes = excluded.overtime_minutes, source = excluded.source, batch_id = excluded.batch_id, updated_at = excluded.updated_at";
+
+/* ---------- POST /api/admin/gw-attendance/import — CMTS attendance_all.rows(310행/월) → gw_work_hours ---------- */
+async function handleGwAttendanceImport(request, env, body) {
+  if (!(await ensureGwSchema(env))) return jsonResp({ ok: false, message: "근무시간 저장소를 사용할 수 없어요" }, 503);
+  try { await ensureMesSchema(env); } catch (e) {}
+  const b = body || {};
+  const rowsIn = Array.isArray(b.rows) ? b.rows : ((b.payload && Array.isArray(b.payload.rows)) ? b.payload.rows : null);
+  if (!Array.isArray(rowsIn)) return jsonResp({ ok: false, message: "rows 배열이 필요해요" }, 400);
+  if (rowsIn.length > 1000) return jsonResp({ ok: false, message: "한 번에 최대 1,000행까지 올릴 수 있어요 (나눠서 보내 주세요)" }, 413);
+  const batchId = cleanStr(b.batchId !== undefined ? b.batchId : b.batch_id, 60) || ("gw_" + Date.now().toString(36));
+  const client = cleanStr(b.client, 40) || "cmts";
+  const rosterMap = await gwRosterLineMap(env, b.roster);
+  const now = Date.now();
+  const norm = []; let skipped = 0;
+  for (const raw of rowsIn) {
+    if (!raw || typeof raw !== "object") { skipped++; continue; }
+    const date = mesNormDate(raw.date !== undefined ? raw.date : raw.work_date);
+    const name = cleanStr(raw.name, 30);
+    if (!validDateStr(date) || !name) { skipped++; continue; }
+    const staffNo = cleanStr(raw.staffNo !== undefined ? raw.staffNo : (raw.staff_no !== undefined ? raw.staff_no : raw.empNo), 30) || name;
+    const clockIn = gwNormTime(raw.clockIn !== undefined ? raw.clockIn : raw.clock_in);
+    const clockOut = gwNormTime(raw.clockOut !== undefined ? raw.clockOut : raw.clock_out);
+    const adminStart = gwNormTime(raw.adminStart !== undefined ? raw.adminStart : raw.admin_start);
+    const adminEnd = gwNormTime(raw.adminEnd !== undefined ? raw.adminEnd : raw.admin_end);
+    const workMin = gwWorkMinutesBetween(gwToMin(clockIn), gwToMin(clockOut));
+    const adminMin = gwWorkMinutesBetween(gwToMin(adminStart), gwToMin(adminEnd));
+    const overtimeMin = Math.max(0, workMin - 480);
+    const lineId = rosterMap.has(name) ? rosterMap.get(name) : "";
+    norm.push({
+      work_date: date, staff_no: staffNo, name,
+      department: cleanStr(raw.department, 40), team: cleanStr(raw.team, 40),
+      line_id: lineId, clock_in: clockIn, clock_out: clockOut, admin_start: adminStart, admin_end: adminEnd,
+      work_minutes: workMin, admin_minutes: adminMin, overtime_minutes: overtimeMin,
+      source: "cmts_gw", batch_id: batchId, updated_at: now,
+    });
+  }
+  if (!norm.length) return jsonResp({ ok: false, message: "가져올 수 있는 행이 없어요" }, 400);
+  const months = gwMonthListOf(norm);
+  // pruneMonth:true — 이번 배치에 없는 같은 달 행만 삭제(기본 false = 아무것도 지우지 않음)
+  const prune = b.pruneMonth === true || b.pruneMonth === "true" || b.pruneMonth === 1 || b.pruneMonth === "1";
+  if (prune) {
+    for (const ym of months) {
+      try {
+        const cur = await env.DB.prepare("SELECT work_date, staff_no FROM gw_work_hours WHERE substr(work_date,1,7) = ?").bind(ym).all();
+        const keep = new Set(norm.filter((r) => r.work_date.slice(0, 7) === ym).map((r) => r.work_date + "|" + r.staff_no));
+        const del = ((cur && cur.results) || []).filter((r) => !keep.has(String(r.work_date) + "|" + String(r.staff_no)));
+        for (let i = 0; i < del.length; i += 100) {
+          const stmts = del.slice(i, i + 100).map((r) => env.DB.prepare("DELETE FROM gw_work_hours WHERE work_date = ? AND staff_no = ?").bind(r.work_date, r.staff_no));
+          if (typeof env.DB.batch === "function") await env.DB.batch(stmts); else for (const st of stmts) await st.run();
+        }
+      } catch (e) {}
+    }
+  }
+  let upserted = 0;
+  const CHUNK = 100;
+  for (let i = 0; i < norm.length; i += CHUNK) {
+    const part = norm.slice(i, i + CHUNK);
+    const stmts = part.map((r) => env.DB.prepare(GW_UPSERT_SQL).bind(r.work_date, r.staff_no, r.name, r.department, r.team, r.line_id, r.clock_in, r.clock_out, r.admin_start, r.admin_end, r.work_minutes, r.admin_minutes, r.overtime_minutes, r.source, r.batch_id, r.updated_at));
+    if (typeof env.DB.batch === "function") await env.DB.batch(stmts);
+    else for (const st of stmts) await st.run();
+    upserted += part.length;
+  }
+  let from = validDateStr(b.from) ? String(b.from) : "";
+  let to = validDateStr(b.to) ? String(b.to) : "";
+  for (const r of norm) { if (!from || r.work_date < from) from = r.work_date; if (!to || r.work_date > to) to = r.work_date; }
+  let rowCount = 0;
+  try { const c = await env.DB.prepare("SELECT COUNT(*) AS c FROM gw_work_hours").first(); rowCount = Number(c && c.c) || 0; } catch (e) {}
+  try {
+    await mesMetaSet(env, "gw_last_import_at", String(now));
+    await mesMetaSet(env, "gw_last_count", String(upserted));
+    await mesMetaSet(env, "gw_from", from);
+    await mesMetaSet(env, "gw_to", to);
+    await mesMetaSet(env, "gw_batch", batchId);
+  } catch (e) {}
+  await gwInsertSyncLog(env, "gw_attendance", upserted, from, to, client, batchId);
+  try { await bumpSyncRev(env); } catch (e) {}
+  return jsonResp({ ok: true, upserted, skipped, rowCount, from, to, months, batchId });
+}
+
+/* ---------- GET /api/admin/gw-attendance/summary?year=&month= — 월/일/인원/라인 합계(감사·검증용) ---------- */
+async function buildGwSummary(env, yearRaw, monthRaw) {
+  const today = kstDateStr();
+  let year = Math.round(Number(yearRaw));
+  if (!Number.isFinite(year) || year < 2000 || year > 2100) year = Number(String(today).slice(0, 4)) || 2026;
+  const monthN = Math.round(Number(monthRaw));
+  const byMonth = Number.isFinite(monthN) && monthN >= 1 && monthN <= 12;
+  const from = byMonth ? (year + "-" + String(monthN).padStart(2, "0") + "-01") : (year + "-01-01");
+  const to = byMonth ? mesMonthEnd(year, monthN) : (year + "-12-31");
+  let rows = [];
+  try {
+    const r = await env.DB.prepare("SELECT work_date, staff_no, name, line_id, clock_in, clock_out, admin_start, admin_end, work_minutes, admin_minutes, overtime_minutes FROM gw_work_hours WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, name ASC").bind(from, to).all();
+    rows = (r && r.results) || [];
+  } catch (e) { rows = []; }
+  const hrs = (m) => Math.round((Number(m) / 60) * 100) / 100;
+  const byLine = { silver: { workMinutes: 0, adminMinutes: 0 }, electroless: { workMinutes: 0, adminMinutes: 0 }, team: { workMinutes: 0, adminMinutes: 0 } };
+  const byMember = new Map(), byDate = new Map();
+  let workMinutes = 0, adminMinutes = 0, overtimeMinutes = 0, activeDays = 0;
+  for (const r of rows) {
+    const wm = Number(r.work_minutes) || 0, am = Number(r.admin_minutes) || 0, om = Number(r.overtime_minutes) || 0;
+    workMinutes += wm; adminMinutes += am; overtimeMinutes += om;
+    byLine.team.workMinutes += wm; byLine.team.adminMinutes += am;
+    const lid = gwLineIdOf(r.line_id);
+    if (lid === "silver") { byLine.silver.workMinutes += wm; byLine.silver.adminMinutes += am; }
+    else if (lid === "electroless") { byLine.electroless.workMinutes += wm; byLine.electroless.adminMinutes += am; }
+    const nm = String(r.name || "");
+    const mm = byMember.get(nm) || { name: nm, staffNo: String(r.staff_no || ""), lineId: lid, days: 0, workMinutes: 0, adminMinutes: 0, overtimeMinutes: 0 };
+    if (wm > 0) { mm.days++; activeDays++; }
+    mm.workMinutes += wm; mm.adminMinutes += am; mm.overtimeMinutes += om;
+    byMember.set(nm, mm);
+    const d = String(r.work_date || "");
+    const dd = byDate.get(d) || { date: d, workMinutes: 0, adminMinutes: 0 };
+    dd.workMinutes += wm; dd.adminMinutes += am; byDate.set(d, dd);
+  }
+  for (const k of ["silver", "electroless", "team"]) {
+    byLine[k].workHours = hrs(byLine[k].workMinutes);
+    byLine[k].adminHours = hrs(byLine[k].adminMinutes);
+  }
+  const members = Array.from(byMember.values())
+    .map((m) => Object.assign({}, m, { workHours: hrs(m.workMinutes), adminHours: hrs(m.adminMinutes) }))
+    .sort((a, b) => (b.workMinutes - a.workMinutes) || String(a.name).localeCompare(String(b.name), "ko"));
+  const days = Array.from(byDate.values()).map((d) => Object.assign({}, d, { workHours: hrs(d.workMinutes) }));
+  return {
+    ok: true, year, month: byMonth ? monthN : null, from, to, rowCount: rows.length,
+    activeRowCount: activeDays, workMinutes, workHours: hrs(workMinutes),
+    adminMinutes, adminHours: hrs(adminMinutes), overtimeMinutes, overtimeHours: hrs(overtimeMinutes),
+    byLine, byMember: members, byDate: days,
+  };
+}
+
+/* ---------- POST /api/admin/solution/import — CMTS 용액 판독본 → chem_tanks/items/analyses ---------- */
+function solParseRange(txt) {
+  const s = String(txt === null || txt === undefined ? "" : txt).trim();
+  if (!s) return null;
+  const m = /^\s*(-?\d+(?:\.\d+)?)\s*(?:~|〜|∼|–|-|to)\s*(-?\d+(?:\.\d+)?)\s*$/.exec(s);
+  if (!m) return null;
+  const a = Number(m[1]), b = Number(m[2]);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return { min: Math.min(a, b), max: Math.max(a, b) };
+}
+function solNormDate(v, refYear) {
+  const s = String(v === null || v === undefined ? "" : v).trim();
+  if (!s) return "";
+  let y = "", mo = "", d = "";
+  let m = /^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})$/.exec(s);
+  if (m) { y = m[1]; mo = m[2]; d = m[3]; }
+  else if ((m = /^(\d{1,2})[.\-\/](\d{1,2})$/.exec(s)) && refYear) { y = String(refYear); mo = m[1]; d = m[2]; }
+  else if ((m = /^(\d{4})(\d{2})(\d{2})$/.exec(s))) { y = m[1]; mo = m[2]; d = m[3]; }
+  else return "";
+  const out = y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+  return validDateStr(out) ? out : "";
+}
+/* 4팀(은도금 CTE-AG1 · 무전해니켈 CTE-NN1)가 아닌 탱크 번호는 '' — 아노다이징(CTE-CR1·EN1·AA*) 등은 절대 들어오지 않는다 */
+function solLineFromTankNo(tankNoRaw) {
+  const s = String(tankNoRaw === null || tankNoRaw === undefined ? "" : tankNoRaw).trim().toLowerCase();
+  if (/^cte-ag/i.test(s)) return "silver";
+  if (/^cte-(nn|el)/i.test(s)) return "electroless";
+  return "";
+}
+async function handleSolutionImport(request, env, body) {
+  if (!(await ensureChemSchema(env))) return jsonResp({ ok: false, message: "용액 저장소를 사용할 수 없어요" }, 503);
+  const b = body || {};
+  const label = cleanStr(b.datasetLabel !== undefined ? b.datasetLabel : (b.dataset_label !== undefined ? b.dataset_label : b.label), 60);
+  const itemsIn = Array.isArray(b.items) ? b.items : [];
+  if (!itemsIn.length) return jsonResp({ ok: false, message: "items 배열이 필요해요" }, 400);
+  if (itemsIn.length > 2000) return jsonResp({ ok: false, message: "한 번에 최대 2,000항목까지 올릴 수 있어요" }, 413);
+  const capMs = Date.parse(String(b.capturedAt || ""));
+  const refYear = Number.isFinite(capMs) ? Number(kstDateStr(capMs).slice(0, 4)) : Number(kstDateStr().slice(0, 4));
+  const now = nowIso();
+  const out = { tanks: 0, items: 0, analyses: 0, skippedItems: 0, skippedPoints: 0 };
+  const labelLow = label.toLowerCase();
+  // 아노다이징(전사·타팀) 데이터셋은 통째로 무시 — 4팀 저장소에 절대 넣지 않는다
+  if (labelLow.includes("아노다이징") || labelLow.includes("anodiz")) {
+    return jsonResp({ ok: true, datasetLabel: label, ignored: true, message: "아노다이징(비4팀) 데이터셋은 무시했어요", tanks: 0, items: 0, analyses: 0, skippedItems: itemsIn.length, skippedPoints: 0 });
+  }
+  const tankSeen = new Set();
+  const itemCache = new Map();
+  for (const raw of itemsIn) {
+    if (!raw || typeof raw !== "object") { out.skippedItems++; continue; }
+    const tankNoRaw = cleanStr(raw.tankNo !== undefined ? raw.tankNo : (raw.tank_no !== undefined ? raw.tank_no : raw.tank), 60);
+    let lineId = solLineFromTankNo(tankNoRaw);
+    if (!lineId) { out.skippedItems++; continue; }   // 4팀 라인(CTE-AG · CTE-NN) 외 = 무시
+    const lt = gwLineIdOf(raw.lineType !== undefined ? raw.lineType : (raw.line_type !== undefined ? raw.line_type : raw.line));
+    if (lt) lineId = lt;
+    const tankNo = normChemTankNo(tankNoRaw);
+    if (!tankNo) { out.skippedItems++; continue; }
+    const tankName = cleanStr(raw.tankName !== undefined ? raw.tankName : raw.tank_name, 60);
+    const itemName = cleanStr(raw.item !== undefined ? raw.item : (raw.item_name !== undefined ? raw.item_name : raw.itemName), 60);
+    const unit = chemCanonAnyUnit(raw.unit);
+    if (!itemName || unit === null) { out.skippedItems++; continue; }
+    const tankKey = chemTankKey(tankNo);
+    if (!tankSeen.has(tankKey)) {
+      tankSeen.add(tankKey);
+      await env.DB.prepare("INSERT INTO chem_tanks (tank_key, line_id, tank_no, tank_name, updated_at) VALUES (?,?,?,?,?) ON CONFLICT(tank_key) DO UPDATE SET line_id = excluded.line_id, tank_name = CASE WHEN excluded.tank_name <> '' THEN excluded.tank_name ELSE chem_tanks.tank_name END, updated_at = excluded.updated_at")
+        .bind(tankKey, lineId, tankNo, tankName || tankNo, now).run();
+      out.tanks++;
+    }
+    const itemKey = chemItemKey(tankNo, itemName, unit);
+    let itRow = itemCache.get(itemKey);
+    if (itRow === undefined) { itRow = await env.DB.prepare("SELECT * FROM chem_items WHERE item_key = ?").bind(itemKey).first(); itemCache.set(itemKey, itRow || null); }
+    const specParsed = solParseRange(raw.specText !== undefined ? raw.specText : raw.spec_text);
+    let spec_min = specParsed ? specParsed.min : null, spec_max = specParsed ? specParsed.max : null;
+    if (!specParsed && raw.spec && typeof raw.spec === "object") { spec_min = chemNumOrNull(raw.spec.min); spec_max = chemNumOrNull(raw.spec.max); }
+    const ctrlParsed = solParseRange(raw.controlText !== undefined ? raw.controlText : raw.control_text);
+    let ctrl_min = ctrlParsed ? ctrlParsed.min : null, ctrl_max = ctrlParsed ? ctrlParsed.max : null;
+    if (!ctrlParsed && raw.control && typeof raw.control === "object") { ctrl_min = chemNumOrNull(raw.control.min); ctrl_max = chemNumOrNull(raw.control.max); }
+    if (!itRow) {
+      await env.DB.prepare("INSERT INTO chem_items (item_key, tank_key, line_id, item_name, unit, spec_min, spec_max, control_min, control_max, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(item_key) DO NOTHING")
+        .bind(itemKey, tankKey, lineId, itemName, unit, spec_min, spec_max, ctrl_min, ctrl_max, now).run();
+      itRow = await env.DB.prepare("SELECT * FROM chem_items WHERE item_key = ?").bind(itemKey).first();
+      itemCache.set(itemKey, itRow || null);
+    } else {
+      // 기존 항목 — 규격·관리값은 비어 있을 때만 채운다(관리자가 고친 값 유지)
+      await env.DB.prepare("UPDATE chem_items SET spec_min = COALESCE(spec_min, ?), spec_max = COALESCE(spec_max, ?), control_min = COALESCE(control_min, ?), control_max = COALESCE(control_max, ?), updated_at = ? WHERE item_key = ?")
+        .bind(spec_min, spec_max, ctrl_min, ctrl_max, now, itemKey).run();
+    }
+    out.items++;
+    const canonName = itRow ? String(itRow.item_name || itemName) : itemName;
+    const canonUnit = itRow ? String(itRow.unit || unit) : unit;
+    const canonLine = itRow ? String(itRow.line_id || lineId) : lineId;
+    const meas = Array.isArray(raw.measurements) ? raw.measurements : [];
+    for (const mp of meas) {
+      if (!mp || typeof mp !== "object") { out.skippedPoints++; continue; }
+      const dateStr = solNormDate(mp.date !== undefined ? mp.date : mp.measured_at, refYear);
+      const val = chemNumOrNull(mp.value !== undefined ? mp.value : mp.v);
+      if (!dateStr || val === null) { out.skippedPoints++; continue; }
+      await env.DB.prepare("INSERT INTO chem_analyses (line_id, tank_no, item_name, unit, measured_at, value, source, imported_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(line_id, tank_no, item_name, measured_at) DO UPDATE SET value = excluded.value, unit = excluded.unit, source = excluded.source, imported_at = excluded.imported_at")
+        .bind(canonLine, tankNo, canonName, canonUnit, dateStr, val, "mes", now).run();
+      out.analyses++;
+    }
+  }
+  if (out.tanks + out.items + out.analyses > 0) {
+    await bumpSyncRev(env);
+    await gwInsertSyncLog(env, "solution_import", out.analyses, "", "", cleanStr(b.client, 40) || "cmts", label + (b.capturedAt ? " " + String(b.capturedAt).slice(0, 24) : ""));
+  }
+  return jsonResp(Object.assign({ ok: true, datasetLabel: label, capturedAt: cleanStr(b.capturedAt, 40) }, out));
+}
+
+/* ---------- GET /api/admin/sync/bundle?scope=all|gw|sales|chem|att&since= — CMTS·PC 수신용 번들 ---------- */
+async function buildSyncBundle(env, url) {
+  const sp = url && url.searchParams ? url.searchParams : null;
+  const scopeRaw = String((sp && sp.get("scope")) || "all").toLowerCase();
+  const scope = ["all", "gw", "sales", "chem", "att"].includes(scopeRaw) ? scopeRaw : "all";
+  const sinceN = Number(sp ? (sp.get("since") || 0) : 0);
+  const since = Number.isFinite(sinceN) && sinceN > 0 ? Math.round(sinceN) : 0;
+  const sinceIso = since ? new Date(since).toISOString() : "";
+  const now = Date.now();
+  try { await ensureGwSchema(env); } catch (e) {}
+  try { await ensureMesSchema(env); } catch (e) {}
+  try { await ensureChemSchema(env); } catch (e) {}
+  try { await ensureAttendanceSchema(env); } catch (e) {}
+  const revInfo = await getSyncRev(env);
+  const out = { ok: true, scope, serverNow: now, rev: (revInfo && revInfo.rev) || 0, revUpdatedAt: (revInfo && revInfo.updatedAt) || "" };
+
+  if (scope === "all" || scope === "gw") {
+    const gw = { from: "", to: "", rowCount: 0, total: {}, rows: [] };
+    try {
+      const where = since ? " WHERE updated_at >= ?" : "";
+      const r = since
+        ? await env.DB.prepare("SELECT work_date, staff_no, name, department, team, line_id, clock_in, clock_out, admin_start, admin_end, work_minutes, admin_minutes, overtime_minutes, source, batch_id, updated_at FROM gw_work_hours" + where + " ORDER BY work_date ASC, staff_no ASC LIMIT 6000").bind(since).all()
+        : await env.DB.prepare("SELECT work_date, staff_no, name, department, team, line_id, clock_in, clock_out, admin_start, admin_end, work_minutes, admin_minutes, overtime_minutes, source, batch_id, updated_at FROM gw_work_hours ORDER BY work_date ASC, staff_no ASC LIMIT 6000").all();
+      for (const x of ((r && r.results) || [])) {
+        gw.rows.push({
+          work_date: String(x.work_date || ""), staff_no: String(x.staff_no || ""), name: String(x.name || ""),
+          department: String(x.department || ""), team: String(x.team || ""), line_id: String(x.line_id || ""),
+          clock_in: String(x.clock_in || ""), clock_out: String(x.clock_out || ""), admin_start: String(x.admin_start || ""), admin_end: String(x.admin_end || ""),
+          work_minutes: Number(x.work_minutes) || 0, admin_minutes: Number(x.admin_minutes) || 0, overtime_minutes: Number(x.overtime_minutes) || 0,
+          source: String(x.source || ""), batch_id: String(x.batch_id || ""), updated_at: Number(x.updated_at) || 0,
+        });
+      }
+      gw.rowCount = gw.rows.length;
+      if (gw.rows.length) { gw.from = gw.rows[0].work_date; gw.to = gw.rows[gw.rows.length - 1].work_date; }
+      const tot = await env.DB.prepare("SELECT COUNT(*) AS c, COALESCE(SUM(work_minutes),0) AS wm, COALESCE(SUM(admin_minutes),0) AS am, COALESCE(SUM(overtime_minutes),0) AS om, MIN(work_date) AS mn, MAX(work_date) AS mx, MAX(updated_at) AS mu FROM gw_work_hours").first();
+      gw.total = { rowCount: Number(tot && tot.c) || 0, workMinutes: Number(tot && tot.wm) || 0, adminMinutes: Number(tot && tot.am) || 0, overtimeMinutes: Number(tot && tot.om) || 0, from: String((tot && tot.mn) || ""), to: String((tot && tot.mx) || ""), updatedAt: Number(tot && tot.mu) || 0 };
+    } catch (e) {}
+    out.gw = gw;
+  }
+
+  if (scope === "all" || scope === "sales") {
+    const meta = await mesMetaAll(env);
+    const mesOut = { meta, rowCount: 0, minOrderDate: "", maxOrderDate: "", maxCompletionDate: "", latestCompletion: "" };
+    try {
+      const r = await env.DB.prepare("SELECT COUNT(*) AS c, MIN(order_date) AS mn, MAX(order_date) AS mx, MAX(completion_date) AS mc FROM mes_sales_rows").first();
+      if (r) { mesOut.rowCount = Number(r.c) || 0; mesOut.minOrderDate = String(r.mn || ""); mesOut.maxOrderDate = String(r.mx || ""); mesOut.maxCompletionDate = String(r.mc || ""); mesOut.latestCompletion = String(r.mc || ""); }
+    } catch (e) {}
+    out.mes = mesOut;
+  }
+
+  if (scope === "all" || scope === "chem") {
+    const chemOut = { tanks: [], items: [], analyses: [], events: [], rev: (revInfo && revInfo.rev) || 0 };
+    try {
+      const rt = await env.DB.prepare("SELECT * FROM chem_tanks ORDER BY CASE WHEN line_id = 'silver' THEN 0 ELSE 1 END ASC, tank_no ASC").all();
+      chemOut.tanks = ((rt && rt.results) || []).map(normalizeChemTank).filter(Boolean);
+    } catch (e) {}
+    try {
+      const ri = await env.DB.prepare("SELECT * FROM chem_items ORDER BY tank_key ASC, item_key ASC").all();
+      chemOut.items = ((ri && ri.results) || []).map(normalizeChemItem).filter(Boolean);
+    } catch (e) {}
+    try {
+      const ra = sinceIso
+        ? await env.DB.prepare("SELECT line_id, tank_no, item_name, unit, measured_at, value, source FROM chem_analyses WHERE imported_at >= ? ORDER BY measured_at ASC, id ASC LIMIT 20000").bind(sinceIso).all()
+        : await env.DB.prepare("SELECT line_id, tank_no, item_name, unit, measured_at, value, source FROM chem_analyses ORDER BY measured_at ASC, id ASC LIMIT 20000").all();
+      chemOut.analyses = ((ra && ra.results) || []).map(normalizeChemAnalysis).filter(Boolean);
+    } catch (e) {}
+    try {
+      const re = await env.DB.prepare("SELECT * FROM chem_events ORDER BY event_date ASC, created_at ASC, id ASC LIMIT 5000").all();
+      chemOut.events = ((re && re.results) || []).map(normalizeChemEvent).filter(Boolean);
+    } catch (e) {}
+    out.chem = chemOut;
+  }
+
+  if (scope === "all" || scope === "att") {
+    const to = kstDateStr(now); const from = chemAddDays(to, -60);
+    const attOut = { from, to, count: 0, rows: [] };
+    try {
+      const r = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date >= ? AND work_date <= ? ORDER BY work_date ASC, id ASC").bind(from, to).all();
+      attOut.rows = ((r && r.results) || []).map(normalizeAttendance).filter(Boolean);
+      attOut.count = attOut.rows.length;
+    } catch (e) {}
+    out.att = attOut;
+  }
+
+  if (scope === "all" || scope === "sales") {
+    const from = chemAddDays(kstDateStr(now), -400);
+    const laborOut = { from, rows: [] };
+    try {
+      const r = await env.DB.prepare("SELECT work_date, line_id, hours, headcount, note, updated_at FROM mes_labor_hours WHERE work_date >= ? ORDER BY work_date DESC, line_id ASC").bind(from).all();
+      laborOut.rows = ((r && r.results) || []).map((x) => ({ workDate: String(x.work_date || ""), lineId: String(x.line_id || ""), hours: Number(x.hours) || 0, headcount: (x.headcount === null || x.headcount === undefined) ? null : Number(x.headcount), note: String(x.note || ""), updatedAt: Number(x.updated_at) || 0 }));
+    } catch (e) {}
+    out.labor = laborOut;
+  }
+  return out;
+}
+
+/* 2027-01-01.7: 근무시간 병합 — gw_work_hours(work_minutes>0) 우선 · 같은 (날짜|이름) 은 team_attendance 로 다시 세지 않는다 */
+async function loadMergedWorkRows(env, from, to) {
+  const out = []; const used = new Set();
+  try { await ensureGwSchema(env); } catch (e) {}
+  try {
+    const rgw = await env.DB.prepare("SELECT work_date, name, line_id, work_minutes FROM gw_work_hours WHERE work_date >= ? AND work_date <= ?").bind(from, to).all();
+    for (const r of ((rgw && rgw.results) || [])) {
+      const d = String(r.work_date || ""); const nm = String(r.name || "").trim();
+      const mins = Number(r.work_minutes) || 0;
+      if (!d || !nm || mins <= 0) continue;
+      used.add(d + "|" + nm);
+      out.push({ work_date: d, name: nm, mins, line_id: gwLineIdOf(r.line_id), source: "gw" });
+    }
+  } catch (e) {}
+  try {
+    const ra = await env.DB.prepare("SELECT work_date, name, line, in_time, out_time, leave_type FROM team_attendance WHERE work_date >= ? AND work_date <= ?").bind(from, to).all();
+    for (const r of ((ra && ra.results) || [])) {
+      const d = String(r.work_date || ""); const nm = String(r.name || "").trim();
+      if (!d || !nm) continue;
+      if (used.has(d + "|" + nm)) continue;
+      const mins = attWorkMinutes(r.in_time, r.out_time, r.leave_type);
+      if (!mins) continue;
+      out.push({ work_date: d, name: nm, mins, line_id: mesAttLineId(r.line), source: "att" });
+    }
+  } catch (e) {}
+  return out;
+}
+
+/* ============================================================
    2027-01-01.2: 📈 관리자(admin) 전용 `실적`(MES) — MES 수주/완료 조회 · 품번/바코드 단가 · M/H 자동 산정
    · D1: mes_sales_rows · mes_sync_meta · mes_labor_hours (첫 요청에 멱등 생성)
    · 모든 /api/admin/mes/* 는 isAdminPin 필수 — 무PIN · 틀린 PIN · 라인장 PIN 모두 401
@@ -6239,9 +6715,12 @@ function mesAssignDupSeq(rows) {
   for (const r of rows) {
     const base = mesRowKeyOf({ order_no: r.order_no, part_no: r.part_no, process: r.process, order_date: r.order_date, qty: r.qty, unit_price: r.unit_price, amount: r.amount, dup_seq: 0 });
     const c = seen.get(base) || 0;
-    seen.set(base, c + 1);
-    r.dup_seq = c;
-    r.row_key = mesRowKeyOf({ order_no: r.order_no, part_no: r.part_no, process: r.process, order_date: r.order_date, qty: r.qty, unit_price: r.unit_price, amount: r.amount, dup_seq: c });
+    // 2027-01-01.7: 클라이언트가 전역 dup_seq 를 실어 보내면 그 값을 존중(청크 경계 중복 보존) — 없을 때만 0부터 자동 번호
+    const given = (r.dup_seq !== undefined && r.dup_seq !== null && r.dup_seq !== "" && Number.isFinite(Number(r.dup_seq)) && Number(r.dup_seq) >= 0) ? Math.round(Number(r.dup_seq)) : null;
+    const q = given === null ? c : given;
+    seen.set(base, Math.max(c, q + 1));
+    r.dup_seq = q;
+    r.row_key = mesRowKeyOf({ order_no: r.order_no, part_no: r.part_no, process: r.process, order_date: r.order_date, qty: r.qty, unit_price: r.unit_price, amount: r.amount, dup_seq: q });
   }
   return rows;
 }
@@ -6300,6 +6779,9 @@ function mesNormSalesRow(raw, source, nowMs) {
     source: String(source || "mes"),
     pulled_at: Number(nowMs) || Date.now(),
   };
+  // 2027-01-01.7: CMTS 가 보낸 전역 dup_seq(중복 순번) 보존 — 없으면 0(기본 키)
+  const dupIn = raw.dup_seq !== undefined ? raw.dup_seq : (raw.dupSeq !== undefined ? raw.dupSeq : null);
+  if (dupIn !== null && dupIn !== "" && Number.isFinite(Number(dupIn)) && Number(dupIn) >= 0) row.dup_seq = Math.round(Number(dupIn));
   row.row_key = mesRowKeyOf(row);
   return row;
 }
@@ -6488,17 +6970,16 @@ async function buildMesOverview(env, yearRaw, dateRaw) {
       else if (r.line_id === "electroless") x.electrolessAmount += Number(r.amt) || 0;
     }
   } catch (e) {}
+  /* 2027-01-01.7: gw_work_hours(그룹웨어) 우선 → team_attendance 폴백 · 같은 (날짜, 이름) 중복 계상 금지 */
   try {
-    const ra = await env.DB.prepare("SELECT work_date, line, in_time, out_time, leave_type FROM team_attendance WHERE work_date >= ? AND work_date <= ?").bind(yb.from, yb.to).all();
-    for (const r of ((ra && ra.results) || [])) {
-      const d = String(r.work_date || ""); if (!d) continue;
-      const mins = attWorkMinutes(r.in_time, r.out_time, r.leave_type);
+    const merged = await loadMergedWorkRows(env, yb.from, yb.to);
+    for (const r of merged) {
+      const mins = Number(r.mins) || 0;
       if (!mins) continue;
-      const x = ensureDay(d);
-      const lid = mesAttLineId(r.line);
+      const x = ensureDay(r.work_date);
       x.teamAttMin += mins;
-      if (lid === "silver") x.silverAttMin += mins;
-      else if (lid === "electroless") x.electrolessAttMin += mins;
+      if (r.line_id === "silver") x.silverAttMin += mins;
+      else if (r.line_id === "electroless") x.electrolessAttMin += mins;
     }
   } catch (e) {}
   let laborRows = [];
@@ -6676,18 +7157,18 @@ async function buildMesLabor(env, yearRaw) {
     const r = await env.DB.prepare("SELECT work_date, line_id, hours, headcount, note, updated_at FROM mes_labor_hours WHERE work_date >= ? AND work_date <= ? ORDER BY work_date DESC, line_id ASC").bind(yb.from, yb.to).all();
     rows = ((r && r.results) || []).map((x) => ({ workDate: String(x.work_date || ""), lineId: String(x.line_id || ""), hours: Number(x.hours) || 0, headcount: (x.headcount === null || x.headcount === undefined) ? null : Number(x.headcount), note: String(x.note || ""), updatedAt: Number(x.updated_at) || 0 }));
   } catch (e) {}
+  /* 2027-01-01.7: gw_work_hours(그룹웨어) 우선 → team_attendance 폴백 */
   try {
-    const a = await env.DB.prepare("SELECT work_date, line, in_time, out_time, leave_type FROM team_attendance WHERE work_date >= ? AND work_date <= ?").bind(yb.from, yb.to).all();
+    const merged = await loadMergedWorkRows(env, yb.from, yb.to);
     const map = {};
-    for (const x of ((a && a.results) || [])) {
-      const d = String(x.work_date || ""); if (!d) continue;
-      const mins = attWorkMinutes(x.in_time, x.out_time, x.leave_type);
+    for (const r of merged) {
+      const d = String(r.work_date || ""); if (!d) continue;
+      const mins = Number(r.mins) || 0;
       if (!mins) continue;
       const e = map[d] || (map[d] = { date: d, silverMinutes: 0, electrolessMinutes: 0, teamMinutes: 0 });
       e.teamMinutes += mins;
-      const lid = mesAttLineId(x.line);
-      if (lid === "silver") e.silverMinutes += mins;
-      else if (lid === "electroless") e.electrolessMinutes += mins;
+      if (r.line_id === "silver") e.silverMinutes += mins;
+      else if (r.line_id === "electroless") e.electrolessMinutes += mins;
     }
     att = Object.keys(map).sort().reverse().map((d) => ({ date: d, silverHours: mesRound(map[d].silverMinutes / 60, 2), electrolessHours: mesRound(map[d].electrolessMinutes / 60, 2), teamHours: mesRound(map[d].teamMinutes / 60, 2) }));
   } catch (e) {}
@@ -6928,6 +7409,14 @@ async function handleMesImport(request, env, body) {
     await mesMetaSet(env, "last_import_at", String(now));
     await mesMetaSet(env, "last_source", "cmts_json");
     await mesMetaSet(env, "last_count", String(up));
+    // 2027-01-01.7: 마지막 업로드 범위(last_from·last_to)도 기록
+    try {
+      let f = validDateStr(body && body.from) ? String(body.from) : ""; let t = validDateStr(body && body.to) ? String(body.to) : "";
+      if (!f || !t) { for (const r of norm) { const d = r.order_date || r.completion_date || ""; if (!d) continue; if (!f || d < f) f = d; if (!t || d > t) t = d; } }
+      if (f) await mesMetaSet(env, "last_from", f);
+      if (t) await mesMetaSet(env, "last_to", t);
+    } catch (e) {}
+    await gwInsertSyncLog(env, "mes_import", up, "", "", cleanStr(body && body.client, 40) || "cmts", "");
     let stat = { rowCount: 0, maxOrderDate: "", maxCompletionDate: "" };
     try {
       const rs = await env.DB.prepare("SELECT COUNT(*) AS c, MAX(order_date) AS mx, MAX(completion_date) AS mc FROM mes_sales_rows").first();
@@ -8250,7 +8739,10 @@ export default {
       if (request.method === "GET") {
         if (!(await requireRoleOrAdmin(request, env, null, "admin-mes")).ok) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       } else {
-        if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
+        /* 2027-01-01.7: POST /api/admin/mes/import 는 동기화 키(X-Sync-Key)도 허용 — CMTS 800행 청크 업로드 */
+        let okWrite = await isAdminPin(request, env);
+        if (!okWrite && p === "/api/admin/mes/import" && request.method === "POST") okWrite = await isSyncAuthorized(request, env, null);
+        if (!okWrite) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       }
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       if (!(await ensureMesSchema(env))) return jsonResp({ ok: false, message: "실적 저장소를 사용할 수 없어요" }, 503);
@@ -8298,6 +8790,30 @@ export default {
       }
       return jsonResp({ ok: false, message: "Not Found" }, 404);
     }
+    /* ---------- 2027-01-01.7: 🔗 CMTS 실시간 동기화 API — 동기화 키(X-Sync-Key) 또는 관리자 PIN 해시 ---------- */
+    if (p === "/api/admin/gw-attendance/import" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      if (!(await isSyncAuthorized(request, env, body))) return jsonResp({ ok: false, message: "동기화 권한이 없어요", code: "SYNC_UNAUTHORIZED" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return await handleGwAttendanceImport(request, env, body || {});
+    }
+    if (p === "/api/admin/gw-attendance/summary" && request.method === "GET") {
+      if (!(await isSyncAuthorized(request, env, null))) return jsonResp({ ok: false, message: "동기화 권한이 없어요", code: "SYNC_UNAUTHORIZED" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      if (!(await ensureGwSchema(env))) return jsonResp({ ok: false, message: "근무시간 저장소를 사용할 수 없어요" }, 503);
+      return jsonResp(await buildGwSummary(env, url.searchParams.get("year"), url.searchParams.get("month")));
+    }
+    if (p === "/api/admin/solution/import" && request.method === "POST") {
+      const body = await request.json().catch(() => null);
+      if (!(await isSyncAuthorized(request, env, body))) return jsonResp({ ok: false, message: "동기화 권한이 없어요", code: "SYNC_UNAUTHORIZED" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return await handleSolutionImport(request, env, body || {});
+    }
+    if (p === "/api/admin/sync/bundle" && request.method === "GET") {
+      if (!(await isSyncAuthorized(request, env, null))) return jsonResp({ ok: false, message: "동기화 권한이 없어요", code: "SYNC_UNAUTHORIZED" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      return jsonResp(await buildSyncBundle(env, url));
+    }
     if (p === "/api/admin" || p.startsWith("/api/admin/")) {
       if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       return jsonResp({ ok: false, message: "Not Found" }, 404);
@@ -8319,4 +8835,4 @@ export default {
 };
 
 // 2026-12-29.18: 단일 규격 판정 함수 (단위 테스트에서 직접 검증 · 프론트 chemSpecStatus 와 동일 규칙)
-export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay, mesLineFromPlating, mesRowKeyOf, mesExtractBarcodeKeys, mesNormSalesRow, admCalRange, admShiftAnchor, menuVisibilityDefaults, normalizeMenuVisibility };
+export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay, mesLineFromPlating, mesRowKeyOf, mesExtractBarcodeKeys, mesNormSalesRow, admCalRange, admShiftAnchor, menuVisibilityDefaults, normalizeMenuVisibility, gwWorkMinutesBetween, gwLineIdOf, gwNormTime, solNormDate, solParseRange, mesAssignDupSeq };

@@ -1,4 +1,4 @@
-// TEAM 4 서비스 워커 (v2027-01-01.6) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// TEAM 4 서비스 워커 (v2027-01-01.7) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
 // 2026-12-31.20: 하단 알림 아이콘 회색(#64748b/#94a3b8) · 배지 노란색(#facc15)+검은 글자(#111827) — index.html CSS만 변경
 // 2026-12-31.19: '나에게'(self_chat) 알림은 앱 창이 열려 있고 포커스 중이어도·보낸 기기여도 절대 생략하지 않고 무조건 showNotification 을 호출한다.
 // 2026-12-31.21: 근무시간표 인원별 흰색·연한 회색 교대 배경 — index.html CSS·attMergedRowsHTML만 변경
@@ -10,7 +10,8 @@
 // 2027-01-01.3: 연차 탭 전원 공개(관리자 황태성=전원 연차·수정 · 라인장·팀원=본인 연차만 읽기 전용 · GET /api/leave/self) · 황태성 카드 맨 위 고정 · 근퇴 탭 관리자 전용 인력 사용 시간 월별 달력 입력 — index.html·worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.3)
 // 2027-01-01.5: 실적 `종합` 카드 — 완료금액 · M/H · 근무시간만 표시(수주금액·건수·수량 컬럼 제거) — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.5)
 // 2027-01-01.6: 요약(admin-summary) 개편 — 확정 전에도 미확정 로딩바 수·공표·작표 표시 · 약품 이탈 초과 빨강·이하 파랑 점멸 · 미확인 알림 카드 — index.html·worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.6)
-const SW_VERSION = 'v2027-01-01.6';
+// 2027-01-01.7: CMTS 실시간 연동(gw_work_hours · sync_log · X-Sync-Key · /api/admin/gw-attendance/import · /api/admin/solution/import · /api/admin/sync/bundle · M/H 근무시간 gw 우선) + 요약 로딩바 한 줄 정리(parts 문구 제거) — index.html·worker_template.js·schema.sql 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.7)
+const SW_VERSION = 'v2027-01-01.7';
 const DEFECT_ACK_MS = 700;   // 2026-12-30.16: 열린 창이 team4-open-defect-ack 를 보내기를 기다리는 시간(한 번 → 두 번까지 보냄)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });

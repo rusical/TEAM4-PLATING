@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-01.6">
+<meta name="team4-version" content="2027-01-01.7">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -2889,7 +2889,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-01.6';   // 2027-01-01.6: 요약 — 미확정 로딩바 수·공표·작표 · 약품 이탈 색상·점멸 · 미확인 알림 카드
+const TEAM4_VERSION = '2027-01-01.7';   // 2027-01-01.7: CMTS 연동 — 요약 로딩바 한 줄 정리(parts 문구 제거) · 그룹웨어 근무시간 반영
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -18270,6 +18270,7 @@ function renderAdminSummary(){
       + '</div>';
     const lb = d.loadingBar || {};
     /* 2027-01-01.6: 확정 버튼을 누르기 전에도 그날 입력한 로딩바 수(미확정 live) · 공표 · 작표 · 오전/오후/잔업/수작업을 그대로 보여 준다 */
+    /* 2027-01-01.7: 요약 카드에서는 오전/오후/잔업/수작업(parts) 문구를 표시하지 않는다 — 모바일 한 줄 유지(서버 응답의 parts 필드는 그대로 유지) */
     const lbPartsText = (o) => {
       const p = o && o.parts; if (!p) return '';
       const bits = [];
@@ -18285,12 +18286,10 @@ function renderAdminSummary(){
       const total = Math.max(0, Math.round(Number(o.total) || 0));
       const pc = Math.max(0, Math.round(Number(o.publicCount) || 0));
       const wc = Math.max(0, Math.round(Number(o.workCount) || 0));
-      const pts = lbPartsText(o);
       return '<div class="adm-lb-line" data-adm-lb-line="' + (conf ? 'on' : 'off') + '">'
         + '<span class="adm-lb-name">' + name + '</span>'
         + '<span class="adm-pill ' + (conf ? 'on' : 'off') + '">' + (conf ? '확정' : '미확정') + '</span>'
         + '<span class="adm-lb-cnt">로딩바 <b>' + total + '</b>개 · 공표 <b>' + pc + '</b> · 작표 <b>' + wc + '</b></span>'
-        + (pts ? '<span class="adm-lb-parts">' + pts + '</span>' : '')
         + '</div>';
     };
     const lbRow = (label, day) => {
