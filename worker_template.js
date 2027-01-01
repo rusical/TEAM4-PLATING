@@ -12,8 +12,9 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2027-01-01.4";
-const TEAM4_UPDATE_NOTE = "그래프 7종 개편(달력 기준 1주·1개월·3개월·상반기·하반기·올해) · 좌우 스와이프 삭제 · 옵션 메뉴 공개 설정(팀원·라인장)";
+// 2027-01-01.5: 실적 `종합` 카드(완료금액 · M/H · 근무시간) + 그래프 Y축 압축·L/T spanGaps·라인별 토글·그래프 숨김·공정 현황표 기본 접힘(+mesLatest)
+const TEAM4_VERSION = "2027-01-01.5";
+const TEAM4_UPDATE_NOTE = "실적 종합 카드 — 완료금액 · M/H · 근무시간만 표시(수주금액·건수·수량 제거) · 그래프 Y축 안 잘림 · L/T 주말 연결 · 라인별 토글 · 그래프 숨김 · 공정 현황표 기본 접힘";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -5890,8 +5891,12 @@ async function buildAdminTrends(env, params) {
     silver: { intake: prevIntake.silver, complete: prevComplete.silver, wip: prevWip.silver },
     electroless: { intake: prevIntake.electroless, complete: prevComplete.electroless, wip: prevWip.electroless },
   };
+  // 2027-01-01.5: 실적 최신일 — 일별 공정 현황 표 안내("실적 최신일: YYYY-MM-DD")용
+  let mesLatest = "";
+  try { const rmL = await env.DB.prepare("SELECT MAX(completion_date) AS d FROM mes_sales_rows").first(); mesLatest = (rmL && rmL.d) ? String(rmL.d) : ""; } catch (e) {}
   const process = {
     stages: ADM_PROCESS_STAGES, stageAvailable: false, stageNote: "MES 공정 진행 연동 대기",
+    mesLatest: mesLatest,
     series: procSeries, totals: procTotals, prev: prevTotals,
   };
 
