@@ -12,8 +12,8 @@ const DEFAULT_EL = __DEFAULT_EL__;
 const DEFAULT_AG = __DEFAULT_AG__;
 // 2026-12-29.7: 앱 버전 + 업데이트 한 줄 요약 — 크론(*/5)이 TEAM4_VERSION 변경을 감지하면
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
-const TEAM4_VERSION = "2027-01-01.2";
-const TEAM4_UPDATE_NOTE = "관리자 실적 탭 — MES 수주·완료 조회 · 품번·바코드 단가 · 라인별·팀 M/H 자동 산정";
+const TEAM4_VERSION = "2027-01-01.3";
+const TEAM4_UPDATE_NOTE = "연차 탭 전원 공개 — 관리자(황태성)는 전원 연차 · 라인장·팀원은 본인 연차만(읽기 전용) · 근퇴 탭 관리자 전용 인력 사용 시간 월별 달력 입력";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -5061,6 +5061,8 @@ async function ensureAdminExtraSchema(env) {
 
 /* ---------- 연차 · 휴가 잔여 (연도별 · 입사일 자동 계산 · 근퇴+달력 차감) ---------- */
 const ADM_LEAVE_DEFAULT_GRANTED = 15;
+/* 2027-01-01.3: 관리자 = 황태성(본인) — 연차 명단 맨 위(index 0)에 항상 포함·고정 */
+const ADMIN_LEAVE_TOP_MEMBER = "황태성";
 /* 연차에서 차감하는 근태 구분 — 연차 1일 · 반차(오전/오후 · legacy '반차') 0.5일. 휴가·조퇴·기타는 otherLeave 로 분리 */
 const ADM_LEAVE_WEIGHT = { annual: 1, "연차": 1, am_half: 0.5, pm_half: 0.5, "반차": 0.5, "오전반차": 0.5, "오후반차": 0.5 };
 const ADM_LEAVE_LABEL = { annual: "연차", am_half: "오전반차", pm_half: "오후반차", "반차": "반차", "연차": "연차", "오전반차": "오전반차", "오후반차": "오후반차", vacation: "휴가", early: "조퇴" };
@@ -5175,6 +5177,13 @@ async function buildAdminLeave(env, yearRaw) {
   for (const p of profiles) addName(p && p.member, "");
   for (const r of attRows) addName(r.name, "");
   for (const ev of calRows) { if (admCalLeaveInfo(ev)) addName(ev.author, ""); }
+  /* 2027-01-01.3: 관리자(황태성)는 로스터·근퇴·달력 기록이 전혀 없어도 항상 포함하고, 명단 맨 위(index 0)에 고정한다 */
+  {
+    const top = ADMIN_LEAVE_TOP_MEMBER;
+    const ti = order.indexOf(top);
+    if (ti > 0) { order.splice(ti, 1); order.unshift(top); }
+    else if (ti < 0) { order.unshift(top); if (!lineOf.has(top)) lineOf.set(top, ""); }
+  }
   const byName = new Map();
   for (const nm of order) byName.set(nm, { name: nm, line: lineOf.get(nm) || "", alloc: allocMap.get(nm) || null, used: 0, records: [], other: [] });
   const attKeys = new Set();
@@ -5244,6 +5253,31 @@ async function buildAdminLeave(env, yearRaw) {
   const totalRemaining = admRound2(totalGranted - totalUsed);
   const summary = { totalGranted, totalUsed, totalRemaining, memberCount: members.length };
   return { year, today, defaultGranted: ADM_LEAVE_DEFAULT_GRANTED, members, summary, totalGranted, totalUsed, totalRemaining };
+}
+/* 2027-01-01.3: 연차 본인 조회(읽기 전용) — 이름 1명의 카드만 돌려준다.
+   · 다른 팀원 이름 · 팀 합계(totalGranted/totalUsed/totalRemaining) · members[] · summary 를 절대 포함하지 않는다.
+   · 이름이 비면 needName: true 로 안내만 한다. */
+async function buildSelfLeave(env, yearRaw, nameRaw) {
+  const name = cleanStr(nameRaw, 30);
+  if (!name) return { ok: false, needName: true, message: "옵션 → 내 이름에서 본인을 선택해 주세요." };
+  const today = kstDateStr();
+  const year = admParseYear(yearRaw) || Number(String(today).slice(0, 4));
+  const data = await buildAdminLeave(env, year);
+  const found = (data.members || []).find((x) => x.name === name) || null;
+  const m = found || {
+    name: name, line: "", granted: ADM_LEAVE_DEFAULT_GRANTED, used: 0, remaining: ADM_LEAVE_DEFAULT_GRANTED,
+    note: "", hasAllocation: false, hireDate: "", autoCalc: null, tenureLabel: "", isAuto: false, isManual: false,
+    records: [], otherLeave: 0, otherLeaveRecords: [],
+  };
+  return {
+    ok: true, year: year, today: today,
+    member: {
+      name: m.name, line: m.line || "", granted: admRound2(m.granted), used: admRound2(m.used), remaining: admRound2(m.remaining),
+      note: m.note || "", hasAllocation: !!m.hasAllocation, hireDate: m.hireDate || "", autoCalc: m.autoCalc || null,
+      tenureLabel: m.tenureLabel || "", isAuto: !!m.isAuto, isManual: !!m.isManual,
+      records: m.records || [], otherLeave: m.otherLeave || 0, otherLeaveRecords: m.otherLeaveRecords || [],
+    },
+  };
 }
 async function handleAdminLeavePut(request, env, body) {
   if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "연차 저장소를 사용할 수 없어요" }, 503);
@@ -7750,6 +7784,16 @@ export default {
       if (!(await isAdminPin(request, env, body))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       return await handleAdminLeavePut(request, env, body);
+    }
+    /* ---------- 2027-01-01.3: 연차 본인 조회(읽기 전용 · 본인 1명 카드만) API ----------
+       · GET /api/leave/self?year=YYYY&name=이름 — PIN 없이 이름 1명의 연차 카드만 반환(다른 사람·팀 합계 0)
+       · POST/PUT/DELETE/PATCH → 405 (라인장·팀원은 연차를 수정할 수 없다 — 수정은 /api/admin/leave 관리자 PIN 전용) */
+    if (p === "/api/leave/self" || p.startsWith("/api/leave/self/")) {
+      if (request.method !== "GET") return jsonResp({ ok: false, message: "연차 본인 조회는 읽기 전용이에요" }, 405);
+      if (p !== "/api/leave/self") return jsonResp({ ok: false, message: "Not Found" }, 404);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      if (!(await ensureAdminExtraSchema(env))) return jsonResp({ ok: false, message: "연차 저장소를 사용할 수 없어요" }, 503);
+      return jsonResp(await buildSelfLeave(env, url.searchParams.get("year"), url.searchParams.get("name")));
     }
     if (p === "/api/admin/maint" && request.method === "GET") {
       if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);

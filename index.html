@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-01.2">
+<meta name="team4-version" content="2027-01-01.3">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -2261,6 +2261,51 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .adm-lv-note{font-size:10.5px;font-weight:600;color:var(--muted);margin-top:5px;overflow-wrap:anywhere;}
 .adm-lv-other{font-size:10.5px;font-weight:700;color:var(--warn);margin-top:4px;overflow-wrap:anywhere;}
 .adm-lv-detail{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line);}
+/* 2027-01-01.3: 연차 — 관리자(황태성) 맨 위 카드 · 라인장·팀원 본인 연차(읽기 전용) */
+.adm-lv-card.adm-lv-pin{border-color:var(--accent);box-shadow:0 6px 18px rgba(15,157,80,.14);}
+:root[data-theme="dark"] .adm-lv-card.adm-lv-pin{border-color:#35d07a;box-shadow:0 6px 18px rgba(53,208,122,.16);}
+.adm-lv-adminbadge{display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;color:var(--on-accent);background:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 6px;white-space:nowrap;}
+.adm-lv-selfbadge{display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;color:var(--accent);background:var(--tint-10);border:1px solid var(--tint-line-35);border-radius:999px;padding:1px 6px;white-space:nowrap;}
+.adm-lv-empty{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:24px 14px;margin:4px 0 10px;box-shadow:var(--shadow);min-width:0;}
+.adm-lv-empty-ico{font-size:28px;line-height:1;}
+.adm-lv-empty-t{font-size:13px;font-weight:800;color:var(--text);line-height:1.5;overflow-wrap:anywhere;}
+.adm-lv-empty-s{font-size:11px;font-weight:600;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;}
+.adm-lv-self{border-color:var(--tint-line-35);}
+.adm-lv-selfhint{font-size:10px;font-weight:600;color:var(--muted);text-align:center;line-height:1.5;margin:2px 0 8px;overflow-wrap:anywhere;}
+/* 2027-01-01.3: 인력 사용 시간 월별 달력(관리자 황태성 전용) + 근퇴 탭 버튼 */
+.att-labor-card{padding:10px 12px;margin-bottom:10px;}
+.att-labor-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;}
+.att-labor-tx{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.att-labor-tx b{font-size:12.5px;font-weight:800;color:var(--text);}
+.att-labor-tx span{font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.4;overflow-wrap:anywhere;}
+.att-labor-btn{flex:0 0 auto;white-space:nowrap;}
+.labor-cal-back{align-items:flex-start;overflow-y:auto;padding:14px 12px;-webkit-overflow-scrolling:touch;}
+.labor-cal-modal{max-width:420px;margin:auto;padding:12px 11px 11px;}
+.labor-cal-tog{margin:0 0 7px;}
+.labor-cal-monthbar{margin:0 0 8px;gap:2px;}
+.labor-cal-month{flex:1 1 auto;text-align:center;font-size:12.5px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.labor-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;min-width:0;}
+.labor-cal-dow{text-align:center;font-size:9.5px;font-weight:800;color:var(--muted);padding:2px 0 3px;}
+.labor-cal-dow.sun{color:#dc2626;}
+.labor-cal-dow.sat{color:#2563eb;}
+:root[data-theme="dark"] .labor-cal-dow.sun{color:#fb7185;}
+:root[data-theme="dark"] .labor-cal-dow.sat{color:#7dd3fc;}
+.labor-cal-cell{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:2px 2px 3px;}
+.labor-cal-cell.empty{background:transparent;border-color:transparent;}
+.labor-cal-cell.today{border-color:var(--accent);}
+.labor-cal-cell.has{background:var(--tint-10);border-color:var(--tint-line-35);}
+.labor-cal-d{font-size:9.5px;font-weight:800;color:var(--text);line-height:1.25;font-variant-numeric:tabular-nums;}
+.labor-cal-cell.sun .labor-cal-d{color:#dc2626;}
+.labor-cal-cell.sat .labor-cal-d{color:#2563eb;}
+:root[data-theme="dark"] .labor-cal-cell.sun .labor-cal-d{color:#fb7185;}
+:root[data-theme="dark"] .labor-cal-cell.sat .labor-cal-d{color:#7dd3fc;}
+.labor-cal-inp{width:100%;min-width:0;height:24px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--text);font-size:11px;font-weight:800;text-align:center;padding:0 1px;font-family:inherit;box-sizing:border-box;-webkit-appearance:none;appearance:none;margin:0;font-variant-numeric:tabular-nums;-moz-appearance:textfield;}
+.labor-cal-inp::-webkit-outer-spin-button,.labor-cal-inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.labor-cal-inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--tint-10);}
+.labor-cal-foot{display:flex;align-items:center;justify-content:center;margin:9px 0 0;}
+.labor-cal-sum{font-size:12px;font-weight:700;color:var(--muted);}
+.labor-cal-sum b{font-size:13.5px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;}
+.labor-cal-hint{font-size:10px;font-weight:600;color:var(--muted);line-height:1.45;margin:5px 0 7px;text-align:center;overflow-wrap:anywhere;}
 .adm-dday{display:inline-flex;align-items:center;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;white-space:nowrap;border:1px solid var(--line);background:var(--panel2);color:var(--muted);}
 .adm-dday.overdue{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger-ink);}
 .adm-dday.dueSoon{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn);}
@@ -2432,6 +2477,7 @@ button.adm-att-chip:active{transform:scale(.96);}
 <main class="wrap tab-pane hidden" id="pane-defects" data-pane="defects"></main>
 <main class="wrap tab-pane hidden" id="pane-alerts" data-pane="alerts"></main>
 <main class="wrap tab-pane hidden" id="pane-options" data-pane="options"></main>
+<main class="wrap tab-pane hidden" id="pane-admin-leave" data-pane="admin-leave"></main>
 </div>
 <div class="wrap frame-pane hidden" id="framePane" aria-hidden="true">
   <div class="edu-wrap hidden" id="eduHost"></div>
@@ -2485,6 +2531,11 @@ button.adm-att-chip:active{transform:scale(.96);}
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6" fill="#e0f2fe" stroke="#075985" stroke-width="1.6"/><circle cx="12" cy="12" r="6.4" fill="#f0f9ff" stroke="#0284c7" stroke-width="1"/><path d="M12 7.4V12l3.1 2" fill="none" stroke="#0369a1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 2.2v1.6M12 20.2v1.6M2.2 12h1.6M20.2 12h1.6" stroke="#075985" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="1.15" fill="#0284c7"/></svg>
     <span>근퇴</span>
   </button>
+  <!-- 2027-01-01.3: 연차 탭 — 전원 공개(관리자 황태성=전원 연차 · 라인장·팀원=본인 연차만 읽기 전용) -->
+  <button class="tabbtn" data-tab="admin-leave" aria-label="연차" title="연차">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3.4" fill="#ecfdf5" stroke="#065f46" stroke-width="1.5"/><rect x="3" y="4.5" width="18" height="5" rx="3.4" fill="#10b981" stroke="#065f46" stroke-width="1.5"/><rect x="7.5" y="2.6" width="2.4" height="4.2" rx="1.2" fill="#065f46"/><rect x="14.1" y="2.6" width="2.4" height="4.2" rx="1.2" fill="#065f46"/><path d="M7.4 14.6l3.1 3.1 6.1-6.4" fill="none" stroke="#059669" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>연차</span>
+  </button>
   <button class="tabbtn" data-tab="edu" aria-label="EDU" title="EDU">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 22.4 8.4 12 13.6 1.6 8.4z" fill="#4f46e5" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.2 11.2v4.9c0 1.6 2.6 3 5.8 3s5.8-1.4 5.8-3v-4.9" fill="#818cf8" stroke="#312e81" stroke-width="1.5" stroke-linejoin="round"/><path d="M21.2 9v5.3" stroke="#f59e0b" stroke-width="1.9" stroke-linecap="round"/><circle cx="21.2" cy="15.3" r="1.5" fill="#fbbf24" stroke="#b45309" stroke-width=".9"/></svg>
     <span>EDU</span>
@@ -2519,6 +2570,7 @@ button.adm-att-chip:active{transform:scale(.96);}
 <div id="sirenAlertBanner" role="status" aria-live="assertive" hidden></div>
 <div id="agCalcHost"></div>
 <div id="alRosterHost"></div>
+<div id="laborCalHost"></div>
 
 <script>
 (function(){
@@ -2554,6 +2606,8 @@ function getUserName(){
 function setUserName(name){
   const v = String(name || '').trim().slice(0, 20);
   try { if (v) localStorage.setItem(USER_NAME_KEY, v); else localStorage.removeItem(USER_NAME_KEY); } catch(e){}
+  // 2027-01-01.3: 내 이름이 바뀌면 본인 연차 캐시를 비운다(연차 탭을 다시 열면 새 이름으로 조회)
+  try { if (typeof selfLeaveReset === 'function') selfLeaveReset(); } catch(e){}
   return v;
 }
 /* 2026-12-29.7: '내 이름' 드롭다운 옵션 — 관리자 황태성 맨 위 + 팀원 명단 + 입력 */
@@ -2697,7 +2751,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-01.2';   // 2027-01-01.2: 관리자 실적(MES) 탭 — MES 수주/완료 조회 · 품번/바코드 단가 · M/H 자동 산정
+const TEAM4_VERSION = '2027-01-01.3';   // 2027-01-01.3: 연차 탭 전원 공개(관리자 황태성=전원·팀원·라인장=본인만) · 황태성 카드 맨 위 · 근퇴 탭 관리자 전용 인력 사용 시간 월별 달력
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -2880,7 +2934,7 @@ function positionTabIndicator(animate){
 const TAB_ORDER_KEY = 'team4_nav_order_v1';
 const NAV_ROW1_MAX = 7;   // 한 화면 최대 칸(옵션 1~7 밖의 상한)
 const TAB_ROW1_KEY = 'team4_nav_row1_v1';   // 2026-12-30.2: 보이는 메뉴 수(1~7 · 기본 7 · 모든 사용자 localStorage)
-const TAB_DEFAULT_ORDER = ['electroless','silver','loading','sarc','chem','defects','attendance','edu','alerts','admin-summary','admin-charts','admin-leave','admin-mes'];
+const TAB_DEFAULT_ORDER = ['electroless','silver','loading','sarc','chem','defects','attendance','admin-leave','edu','alerts','admin-summary','admin-charts','admin-mes'];
 const TAB_LABELS = { electroless:'무전해', silver:'은도금', loading:'로딩바', sarc:'Calc', chem:'약품', defects:'불량', attendance:'근퇴', edu:'EDU', alerts:'알림', 'admin-summary':'요약', 'admin-charts':'그래프', 'admin-leave':'연차', 'admin-mes':'실적' };
 function navRow1Count(){
   try{
@@ -2895,7 +2949,21 @@ function navRow1Save(n){
   try{ localStorage.setItem(TAB_ROW1_KEY, String(v)); }catch(e){}
   return v;
 }
-function tabOrderSaved(){ try{ const a = JSON.parse(localStorage.getItem(TAB_ORDER_KEY) || '[]'); if (!Array.isArray(a)) return []; const out = a.filter(x => typeof x === 'string' && x !== 'admin-audit' && x !== 'admin-maint'); if (out.length !== a.length){ try{ localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(out)); }catch(e2){} } return out; }catch(e){ return []; } }
+function tabOrderSaved(){
+  try{
+    const a = JSON.parse(localStorage.getItem(TAB_ORDER_KEY) || '[]'); if (!Array.isArray(a)) return [];
+    /* 2027-01-01.3: 연차는 이제 전원 공개 탭 — 저장 순서(team4_nav_order_v1)에 없으면 근퇴 바로 뒤에 정규화해 끼워 넣는다(중복·빈 칸 0) */
+    let out = a.filter(x => typeof x === 'string' && x !== 'admin-audit' && x !== 'admin-maint');
+    let dirty = out.length !== a.length;
+    if (out.length && !out.includes('admin-leave')){
+      const ai = out.indexOf('attendance');
+      if (ai >= 0) out.splice(ai + 1, 0, 'admin-leave'); else out.push('admin-leave');
+      dirty = true;
+    }
+    if (dirty){ try{ localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(out)); }catch(e2){} }
+    return out;
+  }catch(e){ return []; }
+}
 function tabOrderResolve(){
   const all = $$('.tabbtn').map(b => b.dataset.tab);
   const out = [];
@@ -3428,6 +3496,7 @@ function paneSig(tab){
   if (tab === 'electroless') return String(state.elView || 'records');
   if (tab === 'silver') return String(state.silverSub || 'input') + '|' + String(state.silverYear || '');
   if (tab === 'chem') return chemPaneSig();
+  if (tab === 'admin-leave' && !adminHashGet()) return 'sl' + (SELFLEAVE.year || '') + '|' + (SELFLEAVE.at || 0) + '|' + (SELFLEAVE.loading ? 1 : 0) + '|' + (SELFLEAVE.loaded ? 1 : 0) + '|' + (SELFLEAVE.open ? 1 : 0) + '|' + (SELFLEAVE.needName ? 1 : 0) + '|' + (SELFLEAVE.error || '') + '|' + (SELFLEAVE.name || '') + '|' + JSON.stringify(SELFLEAVE.data || null);
   if (tab === 'admin-summary' || tab === 'admin-charts' || tab === 'admin-leave' || tab === 'admin-mes'){
     try {
       if (tab === 'admin-summary') return 's' + ADMIN.summary.at + '|' + (ADMIN.summary.loading ? 1 : 0) + '|' + (ADMIN.summary.error || '') + '|' + JSON.stringify(ADMIN.summary.remindBusy || {});
@@ -3516,6 +3585,8 @@ function goTab(tab, opts){
   if (tab === 'alerts'){ try { chatEnsureLoaded(); chatStartPoll(); chatPollNow(); } catch(e){} }
   // 2026-12-31.22: 관리자 전용 탭(요약·그래프·로그)에 들어오면 최신 데이터를 불러온다
   if (admIsAdminTab(tab)){ try { admLoadForTab(tab); } catch(e){} }
+  // 2027-01-01.3: 연차 탭은 전원 공개 — 관리자(황태성)는 전원 조회, 라인장·팀원은 본인 연차만(읽기 전용)
+  if (tab === 'admin-leave'){ try { if (adminHashGet()) admLeaveLoad(); else selfLeaveLoad(); } catch(e){} }
   // 하단바 상태(활성 아이콘·깜빡임) 먼저 반영
   renderTabChrome();
   // 스크롤은 새 화면 맨 위부터
@@ -6710,6 +6781,13 @@ function adminHashSet(h){
   }
   // 2026-12-31.22: 관리자 전용 아이콘 3종(요약·그래프·로그) — 잠금 시 즉시 제거 + 기본 탭(무전해) 복귀
   try { if (typeof syncAdminTabs === 'function') syncAdminTabs(); } catch(e) {}
+  // 2027-01-01.3: 연차 탭을 보고 있는 중 관리자 인증이 바뀌면 그 자리에서 전원 조회 ↔ 본인 조회로 전환
+  try {
+    if (state.tab === 'admin-leave'){
+      if (h) admLeaveLoad(ADMIN.leave.year || undefined); else selfLeaveLoad();
+      try { renderContent(); } catch(e){}
+    }
+  } catch(e) {}
   if (h && typeof alertsState === 'object' && alertsState) alertsState.loaded = false;
   return h;
 }
@@ -16647,6 +16725,16 @@ function renderAttendance(){
     </div>`;
   }
 
+  // 2027-01-01.3: 관리자(황태성) 전용 — 월별 달력으로 인력 사용 시간 입력 (member·lead 에게는 DOM 0)
+  if (adminHashGet()){
+    html += `<div class="card att-labor-card" id="attLaborCard" data-admin-only="1">
+      <div class="att-labor-row">
+        <div class="att-labor-tx"><b>인력 사용 시간</b><span>외주·파견 인력이 투입된 날의 라인별 시간을 월 달력에 입력해요</span></div>
+        <button type="button" class="btn-sm att-labor-btn" id="attLaborOpenBtn" data-labor-cal-open="attendance">인력 사용 시간 입력</button>
+      </div>
+    </div>`;
+  }
+
   // 2) 저장/삭제 버튼 아래 — 권한별 주간 표 (2026-12-30.11 확정 구조)
   //   · member: '내 이번 주 기록' 1개 (날짜별 누적 + 하단 합계/잔여)
   //   · lead  : '내 이번 주 기록' + '팀원 주간 근무시간(인원별 요약)' 2개
@@ -17692,13 +17780,13 @@ window.__team4Ptr = { state: PTR, run: pullToRefreshRun, canStart: ptrCanStart, 
    · adminHashSet('') 잠금 즉시 상태를 비우고 아이콘 · 패널을 제거하며 기본 탭(무전해)으로 돌아간다.
    · 서버 /api/admin/* 는 전부 isAdminPin 필수(무PIN · 틀린 PIN · 라인장 401).
    ============================================================ */
-const ADMIN_TAB_IDS = ['admin-summary', 'admin-charts', 'admin-leave', 'admin-mes'];
-function admIsAdminTab(t){ return t === 'admin-summary' || t === 'admin-charts' || t === 'admin-leave' || t === 'admin-mes'; }
+/* 2027-01-01.3: 관리자(황태성) 전용 탭은 요약·그래프·실적 3종만 — 연차(admin-leave)는 전원 공개 탭으로 이동(관리자=전원 조회 · 라인장·팀원=본인만) */
+const ADMIN_TAB_IDS = ['admin-summary', 'admin-charts', 'admin-mes'];
+function admIsAdminTab(t){ return t === 'admin-summary' || t === 'admin-charts' || t === 'admin-mes'; }
 const ADMIN_TAB_DEFS = [
   { id: 'admin-summary', label: '요약', title: '관리자 요약', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8.2" height="8.2" rx="2.2" fill="#6366f1" stroke="#312e81" stroke-width="1.4"/><rect x="12.8" y="3" width="8.2" height="8.2" rx="2.2" fill="#a5b4fc" stroke="#312e81" stroke-width="1.4"/><rect x="3" y="12.8" width="8.2" height="8.2" rx="2.2" fill="#a5b4fc" stroke="#312e81" stroke-width="1.4"/><rect x="12.8" y="12.8" width="8.2" height="8.2" rx="2.2" fill="#4f46e5" stroke="#312e81" stroke-width="1.4"/></svg>' },
   { id: 'admin-charts', label: '그래프', title: '관리자 그래프', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#e0f2fe" stroke="#075985" stroke-width="1.5"/><path d="M6 16.2l3.4-3.6 2.9 2.3 4.9-6.1" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="16.2" r="1.25" fill="#0369a1"/><circle cx="9.4" cy="12.6" r="1.25" fill="#0369a1"/><circle cx="12.3" cy="14.9" r="1.25" fill="#0369a1"/><circle cx="17.2" cy="8.8" r="1.25" fill="#0369a1"/><path d="M14.6 8.8h2.6v2.6" fill="none" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
   { id: 'admin-mes', label: '실적', title: '관리자 실적(MES)', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fef3c7" stroke="#92400e" stroke-width="1.5"/><rect x="6.6" y="13.2" width="2.6" height="5" rx="1" fill="#d97706"/><rect x="10.7" y="9.4" width="2.6" height="8.8" rx="1" fill="#d97706"/><rect x="14.8" y="6.4" width="2.6" height="11.8" rx="1" fill="#b45309"/></svg>' },
-  { id: 'admin-leave', label: '연차', title: '관리자 연차', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3.4" fill="#ecfdf5" stroke="#065f46" stroke-width="1.5"/><rect x="3" y="4.5" width="18" height="5" rx="3.4" fill="#10b981" stroke="#065f46" stroke-width="1.5"/><rect x="7.5" y="2.6" width="2.4" height="4.2" rx="1.2" fill="#065f46"/><rect x="14.1" y="2.6" width="2.4" height="4.2" rx="1.2" fill="#065f46"/><path d="M7.4 14.6l3.1 3.1 6.1-6.4" fill="none" stroke="#059669" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
 ];
 const ADMIN = {
   summary: { loaded: false, loading: false, error: '', data: null, at: 0, remindBusy: {} },
@@ -17721,6 +17809,7 @@ function admResetState(){
   ADMIN.maint = { loaded: false, loading: false, error: '', data: null, at: 0, busy: 0, modal: null };
   try { if (ADMIN.mes) { const sc = ADMIN.mes.scanStream; if (sc) { try { sc.getTracks().forEach(t => t.stop()); } catch(e){} } const tm = ADMIN.mes.scanTimer; if (tm) { try { clearTimeout(tm); } catch(e){} } } } catch(e){}
   ADMIN.mes = mesResetState();
+  try { if (typeof laborCalReset === 'function') laborCalReset(); } catch(e){}
   try { $$('#tabPanes .adm-pane').forEach(p => { p.innerHTML = ''; }); } catch(e){}
 }
 
@@ -17739,6 +17828,10 @@ function syncAdminTabs(){
     if (admIsAdminTab(state.tab)){
       try { goTab('electroless'); } catch(e){ state.tab = 'electroless'; try { render(); } catch(e2){} }
     }
+    /* 2027-01-01.3: 연차는 공개 탭이지만 잠금(비관리자) 시 관리자 화면(전원 명단) 흔적을 DOM 에 남기지 않는다 */
+    try { const lp = $('#pane-admin-leave'); if (lp){ lp.innerHTML = ''; lp._rendered = false; lp._sig = ''; } } catch(e){}
+    try { if (typeof selfLeaveReset === 'function') selfLeaveReset(); } catch(e){}
+    try { if (typeof laborCalReset === 'function') laborCalReset(); } catch(e){}
     try { renderTabChrome(); } catch(e){}
     return false;
   }
@@ -17874,6 +17967,7 @@ async function admAuditRevert(id){
   finally { A.busy = 0; try { admRefreshPane('admin-audit'); } catch(e){} }
 }
 function admLoadForTab(tab){
+  if (tab === 'admin-leave' && !adminHashGet()){ try { selfLeaveLoad(); } catch(e){} return; }
   if (!adminHashGet()) return;
   if (tab === 'admin-summary') admSummaryLoad(true);
   else if (tab === 'admin-charts') admChartsLoad();
@@ -18319,7 +18413,122 @@ async function admLeaveSave(){
     return true;
   } catch(e){ toast('저장하지 못했어요'); ed.busy = false; admRefreshPane('admin-leave'); return false; }
 }
+/* ---------- 2027-01-01.3: 라인장·팀원 본인 연차(읽기 전용 · 본인 1명 카드만) ---------- */
+const SELFLEAVE = { loaded: false, loading: false, error: '', year: 0, name: '', data: null, at: 0, open: false, needName: false };
+function selfLeaveReset(){
+  SELFLEAVE.loaded = false; SELFLEAVE.loading = false; SELFLEAVE.error = ''; SELFLEAVE.year = 0; SELFLEAVE.name = '';
+  SELFLEAVE.data = null; SELFLEAVE.at = 0; SELFLEAVE.open = false; SELFLEAVE.needName = false;
+}
+function selfLeavePaneRefresh(){ try { if (!adminHashGet() && state.tab === 'admin-leave') renderPane('admin-leave'); } catch(e){} }
+async function selfLeaveLoad(year){
+  if (adminHashGet()) return false;
+  const S = SELFLEAVE;
+  if (year !== undefined && year !== null && year !== ''){
+    const y = Math.round(Number(year));
+    if (Number.isFinite(y) && y >= 2000 && y <= 2100) S.year = y;
+  }
+  const name = getUserName();
+  if (!name){
+    S.name = ''; S.data = null; S.loaded = false; S.loading = false; S.needName = true; S.error = ''; S.at = Date.now();
+    selfLeavePaneRefresh(); return false;
+  }
+  if (S.loading) return false;
+  if (S.data && String((S.data.member && S.data.member.name) || '') !== name) S.data = null;   // 다른 이름의 늦은 데이터는 버림
+  S.name = name; S.needName = false; S.loading = true; S.error = '';
+  selfLeavePaneRefresh();
+  try {
+    const qs = new URLSearchParams();
+    qs.set('name', name);
+    if (!S.year) S.year = admLeaveYearNow();
+    qs.set('year', String(S.year));
+    const res = await fetch('/api/leave/self?' + qs.toString(), { cache: 'no-store' });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j || !j.ok || !j.member) throw new Error((j && j.message) || ('HTTP ' + res.status));
+    if (adminHashGet() || getUserName() !== name){ S.loading = false; return false; }   // 그 사이 잠금·이름 변경 → 늦게 온 응답 버림
+    S.data = j; S.year = Number(j.year) || S.year || admLeaveYearNow(); S.name = String(j.member.name || name);
+    S.loaded = true; S.at = Date.now(); S.error = '';
+  } catch(e){ S.error = String((e && e.message) || '연차를 불러오지 못했어요'); }
+  finally { S.loading = false; }
+  selfLeavePaneRefresh();
+  return !!S.loaded;
+}
+function selfLeaveYearSet(y){
+  if (adminHashGet()) return;
+  const S = SELFLEAVE; const n = Math.round(Number(y));
+  if (!Number.isFinite(n) || n < 2000 || n > 2100) return;
+  if (S.year === n && S.data && Number(S.data.year) === n) return;
+  S.year = n; S.open = false;
+  selfLeaveLoad(n);
+}
+function selfLeaveToggle(){ if (adminHashGet()) return; SELFLEAVE.open = !SELFLEAVE.open; selfLeavePaneRefresh(); }
+function renderSelfLeave(){
+  const el = $('#pane-admin-leave'); if (!el) return;
+  if (adminHashGet()){ el.innerHTML = ''; return; }
+  const S = SELFLEAVE; const d = S.data;
+  const name = getUserName();
+  const year = Number(S.year) || Number(d && d.year) || admLeaveYearNow();
+  let html = '<div class="adm-head"><div class="adm-headline"><span class="adm-badge">🏖️ 내 연차</span><span class="adm-sub">연차 · 휴가 잔여' + (d ? (' · ' + esc(String(d.year)) + '년') : '') + '</span></div>'
+    + '<button type="button" class="adm-refresh" id="admLeaveRefresh"' + (S.loading ? ' disabled' : '') + '>' + (S.loading ? '불러오는 중…' : '🔄 새로고침') + '</button></div>';
+  if (!name){
+    html += '<div class="adm-lv-empty" id="selfLeaveEmpty">'
+      + '<div class="adm-lv-empty-ico" aria-hidden="true">🏖️</div>'
+      + '<div class="adm-lv-empty-t">옵션 → 내 이름에서 본인을 선택하시면 본인 연차를 볼 수 있어요</div>'
+      + '<div class="adm-lv-empty-s">내 이름을 고르면 본인 연차만 보여요. 다른 팀원 연차는 보이지 않아요.</div>'
+      + '<button type="button" class="adm-primary-btn" data-self-leave-go-options="1">옵션으로 이동</button>'
+      + '</div>';
+    el.innerHTML = html; return;
+  }
+  html += '<div class="adm-yearbar" role="group" aria-label="연도 선택">'
+    + '<button type="button" class="adm-year-arrow" data-adm-leave-year="' + (year - 1) + '" aria-label="이전 해">◀</button>'
+    + [year - 1, year, year + 1].map((y, i) => (i ? '<span class="adm-year-sep">|</span>' : '') + '<button type="button" class="adm-year-btn' + (y === year ? ' active' : '') + '" data-adm-leave-year="' + y + '" aria-pressed="' + (y === year ? 'true' : 'false') + '">' + y + '</button>').join('')
+    + '<button type="button" class="adm-year-arrow" data-adm-leave-year="' + (year + 1) + '" aria-label="다음 해">▶</button>'
+    + '</div>';
+  html += '<div class="adm-note">근로기준법 기준(1년 미만 월 1일·최대 11일, 1년↑ 15일 + 2년마다 1일·최대 25일) · 근퇴·달력 자동 차감</div>';
+  if (S.error) html += '<div class="adm-err"><span>' + esc(S.error) + '</span><button type="button" class="adm-mini-btn" id="admLeaveRetry">다시 시도</button></div>';
+  const m = (d && d.member && String(d.member.name || '') === name) ? d.member : null;
+  if (!m){
+    html += '<div class="adm-loading">' + (S.loading ? '불러오는 중…' : (S.error ? '다시 시도해 주세요.' : '연차를 불러오는 중…')) + '</div>';
+    el.innerHTML = html; return;
+  }
+  const rem = Number(m.remaining) || 0;
+  const tone = rem <= 0 ? ' neg' : (rem <= 2 ? ' warn' : '');
+  const open = !!S.open;
+  const recs = m.records || [];
+  const oth = m.otherLeaveRecords || [];
+  const hire = String(m.hireDate || '').trim();
+  const hireLine = '<div class="adm-lv-hire">'
+    + (hire ? ('<span>입사 ' + esc(hire) + '</span>') : '<span class="muted">입사일 미등록</span>')
+    + (hire ? ('<span class="adm-lv-badge ' + (m.isAuto ? 'auto' : 'manual') + '">' + (m.isAuto ? '자동' : '수동') + '</span>') : '')
+    + (hire && m.autoCalc ? ('<span class="adm-lv-auto">' + esc(m.autoCalc.rule) + '</span>') : '')
+    + '</div>';
+  html += '<div class="adm-lv-card adm-lv-self' + (open ? ' open' : '') + '" data-self-leave-card="' + esc(m.name || name) + '">'
+    + '<div class="adm-lv-top">'
+    + '<button type="button" class="adm-lv-namebtn" data-adm-leave-toggle="self" aria-expanded="' + (open ? 'true' : 'false') + '">'
+    + '<span class="adm-lv-name">' + esc(m.name || name) + '</span>'
+    + '<span class="adm-lv-selfbadge">본인</span>'
+    + (m.line ? '<span class="adm-lv-line">' + esc(m.line) + '</span>' : '')
+    + '<span class="adm-lv-caret" aria-hidden="true">' + (open ? '▾' : '▸') + '</span>'
+    + '</button>'
+    + '</div>'
+    + hireLine
+    + '<div class="adm-lv-nums">'
+    + '<div class="adm-lv-cell"><span class="k">부여</span><span class="v">' + admFmtNum(m.granted, 2) + '<i>일</i></span></div>'
+    + '<div class="adm-lv-cell"><span class="k">사용</span><span class="v">' + admFmtNum(m.used, 2) + '<i>일</i></span></div>'
+    + '<div class="adm-lv-cell' + tone + '"><span class="k">잔여</span><span class="v">' + admFmtNum(m.remaining, 2) + '<i>일</i></span></div>'
+    + '</div>'
+    + (oth.length ? '<div class="adm-lv-other">연차 외 · ' + oth.map(r => esc(admLeaveDateShort(r.date)) + ' ' + esc(r.label)).join(' · ') + '</div>' : '')
+    + (open ? '<div class="adm-lv-detail">' + (recs.length ? recs.map(r => '<span class="adm-chip">' + esc(admLeaveDateShort(r.date)) + ' ' + esc(r.label) + ' · ' + admFmtNum(r.days, 1) + '일</span>').join('') : '<span class="adm-okline">사용 내역 없음</span>') + '</div>' : '')
+    + '</div>';
+  html += '<div class="adm-lv-selfhint">읽기 전용 · 본인 연차만 표시돼요. 입사일·부여 수정은 관리자만 할 수 있어요.</div>';
+  el.innerHTML = html;
+}
+
+/* 2027-01-01.3: 연차 탭 디스패처 — 관리자(황태성)는 전원 조회·수정, 라인장·팀원은 본인 연차만(읽기 전용) */
 function renderAdminLeave(){
+  if (adminHashGet()) return renderAdminLeaveTeam();
+  return renderSelfLeave();
+}
+function renderAdminLeaveTeam(){
   const el = $('#pane-admin-leave'); if (!el) return;
   if (!adminHashGet()){ el.innerHTML = ''; return; }
   const L = ADMIN.leave; const d = L.data;
@@ -18347,7 +18556,8 @@ function renderAdminLeave(){
   const mem = d.members || [];
   if (!mem.length) html += '<div class="adm-empty">팀원 명단이 없어요</div>';
   else {
-    html += mem.map(m => {
+    html += mem.map((m, mi) => {
+      const isTopAdmin = (m.name === '황태성');
       const rem = Number(m.remaining) || 0;
       const tone = rem <= 0 ? ' neg' : (rem <= 2 ? ' warn' : '');
       const open = !!(L.open && L.open[m.name]);
@@ -18359,10 +18569,11 @@ function renderAdminLeave(){
         + (hire ? ('<span class="adm-lv-badge ' + (m.isAuto ? 'auto' : 'manual') + '">' + (m.isAuto ? '자동' : '수동') + '</span>') : '')
         + (hire && m.autoCalc ? ('<span class="adm-lv-auto">' + esc(m.autoCalc.rule) + '</span>') : '')
         + '</div>';
-      return '<div class="adm-lv-card' + (open ? ' open' : '') + '" data-adm-leave-card="' + esc(m.name) + '">'
+      return '<div class="adm-lv-card' + (isTopAdmin ? ' adm-lv-pin' : '') + (open ? ' open' : '') + '" data-adm-leave-card="' + esc(m.name) + '"' + (mi === 0 && isTopAdmin ? ' data-adm-leave-top="1"' : '') + '>'
         + '<div class="adm-lv-top">'
         + '<button type="button" class="adm-lv-namebtn" data-adm-leave-toggle="' + esc(m.name) + '" aria-expanded="' + (open ? 'true' : 'false') + '">'
         + '<span class="adm-lv-name">' + esc(m.name) + '</span>'
+        + (isTopAdmin ? '<span class="adm-lv-adminbadge">관리자</span>' : '')
         + (m.line ? '<span class="adm-lv-line">' + esc(m.line) + '</span>' : '')
         + '<span class="adm-lv-caret" aria-hidden="true">' + (open ? '▾' : '▸') + '</span>'
         + '</button>'
@@ -18908,32 +19119,7 @@ function admMesStopScan() {
 }
 function admMesScanClose() { admMesStopScan(); ADMIN.mes.scanOpen = false; ADMIN.mes.scanMsg = ''; admRefreshPane('admin-mes'); }
 
-/* ---------- 인력 사용 시간 저장/삭제 ---------- */
-async function admMesLaborSave() {
-  if (!adminHashGet()) return false;
-  const M = ADMIN.mes; if (M.laborBusy) return false;
-  const dEl = $('#mesLabDate'), hEl = $('#mesLabHours'), hcEl = $('#mesLabHead'), nEl = $('#mesLabNote');
-  const date = dEl ? String(dEl.value || '').trim() : M.laborDate;
-  const hours = hEl ? String(hEl.value || '').trim() : M.laborHours;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) { toast('날짜를 골라 주세요'); return false; }
-  const hn = Number(hours);
-  if (hours === '' || !Number.isFinite(hn) || hn < 0 || hn > 48) { toast('인력 사용 시간은 0~48시간으로 넣어 주세요'); return false; }
-  const hc = hcEl && String(hcEl.value || '').trim() !== '' ? Number(hcEl.value) : null;
-  if (hc !== null && (!Number.isFinite(hc) || hc < 0 || hc > 99)) { toast('인원은 0~99명으로 넣어 주세요'); return false; }
-  M.laborBusy = true; admRefreshPane('admin-mes');
-  try {
-    const payload = { work_date: date, line_id: M.laborLine, hours: hn, headcount: hc, note: nEl ? String(nEl.value || '').trim() : '' };
-    const res = await fetch(MES_API.labor, { method: 'PUT', headers: admHeaders(), body: JSON.stringify(payload) });
-    if (res.status === 401) { adminHashSet(''); toast('관리자 PIN이 필요해요'); return false; }
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j || !j.ok) { toast((j && j.message) || '저장하지 못했어요'); return false; }
-    M.laborOpen = false; M.laborHours = ''; M.laborHead = ''; M.laborNote = '';
-    toast('인력 시간 저장 · ' + date + ' ' + (MES_LINE_NAMES[M.laborLine] || M.laborLine) + ' ' + hn + 'h');
-    await admMesLoad();
-    return true;
-  } catch (e) { toast('저장하지 못했어요'); return false; }
-  finally { M.laborBusy = false; try { admRefreshPane('admin-mes'); } catch (e) {} }
-}
+/* ---------- 인력 사용 시간 삭제(목록 행 삭제 버튼) — 입력·저장은 2027-01-01.3 월별 달력 모달(laborCal*) 하나로 통일 ---------- */
 async function admMesLaborDelete(date, lineId) {
   if (!adminHashGet() || !date || !lineId) return false;
   if (!confirm(date + ' ' + (MES_LINE_NAMES[lineId] || lineId) + ' 인력 시간 기록을 삭제할까요?')) return false;
@@ -19213,25 +19399,12 @@ function renderAdminMes() {
 
   // 4) 인력 사용 시간
   const lab = d.labor || [];
-  html += '<div class="adm-mes-sec"><div class="adm-mes-sec-hd"><h3>인력 사용 시간 (라인별 수기)</h3><button type="button" class="adm-mini-btn" id="admMesLaborOpen">＋ 입력</button></div>';
+  html += '<div class="adm-mes-sec"><div class="adm-mes-sec-hd"><h3>인력 사용 시간 (라인별 수기)</h3><button type="button" class="adm-mini-btn" id="admMesLaborOpen">＋ 월별 입력</button></div>';
   if (!lab.length) html += '<div class="adm-mes-hint">' + year + '년에 입력된 인력 사용 시간이 없어요. 외주·파견 인력이 투입된 날의 라인별 시간을 입력하면 총근무시간과 M/H에 자동 반영돼요.</div>';
   else html += lab.slice(0, 40).map(r => '<div class="adm-mes-lab-row"><div>' + esc(r.workDate) + ' · <b>' + esc(MES_LINE_NAMES[r.lineId] || r.lineId) + '</b> ' + esc(mesFmtH(r.hours)) + (r.headcount !== null && r.headcount !== undefined ? (' · ' + esc(mesFmtNum(r.headcount, 0)) + '명') : '') + (r.note ? (' <span class="d">' + esc(r.note) + '</span>') : '') + '</div><button type="button" class="x" data-adm-mes-labor-del="' + esc(r.workDate) + '|' + esc(r.lineId) + '">삭제</button></div>').join('')
     + (lab.length > 40 ? '<div class="adm-mes-hint">최근 40건만 표시 (' + lab.length + '건)</div>' : '');
   html += '</div>';
 
-  // 모달 — 인력 입력
-  if (M.laborOpen) {
-    const ld = M.laborDate || d.date || mesTodayKst();
-    html += '<div class="adm-modal-back" data-adm-modal-back="mes-labor"><div class="adm-modal" role="dialog" aria-modal="true" aria-label="인력 사용 시간 입력">'
-      + '<div class="adm-modal-hd"><span>인력 사용 시간 입력</span><button type="button" class="adm-modal-x" data-adm-mes-labor-close aria-label="닫기">✕</button></div>'
-      + '<div class="adm-mes-tog" style="margin-bottom:8px;"><button type="button" class="' + (M.laborLine === 'silver' ? 'on' : '') + '" data-adm-mes-labor-line="silver">은도금</button><button type="button" class="' + (M.laborLine === 'electroless' ? 'on' : '') + '" data-adm-mes-labor-line="electroless">무전해</button></div>'
-      + '<label class="adm-fld"><span>날짜</span><input id="mesLabDate" type="date" value="' + esc(ld) + '"></label>'
-      + '<label class="adm-fld"><span>인력 사용 시간 (h)</span><input id="mesLabHours" type="number" inputmode="decimal" step="0.5" min="0" max="48" placeholder="예: 8" value="' + esc(M.laborHours) + '"></label>'
-      + '<label class="adm-fld"><span>인원 (명 · 선택)</span><input id="mesLabHead" type="number" inputmode="numeric" step="1" min="0" max="99" placeholder="예: 2" value="' + esc(M.laborHead) + '"></label>'
-      + '<label class="adm-fld"><span>메모 (선택)</span><input id="mesLabNote" type="text" maxlength="200" placeholder="예: 외주 2명 오전" value="' + esc(M.laborNote) + '"></label>'
-      + '<div class="adm-modal-ft"><button type="button" class="adm-mini-btn" data-adm-mes-labor-close>취소</button><button type="button" class="adm-primary-btn" id="admMesLaborSave"' + (M.laborBusy ? ' disabled' : '') + '>' + (M.laborBusy ? '저장 중…' : '저장') + '</button></div>'
-      + '</div></div>';
-  }
   // 모달 — MES 가져오기
   if (M.pullOpen) {
     html += '<div class="adm-modal-back" data-adm-modal-back="mes-pull"><div class="adm-modal" role="dialog" aria-modal="true" aria-label="MES 가져오기">'
@@ -19274,7 +19447,7 @@ function admMesOnClick(e) {
   if (t.id === 'admMesScanOpen') { admMesStartScan(); return; }
   if (t.id === 'admMesScanShot') { const f = document.getElementById('mesScanFile'); if (f) f.click(); return; }
   if (t.hasAttribute('data-adm-mes-scan-close') || t.getAttribute('data-adm-modal-back') === 'mes-scan') { if (e.target !== t && t.hasAttribute('data-adm-modal-back')) return; admMesScanClose(); return; }
-  if (t.id === 'admMesLaborOpen') { M.laborOpen = true; M.laborDate = M.date || (M.data && M.data.date) || mesTodayKst(); M.laborHours = ''; M.laborHead = ''; M.laborNote = ''; admRefreshPane('admin-mes'); return; }
+  if (t.id === 'admMesLaborOpen') { laborCalOpen('admin-mes'); return; }
   if (t.hasAttribute('data-adm-mes-labor-line')) { M.laborLine = t.getAttribute('data-adm-mes-labor-line') === 'electroless' ? 'electroless' : 'silver'; admRefreshPane('admin-mes'); return; }
   if (t.hasAttribute('data-adm-mes-labor-close') || t.getAttribute('data-adm-modal-back') === 'mes-labor') { if (e.target !== t && t.hasAttribute('data-adm-modal-back')) return; M.laborOpen = false; admRefreshPane('admin-mes'); return; }
   if (t.id === 'admMesLaborSave') { admMesLaborSave(); return; }
@@ -19301,9 +19474,234 @@ document.addEventListener('input', function (e) {
   else if (t.id === 'mesLabNote') M.laborNote = String(t.value || '');
 }, false);
 
+/* ============================================================
+   2027-01-01.3: 🗓️ 인력 사용 시간 월별 달력 입력 — 관리자(황태성) 전용
+   · 근퇴 탭 `인력 사용 시간 입력` 버튼(adminHashGet() 일 때만 DOM) · 실적 탭 `＋ 월별 입력` → 같은 모달 하나만 사용
+   · 월 달력(일~토) 각 칸에 시간 입력 → 이 달 합계 실시간 · 저장은 바뀐 날짜만 PUT(0보다 크면) / DELETE(비우거나 0)
+   · 모든 API 는 /api/admin/mes/labor (서버 isAdminPin 401 — 무PIN·틀린 PIN·라인장 PIN)
+   ============================================================ */
+const LABORCAL = { open: false, origin: '', year: 0, month: 0, line: 'silver', loading: false, error: '', saving: false, loadedYear: 0, rows: [], saved: {}, draft: {} };
+function laborCalPad2(n){ return String(n).padStart(2, '0'); }
+function laborCalKey(line, date){ return line + '|' + date; }
+function laborCalSavedHours(line, date){ const k = laborCalKey(line, date); return Object.prototype.hasOwnProperty.call(LABORCAL.saved, k) ? LABORCAL.saved[k] : null; }
+function laborCalValue(line, date){
+  const k = laborCalKey(line, date);
+  if (Object.prototype.hasOwnProperty.call(LABORCAL.draft, k)) return String(LABORCAL.draft[k]);
+  const sv = laborCalSavedHours(line, date);
+  return (sv === null || sv === undefined) ? '' : String(sv);
+}
+function laborCalFmtH(n){ const v = Math.round((Number(n) || 0) * 100) / 100; return v.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + 'h'; }
+function laborCalReset(){
+  LABORCAL.open = false; LABORCAL.origin = ''; LABORCAL.year = 0; LABORCAL.month = 0; LABORCAL.line = 'silver';
+  LABORCAL.loading = false; LABORCAL.error = ''; LABORCAL.saving = false; LABORCAL.loadedYear = 0;
+  LABORCAL.rows = []; LABORCAL.saved = {}; LABORCAL.draft = {};
+  try { const h = $('#laborCalHost'); if (h) h.innerHTML = ''; } catch(e){}
+}
+function laborCalBuildSaved(){
+  const map = {};
+  for (const r of (LABORCAL.rows || [])){
+    const lid = String((r && r.lineId) || '').trim(); const d = String((r && r.workDate) || '').trim();
+    if (!lid || !d) continue;
+    map[lid + '|' + d] = Number(r.hours) || 0;
+  }
+  LABORCAL.saved = map;
+}
+async function laborCalLoadYear(year){
+  const y = Math.round(Number(year));
+  if (!adminHashGet() || !Number.isFinite(y)) return false;
+  LABORCAL.loading = true; LABORCAL.error = '';
+  laborCalRender();
+  try {
+    const res = await fetch(MES_API.labor + '?year=' + encodeURIComponent(String(y)), { headers: admHeaders(), cache: 'no-store' });
+    if (res.status === 401){ adminHashSet(''); toast('관리자 PIN이 필요해요'); laborCalReset(); return false; }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j || !j.ok) throw new Error((j && j.message) || ('HTTP ' + res.status));
+    if (!adminHashGet()){ laborCalReset(); return false; }
+    LABORCAL.rows = Array.isArray(j.rows) ? j.rows : [];
+    LABORCAL.loadedYear = Number(j.year) || y;
+    LABORCAL.year = LABORCAL.loadedYear;
+    laborCalBuildSaved();
+    LABORCAL.loading = false;
+    laborCalRender();
+    return true;
+  } catch(e){ LABORCAL.error = String((e && e.message) || '인력 사용 시간을 불러오지 못했어요'); LABORCAL.loading = false; laborCalRender(); return false; }
+}
+async function laborCalOpen(origin){
+  if (!adminHashGet()) return false;   // 관리자(황태성) 전용 — 라인장·팀원은 열 수 없다
+  const today = mesTodayKst();
+  const y = Number(today.slice(0, 4)) || 2027, mo = Number(today.slice(5, 7)) || 1;
+  LABORCAL.open = true; LABORCAL.origin = String(origin || ''); LABORCAL.year = y; LABORCAL.month = mo;
+  LABORCAL.line = 'silver'; LABORCAL.draft = {}; LABORCAL.error = '';
+  // 열 때마다 최신 저장값을 다시 읽는다(다른 기기에서 바꾼 인력 시간도 바로 반영)
+  await laborCalLoadYear(y);
+  return true;
+}
+function laborCalClose(){ if (LABORCAL.saving) return; LABORCAL.open = false; LABORCAL.draft = {}; try { const h = $('#laborCalHost'); if (h) h.innerHTML = ''; } catch(e){} }
+function laborCalSetLine(line){ if (!adminHashGet()) return; LABORCAL.line = (line === 'electroless') ? 'electroless' : 'silver'; laborCalRender(); }
+function laborCalShiftMonth(delta){
+  if (!adminHashGet() || LABORCAL.saving) return;
+  let y = Number(LABORCAL.year) || mesYearNow(), mo = Number(LABORCAL.month) + (Number(delta) || 0);
+  while (mo < 1){ mo += 12; y -= 1; }
+  while (mo > 12){ mo -= 12; y += 1; }
+  LABORCAL.year = y; LABORCAL.month = mo;
+  if (LABORCAL.loadedYear !== y){ laborCalLoadYear(y); return; }
+  laborCalRender();
+}
+function laborCalMonthSum(y, mo, line){
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  let sum = 0;
+  for (let d = 1; d <= days; d++){
+    const v = String(laborCalValue(line, y + '-' + laborCalPad2(mo) + '-' + laborCalPad2(d))).trim();
+    if (v === '') continue;
+    const n = Number(v);
+    if (Number.isFinite(n) && n > 0) sum += n;
+  }
+  return Math.round(sum * 100) / 100;
+}
+function laborCalRender(){
+  const host = $('#laborCalHost'); if (!host) return;
+  if (!LABORCAL.open || !adminHashGet()){ host.innerHTML = ''; return; }
+  const y = LABORCAL.year, mo = LABORCAL.month, line = LABORCAL.line;
+  const today = mesTodayKst();
+  const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const startDow = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay();
+  let grid = DOW.map((d, i) => '<div class="labor-cal-dow' + (i === 0 ? ' sun' : (i === 6 ? ' sat' : '')) + '">' + d + '</div>').join('');
+  for (let i = 0; i < startDow; i++) grid += '<div class="labor-cal-cell empty" aria-hidden="true"></div>';
+  for (let d = 1; d <= days; d++){
+    const date = y + '-' + laborCalPad2(mo) + '-' + laborCalPad2(d);
+    const dow = (startDow + d - 1) % 7;
+    const val = laborCalValue(line, date);
+    const hasSaved = laborCalSavedHours(line, date) !== null;
+    grid += '<div class="labor-cal-cell' + (dow === 0 ? ' sun' : (dow === 6 ? ' sat' : '')) + (date === today ? ' today' : '') + (hasSaved ? ' has' : '') + '" data-labor-cal-cell="' + date + '">'
+      + '<span class="labor-cal-d">' + d + '</span>'
+      + '<input type="number" inputmode="decimal" step="0.5" min="0" max="48" class="labor-cal-inp" data-labor-cal-date="' + date + '" value="' + esc(val) + '" placeholder="-" aria-label="' + date + ' ' + (MES_LINE_NAMES[line] || line) + ' 인력 사용 시간">'
+      + '</div>';
+  }
+  const sum = laborCalMonthSum(y, mo, line);
+  let html = '<div class="adm-modal-back labor-cal-back" data-adm-modal-back="labor-cal">'
+    + '<div class="adm-modal labor-cal-modal" role="dialog" aria-modal="true" aria-label="인력 사용 시간 월별 입력">'
+    + '<div class="adm-modal-hd"><span>인력 사용 시간 입력</span><button type="button" class="adm-modal-x" data-labor-cal-close aria-label="닫기">✕</button></div>'
+    + '<div class="adm-mes-tog labor-cal-tog" role="group" aria-label="라인 선택"><button type="button" class="' + (line === 'silver' ? 'on' : '') + '" data-labor-cal-line="silver" aria-pressed="' + (line === 'silver' ? 'true' : 'false') + '">은도금</button><button type="button" class="' + (line === 'electroless' ? 'on' : '') + '" data-labor-cal-line="electroless" aria-pressed="' + (line === 'electroless' ? 'true' : 'false') + '">무전해</button></div>'
+    + '<div class="adm-yearbar labor-cal-monthbar" role="group" aria-label="월 선택">'
+    + '<button type="button" class="adm-year-arrow" data-labor-cal-shift="-1" aria-label="이전 달">◀</button>'
+    + '<span class="labor-cal-month" id="laborCalMonth">' + y + '년 ' + mo + '월</span>'
+    + '<button type="button" class="adm-year-arrow" data-labor-cal-shift="1" aria-label="다음 달">▶</button>'
+    + '</div>';
+  if (LABORCAL.error) html += '<div class="adm-err"><span>' + esc(LABORCAL.error) + '</span></div>';
+  if (LABORCAL.loading && !(LABORCAL.rows || []).length) html += '<div class="adm-loading">불러오는 중…</div>';
+  html += '<div class="labor-cal-grid" role="group" aria-label="' + y + '년 ' + mo + '월 ' + (MES_LINE_NAMES[line] || line) + ' 인력 사용 시간">' + grid + '</div>'
+    + '<div class="labor-cal-foot"><span class="labor-cal-sum">이 달 합계: <b id="laborCalSumB">' + esc(laborCalFmtH(sum)) + '</b></span></div>'
+    + '<div class="labor-cal-hint">칸에 시간(h)을 넣고 저장 — 비우거나 0으로 두면 그 날 기록은 삭제돼요. (0~48h)</div>'
+    + '<div class="adm-modal-ft"><button type="button" class="adm-mini-btn" data-labor-cal-close>취소</button><button type="button" class="adm-primary-btn" id="laborCalSave"' + (LABORCAL.saving || LABORCAL.loading ? ' disabled' : '') + '>' + (LABORCAL.saving ? '저장 중…' : '저장') + '</button></div>'
+    + '</div></div>';
+  host.innerHTML = html;
+}
+function laborCalUpdateSum(){
+  const b = $('#laborCalSumB'); if (!b) return;
+  let sum = 0;
+  try {
+    $$('#laborCalHost .labor-cal-inp').forEach(inp => {
+      const v = String(inp.value || '').trim(); if (v === '') return;
+      const n = Number(v); if (Number.isFinite(n) && n > 0) sum += n;
+    });
+  } catch(e){ sum = laborCalMonthSum(LABORCAL.year, LABORCAL.month, LABORCAL.line); }
+  b.textContent = laborCalFmtH(sum);
+}
+function laborCalOnInput(e){
+  const t = e.target;
+  if (!t || !t.getAttribute) return;
+  const d = t.getAttribute('data-labor-cal-date'); if (!d) return;
+  LABORCAL.draft[laborCalKey(LABORCAL.line, d)] = String(t.value === null || t.value === undefined ? '' : t.value);
+  laborCalUpdateSum();
+}
+async function laborCalSave(){
+  if (!adminHashGet()) return false;
+  const C = LABORCAL; if (C.saving || C.loading) return false;
+  const y = C.year, mo = C.month, line = C.line;
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const changes = [];
+  for (let d = 1; d <= days; d++){
+    const date = y + '-' + laborCalPad2(mo) + '-' + laborCalPad2(d);
+    const vv = laborCalValue(line, date);
+    const raw = String(vv === null || vv === undefined ? '' : vv).trim();
+    const sv = laborCalSavedHours(line, date);
+    if (raw === ''){
+      if (sv !== null && Math.abs(Number(sv)) > 0.0001) changes.push({ date: date, action: 'del' });
+      continue;
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0 || n > 48){ toast(date + ' 인력 사용 시간은 0~48시간으로 넣어 주세요'); return false; }
+    if (n === 0){
+      if (sv !== null && Math.abs(Number(sv)) > 0.0001) changes.push({ date: date, action: 'del' });
+      continue;
+    }
+    if (sv !== null && Math.abs(n - Number(sv)) < 0.0001) continue;
+    changes.push({ date: date, action: 'put', hours: Math.round(n * 100) / 100 });
+  }
+  if (!changes.length){ toast('변경된 인력 시간이 없어요'); return false; }
+  const rowByKey = {};
+  for (const r of (C.rows || [])) rowByKey[laborCalKey(String(r.lineId || ''), String(r.workDate || ''))] = r;
+  C.saving = true; laborCalRender();
+  let done = 0, failMsg = '';
+  for (const ch of changes){
+    try {
+      if (ch.action === 'put'){
+        const prev = rowByKey[laborCalKey(line, ch.date)] || null;
+        const payload = { work_date: ch.date, line_id: line, hours: ch.hours,
+          headcount: (prev && prev.headcount !== null && prev.headcount !== undefined) ? prev.headcount : null,
+          note: prev ? String(prev.note || '') : '' };
+        const res = await fetch(MES_API.labor, { method: 'PUT', headers: admHeaders(), body: JSON.stringify(payload) });
+        if (res.status === 401){ adminHashSet(''); toast('관리자 PIN이 필요해요'); laborCalReset(); return false; }
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j || !j.ok){ failMsg = (j && j.message) || '저장하지 못했어요'; break; }
+        C.rows = (C.rows || []).filter(x => !(String(x.lineId || '') === line && String(x.workDate || '') === ch.date));
+        C.rows.push(Object.assign({ workDate: ch.date, lineId: line, hours: ch.hours, headcount: payload.headcount, note: payload.note }, (j.row || {})));
+      } else {
+        const res = await fetch(MES_API.labor + '?work_date=' + encodeURIComponent(ch.date) + '&line_id=' + encodeURIComponent(line), { method: 'DELETE', headers: admHeaders() });
+        if (res.status === 401){ adminHashSet(''); toast('관리자 PIN이 필요해요'); laborCalReset(); return false; }
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok || !j || !j.ok){ failMsg = (j && j.message) || '삭제하지 못했어요'; break; }
+        C.rows = (C.rows || []).filter(x => !(String(x.lineId || '') === line && String(x.workDate || '') === ch.date));
+      }
+      done++;
+    } catch(e){ failMsg = '저장하지 못했어요'; break; }
+  }
+  C.saving = false;
+  if (failMsg){
+    toast(failMsg);
+    await laborCalLoadYear(y);
+    try { if (ADMIN.mes && ADMIN.mes.loaded) admMesLoad(); } catch(e){}
+    return false;
+  }
+  /* 저장 성공 — 이 달·이 라인의 임시값을 비우고 서버 저장값 기준으로 다시 그린다 */
+  for (let d = 1; d <= days; d++){
+    const date = y + '-' + laborCalPad2(mo) + '-' + laborCalPad2(d);
+    delete C.draft[laborCalKey(line, date)];
+  }
+  laborCalBuildSaved();
+  laborCalRender();
+  toast(y + '년 ' + mo + '월 ' + (MES_LINE_NAMES[line] || line) + ' 인력 시간을 저장했어요 (' + done + '일 변경)');
+  try { if (ADMIN.mes && ADMIN.mes.loaded) admMesLoad(); } catch(e){}
+  return true;
+}
+document.addEventListener('input', laborCalOnInput, false);
+/* 위임 클릭 — 근퇴 탭 `인력 사용 시간 입력` · 월별 달력 모달 (실적 탭 버튼은 admMesOnClick 이 같은 모달을 연다) */
+function laborCalOnClick(e){
+  const t = e.target && e.target.closest ? e.target.closest('#attLaborOpenBtn, #laborCalSave, [data-labor-cal-close], [data-labor-cal-line], [data-labor-cal-shift], [data-adm-modal-back="labor-cal"]') : null;
+  if (!t) return;
+  if (t.id === 'attLaborOpenBtn'){ if (!adminHashGet()) return; laborCalOpen('attendance'); return; }
+  if (t.id === 'laborCalSave'){ laborCalSave(); return; }
+  if (t.hasAttribute('data-labor-cal-close')){ laborCalClose(); return; }
+  if (t.hasAttribute('data-labor-cal-line')){ laborCalSetLine(t.getAttribute('data-labor-cal-line')); return; }
+  if (t.hasAttribute('data-labor-cal-shift')){ laborCalShiftMonth(Number(t.getAttribute('data-labor-cal-shift')) || 0); return; }
+  if (t.getAttribute('data-adm-modal-back') === 'labor-cal'){ if (e.target !== t) return; laborCalClose(); return; }
+}
+document.addEventListener('click', laborCalOnClick, false);
+
 /* ---------- 위임 클릭 핸들러 (관리자 전용 요소만 반응 — 요약 · 그래프 · 연차) ---------- */
 function admOnClick(e){
-  const t = e.target && e.target.closest ? e.target.closest('[data-adm-att-remind], [data-adm-go], #admSummaryRefresh, #admSummaryRetry, [data-adm-range], #admChartsRefresh, #admChartsRetry, [data-adm-chart], #admLeaveRefresh, #admLeaveRetry, [data-adm-leave-year], [data-adm-leave-toggle], [data-adm-leave-edit], #admLeaveSave, [data-adm-leave-edit-close], #admLeaveAutoToggle, [data-adm-modal-back]') : null;
+  const t = e.target && e.target.closest ? e.target.closest('[data-adm-att-remind], [data-adm-go], #admSummaryRefresh, #admSummaryRetry, [data-adm-range], #admChartsRefresh, #admChartsRetry, [data-adm-chart], #admLeaveRefresh, #admLeaveRetry, [data-adm-leave-year], [data-adm-leave-toggle], [data-adm-leave-edit], #admLeaveSave, [data-adm-leave-edit-close], #admLeaveAutoToggle, [data-self-leave-go-options], [data-adm-modal-back]') : null;
   if (!t) return;
   if (t.hasAttribute('data-adm-att-remind')){
     if (!adminHashGet()) return;
@@ -19339,10 +19737,19 @@ function admOnClick(e){
     admRefreshPane('admin-charts');
     return;
   }
-  if (t.id === 'admLeaveRefresh' || t.id === 'admLeaveRetry'){ if (adminHashGet()) admLeaveLoad(ADMIN.leave.year || undefined); return; }
-  if (t.hasAttribute('data-adm-leave-year')){ admLeaveYearSet(t.getAttribute('data-adm-leave-year')); return; }
+  if (t.hasAttribute('data-self-leave-go-options')){ goTab('options'); return; }
+  if (t.id === 'admLeaveRefresh' || t.id === 'admLeaveRetry'){
+    if (adminHashGet()) admLeaveLoad(ADMIN.leave.year || undefined);
+    else selfLeaveLoad(SELFLEAVE.year || undefined);
+    return;
+  }
+  if (t.hasAttribute('data-adm-leave-year')){
+    if (adminHashGet()) admLeaveYearSet(t.getAttribute('data-adm-leave-year'));
+    else selfLeaveYearSet(t.getAttribute('data-adm-leave-year'));
+    return;
+  }
   if (t.hasAttribute('data-adm-leave-toggle')){
-    if (!adminHashGet()) return;
+    if (!adminHashGet()){ selfLeaveToggle(); return; }
     const nm = t.getAttribute('data-adm-leave-toggle') || '';
     const L = ADMIN.leave; L.open = L.open || {};
     L.open[nm] = !L.open[nm];
@@ -19401,7 +19808,9 @@ window.__team4Admin = {
   maintLoad: admMaintLoad, maintSave: admMaintSave, maintDone: admMaintDone, maintDelete: admMaintDelete,
   loadForTab: admLoadForTab, reset: admResetState, lock: () => adminHashSet(''),
   attRemind: admAttRemindSend, leaveCalc: admCalcAnnual,
-  mesLoad: admMesLoad, mesLookup: admMesLookup, mesCust: admMesCustSearch, mesState: () => ADMIN.mes, mesPeriod: admMesPeriodClick
+  selfLeaveLoad: selfLeaveLoad, selfLeaveYear: selfLeaveYearSet, selfLeaveState: () => SELFLEAVE,
+  mesLoad: admMesLoad, mesLookup: admMesLookup, mesCust: admMesCustSearch, mesState: () => ADMIN.mes, mesPeriod: admMesPeriodClick,
+  laborCalOpen: laborCalOpen, laborCalSave: laborCalSave, laborCalState: () => LABORCAL, laborCalShift: laborCalShiftMonth, laborCalLine: laborCalSetLine
 };
 
 if ('serviceWorker' in navigator){
@@ -19422,7 +19831,7 @@ try {
     if (!qtab) state.tab = 'defects';
   }
 } catch(e){}
-try { syncAdminTabs(); } catch(e){}   // 2027-01-01.2: 관리자 전용 탭 4종(요약·그래프·연차·실적) — 관리자일 때만 DOM 생성(비관리자 0개)
+try { syncAdminTabs(); } catch(e){}   // 2027-01-01.3: 관리자 전용 탭 3종(요약·그래프·실적) — 관리자일 때만 DOM 생성(비관리자 0개) · 연차는 전원 공개
 syncHeaderButtons();
 syncAdminExcelBtn();
 syncAlertsTab();
@@ -19435,7 +19844,7 @@ try { loadDfAuthors(); } catch(e){}
 positionTabIndicator(false);
 try { const _o = visibleTabOrder(); const _i = _o.indexOf(state.tab); _lastTabPos = _i >= 0 ? _i : (state.tab === 'options' ? _o.length : 0); } catch(e){ _lastTabPos = 0; }
 loadData();
-try { if (typeof admIsAdminTab === 'function' && admIsAdminTab(state.tab)) admLoadForTab(state.tab); } catch(e){}
+try { if (typeof admIsAdminTab === 'function' && (admIsAdminTab(state.tab) || state.tab === 'admin-leave')) admLoadForTab(state.tab); } catch(e){}
 refreshTabTodayDefects();
 try { refreshTabTodayChem(); } catch(e){}
 try { if (adminHashGet()) alLoad().then(() => updateTabTodayMarks()).catch(() => {}); } catch(e){}

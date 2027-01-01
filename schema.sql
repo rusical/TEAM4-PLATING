@@ -419,3 +419,7 @@ CREATE TABLE IF NOT EXISTS mes_labor_hours (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (work_date, line_id)
 );
+
+-- 2027-01-01.3: 새 테이블·컬럼 없음 (D1 스키마 변경 0)
+-- · 연차 본인 조회 GET /api/leave/self 는 기존 admin_leave_allocations · admin_leave_profiles · team_attendance · team_calendar_events 를 읽기만 한다
+-- · 인력 사용 시간 월별 달력 입력은 기존 mes_labor_hours(work_date, line_id, hours, headcount, note, updated_at) 를 그대로 PUT/DELETE 한다
