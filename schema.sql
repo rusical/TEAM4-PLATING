@@ -463,3 +463,8 @@ CREATE TABLE IF NOT EXISTS sync_log (
   note TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_sync_log_at ON sync_log(at DESC);
+
+-- 2027-01-01.8: D1 읽기 최적화 캐시 무효화용 도메인 리비전 키 (새 테이블·컬럼 없음 — sync_state(key,value,updated_at) 행만 추가)
+--   rev(전역 · 클라이언트 폴링) + rev_mes · rev_work · rev_labor · rev_lb · rev_plate · rev_chem · rev_all
+--   bumpSyncRev(env, domains) 가 쓰기 시 함께 올리며, 관리자 캐시(t4cache:v1:*)는 이 리비전 서명이 다르면 절대 재사용하지 않는다.
+--   KV 캐시 값: t4cache:v1:mesroll(공유 MES 롤업) · t4cache:v1:overview|trends|labor(응답 패밀리 맵) — D1 스키마 아님.

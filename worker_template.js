@@ -14,8 +14,9 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 라인장·팀원(관리자 제외)에게 1회 자동 Web Push(🆕 TEAM 4 업데이트)를 보낸다.
 // 2027-01-01.5: 실적 `종합` 카드(완료금액 · M/H · 근무시간) + 그래프 Y축 압축·L/T spanGaps·라인별 토글·그래프 숨김·공정 현황표 기본 접힘(+mesLatest)
 // 2027-01-01.7: CMTS 실시간 연동 — 그룹웨어 근무시간(gw_work_hours) 반영 · 동기화 API(X-Sync-Key) · 용액 가져오기 · M/H 근무시간 우선순위 · 요약 로딩바 parts 문구 제거
-const TEAM4_VERSION = "2027-01-01.7";
-const TEAM4_UPDATE_NOTE = "CMTS 연동 — 그룹웨어 근무시간(gw_work_hours) 반영 · 동기화 API · 용액 가져오기 · M/H 근무시간 우선순위 · 요약 로딩바 한 줄 정리";
+// 2027-01-01.8: D1 읽기 최적화 — 공유 MES 롤업(mes_sales_rows 1회 스캔) · 도메인 리비전(rev_mes/rev_work/rev_labor/rev_lb/rev_plate/rev_chem/rev_all) · 메모리+KV 캐시(실적·그래프·인력) · 캐시 히트 시 mes_sales_rows read 0
+const TEAM4_VERSION = "2027-01-01.8";
+const TEAM4_UPDATE_NOTE = "D1 읽기 최적화 — 풀스캔 제거 · 공유 MES 롤업 + 메모리·KV 캐시(도메인 리비전 자동 무효화) · 무료 플랜 안정화";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1188,7 +1189,7 @@ async function handleCalendarApi(request, env, ctx, url, p) {
     const id = Number(ins && ins.meta && ins.meta.last_row_id) || 0;
     const ev = id ? await getCalendarEventById(env, id) : null;
     if (!ev) return jsonResp({ ok: false, message: "일정 저장 후 조회에 실패했어요" }, 500);
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, []);
     return jsonResp({ ok: true, event: ev, id: ev.id }, 201);
   }
   const mDetail = /^\/api\/calendar\/(\d+)$/.exec(p);
@@ -1212,12 +1213,12 @@ async function handleCalendarApi(request, env, ctx, url, p) {
       await env.DB.prepare("UPDATE team_calendar_events SET event_date = ?, end_date = ?, event_time = ?, title = ?, memo = ?, color = ?, author = ?, updated_at = ? WHERE id = ?")
         .bind(s.event_date, s.end_date, s.event_time, s.title, s.memo, s.color, s.author, now, id).run();
       const ev = await getCalendarEventById(env, id);
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, []);
       return jsonResp({ ok: true, event: ev });
     }
     if (method === "DELETE") {
       await env.DB.prepare("DELETE FROM team_calendar_events WHERE id = ?").bind(id).run();
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, []);
       return jsonResp({ ok: true, deleted: true, id });
     }
     return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
@@ -1226,12 +1227,22 @@ async function handleCalendarApi(request, env, ctx, url, p) {
 }
 /* ---------- 실시간 동기화용 리비전 (D1 sync_state · 데이터/달력이 바뀔 때마다 +1) ---------- */
 // 무전해·은도금·로딩바·설정·달력 변경 시 bumpSyncRev()가 호출되고, 클라이언트는 15초마다 GET /api/sync-rev 로 값만 확인한다.
-async function bumpSyncRev(env) {
+// 2027-01-01.8: 두 번째 인자 domains(배열) — 그 데이터에 의존하는 관리자 캐시의 '도메인 리비전'도 함께 올린다.
+//   · domains 배열을 주면: 전역 rev + 해당 도메인 리비전만 올림 (관계없는 캐시는 유지 → D1 재계산 최소화)
+//   · domains 생략/undefined: 전역 rev + rev_all(안전망 — 모든 관리자 캐시 무효화). 쓰기 지점 분류를 놓쳐도 오래된 값이 반환되지 않는다.
+//   · domains = [] (달력·설정 등 관리자 캐시와 무관): 전역 rev 만 올림
+async function bumpSyncRev(env, domains) {
   if (!dbReady(env)) return 0;
   try {
     await ensureCalendarSchema(env);
+    const ts = nowIso();
     await env.DB.prepare("INSERT INTO sync_state (key, value, updated_at) VALUES ('rev', '1', ?) ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(sync_state.value AS INTEGER) + 1 AS TEXT), updated_at = excluded.updated_at")
-      .bind(nowIso()).run();
+      .bind(ts).run();
+    const dkeys = Array.isArray(domains) ? Array.from(new Set(domains.map((d) => T4_REV[d]).filter(Boolean))) : [T4_REV.all];
+    for (const k of dkeys) {
+      await env.DB.prepare("INSERT INTO sync_state (key, value, updated_at) VALUES (?, '1', ?) ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(sync_state.value AS INTEGER) + 1 AS TEXT), updated_at = excluded.updated_at")
+        .bind(k, ts).run();
+    }
     const row = await env.DB.prepare("SELECT value, updated_at FROM sync_state WHERE key = 'rev'").first();
     return { rev: Number(row && row.value) || 0, updatedAt: String((row && row.updated_at) || "") };
   } catch (e) { return { rev: 0, updatedAt: "" }; }
@@ -1243,6 +1254,137 @@ async function getSyncRev(env) {
     const row = await env.DB.prepare("SELECT value, updated_at FROM sync_state WHERE key = 'rev'").first();
     return { rev: Number(row && row.value) || 0, updatedAt: String((row && row.updated_at) || "") };
   } catch (e) { return { rev: 0, updatedAt: "" }; }
+}
+/* ============================================================
+   2027-01-01.8: D1 읽기 최적화 — 도메인 리비전 + 2단 캐시(Isolate 메모리 + KV) + 공유 MES 롤업
+   · Cloudflare 무료 한도 보호: D1 rows read 5,000,000/일 · KV read 100,000/일 · KV write 1,000/일
+   · 캐시 유효성은 D1 sync_state 의 '도메인 리비전'으로만 판단한다(오래된 캐시 반환 금지):
+     · rev_mes   mes_sales_rows · mes_sync_meta(mes/import · mes/pull)
+     · rev_work  gw_work_hours · team_attendance · attendance_special_weeks
+     · rev_labor mes_labor_hours
+     · rev_lb    로딩바 KV(silver·electroless) · loading_bar_confirms
+     · rev_plate silver_plate_logs
+     · rev_chem  chem_*(해석 캐시 사용 시)
+     · rev_all   도메인 미지정 쓰기(안전망) — 모든 관리자 캐시 무효화
+   · 조회 순서: Isolate 메모리(짧은 TTL·리비전 일치) → KV(리비전 일치) → 계산(캐시 미스)
+     · 같은 리비전에서 반복 요청하면 KV put 0회 — 리비전이 바뀐 뒤 첫 요청(또는 첫 계산)에서만 KV put 1회
+     · 응답 본문은 문자열 그대로 저장해 캐시 미스/히트 결과가 바이트 단위로 같다
+   ============================================================ */
+const T4_CACHE_VERSION = 1;
+const T4_CACHE_PREFIX = "t4cache:v1:";
+const T4_MEM_TTL_MS = 5 * 60 * 1000;
+const T4_MEM_MAX_ENTRIES = 64;
+const T4_KV_FAMILY_MAX = 8;
+const T4_KV_FAMILY_MAX_CHARS = 3000000;
+const T4_KV_SINGLE_MAX_CHARS = 4000000;
+const T4_REV = { mes: "rev_mes", work: "rev_work", labor: "rev_labor", lb: "rev_lb", plate: "rev_plate", chem: "rev_chem", all: "rev_all" };
+const T4_JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+const t4MemOwners = new WeakMap();
+function t4MemStore(env) {
+  const owner = (env && (env.CMTS_DATA || env.DB)) || null;
+  if (!owner || (typeof owner !== "object" && typeof owner !== "function")) return null;
+  let m = t4MemOwners.get(owner);
+  if (!m) { m = new Map(); t4MemOwners.set(owner, m); }
+  return m;
+}
+function t4MemGet(env, key, sig, now) {
+  const m = t4MemStore(env); if (!m) return null;
+  const e = m.get(key);
+  if (!e || e.sig !== sig || !(e.exp > now)) return null;
+  return e;
+}
+function t4MemSet(env, key, ent) {
+  const m = t4MemStore(env); if (!m) return null;
+  m.set(key, ent);
+  if (m.size > T4_MEM_MAX_ENTRIES) { const first = m.keys().next().value; if (first !== undefined) m.delete(first); }
+  return ent;
+}
+/* 테스트·복구용: 이 환경의 isolate 메모리 캐시만 비운다(KV 는 그대로) */
+function t4CacheClearMem(env) { try { const m = t4MemStore(env); if (m) m.clear(); } catch (e) {} }
+function t4KvOf(env) {
+  if (!env || !env.CMTS_DATA) return null;
+  const kv = env.CMTS_DATA;
+  if (typeof kv.get !== "function" || typeof kv.put !== "function") return null;
+  return kv;
+}
+/* 도메인 리비전 서명 — sync_state 점 조회(소량)만 한다. 날짜 의존 응답은 noDay=false 로 KST 날짜까지 서명에 넣는다(날짜가 바뀌면 자동 무효화) */
+async function t4RevSig(env, domains, noDay) {
+  const keys = [];
+  for (const d of (domains || [])) { const k = T4_REV[d]; if (k && !keys.includes(k)) keys.push(k); }
+  if (!keys.includes(T4_REV.all)) keys.push(T4_REV.all);
+  const vals = {};
+  try {
+    if (dbReady(env) && typeof env.DB.prepare === "function") {
+      await ensureCalendarSchema(env);
+      const r = await env.DB.prepare("SELECT key, value FROM sync_state WHERE key IN (" + keys.map(() => "?").join(",") + ")").bind(...keys).all();
+      for (const row of ((r && r.results) || [])) vals[String(row.key)] = String(row.value === null || row.value === undefined ? "0" : row.value);
+    }
+  } catch (e) {}
+  return (noDay ? "" : ("d" + kstDateStr() + "|")) + keys.map((k) => k + "=" + (vals[k] || "0")).join("|");
+}
+/* 응답 문자열 캐시(패밀리 1 KV 키 안에 변형별 {sig, at, body} 를 둔다 — KV 키 폭증 금지) */
+async function t4CachedBody(env, family, variant, domains, compute) {
+  const sig = await t4RevSig(env, domains, false);
+  const now = Date.now();
+  const memKey = family + "\u0001" + variant;
+  const mh = t4MemGet(env, memKey, sig, now);
+  if (mh) return mh.body;
+  const kv = t4KvOf(env);
+  const kvKey = T4_CACHE_PREFIX + family;
+  let entries = {};
+  if (kv) {
+    try { const raw = await kv.get(kvKey); if (raw) { const d = JSON.parse(raw); if (d && d.entries && typeof d.entries === "object") entries = d.entries; } } catch (e) { entries = {}; }
+  }
+  const ent = entries[variant];
+  if (ent && ent.sig === sig && typeof ent.body === "string") {
+    t4MemSet(env, memKey, { sig, exp: now + T4_MEM_TTL_MS, body: ent.body });
+    return ent.body;
+  }
+  const body = await compute();
+  t4MemSet(env, memKey, { sig, exp: now + T4_MEM_TTL_MS, body });
+  if (kv && typeof body === "string" && body.length <= T4_KV_SINGLE_MAX_CHARS) {
+    const next = Object.assign({}, entries);
+    next[variant] = { sig, at: now, body };
+    let keys = Object.keys(next);
+    keys.sort((a, b) => (Number(next[a].at) || 0) - (Number(next[b].at) || 0));
+    while (keys.length > T4_KV_FAMILY_MAX) delete next[keys.shift()];
+    let total = 0; for (const k of keys) total += (next[k].body || "").length;
+    while (keys.length > 1 && total > T4_KV_FAMILY_MAX_CHARS) { const k = keys.shift(); total -= (next[k].body || "").length; delete next[k]; }
+    try { await kv.put(kvKey, JSON.stringify({ v: T4_CACHE_VERSION, entries: next })); } catch (e) {}
+  }
+  return body;
+}
+/* 객체 캐시(공유 MES 롤업 등) — KV 에는 JSON 문자열, 메모리에는 파싱된 객체 */
+async function t4CachedObj(env, name, domains, noDay, compute) {
+  const sig = await t4RevSig(env, domains, noDay);
+  const now = Date.now();
+  const memKey = "\u0002" + name;
+  const mh = t4MemGet(env, memKey, sig, now);
+  if (mh && mh.obj) return mh.obj;
+  const kv = t4KvOf(env);
+  const kvKey = T4_CACHE_PREFIX + name;
+  if (kv) {
+    try {
+      const raw = await kv.get(kvKey);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && d.sig === sig && typeof d.body === "string") {
+          const obj = JSON.parse(d.body);
+          t4MemSet(env, memKey, { sig, exp: now + T4_MEM_TTL_MS, obj });
+          return obj;
+        }
+      }
+    } catch (e) {}
+  }
+  const obj = await compute();
+  t4MemSet(env, memKey, { sig, exp: now + T4_MEM_TTL_MS, obj });
+  if (kv) {
+    try {
+      const body = JSON.stringify(obj);
+      if (body.length <= T4_KV_SINGLE_MAX_CHARS) await kv.put(kvKey, JSON.stringify({ v: T4_CACHE_VERSION, sig, at: now, body }));
+    } catch (e) {}
+  }
+  return obj;
 }
 /* ---------- 2026-12-30.5: 페이지별 '이름 입력 중' 실시간 표시 (D1 editing_presence) ---------- */
 // 같은 탭(무전해·은도금·로딩바·약품·불량·달력·근퇴)에서 다른 사용자가 입력 중이면 그 페이지를 잠그고 "OO 입력 중" 인스턴트 알림을 띄운다.
@@ -3263,14 +3405,14 @@ async function handleChemApi(request, env, ctx, url, p) {
       await env.DB.prepare("UPDATE silver_plate_logs SET weight_kg = ?, added_kg = ?, total_kg = ?, note = ?, author = ?, updated_at = ? WHERE id = ?")
         .bind(s.weight_kg, s.added_kg, s.total_kg, s.note, s.author || String(cur.author || ""), now, Number(cur.id)).run();
       const row = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE id = ?").bind(Number(cur.id)).first();
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, ["plate"]);
       await recordAudit(env, request, body, { action: "update", target: "silver_plate", targetId: Number(cur.id), summary: admSilverPlateSummary("update", cur, row), before: normalizeSilverPlate(cur), after: normalizeSilverPlate(row) });
       return jsonResp({ ok: true, id: Number(cur.id), updated: true, log: normalizeSilverPlate(row) });
     }
     await env.DB.prepare("INSERT INTO silver_plate_logs (log_date, weight_kg, added_kg, total_kg, note, author, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
       .bind(s.log_date, s.weight_kg, s.added_kg, s.total_kg, s.note, s.author, now, now).run();
     const row = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE log_date = ?").bind(s.log_date).first();
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["plate"]);
     await recordAudit(env, request, body, { action: "create", target: "silver_plate", targetId: row ? Number(row.id) : 0, summary: admSilverPlateSummary("create", null, row), before: null, after: normalizeSilverPlate(row) });
     return jsonResp({ ok: true, id: row ? Number(row.id) : 0, updated: false, log: normalizeSilverPlate(row) }, 201);
   }
@@ -3291,13 +3433,13 @@ async function handleChemApi(request, env, ctx, url, p) {
       await env.DB.prepare("UPDATE silver_plate_logs SET log_date = ?, weight_kg = ?, added_kg = ?, total_kg = ?, note = ?, author = ?, updated_at = ? WHERE id = ?")
         .bind(s.log_date, s.weight_kg, s.added_kg, s.total_kg, s.note, s.author || String(cur.author || ""), now, sid).run();
       const row = await env.DB.prepare("SELECT * FROM silver_plate_logs WHERE id = ?").bind(sid).first();
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, ["plate"]);
       await recordAudit(env, request, body, { action: "update", target: "silver_plate", targetId: sid, summary: admSilverPlateSummary("update", cur, row), before: normalizeSilverPlate(cur), after: normalizeSilverPlate(row) });
       return jsonResp({ ok: true, id: sid, log: normalizeSilverPlate(row) });
     }
     if (method === "DELETE") {
       await env.DB.prepare("DELETE FROM silver_plate_logs WHERE id = ?").bind(sid).run();
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, ["plate"]);
       await recordAudit(env, request, null, { action: "delete", target: "silver_plate", targetId: sid, summary: admSilverPlateSummary("delete", cur, null), before: normalizeSilverPlate(cur), after: null });
       return jsonResp({ ok: true, deleted: true, id: sid });
     }
@@ -3444,7 +3586,7 @@ async function handleChemApi(request, env, ctx, url, p) {
     await env.DB.prepare("INSERT INTO chem_events (id, line_id, tank_key, tank_no, event_type, event_date, chemical_name, chem_name, amount, unit, memo, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .bind(id, tank.line_id, tank.tank_key, tank.tank_no, s.event_type, s.event_date, s.chemical_name, s.chem_name || "", s.amount, s.unit, s.memo, s.created_by, now, now).run();
     const row = await env.DB.prepare("SELECT * FROM chem_events WHERE id = ?").bind(id).first();
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     return jsonResp({ ok: true, event: normalizeChemEvent(row), id }, 201);
   }
 
@@ -3475,12 +3617,12 @@ async function handleChemApi(request, env, ctx, url, p) {
       await env.DB.prepare("UPDATE chem_events SET line_id = ?, tank_key = ?, tank_no = ?, event_type = ?, event_date = ?, chemical_name = ?, chem_name = ?, amount = ?, unit = ?, memo = ?, created_by = ?, updated_at = ? WHERE id = ?")
         .bind(line_id, tank_key, tank_no, s.event_type, s.event_date, s.chemical_name, s.chem_name || "", s.amount, s.unit, s.memo, created_by, now, eid).run();
       const row = await env.DB.prepare("SELECT * FROM chem_events WHERE id = ?").bind(eid).first();
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, ["chem"]);
       return jsonResp({ ok: true, event: normalizeChemEvent(row) });
     }
     if (method === "DELETE") {
       await env.DB.prepare("DELETE FROM chem_events WHERE id = ?").bind(eid).run();
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, ["chem"]);
       return jsonResp({ ok: true, deleted: true, id: eid });
     }
     return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
@@ -3528,7 +3670,7 @@ async function handleChemApi(request, env, ctx, url, p) {
       n++;
     }
     if (!n) return jsonResp({ ok: false, message: "변경할 탱크가 없습니다" }, 400);
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     const res = await env.DB.prepare("SELECT * FROM chem_tanks ORDER BY CASE WHEN line_id = 'silver' THEN 0 ELSE 1 END ASC, CASE WHEN sort_order IS NULL THEN 1 ELSE 0 END ASC, sort_order ASC, tank_no ASC").all();
     const tanks = ((res && res.results) || []).map(normalizeChemTank).filter(Boolean);
     return jsonResp({ ok: true, updated: n, tanks });
@@ -3562,7 +3704,7 @@ async function handleChemApi(request, env, ctx, url, p) {
     const sort_order = Number((mxRow && mxRow.mx) || 0) + 1;
     const now = nowIso();
     const ins = await env.DB.prepare("INSERT INTO chem_links (line_id, from_tank, to_tank, sort_order, created_at) VALUES (?,?,?,?,?)").bind(line, fromTank.tank_no, toTank.tank_no, sort_order, now).run();
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     const id = Number((ins && ins.meta && ins.meta.last_row_id) || 0);
     const links = await chemListLinks(env, "all");
     const link = links.find((l) => String(l.id) === String(id)) || { id, line_id: line, from_tank: fromTank.tank_no, to_tank: toTank.tank_no, sort_order, created_at: now };
@@ -3598,7 +3740,7 @@ async function handleChemApi(request, env, ctx, url, p) {
       await env.DB.prepare("INSERT INTO chem_links (line_id, from_tank, to_tank, sort_order, created_at) VALUES (?,?,?,?,?)").bind(line, a, b, n + 1, now).run();
       n++;
     }
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     const links = await chemListLinks(env, "all");
     return jsonResp({ ok: true, line, updated: n, links });
   }
@@ -3610,7 +3752,7 @@ async function handleChemApi(request, env, ctx, url, p) {
     const cur = await env.DB.prepare("SELECT * FROM chem_links WHERE id = ?").bind(lid).first();
     if (!cur) return jsonResp({ ok: false, message: "연결을 찾을 수 없어요" }, 404);
     await env.DB.prepare("DELETE FROM chem_links WHERE id = ?").bind(lid).run();
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     const links = await chemListLinks(env, "all");
     return jsonResp({ ok: true, deleted: true, id: lid, links });
   }
@@ -3632,7 +3774,7 @@ async function handleChemApi(request, env, ctx, url, p) {
     }
     const now = nowIso();
     await env.DB.prepare("UPDATE chem_items SET control_line = ?, updated_at = ? WHERE item_key = ?").bind(control_line, now, itemKey).run();
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     const row = await env.DB.prepare("SELECT * FROM chem_items WHERE item_key = ?").bind(itemKey).first();
     return jsonResp({ ok: true, item: normalizeChemItem(row), control_line });
   }
@@ -3696,7 +3838,7 @@ async function handleChemApi(request, env, ctx, url, p) {
       const so = uniq[i].sort_order === null ? (i + 1) : uniq[i].sort_order;
       await env.DB.prepare("UPDATE chem_items SET sort_order = ? WHERE item_key = ?").bind(so, uniq[i].key).run();
     }
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     const res = await env.DB.prepare("SELECT * FROM chem_items WHERE tank_key = ? ORDER BY CASE WHEN sort_order IS NULL THEN 1 ELSE 0 END ASC, sort_order ASC, item_key ASC").bind(tankKey).all();
     const items = ((res && res.results) || []).map(normalizeChemItem).filter(Boolean);
     return jsonResp({ ok: true, updated: uniq.length, tank_key: tankKey, items });
@@ -3750,7 +3892,7 @@ async function handleChemApi(request, env, ctx, url, p) {
         .bind(key, line_id, tankNo, tank_name, tank_volume_l, initial_bath_date, bath_cycle_days, max_partial_drain_pct, default_chemical, notes, group_name, now).run();
     }
     const row = await env.DB.prepare("SELECT * FROM chem_tanks WHERE tank_key = ?").bind(key).first();
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     return jsonResp({ ok: true, tank: normalizeChemTank(row), created: !cur });
   }
 
@@ -3799,7 +3941,7 @@ async function handleChemApi(request, env, ctx, url, p) {
       n++;
     }
     if (!n) return jsonResp({ ok: false, message: "저장할 수 있는 분석값이 없습니다" }, 400);
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     try {
       if (auditBatch.length && auditBatch.length <= 20) { for (const a of auditBatch) await recordAudit(env, request, body, a); }
       else if (auditBatch.length > 20) await recordAudit(env, request, body, { action: "update", target: "chem_analysis", targetId: "batch", summary: "약품 분석값 " + auditBatch.length + "건 저장", before: null, after: null });
@@ -4007,7 +4149,7 @@ async function handleChemApi(request, env, ctx, url, p) {
     }
 
     const touched = out.tanks + out.items + out.analyses + out.events;
-    if (touched > 0) await bumpSyncRev(env);
+    if (touched > 0) await bumpSyncRev(env, ["chem"]);
     if (hasDiff || oosList.length) {
       // 2026-12-29.10: 삭제 후보(missing)는 지우지 않고 계속 남으므로, 마지막으로 알린 집합과 같으면 다시 알리지 않는다(KV 서명)
       let realMissing = diff.missing;
@@ -4295,7 +4437,7 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
         .bind(work_date, line, name, in_time, raw_out_time, out_time, no_meal, leave_type, now, now).run();
     }
     const row = await env.DB.prepare("SELECT * FROM team_attendance WHERE work_date = ? AND name = ?").bind(work_date, name).first();
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["work"]);
     try {
       const bRec = cur ? normalizeAttendance(cur) : null;
       const aRec = normalizeAttendance(row);
@@ -4341,7 +4483,7 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
           .bind(ds, line || "", name, now, now).run();
       }
     }
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["work"]);
     const res = await env.DB.prepare("SELECT * FROM team_attendance WHERE name = ? AND work_date >= ? AND work_date <= ? ORDER BY work_date ASC").bind(name, start, end).all();
     const records = ((res && res.results) || []).map(normalizeAttendance).filter(Boolean);
     await recordAudit(env, request, body, { action: "update", target: "attendance", targetId: name + ":" + start + "~" + end, summary: "근퇴 " + name + " 휴가 " + start + "~" + end + " (" + dates.length + "일)", before: { kind: "attendance_range", name, start, end, rows: beforeRows }, after: { kind: "attendance_range", name, start, end, rows: records } });
@@ -4370,7 +4512,7 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
     } else {
       await env.DB.prepare("DELETE FROM attendance_special_weeks WHERE week_start = ?").bind(ws).run();
     }
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["work"]);
     const specialWeeks = await attReadSpecialWeeks(env);
     const row = await env.DB.prepare("SELECT * FROM attendance_special_weeks WHERE week_start = ?").bind(ws).first();
     const special = row ? { week_start: ws, limit_hours: Math.max(1, Number(row.limit_hours) || ATT_SPECIAL_LIMIT_HOURS), updated_by: String(row.updated_by || ""), updated_at: String(row.updated_at || "") } : null;
@@ -4392,7 +4534,7 @@ async function handleAttendanceApi(request, env, ctx, url, p) {
       if (!who || who !== String(cur.name || "")) return jsonResp({ ok: false, message: "본인 또는 관리자·라인장만 삭제할 수 있어요" }, 403);
     }
     await env.DB.prepare("DELETE FROM team_attendance WHERE id = ?").bind(id).run();
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["work"]);
     try { await recordAudit(env, request, null, { action: "delete", target: "attendance", targetId: id, summary: admAttendanceSummary(normalizeAttendance(cur), null), before: normalizeAttendance(cur), after: null }); } catch (e) {}
     return jsonResp({ ok: true, deleted: true, id });
   }
@@ -5860,32 +6002,23 @@ async function buildAdminTrends(env, params) {
   try { await ensureMesSchema(env); } catch (e) {}
   try { await ensureAttendanceSchema(env); } catch (e) {}
 
-  /* ---- MES: 일별 입고(수주) · 완료 (라인별) ---- */
+  /* ---- MES: 일별 입고(수주) · 완료 (라인별) — 2027-01-01.8: 공유 롤업(loadMesRollup) 재사용 (요청당 mes_sales_rows read 0) ---- */
+  const roll = await loadMesRollup(env);
+  const rollDays = (roll && roll.days) || [];
   const intake = new Map(), complete = new Map();
-  try {
-    const r = await env.DB.prepare("SELECT order_date AS d, line_id, COUNT(*) AS c FROM mes_sales_rows WHERE order_date >= ? AND order_date <= ? GROUP BY order_date, line_id").bind(from, to).all();
-    for (const x of ((r && r.results) || [])) {
-      const d = String(x.d || ""); if (!d) continue;
-      const m = intake.get(d) || admBlankLineCounts();
-      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
-      m[lid] += Number(x.c) || 0; intake.set(d, m);
+  {
+    for (const g of rollDays) {
+      const od = g[0], cd = g[1], lid = g[2], cnt = g[3];
+      if (od && od >= from && od <= to) { const m = intake.get(od) || admBlankLineCounts(); m[lid] += cnt; intake.set(od, m); }
+      if (cd && cd >= from && cd <= to) { const m = complete.get(cd) || admBlankLineCounts(); m[lid] += cnt; complete.set(cd, m); }
     }
-    const r2 = await env.DB.prepare("SELECT completion_date AS d, line_id, COUNT(*) AS c FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? GROUP BY completion_date, line_id").bind(from, to).all();
-    for (const x of ((r2 && r2.results) || [])) {
-      const d = String(x.d || ""); if (!d) continue;
-      const m = complete.get(d) || admBlankLineCounts();
-      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
-      m[lid] += Number(x.c) || 0; complete.set(d, m);
-    }
-  } catch (e) {}
+  }
   const mesBaselineAt = async (cut) => {
     const o = admBlankLineCounts(), c = admBlankLineCounts();
-    try {
-      const r = await env.DB.prepare("SELECT line_id, COUNT(*) AS c FROM mes_sales_rows WHERE order_date <> '' AND order_date < ? GROUP BY line_id").bind(cut).all();
-      for (const x of ((r && r.results) || [])) { const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other"); o[lid] += Number(x.c) || 0; }
-      const r2 = await env.DB.prepare("SELECT line_id, COUNT(*) AS c FROM mes_sales_rows WHERE completion_date <> '' AND completion_date < ? GROUP BY line_id").bind(cut).all();
-      for (const x of ((r2 && r2.results) || [])) { const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other"); c[lid] += Number(x.c) || 0; }
-    } catch (e) {}
+    for (const g of rollDays) {
+      if (g[0] && g[0] < cut) o[g[2]] += g[3];
+      if (g[1] && g[1] < cut) c[g[2]] += g[3];
+    }
     return { order: o, complete: c };
   };
   const baseFrom = await mesBaselineAt(from);
@@ -5928,9 +6061,9 @@ async function buildAdminTrends(env, params) {
     silver: { intake: prevIntake.silver, complete: prevComplete.silver, wip: prevWip.silver },
     electroless: { intake: prevIntake.electroless, complete: prevComplete.electroless, wip: prevWip.electroless },
   };
-  // 2027-01-01.5: 실적 최신일 — 일별 공정 현황 표 안내("실적 최신일: YYYY-MM-DD")용
+  // 2027-01-01.5: 실적 최신일 — 일별 공정 현황 표 안내("실적 최신일: YYYY-MM-DD")용 (공유 롤업에서 최대 완료일)
   let mesLatest = "";
-  try { const rmL = await env.DB.prepare("SELECT MAX(completion_date) AS d FROM mes_sales_rows").first(); mesLatest = (rmL && rmL.d) ? String(rmL.d) : ""; } catch (e) {}
+  for (const g of rollDays) { if (g[1] > mesLatest) mesLatest = g[1]; }
   const process = {
     stages: ADM_PROCESS_STAGES, stageAvailable: false, stageNote: "MES 공정 진행 연동 대기",
     mesLatest: mesLatest,
@@ -5939,15 +6072,13 @@ async function buildAdminTrends(env, params) {
 
   /* ---- ② 수주금액 (은도금 · 무전해 · 4팀 전체) ---- */
   const oaMap = new Map();
-  try {
-    const r = await env.DB.prepare("SELECT order_date AS d, line_id, SUM(amount) AS amt FROM mes_sales_rows WHERE order_date >= ? AND order_date <= ? GROUP BY order_date, line_id").bind(from, to).all();
-    for (const x of ((r && r.results) || [])) {
-      const d = String(x.d || ""); if (!d) continue;
+  {
+    for (const g of rollDays) {
+      const d = g[0]; if (!d || d < from || d > to) continue;
       const m = oaMap.get(d) || { silver: 0, electroless: 0, other: 0 };
-      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
-      m[lid] += Number(x.amt) || 0; oaMap.set(d, m);
+      m[g[2]] += g[4]; oaMap.set(d, m);
     }
-  } catch (e) {}
+  }
   const oaSeries = dates.map((d) => {
     const m = oaMap.get(d) || { silver: 0, electroless: 0, other: 0 };
     return { date: d, silver: Math.round(m.silver), electroless: Math.round(m.electroless), total: Math.round(m.silver + m.electroless + m.other) };
@@ -5963,15 +6094,13 @@ async function buildAdminTrends(env, params) {
 
   /* ---- ③ 리드 타임 (L/T, 일) — 완료일 - 수주일 (음수·무효 날짜 제외) ---- */
   const ltMap = new Map();
-  try {
-    const r = await env.DB.prepare("SELECT completion_date AS d, line_id, SUM(julianday(completion_date) - julianday(order_date)) AS sd, COUNT(*) AS c FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? AND completion_date <> '' AND order_date <> '' AND julianday(order_date) IS NOT NULL AND julianday(completion_date) IS NOT NULL AND julianday(completion_date) >= julianday(order_date) GROUP BY completion_date, line_id").bind(from, to).all();
-    for (const x of ((r && r.results) || [])) {
-      const d = String(x.d || ""); if (!d) continue;
+  {
+    for (const g of rollDays) {
+      const d = g[1]; if (!d || d < from || d > to) continue;
       const m = ltMap.get(d) || { silver: { sd: 0, c: 0 }, electroless: { sd: 0, c: 0 }, other: { sd: 0, c: 0 } };
-      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
-      m[lid].sd += Number(x.sd) || 0; m[lid].c += Number(x.c) || 0; ltMap.set(d, m);
+      m[g[2]].sd += g[6]; m[g[2]].c += g[7]; ltMap.set(d, m);
     }
-  } catch (e) {}
+  }
   const ltAcc = { silver: { sd: 0, c: 0 }, electroless: { sd: 0, c: 0 }, total: { sd: 0, c: 0 } };
   const ltSeries = dates.map((d) => {
     const m = ltMap.get(d) || { silver: { sd: 0, c: 0 }, electroless: { sd: 0, c: 0 }, other: { sd: 0, c: 0 } };
@@ -6081,15 +6210,13 @@ async function buildAdminTrends(env, params) {
 
   /* ⑥ M/H (원/h) — 완료금액 ÷ 근무시간 (용역시간 포함/제외) · 0시간이면 null */
   const amtMap = new Map();
-  try {
-    const r = await env.DB.prepare("SELECT completion_date AS d, line_id, SUM(amount) AS amt FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? GROUP BY completion_date, line_id").bind(from, to).all();
-    for (const x of ((r && r.results) || [])) {
-      const d = String(x.d || ""); if (!d) continue;
+  {
+    for (const g of rollDays) {
+      const d = g[1]; if (!d || d < from || d > to) continue;
       const m = amtMap.get(d) || { silver: 0, electroless: 0, other: 0 };
-      const lid = x.line_id === "silver" ? "silver" : (x.line_id === "electroless" ? "electroless" : "other");
-      m[lid] += Number(x.amt) || 0; amtMap.set(d, m);
+      m[g[2]] += g[4]; amtMap.set(d, m);
     }
-  } catch (e) {}
+  }
   const mhRate = (amt, hrs) => (hrs > 0 ? Math.round(amt / hrs) : null);
   const mhAcc = { silver: { amt: 0, h: 0, hNo: 0 }, electroless: { amt: 0, h: 0, hNo: 0 }, total: { amt: 0, h: 0, hNo: 0 } };
   const mhSeries = dates.map((d) => {
@@ -6338,7 +6465,7 @@ async function handleGwAttendanceImport(request, env, body) {
     await mesMetaSet(env, "gw_batch", batchId);
   } catch (e) {}
   await gwInsertSyncLog(env, "gw_attendance", upserted, from, to, client, batchId);
-  try { await bumpSyncRev(env); } catch (e) {}
+  try { await bumpSyncRev(env, ["work"]); } catch (e) {}
   return jsonResp({ ok: true, upserted, skipped, rowCount, from, to, months, batchId });
 }
 
@@ -6494,7 +6621,7 @@ async function handleSolutionImport(request, env, body) {
     }
   }
   if (out.tanks + out.items + out.analyses > 0) {
-    await bumpSyncRev(env);
+    await bumpSyncRev(env, ["chem"]);
     await gwInsertSyncLog(env, "solution_import", out.analyses, "", "", cleanStr(b.client, 40) || "cmts", label + (b.capturedAt ? " " + String(b.capturedAt).slice(0, 24) : ""));
   }
   return jsonResp(Object.assign({ ok: true, datasetLabel: label, capturedAt: cleanStr(b.capturedAt, 40) }, out));
@@ -6544,8 +6671,10 @@ async function buildSyncBundle(env, url) {
     const meta = await mesMetaAll(env);
     const mesOut = { meta, rowCount: 0, minOrderDate: "", maxOrderDate: "", maxCompletionDate: "", latestCompletion: "" };
     try {
-      const r = await env.DB.prepare("SELECT COUNT(*) AS c, MIN(order_date) AS mn, MAX(order_date) AS mx, MAX(completion_date) AS mc FROM mes_sales_rows").first();
-      if (r) { mesOut.rowCount = Number(r.c) || 0; mesOut.minOrderDate = String(r.mn || ""); mesOut.maxOrderDate = String(r.mx || ""); mesOut.maxCompletionDate = String(r.mc || ""); mesOut.latestCompletion = String(r.mc || ""); }
+      /* 2027-01-01.8: mes_sales_rows 풀스캔 대신 공유 롤업의 통계를 쓴다 (캐시 히트 시 read 0) */
+      const roll = await loadMesRollup(env);
+      const st = (roll && roll.stat) || { rowCount: 0, minOrderDate: "", maxOrderDate: "", maxCompletionDate: "" };
+      mesOut.rowCount = Number(st.rowCount) || 0; mesOut.minOrderDate = String(st.minOrderDate || ""); mesOut.maxOrderDate = String(st.maxOrderDate || ""); mesOut.maxCompletionDate = String(st.maxCompletionDate || ""); mesOut.latestCompletion = String(st.maxCompletionDate || "");
     } catch (e) {}
     out.mes = mesOut;
   }
@@ -6902,6 +7031,42 @@ function mesAttLineId(line) {
 }
 function mesBlankDay() { return { silverAmount: 0, electrolessAmount: 0, silverAttMin: 0, electrolessAttMin: 0, teamAttMin: 0, silverLabor: 0, electrolessLabor: 0 }; }
 
+/* ---------- 2027-01-01.8: 공유 MES 롤업 — mes_sales_rows 를 통째로 읽는 유일한 지점 ----------
+   · SELECT ... GROUP BY order_date, completion_date, line_id 한 번 + 고객사 목록 한 번 = 데이터가 바뀔 때만 1회
+   · 결과(일별 셀)를 KV `t4cache:v1:mesroll` + isolate 메모리에 캐시(리비전 rev_mes) → 실적·그래프·동기화 번들·고객사 목록이 같은 1건을 재사용
+   · days 셀: [order_date, completion_date, line, count, amount, qty, ltSumDays, ltCount]  (line ∈ silver|electroless|other)
+   · LT(일)는 완료일·수주일이 모두 있고 완료일 >= 수주일인 행만 합산 — 기존 SQL `julianday(completion_date) - julianday(order_date)` 와 같은 조건 */
+async function loadMesRollup(env) {
+  return t4CachedObj(env, "mesroll", ["mes"], true, async () => {
+    try { await ensureMesSchema(env); } catch (e) {}
+    const days = [];
+    try {
+      const r = await env.DB.prepare("SELECT order_date AS od, completion_date AS cd, line_id AS ln, COUNT(*) AS c, COALESCE(SUM(amount), 0) AS amt, COALESCE(SUM(qty), 0) AS qty, COALESCE(SUM(CASE WHEN completion_date <> '' AND order_date <> '' AND julianday(order_date) IS NOT NULL AND julianday(completion_date) IS NOT NULL AND julianday(completion_date) >= julianday(order_date) THEN julianday(completion_date) - julianday(order_date) ELSE 0 END), 0) AS ltsd, COALESCE(SUM(CASE WHEN completion_date <> '' AND order_date <> '' AND julianday(order_date) IS NOT NULL AND julianday(completion_date) IS NOT NULL AND julianday(completion_date) >= julianday(order_date) THEN 1 ELSE 0 END), 0) AS ltc FROM mes_sales_rows GROUP BY order_date, completion_date, line_id ORDER BY order_date, completion_date, line_id").all();
+      for (const x of ((r && r.results) || [])) {
+        const ln = x.ln === "silver" ? "silver" : (x.ln === "electroless" ? "electroless" : "other");
+        days.push([String(x.od || ""), String(x.cd || ""), ln, Number(x.c) || 0, Number(x.amt) || 0, Number(x.qty) || 0, Number(x.ltsd) || 0, Number(x.ltc) || 0]);
+      }
+    } catch (e) {}
+    let customers = [];
+    try {
+      const rcu = await env.DB.prepare("SELECT customer, COUNT(*) AS cnt, MAX(order_date) AS lastDate FROM mes_sales_rows WHERE customer <> '' GROUP BY customer ORDER BY cnt DESC LIMIT 300").all();
+      customers = ((rcu && rcu.results) || []).map((r) => [String(r.customer || ""), Number(r.cnt) || 0, String(r.lastDate || "")]);
+    } catch (e) {}
+    let stat = { rowCount: 0, minOrderDate: "", maxOrderDate: "", maxCompletionDate: "" };
+    if (days.length) {
+      let cnt = 0, mn = null, mx = null, mc = null;
+      for (const g of days) {
+        cnt += g[3];
+        if (mn === null || g[0] < mn) mn = g[0];
+        if (mx === null || g[0] > mx) mx = g[0];
+        if (mc === null || g[1] > mc) mc = g[1];
+      }
+      stat = { rowCount: cnt, minOrderDate: mn || "", maxOrderDate: mx || "", maxCompletionDate: mc || "" };
+    }
+    return { v: 1, days, customers, stat };
+  });
+}
+
 async function buildMesOverview(env, yearRaw, dateRaw) {
   const today = kstDateStr();
   let year = Math.round(Number(yearRaw));
@@ -6910,33 +7075,26 @@ async function buildMesOverview(env, yearRaw, dateRaw) {
   let date = validDateStr(dateRaw) ? String(dateRaw) : "";
   const yb = mesYearBounds(year);
 
+  /* 2027-01-01.8: mes_sales_rows 는 공유 롤업으로만 읽는다 — 캐시 히트 시 이 API 의 mes_sales_rows read 0회 */
+  const roll = await loadMesRollup(env);
+  const days = (roll && roll.days) || [];
+
   // 기본 선택일: 오늘(같은 해) 또는 그 해 마지막 완료일, 없으면 오늘
   if (!date) {
+    const lim = year === curYear ? today : yb.to;
     let latest = "";
-    try {
-      // 선택한 연도 안에서만 최신 완료일을 찾는다(다른 해 날짜가 기본 선택일로 나오지 않게)
-      const q = year === curYear ? "SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ?" : "SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ?";
-      const row = year === curYear ? await env.DB.prepare(q).bind(yb.from, today).first() : await env.DB.prepare(q).bind(yb.from, yb.to).first();
-      latest = (row && row.d) ? String(row.d) : "";
-    } catch (e) { latest = ""; }
+    for (const g of days) { const d = g[1]; if (d && d >= yb.from && d <= lim && d > latest) latest = d; }
     date = latest || (year === curYear ? today : yb.to);
   }
 
   // 연간 월별 (수주일 기준 / 완료일 기준)
   const monOrder = {}, monComplete = {};
   for (let m = 1; m <= 12; m++) { monOrder[m] = mesEmptyLines(); monComplete[m] = mesEmptyLines(); }
-  try {
-    const r1 = await env.DB.prepare("SELECT substr(order_date,1,7) AS ym, line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE order_date >= ? AND order_date <= ? GROUP BY ym, line_id").bind(yb.from, yb.to).all();
-    for (const r of ((r1 && r1.results) || [])) {
-      const m = Number(String(r.ym || "").slice(5, 7));
-      if (m >= 1 && m <= 12) mesAddLineAgg(monOrder[m], r.line_id, "order", Number(r.amt) || 0, Number(r.cnt) || 0, Number(r.qty) || 0);
-    }
-    const r2 = await env.DB.prepare("SELECT substr(completion_date,1,7) AS ym, line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? GROUP BY ym, line_id").bind(yb.from, yb.to).all();
-    for (const r of ((r2 && r2.results) || [])) {
-      const m = Number(String(r.ym || "").slice(5, 7));
-      if (m >= 1 && m <= 12) mesAddLineAgg(monComplete[m], r.line_id, "complete", Number(r.amt) || 0, Number(r.cnt) || 0, Number(r.qty) || 0);
-    }
-  } catch (e) {}
+  for (const g of days) {
+    const od = g[0], cd = g[1], line = g[2], cnt = g[3], amt = g[4], qty = g[5];
+    if (od >= yb.from && od <= yb.to) { const m = Number(String(od).slice(5, 7)); if (m >= 1 && m <= 12) mesAddLineAgg(monOrder[m], line, "order", amt, cnt, qty); }
+    if (cd >= yb.from && cd <= yb.to) { const m = Number(String(cd).slice(5, 7)); if (m >= 1 && m <= 12) mesAddLineAgg(monComplete[m], line, "complete", amt, cnt, qty); }
+  }
 
   const combineLines = (mFrom, mTo) => {
     const out = mesEmptyLines();
@@ -6951,25 +7109,20 @@ async function buildMesOverview(env, yearRaw, dateRaw) {
 
   // 선택일 하루 집계 (수주일 = date · 완료일 = date)
   const dayLines = mesEmptyLines();
-  try {
-    const rd1 = await env.DB.prepare("SELECT line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE order_date = ? GROUP BY line_id").bind(date).all();
-    for (const r of ((rd1 && rd1.results) || [])) mesAddLineAgg(dayLines, r.line_id, "order", Number(r.amt) || 0, Number(r.cnt) || 0, Number(r.qty) || 0);
-    const rd2 = await env.DB.prepare("SELECT line_id, SUM(amount) AS amt, COUNT(*) AS cnt, SUM(qty) AS qty FROM mes_sales_rows WHERE completion_date = ? GROUP BY line_id").bind(date).all();
-    for (const r of ((rd2 && rd2.results) || [])) mesAddLineAgg(dayLines, r.line_id, "complete", Number(r.amt) || 0, Number(r.cnt) || 0, Number(r.qty) || 0);
-  } catch (e) {}
+  for (const g of days) {
+    if (g[0] === date) mesAddLineAgg(dayLines, g[2], "order", g[4], g[3], g[5]);
+    if (g[1] === date) mesAddLineAgg(dayLines, g[2], "complete", g[4], g[3], g[5]);
+  }
 
   // M/H용 일별 맵 (완료금액 · 근퇴 분 · 인력 시간)
   const dayMap = {};
   const ensureDay = (d) => (dayMap[d] || (dayMap[d] = mesBlankDay()));
-  try {
-    const rc = await env.DB.prepare("SELECT completion_date AS d, line_id, SUM(amount) AS amt FROM mes_sales_rows WHERE completion_date >= ? AND completion_date <= ? GROUP BY d, line_id").bind(yb.from, yb.to).all();
-    for (const r of ((rc && rc.results) || [])) {
-      const d = String(r.d || ""); if (!d) continue;
-      const x = ensureDay(d);
-      if (r.line_id === "silver") x.silverAmount += Number(r.amt) || 0;
-      else if (r.line_id === "electroless") x.electrolessAmount += Number(r.amt) || 0;
-    }
-  } catch (e) {}
+  for (const g of days) {
+    const d = g[1]; if (!d || d < yb.from || d > yb.to) continue;
+    const x = ensureDay(d);
+    if (g[2] === "silver") x.silverAmount += g[4];
+    else if (g[2] === "electroless") x.electrolessAmount += g[4];
+  }
   /* 2027-01-01.7: gw_work_hours(그룹웨어) 우선 → team_attendance 폴백 · 같은 (날짜, 이름) 중복 계상 금지 */
   try {
     const merged = await loadMergedWorkRows(env, yb.from, yb.to);
@@ -7022,23 +7175,13 @@ async function buildMesOverview(env, yearRaw, dateRaw) {
     });
   }
 
-  // meta + 커버리지
+  // meta + 커버리지 (커버리지·고객사는 공유 롤업에서 — mes_sales_rows 추가 조회 0)
   const meta = await mesMetaAll(env);
   let stat = { rowCount: 0, minOrderDate: "", maxOrderDate: "", maxCompletionDate: "" };
-  try {
-    const rs = await env.DB.prepare("SELECT COUNT(*) AS c, MIN(order_date) AS mn, MAX(order_date) AS mx, MAX(completion_date) AS mc FROM mes_sales_rows").first();
-    if (rs) stat = { rowCount: Number(rs.c) || 0, minOrderDate: String(rs.mn || ""), maxOrderDate: String(rs.mx || ""), maxCompletionDate: String(rs.mc || "") };
-  } catch (e) {}
-  let customers = [];
-  try {
-    const rcu = await env.DB.prepare("SELECT customer, COUNT(*) AS cnt, MAX(order_date) AS lastDate FROM mes_sales_rows WHERE customer <> '' GROUP BY customer ORDER BY cnt DESC LIMIT 300").all();
-    customers = ((rcu && rcu.results) || []).map((r) => ({ name: String(r.customer || ""), count: Number(r.cnt) || 0, lastDate: String(r.lastDate || "") }));
-  } catch (e) {}
+  if (roll && roll.stat) stat = Object.assign({}, roll.stat);
+  let customers = ((roll && roll.customers) || []).map((c) => ({ name: String(c[0] || ""), count: Number(c[1]) || 0, lastDate: String(c[2] || "") }));
   let latestDate = "";
-  try {
-    const rl2 = year === curYear ? await env.DB.prepare("SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date <= ?").bind(today).first() : await env.DB.prepare("SELECT MAX(completion_date) AS d FROM mes_sales_rows WHERE completion_date <= ?").bind(yb.to).first();
-    latestDate = (rl2 && rl2.d) ? String(rl2.d) : "";
-  } catch (e) {}
+  { const lim = year === curYear ? today : yb.to; let best = ""; for (const g of days) { const d = g[1]; if (d <= lim && d > best) best = d; } latestDate = best; }
 
   return {
     today, year, date, latestDate, curYear,
@@ -7189,6 +7332,8 @@ async function handleMesLaborPut(request, env, body) {
     await env.DB.prepare("INSERT INTO mes_labor_hours (work_date, line_id, hours, headcount, note, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(work_date, line_id) DO UPDATE SET hours = excluded.hours, headcount = excluded.headcount, note = excluded.note, updated_at = excluded.updated_at").bind(work_date, line_id, mesRound(hours, 2), headcount, note, now).run();
   } catch (e) { return jsonResp({ ok: false, message: "인력 사용 시간을 저장하지 못했어요" }, 500); }
   try { await recordAudit(env, request, body, { target: "mes_labor", action: "update", who: "관리자", before: null, after: { work_date, line_id, hours: mesRound(hours, 2), headcount, note }, summary: work_date + " " + (MES_LINE_LABEL[line_id] || line_id) + " 인력 " + mesRound(hours, 2) + "h" }); } catch (e) {}
+  /* 2027-01-01.8: 인력 시간 변경 → 실적/그래프/인력 캐시 즉시 무효화 */
+  try { await bumpSyncRev(env, ["labor"]); } catch (e) {}
   return jsonResp({ ok: true, row: { workDate: work_date, lineId: line_id, hours: mesRound(hours, 2), headcount, note, updatedAt: now } });
 }
 async function handleMesLaborDelete(request, env, url, body) {
@@ -7199,6 +7344,7 @@ async function handleMesLaborDelete(request, env, url, body) {
     const r = await env.DB.prepare("DELETE FROM mes_labor_hours WHERE work_date = ? AND line_id = ?").bind(work_date, line_id).run();
     const changes = Number(r && r.meta && r.meta.changes) || 0;
     if (changes) { try { await recordAudit(env, request, body, { target: "mes_labor", action: "delete", who: "관리자", before: { work_date, line_id }, after: null, summary: work_date + " " + (MES_LINE_LABEL[line_id] || line_id) + " 인력 기록 삭제" }); } catch (e) {} }
+    if (changes) { try { await bumpSyncRev(env, ["labor"]); } catch (e) {} }
     return jsonResp({ ok: true, deleted: changes, work_date, line_id });
   } catch (e) { return jsonResp({ ok: false, message: "삭제하지 못했어요" }, 500); }
 }
@@ -7376,6 +7522,7 @@ async function buildMesPull(env, body) {
     await mesMetaSet(env, "last_from", from); await mesMetaSet(env, "last_to", to);
     await mesMetaSet(env, "last_status", failedChunk ? "partial" : "ok");
     await mesMetaSet(env, "last_error", failedChunk ? ((failedChunk.code + " " + failedChunk.msg).slice(0, 200)) : "");
+    if (upserted > 0) { try { await bumpSyncRev(env, ["mes"]); } catch (e) {} }
     return Object.assign(status, { ok: true, from, to, chunks: chunks.length, pulled, upserted, failedChunk, notFound });
   } catch (e) {
     await mesMetaSet(env, "last_status", "error"); await mesMetaSet(env, "last_error", String((e && e.message) || e).slice(0, 200));
@@ -7417,6 +7564,8 @@ async function handleMesImport(request, env, body) {
       if (t) await mesMetaSet(env, "last_to", t);
     } catch (e) {}
     await gwInsertSyncLog(env, "mes_import", up, "", "", cleanStr(body && body.client, 40) || "cmts", "");
+    /* 2027-01-01.8: MES 적재 → 공유 롤업·실적/그래프/요약 캐시 즉시 무효화 */
+    try { await bumpSyncRev(env, ["mes"]); } catch (e) {}
     let stat = { rowCount: 0, maxOrderDate: "", maxCompletionDate: "" };
     try {
       const rs = await env.DB.prepare("SELECT COUNT(*) AS c, MAX(order_date) AS mx, MAX(completion_date) AS mc FROM mes_sales_rows").first();
@@ -7803,7 +7952,7 @@ export default {
         silver_default_rows: Math.min(50, Math.max(1, Math.round(Number(body.silver_default_rows) || 10)))
       };
       if (env.CMTS_DATA) await env.CMTS_DATA.put("settings", JSON.stringify(settings));
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, []);
       return jsonResp({ ok: true, settings });
     }
 
@@ -7920,7 +8069,7 @@ export default {
       //    관리자·라인장(role === 'admin' | 'lead' · 현재 2대)에게 즉시 Web Push 를 보낸다 (1라인 확정 → 확정/미확정 함께 · 양라인 확정 → 둘 다 확정으로 재알림 · 재확정 시 최신 값으로 재발송).
       if (env.CMTS_DATA && (silverList.length || docTouched)) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
       if (env.CMTS_DATA && (elList.length || docTouched)) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, ["lb"]);
       const todayK = kstDateStr();
       const confirmLine = (body.confirm === "silver" || body.confirm === "electroless") ? body.confirm : "";
       let confirmState = null, confirmPush = null, confirmAuditSummary = "";
@@ -8001,7 +8150,7 @@ export default {
         el.records = recs;
         recalcEl(el);
         if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
-        await bumpSyncRev(env);
+        await bumpSyncRev(env, ["lb"]);
         // 2026-12-30.2: 무전해 저장은 푸시 알림 없음 — 저장 시 알림은 로딩바 페이지 저장 버튼(PUT /api/loading-bars 수동)으로만 제한
         return jsonResp({ ok: true, electroless: el, saved: 1, mode: "set" });
       }
@@ -8067,7 +8216,7 @@ export default {
       el.records = recs;
       recalcEl(el);
       if (env.CMTS_DATA) await env.CMTS_DATA.put("electroless", JSON.stringify(el));
-      await bumpSyncRev(env);
+      await bumpSyncRev(env, ["lb"]);
       // 2026-12-30.2: 무전해 저장은 푸시 알림 없음 — 저장 시 알림은 로딩바 페이지 저장 버튼(PUT /api/loading-bars 수동)으로만 제한
       return jsonResp({ ok: true, electroless: el });
     }
@@ -8122,7 +8271,7 @@ export default {
       if (request.method === "PUT" && validItems.length === 0) {
         ag.days = days.filter(d => d.date !== dateStr);
         if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
-        const drev = await bumpSyncRev(env);
+        const drev = await bumpSyncRev(env, ["lb"]);
         return jsonResp({ ok: true, silver: ag, added: 0, rev: (drev && drev.rev) ? drev.rev : undefined });
       }
       if (!dayObj) {
@@ -8179,7 +8328,7 @@ export default {
 
       ag.days = days;
       if (env.CMTS_DATA) await env.CMTS_DATA.put("silver", JSON.stringify(ag));
-      const srev = await bumpSyncRev(env);
+      const srev = await bumpSyncRev(env, ["lb"]);
       // 2026-12-30.2: 은도금 Ah 저장은 자동 저장이든 수동 저장 버튼이든 푸시 알림 0건 — 저장 알림은 로딩바 페이지 저장 버튼으로만
       // 2026-12-30.16: 저장 후 서버 rev 를 같이 돌려준다 — 클라이언트가 바로 반영해 초안·동기화 판정이 정확해진다
       return jsonResp({ ok: true, silver: ag, added: validItems.length, rev: (srev && srev.rev) ? srev.rev : undefined });
@@ -8660,8 +8809,14 @@ export default {
     if (p === "/api/admin/trends" && request.method === "GET") {
       if (!(await requireRoleOrAdmin(request, env, null, "admin-charts")).ok) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
-      const admTrends = await buildAdminTrends(env, url.searchParams);
-      return jsonResp(Object.assign({ ok: true }, admTrends));
+      /* 2027-01-01.8: 기간·기준일·도메인 리비전 기준 캐시(메모리 + KV) — 히트 시 D1 대용량 read 0 */
+      const tMode = String(url.searchParams.get("mode") || url.searchParams.get("range") || "").trim().toLowerCase();
+      const tAnchor = String(url.searchParams.get("anchor") || "").trim();
+      const trendsBody = await t4CachedBody(env, "trends", "#" + tMode + "|" + tAnchor, ["mes", "work", "labor", "lb", "plate"], async () => {
+        const admTrends = await buildAdminTrends(env, url.searchParams);
+        return JSON.stringify(Object.assign({ ok: true }, admTrends));
+      });
+      return new Response(trendsBody, { status: 200, headers: T4_JSON_HEADERS });
     }
     if (p === "/api/admin/audit" && request.method === "GET") {
       if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
@@ -8748,8 +8903,14 @@ export default {
       if (!(await ensureMesSchema(env))) return jsonResp({ ok: false, message: "실적 저장소를 사용할 수 없어요" }, 503);
 
       if (p === "/api/admin/mes/overview" && request.method === "GET") {
-        const ov = await buildMesOverview(env, url.searchParams.get("year"), url.searchParams.get("date"));
-        return jsonResp(Object.assign({ ok: true }, ov));
+        /* 2027-01-01.8: 연도·선택일·도메인 리비전 기준 캐시 — 히트 시 mes_sales_rows read 0 */
+        const ovY = url.searchParams.get("year") || "";
+        const ovD = url.searchParams.get("date") || "";
+        const ovBody = await t4CachedBody(env, "overview", "#" + ovY + "|" + ovD, ["mes", "work", "labor"], async () => {
+          const ov = await buildMesOverview(env, url.searchParams.get("year"), url.searchParams.get("date"));
+          return JSON.stringify(Object.assign({ ok: true }, ov));
+        });
+        return new Response(ovBody, { status: 200, headers: T4_JSON_HEADERS });
       }
       if (p === "/api/admin/mes/lookup" && request.method === "GET") {
         return jsonResp(Object.assign({ ok: true }, await buildMesLookup(env, url.searchParams.get("q") || url.searchParams.get("barcode") || "")));
@@ -8758,10 +8919,14 @@ export default {
         const q = cleanStr(url.searchParams.get("q"), 40).toUpperCase();
         let rows = [];
         try {
-          const r = q
-            ? await env.DB.prepare("SELECT customer, COUNT(*) AS cnt, MAX(order_date) AS lastDate FROM mes_sales_rows WHERE customer <> '' AND upper(customer) LIKE ? ESCAPE '\\' ORDER BY cnt DESC LIMIT 30").bind("%" + escapeLike(q) + "%").all()
-            : await env.DB.prepare("SELECT customer, COUNT(*) AS cnt, MAX(order_date) AS lastDate FROM mes_sales_rows WHERE customer <> '' GROUP BY customer ORDER BY cnt DESC LIMIT 300").all();
-          rows = ((r && r.results) || []).map((x) => ({ name: String(x.customer || ""), count: Number(x.cnt) || 0, lastDate: String(x.lastDate || "") }));
+          if (!q) {
+            /* 2027-01-01.8: 검색어 없는 전체 목록은 공유 롤업의 고객사 집계 그대로 (mes_sales_rows 재스캔 0) */
+            const roll = await loadMesRollup(env);
+            rows = ((roll && roll.customers) || []).map((x) => ({ name: String(x[0] || ""), count: Number(x[1]) || 0, lastDate: String(x[2] || "") }));
+          } else {
+            const r = await env.DB.prepare("SELECT customer, COUNT(*) AS cnt, MAX(order_date) AS lastDate FROM mes_sales_rows WHERE customer <> '' AND upper(customer) LIKE ? ESCAPE '\\' ORDER BY cnt DESC LIMIT 30").bind("%" + escapeLike(q) + "%").all();
+            rows = ((r && r.results) || []).map((x) => ({ name: String(x.customer || ""), count: Number(x.cnt) || 0, lastDate: String(x.lastDate || "") }));
+          }
         } catch (e) {}
         return jsonResp({ ok: true, customers: rows });
       }
@@ -8769,7 +8934,13 @@ export default {
         return jsonResp(Object.assign({ ok: true }, await buildMesCustomer(env, url.searchParams.get("name") || "", url.searchParams.get("from") || "", url.searchParams.get("to") || "")));
       }
       if (p === "/api/admin/mes/labor" && request.method === "GET") {
-        return jsonResp(Object.assign({ ok: true }, await buildMesLabor(env, url.searchParams.get("year"))));
+        /* 2027-01-01.8: 연도·도메인 리비전 기준 캐시(메모리 + KV) */
+        const lbY = url.searchParams.get("year") || "";
+        const lbBody = await t4CachedBody(env, "labor", "#" + lbY, ["work", "labor"], async () => {
+          const lb = await buildMesLabor(env, url.searchParams.get("year"));
+          return JSON.stringify(Object.assign({ ok: true }, lb));
+        });
+        return new Response(lbBody, { status: 200, headers: T4_JSON_HEADERS });
       }
       if (p === "/api/admin/mes/labor" && (request.method === "PUT" || request.method === "POST")) {
         const body = await request.json().catch(() => ({}));
@@ -8835,4 +9006,4 @@ export default {
 };
 
 // 2026-12-29.18: 단일 규격 판정 함수 (단위 테스트에서 직접 검증 · 프론트 chemSpecStatus 와 동일 규칙)
-export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay, mesLineFromPlating, mesRowKeyOf, mesExtractBarcodeKeys, mesNormSalesRow, admCalRange, admShiftAnchor, menuVisibilityDefaults, normalizeMenuVisibility, gwWorkMinutesBetween, gwLineIdOf, gwNormTime, solNormDate, solParseRange, mesAssignDupSeq };
+export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay, mesLineFromPlating, mesRowKeyOf, mesExtractBarcodeKeys, mesNormSalesRow, admCalRange, admShiftAnchor, menuVisibilityDefaults, normalizeMenuVisibility, gwWorkMinutesBetween, gwLineIdOf, gwNormTime, solNormDate, solParseRange, mesAssignDupSeq, bumpSyncRev, t4CacheClearMem };
