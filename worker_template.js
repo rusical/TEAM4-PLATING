@@ -16,8 +16,8 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2027-01-01.7: CMTS 실시간 연동 — 그룹웨어 근무시간(gw_work_hours) 반영 · 동기화 API(X-Sync-Key) · 용액 가져오기 · M/H 근무시간 우선순위 · 요약 로딩바 parts 문구 제거
 // 2027-01-01.8: D1 읽기 최적화 — 공유 MES 롤업(mes_sales_rows 1회 스캔) · 도메인 리비전(rev_mes/rev_work/rev_labor/rev_lb/rev_plate/rev_chem/rev_all) · 메모리+KV 캐시(실적·그래프·인력) · 캐시 히트 시 mes_sales_rows read 0
 // 2027-01-01.9: 신규 메뉴(요약·그래프·연차·실적·인력 달력·메뉴 공개 설정) UI 전수 검토 — iOS Safari 날짜 입력칸 폭 가드(appearance:none 전역) · 은판 막대 라벨 솎아내기 · 한글 단어 줄바꿈 · 터치 영역 보강 (index.html 만 변경 · sw 캐시/푸시 로직 변경 없음)
-const TEAM4_VERSION = "2027-01-01.9";
-const TEAM4_UPDATE_NOTE = "신규 메뉴 UI 전수 검토 — 연차 모달 날짜 입력칸 등 모바일·iOS 폭·정렬 일괄 수정";
+const TEAM4_VERSION = "2027-01-02.1";
+const TEAM4_UPDATE_NOTE = "오로라 글래스 OS 적용 — 전 메뉴·도크·모달 유리 테마 통일 · 소프트 글래스 2D 아이콘 · 그래프 3D 다층 볼륨 채움";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
