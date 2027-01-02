@@ -21,8 +21,9 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2027-01-02.12: 좌상단 브랜드 로고·글자 비율 정렬 및 연결 상태 점 표시 수정 — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.12)
 // 2027-01-02.13: 로딩바 아이콘 교체(진행 슬라이더 바) — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.13)
 // 2027-01-02.14: CMTS [수신] MES 과거데이터 API — sync/bundle 에 mes_labor_hours 전체(2025~2026) 포함 · GET /api/admin/sync/sales 로 mes_sales_rows 전체(2025~2026) 페이지 내보내기(연도·limit·offset · 리비전 캐시 · X-Sync-Key) — worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.14)
-const TEAM4_VERSION = "2027-01-02.14";
-const TEAM4_UPDATE_NOTE = "CMTS 수신용 MES 과거데이터 — 수주 2025~2026 전체 페이지 내보내기 · 인력 사용 시간 포함";
+// 2027-01-02.15: 요약 페이지 약품 이탈 카드 점멸 복구 — 색만 칠하고 opacity 를 낮추던 admSpecPulse(오로라 글래스 backdrop-filter 카드 안에서 iOS Safari 에서 멈춤) → opacity 대신 칩 배경·테두리·글로우 + 카드 테두리/링 1.2s 점멸(초과 빨강 #dc2626/#f87171 · 이하 파랑 #2563eb/#60a5fa) — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.15)
+const TEAM4_VERSION = "2027-01-02.15";
+const TEAM4_UPDATE_NOTE = "요약 페이지 약품 이탈 카드 점멸 복구";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;

@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-02.14">
+<meta name="team4-version" content="2027-01-02.15">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -2178,14 +2178,57 @@ body.chem-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-callo
 .adm-list-line{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;padding:3px 0;border-top:1px dashed var(--line);}
 .adm-list-line:first-of-type{border-top:none;}
 .adm-list-line .v{font-weight:800;color:var(--danger-ink);white-space:nowrap;}
-/* 2027-01-01.6: 약품 이탈 — 규격 초과(▲ high)=선명한 빨강 · 규격 이하(▼ low)=선명한 파랑 + 점멸(admSpecPulse) */
-@keyframes admSpecPulse{0%,100%{opacity:1;}50%{opacity:.35;}}
-.adm-list-line .v.adm-spec.high{color:#dc2626;animation:admSpecPulse 1.2s ease-in-out infinite;}
-.adm-list-line .v.adm-spec.low{color:#2563eb;animation:admSpecPulse 1.2s ease-in-out infinite;}
-.adm-list-line .v.adm-spec::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle;background:currentColor;}
-:root[data-theme="dark"] .adm-list-line .v.adm-spec.high{color:#f87171;}
-:root[data-theme="dark"] .adm-list-line .v.adm-spec.low{color:#60a5fa;}
-@media (prefers-reduced-motion: reduce){ .adm-list-line .v.adm-spec.high,.adm-list-line .v.adm-spec.low{animation:none;} }
+/* 2027-01-02.15: 약품 이탈 점멸 복구 — 초과(▲ high)=빨강 #dc2626/#f87171 · 이하(▼ low)=파랑 #2563eb/#60a5fa
+   · 2027-01-02.1 오로라 글래스가 .adm-kpi 카드를 backdrop-filter 유리 합성 레이어로 바꾸면서 자식 opacity 점멸이 iOS Safari 에서 멈췄고,
+     유리 위 opacity .35 는 글자가 사라지는 것으로 보였다 → opacity 대신 칩 배경·테두리·글로우(페인트 속성)를 1.2s 호흡,
+     글자색은 점멸 중에도 항상 100% 선명한 원색 유지 · 카드 자체도 같은 색 테두리·링으로 1.2s 호흡 */
+.adm-list-line .v.adm-spec{
+  --spec:#dc2626; --spec-a:rgba(220,38,38,.26); --spec-b:rgba(220,38,38,.05);
+  --spec-line-a:rgba(220,38,38,.72); --spec-line-b:rgba(220,38,38,.26);
+  --spec-glow:rgba(220,38,38,.62); --spec-glow-0:rgba(220,38,38,0);
+  display:inline-flex;align-items:center;gap:4px;padding:1px 7px 1px 5px;border-radius:8px;border:1px solid var(--spec-line-b);
+  background-color:var(--spec-a);color:var(--spec);font-variant-numeric:tabular-nums;flex:0 0 auto;
+  animation:admSpecPulse 1.2s ease-in-out infinite;
+}
+.adm-list-line .v.adm-spec.low{
+  --spec:#2563eb; --spec-a:rgba(37,99,235,.24); --spec-b:rgba(37,99,235,.05);
+  --spec-line-a:rgba(37,99,235,.72); --spec-line-b:rgba(37,99,235,.26);
+  --spec-glow:rgba(37,99,235,.58); --spec-glow-0:rgba(37,99,235,0);
+}
+:root[data-theme="dark"] .adm-list-line .v.adm-spec.high{
+  --spec:#f87171; --spec-a:rgba(248,113,113,.28); --spec-b:rgba(248,113,113,.06);
+  --spec-line-a:rgba(248,113,113,.82); --spec-line-b:rgba(248,113,113,.30);
+  --spec-glow:rgba(248,113,113,.58); --spec-glow-0:rgba(248,113,113,0);
+}
+:root[data-theme="dark"] .adm-list-line .v.adm-spec.low{
+  --spec:#60a5fa; --spec-a:rgba(96,165,250,.28); --spec-b:rgba(96,165,250,.06);
+  --spec-line-a:rgba(96,165,250,.82); --spec-line-b:rgba(96,165,250,.30);
+  --spec-glow:rgba(96,165,250,.58); --spec-glow-0:rgba(96,165,250,0);
+}
+@keyframes admSpecPulse{
+  0%,100%{background-color:var(--spec-a);border-color:var(--spec-line-a);box-shadow:0 0 10px -1px var(--spec-glow), inset 0 0 0 1px var(--spec-glow);}
+  50%{background-color:var(--spec-b);border-color:var(--spec-line-b);box-shadow:0 0 0 0 var(--spec-glow-0), inset 0 0 0 1px var(--spec-glow-0);}
+}
+.adm-list-line .v.adm-spec::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:currentColor;animation:admSpecDot 1.2s ease-in-out infinite;}
+@keyframes admSpecDot{
+  0%,100%{transform:scale(1.12);box-shadow:0 0 0 3px var(--spec-a);}
+  50%{transform:scale(.86);box-shadow:0 0 0 0 var(--spec-glow-0);}
+}
+/* 2027-01-02.15: 약품 이탈 카드 자체(초과가 하나라도 있으면 빨강 · 이하만 있으면 파랑)도 1.2s 호흡.
+   오로라 유리의 !important box-shadow·background 와 충돌하지 않도록 ::after 링만 애니메이션한다. */
+.adm-kpi.adm-chem-pulse{position:relative;--chem-ring:rgba(220,38,38,.60);--chem-ring-0:rgba(220,38,38,0);}
+.adm-kpi.adm-chem-pulse.adm-chem-lo{--chem-ring:rgba(37,99,235,.58);--chem-ring-0:rgba(37,99,235,0);}
+:root[data-theme="dark"] .adm-kpi.adm-chem-pulse.adm-chem-hi{--chem-ring:rgba(248,113,113,.58);--chem-ring-0:rgba(248,113,113,0);}
+:root[data-theme="dark"] .adm-kpi.adm-chem-pulse.adm-chem-lo{--chem-ring:rgba(96,165,250,.58);--chem-ring-0:rgba(96,165,250,0);}
+.adm-kpi.adm-chem-pulse::after{content:'';position:absolute;inset:-1px;border-radius:inherit;border:1.5px solid var(--chem-ring);box-shadow:0 0 14px -2px var(--chem-ring);pointer-events:none;animation:admChemCardPulse 1.2s ease-in-out infinite;}
+@keyframes admChemCardPulse{
+  0%,100%{border-color:var(--chem-ring);box-shadow:0 0 14px -2px var(--chem-ring);}
+  50%{border-color:var(--chem-ring-0);box-shadow:0 0 0 0 var(--chem-ring-0);}
+}
+@media (prefers-reduced-motion: reduce){
+  .adm-list-line .v.adm-spec,.adm-list-line .v.adm-spec::before,.adm-kpi.adm-chem-pulse::after{animation:none;}
+  .adm-list-line .v.adm-spec{background-color:var(--spec-a);border-color:var(--spec-line-a);}
+}
 /* 2027-01-01.6: 미확인 알림 카드 — 공지 · 팀 채팅 · 나에게 (칩을 누르면 해당 화면으로 바로 이동) */
 .adm-unread-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
 .adm-unread-chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;}
@@ -3514,7 +3557,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-02.14';   // 2027-01-02.10: 곡선 그래프 점·선·규격 밴드 개선 + Calc(sarc) 오로라 글래스 통일 + 실적/그래프 기간 이동 통합
+const TEAM4_VERSION = '2027-01-02.15';   // 2027-01-02.15: 요약 페이지 약품 이탈 카드 점멸 복구 (opacity → 칩 배경·테두리·글로우 + 카드 링 1.2s)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -18996,10 +19039,12 @@ function renderAdminSummary(){
     const chem = d.chem || {};
     const cItems = chem.items || [];
     const tankLabel = (it) => String(it.tank_name || it.tank_display_name || '').trim() || '탱크명 미등록';
+    /* 2027-01-02.15: 이탈 카드 자체 점멸 클래스 — 초과가 하나라도 있으면 빨강(adm-chem-hi), 이하만 있으면 파랑(adm-chem-lo) */
+    const chemPulseCls = cItems.length ? (' adm-chem-pulse ' + (cItems.some(it => it.dir === 'high') ? 'adm-chem-hi' : 'adm-chem-lo')) : '';
     html += admKpiCard('약품 이탈', '최신 분석값 기준 규격 이탈 · 탱크 명칭', 'chem',
       '<div class="adm-big"><b>기준치 이탈 ' + (chem.outOfSpecCount || 0) + '건</b></div>'
       + (cItems.length ? cItems.map(it => '<div class="adm-list-line adm-chem-line"><span>' + esc(tankLabel(it)) + ' · ' + esc(it.item_name) + (it.unit ? ' (' + esc(it.unit) + ')' : '') + '</span><span class="v adm-spec ' + (it.dir === 'high' ? 'high' : 'low') + '">' + admFmtNum(it.value, 2) + ' ' + (it.dir === 'high' ? '▲' : '▼') + '</span></div>').join('') : '<div class="adm-okline">이탈 항목 없음</div>'),
-      chem.outOfSpecCount ? 'tone-danger' : '');
+      chem.outOfSpecCount ? ('tone-danger' + chemPulseCls) : '');
     const df = d.defects || {};
     html += admKpiCard('미승인 불량', '관리자 승인 대기', 'defects',
       '<div class="adm-big"><b>' + (df.pending || 0) + '건</b></div>' + ((df.pending || 0) ? '<div class="adm-okline">불량 탭에서 확인하세요</div>' : '<div class="adm-okline">미승인 불량 없음</div>'),
