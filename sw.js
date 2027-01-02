@@ -1,4 +1,4 @@
-// TEAM 4 서비스 워커 (v2027-01-02.11) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// TEAM 4 서비스 워커 (v2027-01-02.12) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
 // 2026-12-31.20: 하단 알림 아이콘 회색(#64748b/#94a3b8) · 배지 노란색(#facc15)+검은 글자(#111827) — index.html CSS만 변경
 // 2026-12-31.19: '나에게'(self_chat) 알림은 앱 창이 열려 있고 포커스 중이어도·보낸 기기여도 절대 생략하지 않고 무조건 showNotification 을 호출한다.
 // 2026-12-31.21: 근무시간표 인원별 흰색·연한 회색 교대 배경 — index.html CSS·attMergedRowsHTML만 변경
@@ -18,7 +18,8 @@
 // 2027-01-02.8: 하단 메뉴 빨간 점 삭제 · 개별 배경 카드 제거(아이콘+글자만) · 전역 글씨체 Noto Sans KR 굵게 통일 — index.html·sarc.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.8)
 // 2027-01-02.10: 그래프 점·선·규격 밴드 개선 + Calc(sarc) 오로라 글래스 통일 + 실적/그래프 기간 이동 통합 — index.html·sarc.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.10)
 // 2027-01-02.11: 은판 버튼 정렬 · 클레이 아이콘 3종 교체 · 그래프 가시성 전면 개편(얇은 선·스택 막대·점 정리) · 스와치 둥근 선택 링 · 하단 메뉴 순서 문구 1줄 · 로딩바 표 안쪽 구분선 제거 · EDU v1.6.1 — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.11)
-const SW_VERSION = 'v2027-01-02.11';
+// 2027-01-02.12: 좌상단 브랜드 로고·글자 비율 정렬 및 연결 상태 점 표시 수정 — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.12)
+const SW_VERSION = 'v2027-01-02.12';
 const DEFECT_ACK_MS = 700;   // 2026-12-30.16: 열린 창이 team4-open-defect-ack 를 보내기를 기다리는 시간(한 번 → 두 번까지 보냄)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });

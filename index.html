@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-02.11">
+<meta name="team4-version" content="2027-01-02.12">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -3157,15 +3157,57 @@ strong,b{font-weight:800;}
 .chem-pt-dot{stroke-width:.9!important;}
 .chem-pt-halo{pointer-events:none;}
 </style>
+<style id="polish-0102-12">
+/* ===== 2027-01-02.12 — 좌상단 브랜드(로고·TEAM 4·무전해 · 은도금) 비율·정렬 + 연결 상태 점(초록/주황/빨강) ===== */
+/* ① 로고 36px(우측 헤더 버튼과 같은 높이) · 두 줄 텍스트 총 높이 36px(제목 20 + 부제 15 + 간격 1) · 세로 중앙 정렬 · 간격 8px · 라운드 10px */
+.brand{align-items:center;gap:8px;padding:2px 10px 2px 3px;}
+.brand > div{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;}
+.brand img{width:36px;height:36px;border-radius:10px;}
+.brand h1{font-size:16px;line-height:20px;letter-spacing:.02em;margin:0;display:block;}
+.brand-sub{display:flex;align-items:center;gap:6px;font-size:10.5px;line-height:15px;font-weight:600;color:var(--text-muted);min-width:0;}
+.brand-sub-txt{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* ② 연결 상태 점 — 정상=초록 #10b981 · 확인/동기화 중=주황 #f59e0b · 오프라인/실패=빨강 #ef4444 (테마 강조색과 무관하게 고정) */
+.sync-dot{width:9px;height:9px;background:#f59e0b;box-shadow:0 0 0 2.5px rgba(245,158,11,.22);}
+.sync-dot.ok{background:#10b981;box-shadow:0 0 0 2.5px rgba(16,185,129,.24);}
+.sync-dot.loading{background:#f59e0b;box-shadow:0 0 0 2.5px rgba(245,158,11,.24);animation:syncPulse 1.1s ease-in-out infinite;}
+.sync-dot.err{background:#ef4444;box-shadow:0 0 0 2.5px rgba(239,68,68,.24);}
+:root[data-theme="dark"] .sync-dot.ok{background:#10b981;box-shadow:0 0 0 2.5px rgba(16,185,129,.32);}
+:root[data-theme="dark"] .sync-dot.loading{background:#f59e0b;box-shadow:0 0 0 2.5px rgba(245,158,11,.32);}
+:root[data-theme="dark"] .sync-dot.err{background:#ef4444;box-shadow:0 0 0 2.5px rgba(239,68,68,.32);}
+/* ③ ≤400px(관리자 5버튼 포함)에서 헤더 버튼을 34px·간격 4px 로 살짝 조여 브랜드(36px 로고+텍스트)와의 겹침·글자 잘림 방지 (버튼 높이 36px·기준설 유지) */
+@media (max-width:400px){
+  .header-actions{gap:4px;}
+  .header-actions .excel-btn.hdr-icon{width:34px;height:36px;}
+  .header-actions .excel-btn.hdr-icon svg{width:23px;height:23px;}
+}
+/* ④ ≤369px: 로고·텍스트를 함께 34px 로 비율 유지 축소 (제목 15/19 + 부제 10/14 + 1 = 34px) */
+@media (max-width:369px){
+  .brand{gap:7px;padding:2px 8px 2px 3px;}
+  .brand img{width:34px;height:34px;border-radius:9px;}
+  .brand h1{font-size:15px;line-height:19px;}
+  .brand-sub{font-size:10px;line-height:14px;gap:5px;}
+  .sync-dot{width:8px;height:8px;}
+}
+/* ⑤ ≤334px: 로고·텍스트 30px 로 한 번 더 축소 */
+@media (max-width:334px){
+  .topbar{padding-left:10px;padding-right:10px;}
+  .brand{gap:5px;padding:1px 6px 1px 2px;}
+  .brand img{width:30px;height:30px;border-radius:8px;}
+  .brand h1{font-size:13px;line-height:17px;}
+  .brand-sub{font-size:9px;line-height:12px;gap:4px;}
+  .sync-dot{width:7px;height:7px;}
+}
+</style>
 </head>
 <body>
 <header class="topbar" id="topbar">
   <div class="brand">
-    <img class="brand-ico brand-ico-light" src="/apple-touch-icon-light.png?v=2026123114" alt="TEAM 4" width="34" height="34">
-    <img class="brand-ico brand-ico-dark" src="/apple-touch-icon-dark.png?v=2026123114" alt="" aria-hidden="true" width="34" height="34">
+    <img class="brand-ico brand-ico-light" src="/apple-touch-icon-light.png?v=2026123114" alt="TEAM 4" width="36" height="36">
+    <img class="brand-ico brand-ico-dark" src="/apple-touch-icon-dark.png?v=2026123114" alt="" aria-hidden="true" width="36" height="36">
     <div>
       <h1>TEAM 4</h1>
-      <span class="brand-sub"><span class="sync-dot loading" id="syncDot" role="status" aria-label="불러오는 중" title="불러오는 중"></span><span class="brand-sub-txt">무전해 · 은도금</span></span>
+      <span class="brand-sub"><span class="sync-dot loading" id="syncDot" data-conn="loading" role="status" aria-live="polite" aria-label="연결 확인 중" title="연결 확인 중"></span><span class="brand-sub-txt">무전해 · 은도금</span></span>
     </div>
   </div>
   <div class="header-actions" id="headerActions" data-role="member">
@@ -3472,7 +3514,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-02.11';   // 2027-01-02.10: 곡선 그래프 점·선·규격 밴드 개선 + Calc(sarc) 오로라 글래스 통일 + 실적/그래프 기간 이동 통합
+const TEAM4_VERSION = '2027-01-02.12';   // 2027-01-02.10: 곡선 그래프 점·선·규격 밴드 개선 + Calc(sarc) 오로라 글래스 통일 + 실적/그래프 기간 이동 통합
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3519,15 +3561,48 @@ function refreshAccentStrip(){
 }
 
 function setSyncState(mode){
+  mode = (mode === 'ok' || mode === 'err') ? mode : 'loading';
   const dot = $('#syncDot');
   if (!dot) return;
   dot.classList.toggle('ok', mode === 'ok');
   dot.classList.toggle('err', mode === 'err');
   dot.classList.toggle('loading', mode === 'loading');
-  const label = mode === 'ok' ? '실시간 공유중' : (mode === 'loading' ? '불러오는 중' : '공유 연결 끊김');
+  dot.setAttribute('data-conn', mode);
+  const label = mode === 'ok' ? '연결됨 · 실시간 공유중' : (mode === 'loading' ? '연결 확인 중' : '연결 끊김 · 오프라인');
   dot.title = label;
   dot.setAttribute('aria-label', label);
 }
+/* 2027-01-02.12: 모든 /api/ 요청 결과를 연결 상태 점에 실시간 반영 — 네트워크 실패·5xx 는 빨강, 응답이 오면(401·403·400 포함 서버 도달) 초록. navigator.onLine 이 false 면 항상 빨강.
+   · 단, 빨강(err)을 초록으로 되돌리는 건 동기화 기준 요청(/api/sync-rev · /api/data = authoritative)의 성공 또는 이미 초록일 때만 —
+     다른 API(공지 등)의 늦은 성공이 방금 난 동기화 실패를 덮어쓰지 않는다. */
+function noteConnResult(reachable, authoritative){
+  try {
+    if (navigator.onLine === false || !reachable){ setSyncState('err'); return; }
+    const dot = $('#syncDot');
+    const cur = dot ? dot.getAttribute('data-conn') : '';
+    if (authoritative || cur === 'ok') setSyncState('ok');
+  } catch(e){}
+}
+(function(){
+  if (window.__t4ConnFetch || typeof window.fetch !== 'function') return;
+  window.__t4ConnFetch = true;
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    let url = '';
+    try { url = (typeof input === 'string') ? input : ((input && input.url) || ''); } catch(e){}
+    const isApi = /(^|\/)api\//.test(url);
+    const isAuth = /(^|\/)api\/(sync-rev|data)([\/?#]|$)/.test(url);
+    const p = origFetch(input, init);
+    if (!isApi) return p;
+    return p.then(function(res){
+      noteConnResult(!!res && res.status < 500, isAuth);
+      return res;
+    }, function(err){
+      noteConnResult(false, isAuth);
+      throw err;
+    });
+  };
+})();
 
 async function loadData(){
   setSyncState('loading');
@@ -17784,9 +17859,10 @@ async function silentCheck(opts){
   try {
     try { syncFlushPending(); } catch(e){}
     const r = await fetch('/api/sync-rev', { cache: 'no-store' });
-    if (!r.ok) return false;
+    if (!r.ok){ setSyncState('err'); return false; }
     const j = await r.json().catch(() => ({}));
-    if (!j || !j.ok) return false;
+    if (!j || !j.ok){ setSyncState('err'); return false; }
+    noteConnResult(true, true);
     // 2026-12-30.12: rev 와 무관하게 잠금 목록은 매 응답마다 반영 — serverNow 기준 ageMs 로 시계 오차 보정
     try { presenceApplyRemote(j.presence, j.serverNow); } catch(e){}
     const rev = Number(j.rev) || 0;
@@ -17794,9 +17870,9 @@ async function silentCheck(opts){
     if (!revChanged && !opts.force) return false;
     if (revChanged && CAL.open) calLoadMonth();   // 달력이 열려 있으면 이 달 일정도 새로고침
     const r2 = await fetch('/api/data', { cache: 'no-store' });
-    if (!r2.ok) return false;
+    if (!r2.ok){ setSyncState('err'); return false; }
     const j2 = await r2.json().catch(() => ({}));
-    if (!j2 || !j2.ok) return false;
+    if (!j2 || !j2.ok){ setSyncState('err'); return false; }
     SYNC.lastDataAt = Date.now();
     if (!revChanged && opts.force && syncDataSig(j2) === SYNC.dataSig){ SYNC.rev = rev; return false; }
     SYNC.rev = rev;
@@ -17837,7 +17913,9 @@ function initRealtimeSync(){
     if (document.visibilityState === 'visible') silentCheck({ force: true });
   });
   window.addEventListener('focus', () => { silentCheck({}); });
-  window.addEventListener('online', () => { silentCheck({ force: true }); });
+  window.addEventListener('online', () => { setSyncState(navigator.onLine === false ? 'err' : 'loading'); silentCheck({ force: true }); });
+  window.addEventListener('offline', () => { setSyncState('err'); });
+  try { if (navigator.onLine === false) setSyncState('err'); } catch(e){}
   // 입력 중이던 칸에서 빠져나오면(저장·취소 포함) 보류해 둔 갱신을 적용
   document.addEventListener('focusout', () => { setTimeout(() => { syncFlushPending(); }, 60); });
   document.addEventListener('input', (e) => {
@@ -17882,7 +17960,7 @@ function initRealtimeSync(){
   // 2026-12-29.5: 콘솔·다른 스크립트에서도 같은 딥링크 핸들러를 부를 수 있게 노출(단일 진입점)
   window.__team4OpenDefect = openDefectDeepLink;
   // 2026-12-30.16: 실시간 동기화 검증용 훅
-  window.__team4Sync = { hasDirty: syncHasDirty, canOverwrite: syncCanOverwrite, check: silentCheck, apply: syncApplyData, targetInPanes: syncEditableTargetInPanes, state: SYNC, appDirty: () => state.appDirty, setAppDirty: (v) => { state.appDirty = !!v; } };
+  window.__team4Sync = { hasDirty: syncHasDirty, canOverwrite: syncCanOverwrite, check: silentCheck, apply: syncApplyData, targetInPanes: syncEditableTargetInPanes, state: SYNC, appDirty: () => state.appDirty, setAppDirty: (v) => { state.appDirty = !!v; }, setState: setSyncState };
 }
 
 /* ============================================================
