@@ -256,6 +256,147 @@ button{font-weight:700;} strong,b{font-weight:800;}
 .subtab,.item-title,.etch-label{font-weight:700;}
 .kpi .k-val,.mini-result b,.repl-metric b,.etch-output strong,.item-title{font-weight:800;}
 </style>
+<style id="aurora-sarc">
+/* ===== 2027-01-02.10 — Calc(S.A.R.C) 오로라 글래스 적용 =====
+   index.html 의 aurora-os(오로라 메쉬 + 프로스티드 유리 + 글래스 칩) · 2027-01-02.6 macOS 입력칸 · 2027-01-02.7 둥근 사각(999px 금지) ·
+   2027-01-02.8 Noto Sans KR 굵게 규칙을 sarc.html 클래스에 그대로 적용. 라이트/다크는 team4_theme(localStorage · postMessage) 연동. */
+:root{
+  --glass-bg:linear-gradient(155deg,rgba(255,255,255,.66) 0%,rgba(255,255,255,.40) 52%,rgba(255,255,255,.30) 100%);
+  --glass-border:rgba(255,255,255,.88);
+  --glass-inset:rgba(255,255,255,.92);
+  --glass-shadow:0 24px 48px -26px rgba(64,86,160,.38), 0 4px 12px rgba(64,86,160,.06);
+  --glass-bg-strong:linear-gradient(155deg,rgba(255,255,255,.95) 0%,rgba(255,255,255,.88) 55%,rgba(255,255,255,.82) 100%);
+  --glass-blur:24px; --glass-sat:165%;
+  --glass-chip-bg:linear-gradient(155deg,rgba(255,255,255,.62),rgba(255,255,255,.38));
+  --glass-chip-border:rgba(255,255,255,.9);
+  --glass-chip-shadow:0 8px 18px -12px rgba(70,95,170,.32);
+  --text-primary:#1C2233; --text-muted:#5A6788;
+  --radius-card:16px; --radius-btn:12px; --radius-chip:12px;
+  --bg:#EEF3FF; --panel:rgba(255,255,255,.58); --panel2:rgba(255,255,255,.42);
+  --line:rgba(112,134,196,.24); --line-soft:rgba(112,134,196,.14);
+  --text:#1C2233; --muted:#5A6788; --accent:#0f9d50; --accent2:#0b7f40;
+  --warn:#B45309; --danger:#C63F2A;
+  --input:rgba(255,255,255,.58); --input-line:rgba(255,255,255,.92);
+  --shadow:0 22px 44px -26px rgba(64,86,160,.34), 0 3px 10px rgba(64,86,160,.05);
+  --radius:16px;
+  --btn-bg:rgba(255,255,255,.56); --btn-text:#2A3450; --btn-line:rgba(255,255,255,.9);
+  --list-bg:rgba(255,255,255,.4); --kpi-bg:rgba(255,255,255,.48);
+  --placeholder:#7A86A6;
+  --ok-bg:rgba(226,247,237,.9); --ok-line:rgba(16,157,80,.32);
+  --tint-soft:rgba(15,157,80,.06); --tint-mid:rgba(15,157,80,.09); --tint-10:rgba(15,157,80,.11); --tint-12:rgba(15,157,80,.13);
+  --tint-line:rgba(15,157,80,.24); --tint-line-25:rgba(15,157,80,.27); --tint-line-35:rgba(15,157,80,.36); --tint-line-40:rgba(15,157,80,.42); --tint-line-45:rgba(15,157,80,.47);
+  --danger-bg:rgba(255,228,222,.82); --danger-line:rgba(220,80,60,.32); --danger-ink:#B4271B;
+  --warn-bg:rgba(255,240,214,.82); --warn-line:rgba(217,119,6,.42);
+  --seg-track:rgba(255,255,255,.42); --seg-line:rgba(255,255,255,.82); --seg-ink:#4E5A7C;
+  --seg-active-bg:#0f9d50; --seg-active-ink:#ffffff; --seg-shadow:0 8px 16px -10px rgba(60,90,190,.4);
+  --accent-grad:linear-gradient(135deg,#0f9d50,#0b7f40); --on-accent:#ffffff;
+  /* macOS 입력칸 (.6 규칙) */
+  --inp-bg:#F4F5F7; --inp-bg-focus:#FFFFFF; --inp-line:rgba(15,23,42,.20); --inp-line-focus:#0b8444;
+  --inp-shadow:inset 0 1px 2px rgba(0,0,0,.09), 0 1px 0 rgba(255,255,255,.8); --inp-ring:rgba(15,157,80,.26);
+  --inp-dis-bg:#ECEEF1; --inp-ph:#586A7E;
+  /* 오로라 메쉬(파스텔 스카이·라벤더·민트·피치·로즈·버터) */
+  --au-base:#EEF3FF;
+  --au-mesh:
+    radial-gradient(42% 38% at 10% 2%, rgba(156,203,255,.92), transparent 70%),
+    radial-gradient(40% 36% at 94% 6%, rgba(211,193,255,.88), transparent 72%),
+    radial-gradient(46% 42% at 28% 88%, rgba(175,240,217,.82), transparent 72%),
+    radial-gradient(36% 32% at 2% 60%, rgba(255,210,188,.78), transparent 70%),
+    radial-gradient(42% 38% at 100% 68%, rgba(255,198,223,.72), transparent 72%),
+    radial-gradient(28% 24% at 58% 20%, rgba(255,240,181,.72), transparent 70%);
+  --au-gloss:radial-gradient(70% 46% at 50% 0%, rgba(255,255,255,.5), transparent 70%);
+}
+:root[data-theme="dark"]{
+  --glass-bg:linear-gradient(155deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,.07) 52%,rgba(255,255,255,.05) 100%);
+  --glass-border:rgba(255,255,255,.14); --glass-inset:rgba(255,255,255,.14);
+  --glass-shadow:0 30px 58px -28px rgba(0,0,0,.62), 0 4px 14px rgba(0,0,0,.25);
+  --glass-bg-strong:linear-gradient(155deg,rgba(42,50,78,.94) 0%,rgba(30,37,60,.92) 55%,rgba(22,28,48,.9) 100%);
+  --glass-chip-bg:linear-gradient(155deg,rgba(255,255,255,.11),rgba(255,255,255,.06));
+  --glass-chip-border:rgba(255,255,255,.15); --glass-chip-shadow:0 10px 24px -14px rgba(0,0,0,.6);
+  --text-primary:#EEF3FF; --text-muted:#96A3C2;
+  --bg:#0D111C; --panel:rgba(255,255,255,.075); --panel2:rgba(255,255,255,.05);
+  --line:rgba(255,255,255,.14); --line-soft:rgba(255,255,255,.09);
+  --text:#EEF3FF; --muted:#96A3C2; --accent:#35d07a; --accent2:#22b366;
+  --warn:#FFC97A; --danger:#FF9E8D;
+  --input:rgba(255,255,255,.07); --input-line:rgba(255,255,255,.16);
+  --shadow:0 26px 52px -28px rgba(0,0,0,.62), 0 3px 10px rgba(0,0,0,.22);
+  --btn-bg:rgba(255,255,255,.09); --btn-text:#E1E9FF; --btn-line:rgba(255,255,255,.17);
+  --list-bg:rgba(255,255,255,.05); --kpi-bg:rgba(255,255,255,.06);
+  --placeholder:#8491B2;
+  --ok-bg:rgba(52,199,154,.16); --ok-line:rgba(52,199,154,.4);
+  --tint-soft:rgba(53,208,122,.08); --tint-mid:rgba(53,208,122,.09); --tint-10:rgba(53,208,122,.14); --tint-12:rgba(53,208,122,.13);
+  --tint-line:rgba(53,208,122,.26); --tint-line-25:rgba(53,208,122,.27); --tint-line-35:rgba(53,208,122,.36); --tint-line-40:rgba(53,208,122,.42); --tint-line-45:rgba(53,208,122,.47);
+  --danger-bg:rgba(255,122,102,.16); --danger-line:rgba(255,158,141,.35); --danger-ink:#FF9E8D;
+  --warn-bg:rgba(255,184,77,.14); --warn-line:rgba(255,201,122,.45);
+  --seg-track:rgba(255,255,255,.06); --seg-line:rgba(255,255,255,.13); --seg-ink:#B7C3E0;
+  --seg-active-bg:#35d07a; --seg-active-ink:#041a0c; --seg-shadow:0 8px 18px -10px rgba(0,0,0,.6);
+  --accent-grad:linear-gradient(135deg,#35d07a,#22b366); --on-accent:#041a0c;
+  --inp-bg:rgba(0,0,0,.34); --inp-bg-focus:rgba(0,0,0,.15); --inp-line:rgba(255,255,255,.18); --inp-line-focus:#35d07a;
+  --inp-shadow:inset 0 1px 2px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.04); --inp-ring:rgba(53,208,122,.34);
+  --inp-dis-bg:rgba(0,0,0,.22); --inp-ph:#93A4BC;
+  --au-base:#0D111C;
+  --au-mesh:
+    radial-gradient(44% 40% at 12% 0%, rgba(46,86,210,.62), transparent 70%),
+    radial-gradient(42% 38% at 94% 4%, rgba(104,66,214,.55), transparent 72%),
+    radial-gradient(44% 38% at 20% 78%, rgba(22,140,120,.16), transparent 72%),
+    radial-gradient(34% 30% at 0% 62%, rgba(120,64,176,.42), transparent 70%),
+    radial-gradient(42% 38% at 100% 70%, rgba(158,64,116,.4), transparent 72%),
+    radial-gradient(28% 24% at 60% 20%, rgba(36,60,150,.55), transparent 70%);
+  --au-gloss:radial-gradient(70% 46% at 50% 0%, rgba(120,150,255,.14), transparent 70%);
+}
+/* ── 오로라 메쉬 배경 ── */
+html{background:var(--au-base);}
+body{background:transparent!important;}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background-color:var(--au-base);background-image:var(--au-mesh);background-size:130% 130%;background-position:0% 0%;animation:auMeshDrift 38s ease-in-out infinite alternate;will-change:background-position;}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--au-gloss);}
+@keyframes auMeshDrift{0%{background-position:0% 0%;}50%{background-position:100% 55%;}100%{background-position:25% 100%;}}
+@media (prefers-reduced-motion: reduce){body::before{animation:none;}}
+body{counter-reset:none;}
+.wrap{position:relative;z-index:0;}
+/* ── 유리 카드 표면 ── */
+.card{background:var(--glass-bg)!important;border:1px solid var(--glass-border)!important;border-radius:16px!important;box-shadow:var(--glass-shadow), inset 0 1.4px 0 var(--glass-inset)!important;-webkit-backdrop-filter:blur(24px) saturate(165%);backdrop-filter:blur(24px) saturate(165%);padding:15px;}
+.card-title{color:var(--text-primary);font-weight:800;letter-spacing:-.01em;}
+.card-title > span:first-child{display:inline-flex;align-items:center;gap:7px;min-width:0;}
+.card-title > span:first-child::before{content:"";flex:0 0 auto;width:12px;height:12px;border-radius:4.5px;background:linear-gradient(145deg,rgba(124,141,255,.85),rgba(92,141,255,.75) 55%,rgba(47,196,168,.8));box-shadow:inset 0 .5px 0 rgba(255,255,255,.75), 0 3px 8px -3px rgba(80,110,220,.5);}
+:root[data-theme="dark"] .card-title > span:first-child::before{box-shadow:inset 0 .5px 0 rgba(255,255,255,.45), 0 3px 8px -3px rgba(0,0,0,.6);}
+/* ── 유리 칩 · 세그먼트 · 버튼 ── */
+.subtabs{background:var(--glass-chip-bg)!important;border:1px solid var(--glass-chip-border)!important;border-radius:12px;box-shadow:inset 0 1px 0 var(--glass-inset);-webkit-backdrop-filter:blur(16px) saturate(165%);backdrop-filter:blur(16px) saturate(165%);}
+.subtab{border-radius:10px;font-weight:700;color:var(--seg-ink);}
+.subtab.active{background:var(--seg-active-bg)!important;color:var(--seg-active-ink)!important;border-color:transparent!important;box-shadow:var(--seg-shadow), inset 0 1px 0 rgba(255,255,255,.32)!important;font-weight:800;}
+.kpi{background:var(--glass-chip-bg)!important;border:1px solid var(--glass-chip-border)!important;border-radius:14px;box-shadow:var(--glass-chip-shadow), inset 0 1px 0 var(--glass-inset)!important;}
+.kpi .k-val{font-weight:900;color:var(--accent);}
+.item-box,.repl-metric,.generated{background:var(--glass-chip-bg);border:1px solid var(--glass-chip-border);border-radius:12px;box-shadow:inset 0 1px 0 var(--glass-inset);}
+.preset-check{background:var(--glass-chip-bg);border:1px solid var(--glass-chip-border);border-radius:10px;box-shadow:inset 0 1px 0 var(--glass-inset);}
+.preset-check.selected{border-color:var(--accent);background:var(--tint-10);color:var(--accent);}
+.formula-tag{background:var(--glass-chip-bg);border:1px solid var(--glass-chip-border);border-radius:8px;color:var(--muted);}
+.result-note{background:var(--tint-soft);border:1px solid var(--tint-line);border-radius:10px;}
+.result-note.repl-error{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger-ink);}
+.icon-btn{background:var(--glass-chip-bg);border:1px solid var(--glass-chip-border);border-radius:10px;box-shadow:var(--glass-chip-shadow), inset 0 1px 0 var(--glass-inset);color:var(--text);}
+.btn{height:44px;border-radius:12px;font-weight:800;letter-spacing:-.01em;}
+.btn-primary{background:var(--accent-grad);color:var(--on-accent);border:1px solid rgba(255,255,255,.28);box-shadow:0 12px 24px -12px rgba(15,157,80,.6), inset 0 1px 0 rgba(255,255,255,.32);}
+:root[data-theme="dark"] .btn-primary{box-shadow:0 12px 24px -12px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.22);}
+.btn-sm{height:32px;border-radius:10px;font-weight:700;background:var(--glass-chip-bg)!important;border:1px solid var(--glass-chip-border)!important;box-shadow:var(--glass-chip-shadow), inset 0 1px 0 var(--glass-inset)!important;-webkit-backdrop-filter:blur(16px) saturate(165%);backdrop-filter:blur(16px) saturate(165%);color:var(--text);}
+.btn-sm.btn-danger{background:var(--danger-bg)!important;border-color:var(--danger-line)!important;color:var(--danger-ink)!important;}
+.control-row,.settings-block{padding-top:8px;border-top-color:var(--line-soft);}
+.etch-output{border-top-color:var(--line-soft);}
+.item-result{border-top-color:var(--line);}
+.etch-custom-entry input{border-radius:6px!important;}
+/* ── macOS 입력칸 (.6 규칙) ── */
+input:where(:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"])),select,textarea{
+  background-color:var(--inp-bg)!important;border:1px solid var(--inp-line)!important;box-shadow:var(--inp-shadow)!important;border-radius:8px!important;color:var(--text)!important;font-weight:500!important;
+  transition:border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+input::placeholder,textarea::placeholder{color:var(--inp-ph)!important;opacity:1!important;}
+input:focus,input:focus-visible,select:focus,select:focus-visible,textarea:focus,textarea:focus-visible{outline:none!important;background-color:var(--inp-bg-focus)!important;border-color:var(--inp-line-focus)!important;box-shadow:0 0 0 3px var(--inp-ring), var(--inp-shadow)!important;}
+input:disabled,select:disabled,textarea:disabled{background-color:var(--inp-dis-bg)!important;color:var(--muted)!important;border-color:rgba(15,23,42,.16)!important;border-style:dashed!important;box-shadow:none!important;opacity:.9;}
+:root[data-theme="dark"] input:disabled,:root[data-theme="dark"] select:disabled,:root[data-theme="dark"] textarea:disabled{border-color:rgba(255,255,255,.14)!important;}
+/* ── Noto Sans KR 굵게 통일 (.8 규칙) ── */
+.card-title,.item-title,.etch-label,.subtab,.preset-check,.icon-btn{font-weight:700;}
+.card-title,.item-title{font-weight:800;}
+.kpi .k-val,.mini-result b,.repl-metric b,.etch-output strong,.watch-time{font-weight:800;}
+.kpi .k-val{font-weight:900;}
+button{font-weight:700;}
+@media (min-width:900px){.wrap{max-width:760px;padding:18px 20px 26px;}.card{padding:18px;}}
+</style>
 </head>
 <body>
 <main class="wrap">

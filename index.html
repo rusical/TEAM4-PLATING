@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-02.9">
+<meta name="team4-version" content="2027-01-02.10">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -3018,6 +3018,81 @@ strong,b{font-weight:800;}
 /* 핵심 KPI 수치 900 */
 .adm-big b{font-weight:900;}
 </style>
+<style id="chart-polish-0102-10">
+/* ===== 2027-01-02.10 — 곡선 그래프 점·선·규격 밴드 + 실적/그래프 기간 이동 통합 =====
+   · 선: 모노톤 큐빅 2.4px 라운드 · 은은한 그림자
+   · 점: 기본 r=2.5 + 카드 배경 링 1.5px(라이트 흰색 / 다크 카드색) · 마지막·선택·규격이탈만 r=4.9 + 반투명 헤일로
+   · 영역: 단일 수직 그라디언트만(3D 다층 볼륨/오프셋 섀도/셰인/등고선 제거)
+   · 규격 밴드: 연한 tint + 얇은 점선 가이드(3 4 · 낮은 불투명도), 가로 보조선 옅게 */
+:root{
+  --adm-c1:#2563eb; --adm-c2:#0f9d50; --adm-c3:#d97706; --adm-c4:#7c3aed; --adm-c5:#64748b; --adm-c6:#dc2626;
+  --adm-mc1:#2563eb; --adm-mc2:#0f9d50; --adm-mc3:#d97706; --adm-mc4:#dc2626; --adm-mc5:#7c3aed; --adm-mc6:#0891b2; --adm-mc7:#db2777; --adm-mc8:#65a30d; --adm-mc9:#ea580c; --adm-mc10:#475569;
+  --chem-band:rgba(16,157,80,.085);
+  --dot-ring:#ffffff;
+}
+:root[data-theme="dark"]{
+  --adm-c1:#60a5fa; --adm-c2:#35d07a; --adm-c3:#fbbf24; --adm-c4:#a78bfa; --adm-c5:#94a3b8; --adm-c6:#f87171;
+  --adm-mc1:#60a5fa; --adm-mc2:#35d07a; --adm-mc3:#fbbf24; --adm-mc4:#f87171; --adm-mc5:#a78bfa; --adm-mc6:#22d3ee; --adm-mc7:#f472b6; --adm-mc8:#a3e635; --adm-mc9:#fb923c; --adm-mc10:#94a3b8;
+  --chem-band:rgba(53,208,122,.11);
+  --dot-ring:#1a2334;
+}
+.adm-line{fill:none;stroke-width:2.4!important;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;filter:drop-shadow(0 1.8px 1.6px rgba(46,99,242,.16));}
+:root[data-theme="dark"] .adm-line{filter:drop-shadow(0 1.8px 2px rgba(0,0,0,.5));}
+.adm-line.dashed{stroke-dasharray:5 4;stroke-opacity:.85;}
+.chem-line-data{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1.8px 1.8px rgba(15,157,80,.18));}
+:root[data-theme="dark"] .chem-line-data{filter:drop-shadow(0 1.8px 2px rgba(0,0,0,.5));}
+.adm-grid{stroke:var(--line-soft)!important;stroke-width:.7;stroke-opacity:.9;opacity:1;}
+.chem-grid-h{stroke:var(--line-soft)!important;stroke-width:.8;opacity:.75;}
+.adm-dot{pointer-events:none;stroke:var(--dot-ring)!important;stroke-width:1.5!important;}
+.adm-dot-em{stroke-width:1.8!important;}
+.adm-dot-halo{stroke:none!important;pointer-events:none;}
+.adm-area,.chem-area,.chem-pt-halo,.chem-pt-selring,.chem-spec-band{pointer-events:none;}
+.adm-area,.chem-area{stroke:none;}
+.chem-pt-dot{stroke:var(--dot-ring);stroke-width:1.5;}
+.chem-pt-selring{transition:opacity .15s ease;}
+.chem-pt.is-sel .chem-pt-selring{opacity:.95!important;}
+.chem-pt.is-sel .chem-pt-halo{opacity:.32!important;}
+.chem-spec-band{fill:var(--chem-band);stroke:none;}
+.chem-line-spec{stroke-width:1!important;stroke-dasharray:3 4!important;stroke-opacity:.78!important;}
+.chem-line-control-line{stroke-width:1.1!important;stroke-dasharray:3 4!important;stroke-opacity:.7!important;}
+
+/* ── 실적·그래프 공통 기간 이동 바: ◀ [기간 표시] ▶ (+ 오늘/이번 달/올해 복귀) ── */
+.pnav{display:flex;align-items:center;gap:5px;margin:0 0 8px;min-width:0;}
+.pnav-arrow{flex:0 0 46px;height:42px;border-radius:10px;border:1px solid var(--glass-chip-border)!important;background:var(--glass-chip-bg)!important;box-shadow:var(--glass-chip-shadow), inset 0 1px 0 var(--glass-inset)!important;color:var(--text);font-size:14px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;-webkit-backdrop-filter:blur(16px) saturate(var(--glass-sat));backdrop-filter:blur(16px) saturate(var(--glass-sat));-webkit-tap-highlight-color:transparent;padding:0;}
+.pnav-arrow:active{transform:scale(.96);}
+.pnav-arrow:disabled{opacity:.34;cursor:not-allowed;box-shadow:none!important;}
+.pnav-center{flex:1 1 auto;min-width:0;height:42px;border-radius:10px;border:1px solid var(--glass-chip-border)!important;background:var(--glass-chip-bg)!important;box-shadow:var(--glass-chip-shadow), inset 0 1px 0 var(--glass-inset)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0 6px;cursor:pointer;color:var(--text);-webkit-backdrop-filter:blur(16px) saturate(var(--glass-sat));backdrop-filter:blur(16px) saturate(var(--glass-sat));-webkit-tap-highlight-color:transparent;min-height:42px;}
+.pnav-center:active{transform:scale(.985);}
+.pnav-main{font-size:12.5px;font-weight:800;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums;color:var(--text-primary);}
+.pnav-sub{font-size:9.5px;font-weight:700;line-height:1.15;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-variant-numeric:tabular-nums;}
+.pnav-today{flex:0 0 auto;height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--tint-line)!important;background:var(--tint-10)!important;color:var(--accent);font-size:11.5px;font-weight:800;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}
+.pnav-today:active{transform:scale(.96);}
+
+/* ── 기간 직접 선택 시트(연/월/일 1탭 점프) ── */
+.pnav-pick-back{position:fixed;inset:0;z-index:150;background:rgba(22,30,56,.34);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;}
+:root[data-theme="dark"] .pnav-pick-back{background:rgba(4,7,15,.58);}
+.pnav-pick-sheet{width:100%;max-width:460px;margin:0 auto;background:var(--glass-bg-strong)!important;border:1px solid var(--glass-border);border-top-left-radius:16px;border-top-right-radius:16px;box-shadow:var(--glass-shadow);padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:78dvh;overflow-y:auto;}
+.pnav-pick-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.pnav-pick-title{font-size:14px;font-weight:800;color:var(--text-primary);}
+.pnav-pick-x{width:34px;height:34px;border-radius:10px;border:1px solid var(--glass-chip-border)!important;background:var(--glass-chip-bg)!important;color:var(--text);font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+.pnav-pick-year{display:flex;align-items:center;gap:5px;margin-bottom:10px;}
+.pnav-pick-year .pnav-arrow{height:40px;flex-basis:44px;}
+.pnav-pick-yearlbl{flex:1 1 auto;min-width:0;text-align:center;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--glass-chip-border);background:var(--glass-chip-bg);font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text-primary);}
+.pnav-pick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px;}
+.pnav-pick-grid.two{grid-template-columns:repeat(2,minmax(0,1fr));}
+.pnav-pick-opt{height:42px;border-radius:10px;border:1px solid var(--glass-chip-border)!important;background:var(--glass-chip-bg)!important;color:var(--text);font-size:12.5px;font-weight:800;cursor:pointer;font-variant-numeric:tabular-nums;padding:0 4px;white-space:nowrap;}
+.pnav-pick-opt.cur{border-color:var(--accent)!important;background:var(--tint-10)!important;color:var(--accent)!important;}
+.pnav-pick-opt:disabled{opacity:.34;cursor:not-allowed;}
+.pnav-pick-opt:active{transform:scale(.96);}
+.pnav-pick-date{display:flex;align-items:center;gap:8px;margin-top:4px;}
+.pnav-pick-date label{font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;}
+.pnav-pick-date input{flex:1 1 auto;min-width:0;height:40px;font-size:13px;font-weight:700;padding:0 8px;}
+.pnav-pick-note{font-size:11px;font-weight:600;color:var(--muted);line-height:1.45;margin:4px 2px 0;}
+
+/* ── Calc·EDU iframe 바깥 래퍼 배경 투명 — 오로라 메쉬가 비치도록 ── */
+#framePane,.frame-pane,.edu-wrap{background:transparent!important;}
+.frame-pane > iframe,.edu-wrap iframe{background:transparent!important;}
+</style>
 </head>
 <body>
 <header class="topbar" id="topbar">
@@ -3333,7 +3408,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-02.9';   // 2027-01-02.9: 로딩바 표 날짜 구분선 추가 (로딩바수·공표/작표 구분선과 같은 톤의 1px 가로선)
+const TEAM4_VERSION = '2027-01-02.10';   // 2027-01-02.10: 곡선 그래프 점·선·규격 밴드 개선 + Calc(sarc) 오로라 글래스 통일 + 실적/그래프 기간 이동 통합
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -14496,7 +14571,7 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   for (let i = 0; i <= 3; i++){
     const v = lo + (hi - lo) * (i / 3);
     const y = yAt(v).toFixed(1);
-    out += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="var(--line-soft)" stroke-width="1"/>`;
+    out += `<line class="chem-grid-h" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="var(--line-soft)" stroke-width=".8"/>`;
     out += `<text x="${L - 4}" y="${(Number(y) + 2.6).toFixed(1)}" text-anchor="end" font-size="7.5" fill="var(--muted)">${esc(chemFmtVal(v))}</text>`;
   }
   const lab = d => String(d || '').slice(5).replace('-', '/');
@@ -14505,14 +14580,21 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   out += `<text class="chem-axis-tick" x="${L}" y="${tickY.toFixed(1)}" text-anchor="start" font-size="7.5" fill="var(--muted)">${esc(lab(dom.from))}</text>`;
   out += `<text class="chem-axis-tick" x="${(L + pw / 2).toFixed(1)}" y="${tickY.toFixed(1)}" text-anchor="middle" font-size="7.5" fill="var(--muted)">${esc(lab(midD))}</text>`;
   out += `<text class="chem-axis-tick" x="${W - R}" y="${tickY.toFixed(1)}" text-anchor="end" font-size="7.5" fill="var(--muted)">${esc(lab(dom.to))}</text>`;
+  /* 2027-01-02.10: 규격 안전 영역 밴드 — 규격 하~상 사이를 연한 반투명 tint 로 채운다 */
+  const _smin = (item.spec_min === null || item.spec_min === undefined || item.spec_min === '') ? NaN : Number(item.spec_min);
+  const _smax = (item.spec_max === null || item.spec_max === undefined || item.spec_max === '') ? NaN : Number(item.spec_max);
+  if (Number.isFinite(_smin) && Number.isFinite(_smax) && _smax > _smin){
+    const _by1 = yAt(_smax), _by2 = yAt(_smin);
+    out += `<rect class="chem-spec-band" x="${L}" y="${_by1.toFixed(1)}" width="${pw}" height="${Math.max(0, _by2 - _by1).toFixed(1)}" rx="3" fill="var(--chem-band)"/>`;
+  }
   // 2026-12-29.12: 기준선 색 — 규격 상(빨강) · 규격 하(파랑) · 관리기준(검정) · 라이트/다크는 CSS(.chem-line-specmax/-min, .chem-line-control-line)에서 결정
   const bounds = [];
-  if (item.spec_min !== null && item.spec_min !== undefined) bounds.push([Number(item.spec_min), '3 2', '규격 하', 'chem-line-specmin', 'chem-spec-lb-min']);
-  if (item.spec_max !== null && item.spec_max !== undefined) bounds.push([Number(item.spec_max), '3 2', '규격 상', 'chem-line-specmax', 'chem-spec-lb-max']);
+  if (item.spec_min !== null && item.spec_min !== undefined) bounds.push([Number(item.spec_min), '3 4', '규격 하', 'chem-line-specmin', 'chem-spec-lb-min']);
+  if (item.spec_max !== null && item.spec_max !== undefined) bounds.push([Number(item.spec_max), '3 4', '규격 상', 'chem-line-specmax', 'chem-spec-lb-max']);
   for (const [v, dash, lb, lineCls, lbCls] of bounds){
     if (!Number.isFinite(v)) continue;
     const y = yAt(v).toFixed(1);
-    out += `<line class="chem-line chem-line-spec ${lineCls}" data-chem-spec="${lineCls === 'chem-line-specmax' ? 'max' : 'min'}" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke-width="1" stroke-dasharray="${dash}"/>`;
+    out += `<line class="chem-line chem-line-spec ${lineCls}" data-chem-spec="${lineCls === 'chem-line-specmax' ? 'max' : 'min'}" x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke-width="1" stroke-dasharray="${dash}" stroke-opacity=".78"/>`;
     const lt = lb + ' ' + chemFmtVal(v);
     const mirror = labelHitsDots(lt, 7, Number(y) - 2);
     out += `<text class="chem-spec-lb ${lbCls}" data-chem-spec="${lbCls === 'chem-spec-lb-max' ? 'max' : 'min'}" data-chem-lb-side="${mirror ? 'left' : 'right'}" x="${mirror ? L + 2 : W - R}" y="${(Number(y) - 2).toFixed(1)}" text-anchor="${mirror ? 'start' : 'end'}" font-size="7" font-weight="700">${lb} ${esc(chemFmtVal(v))}</text>`;
@@ -14520,7 +14602,7 @@ function chemGraphSvg(item, tank, pts, evs, dom){
   if (item.control_line !== null && item.control_line !== undefined && Number.isFinite(Number(item.control_line))){
     const cv = Number(item.control_line);
     const cyL = yAt(cv).toFixed(1);
-    out += `<line class="chem-line chem-line-control-line" x1="${L}" y1="${cyL}" x2="${W - R}" y2="${cyL}" stroke-width="1.3" stroke-dasharray="5 3"/>`;
+    out += `<line class="chem-line chem-line-control-line" x1="${L}" y1="${cyL}" x2="${W - R}" y2="${cyL}" stroke-width="1.1" stroke-dasharray="3 4" stroke-opacity=".7"/>`;
     const clt = '관리기준 ' + chemFmtVal(cv);
     const cmirror = labelHitsDots(clt, 7.5, Number(cyL) - 2.5);
     out += `<text class="chem-control-line-label" data-chem-lb-side="${cmirror ? 'left' : 'right'}" x="${cmirror ? L + 2 : W - R}" y="${(Number(cyL) - 2.5).toFixed(1)}" text-anchor="${cmirror ? 'start' : 'end'}" font-size="7.5" font-weight="800">관리기준 ${esc(chemFmtVal(cv))}</text>`;
@@ -14534,31 +14616,35 @@ function chemGraphSvg(item, tank, pts, evs, dom){
       + `</g>`;
   }
   out += `</g>`;
-  /* 2027-01-02.1: 3D 다층 볼륨 채움 — 측정선 아래를 X축 바닥까지 코발트→시안→에메랄드 그라디언트 + 오프셋 섀도 + 유리 셰인/등고선으로 채운다 */
+  /* 2027-01-02.10: 깔끔한 단일 수직 그라디언트 영역 채움 + 모노톤 큐빅 곡선 · 3D 다층/오프셋 섀도/셰인/등고선 제거 */
   if (pts.length > 1){
     const vp = pts.map(p => [Math.min(W - R, Math.max(L, xAt(p.measured_at))), Math.min(plotBottom, Math.max(T, yAt(Number(p.value))))]);
-    let vd = `M${vp[0][0].toFixed(1)} ${plotBottom.toFixed(1)}`;
-    for (const q of vp) vd += ` L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
-    vd += ` L${vp[vp.length - 1][0].toFixed(1)} ${plotBottom.toFixed(1)} Z`;
-    let contours = '';
-    for (let k = 1; k <= 4; k++){ const gy = (T + (ph * k) / 5).toFixed(1); contours += `<line x1="${L}" y1="${gy}" x2="${W - R}" y2="${gy}" stroke="#FFFFFF" stroke-width=".8" opacity=".18"/>`; }
-    out += `<defs><linearGradient id="chemVolG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E63F2" stop-opacity=".58"/><stop offset=".32" stop-color="#1E9FE8" stop-opacity=".44"/><stop offset=".68" stop-color="#18C6A8" stop-opacity=".3"/><stop offset="1" stop-color="#9BEDE2" stop-opacity=".08"/></linearGradient><linearGradient id="chemVolSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".26"/><stop offset=".26" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".62" stop-color="#0B5FD0" stop-opacity=".1"/><stop offset="1" stop-color="#0A4FB8" stop-opacity=".2"/></linearGradient><clipPath id="chemVolClip"><path d="${vd}"/></clipPath></defs>`;
-    out += `<path class="chem-vol-shadow" d="${vd}" transform="translate(0,2.4)" fill="#1B49BE" opacity=".18"/>`;
-    out += `<path class="chem-vol" d="${vd}" fill="url(#chemVolG)"/>`;
-    out += `<g class="chem-vol-sheen" clip-path="url(#chemVolClip)"><rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="url(#chemVolSide)"/>${contours}</g>`;
+    const dp = admMonoPath(vp);
+    const vd = dp + ` L${vp[vp.length - 1][0].toFixed(1)} ${plotBottom.toFixed(1)} L${vp[0][0].toFixed(1)} ${plotBottom.toFixed(1)} Z`;
+    const areaId = 'chemArea-' + String(item.item_key || 'x').replace(/[^a-zA-Z0-9_-]/g, '');
+    out += `<defs><linearGradient id="${areaId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.24"/><stop offset=".55" style="stop-color:var(--accent);stop-opacity:.08"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>`;
+    out += `<path class="chem-area" d="${vd}" fill="url(#${areaId})"/>`;
   }
   if (pts.length){
-    const coords = pts.map(p => xAt(p.measured_at).toFixed(1) + ',' + yAt(Number(p.value)).toFixed(1)).join(' ');
-    if (pts.length > 1) out += `<polyline class="chem-line-data" points="${coords}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    // 2026-12-29.18: 점 강조도 단일 판정 함수(chemSpecStatus) 사용 — 규격 바깥(상한 초과 빨강 · 하한 미달 파랑)만 강조
+    if (pts.length > 1){
+      const vp = pts.map(p => [Math.min(W - R, Math.max(L, xAt(p.measured_at))), Math.min(plotBottom, Math.max(T, yAt(Number(p.value))))]);
+      out += `<path class="chem-line-data" d="${admMonoPath(vp)}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    // 2027-01-02.10: 기본 점은 작게(r=2.5) · 규격 이탈(빨강/파랑)과 마지막 포인트만 r=4.9 + 반투명 헤일로 · 조밀하면 기본 점 생략
+    const _cStep = pts.length > 1 ? Math.abs(xAt(pts[pts.length - 1].measured_at) - xAt(pts[0].measured_at)) / (pts.length - 1) : pw;
+    const _cDotsOn = pts.length <= 31 || _cStep >= 5.2;
     pts.forEach((p, idx) => {
       const cx = xAt(p.measured_at).toFixed(1), cy = yAt(Number(p.value)).toFixed(1);
       const st = chemSpecStatus(item, Number(p.value));
-      const col = st.cls === 'out-spec' ? (st.dir === 'high' ? '#ef4444' : '#3b82f6') : 'var(--accent)';
-      out += `<g class="chem-pt" data-chem-point="${idx}" data-chem-item="${esc(item.item_key)}" data-chem-item-name="${esc(item.item_name)}" data-chem-unit="${esc(item.unit || '')}" data-chem-date="${esc(p.measured_at)}" data-chem-val="${esc(p.value)}" data-chem-spec-state="${st.cls}">`
-        + `<circle class="chem-pt-dot" cx="${cx}" cy="${cy}" r="2.7" fill="${col}" stroke="var(--panel)" stroke-width="0.8"/>`
-        + `<circle class="chem-pt-hit" cx="${cx}" cy="${cy}" r="9" fill="transparent"/>`
-        + `</g>`;
+      const outSp = st.cls === 'out-spec';
+      const col = outSp ? (st.dir === 'high' ? '#ef4444' : '#3b82f6') : 'var(--accent)';
+      const em = outSp || idx === pts.length - 1;
+      out += `<g class="chem-pt" data-chem-point="${idx}" data-chem-item="${esc(item.item_key)}" data-chem-item-name="${esc(item.item_name)}" data-chem-unit="${esc(item.unit || '')}" data-chem-date="${esc(p.measured_at)}" data-chem-val="${esc(p.value)}" data-chem-spec-state="${st.cls}">`;
+      if (em) out += `<circle class="chem-pt-halo" cx="${cx}" cy="${cy}" r="10" fill="${col}" opacity=".18"/>`;
+      if (em || _cDotsOn || pts.length === 1) out += `<circle class="chem-pt-dot" cx="${cx}" cy="${cy}" r="${em ? '4.9' : '2.5'}" fill="${col}"/>`;
+      out += `<circle class="chem-pt-selring" cx="${cx}" cy="${cy}" r="6.8" fill="none" stroke="${col}" stroke-width="1.6" opacity="0"/>`;
+      out += `<circle class="chem-pt-hit" cx="${cx}" cy="${cy}" r="9" fill="transparent"/>`;
+      out += `</g>`;
     });
   } else {
     out += `<text class="chem-nodata" x="${(L + pw / 2).toFixed(1)}" y="${(T + ph / 2 + 4).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted)">MES 분석값 수집 대기</text>`;
@@ -15960,6 +16046,15 @@ function chemCloseEvTip(){
   CHEM.evTip = '';
   const el = document.getElementById('chemEvTip');
   if (el && el.parentNode) el.parentNode.removeChild(el);
+  try { document.querySelectorAll('.chem-pt.is-sel').forEach(g => g.classList.remove('is-sel')); } catch(e){}
+}
+/* 2027-01-02.10: 선택한 분석값 포인트를 차트에 표시(링·헤일로 강조) */
+function chemMarkSelPt(anchorEl){
+  try {
+    document.querySelectorAll('.chem-pt.is-sel').forEach(g => g.classList.remove('is-sel'));
+    const g = (anchorEl && anchorEl.closest) ? anchorEl.closest('.chem-pt') : null;
+    if (g) g.classList.add('is-sel');
+  } catch(e){}
 }
 function chemShowTipHTML(key, html, anchorEl){
   chemCloseEvTip();
@@ -16011,6 +16106,7 @@ function chemShowPointTip(it, date, val, anchorEl){
   h += `<div class="cet-row"><span class="cet-k">분석값</span><span class="cet-v">${esc(chemFmtVal(val))}${unit ? ' ' + esc(unit) : ''}</span></div>`;
   h += `<div class="cet-row"><span class="cet-k">상태</span><span class="cet-v"><span class="chem-spec-badge ${st.cls}${st.dir ? ' ' + st.dir : ''}" data-chem-tip-state="${esc(st.cls)}${st.dir ? '-' + esc(st.dir) : ''}">${esc(st.label)}</span></span></div>`;
   chemShowTipHTML(key, h, anchorEl);
+  chemMarkSelPt(anchorEl);
 }
 document.addEventListener('click', (e) => {
   if (!CHEM.evTip) return;
@@ -18833,13 +18929,11 @@ function admMonoPath(pts){
   return d;
 }
 function admVolDefs(){
-  /* 2027-01-02.1: 3D 다층 볼륨 채움용 그라디언트(defs) — 모든 그래프 SVG 가 같은 id 세트를 갖는다 */
-  const P = { c1:['#2E63F2','#1E9FE8','#18C6A8'], c2:['#12A56C','#22C39A','#7EE8C0'], c3:['#E08A00','#F2AE45','#FFD9A0'], c4:['#6D4AE0','#9B7CF6','#C9B8FF'], c5:['#5B6B85','#7E93B5','#B8C7E0'], c6:['#E0483A','#F57A6B','#FFC0B5'] };
+  /* 2027-01-02.10: 깔끔한 단일 수직 그라디언트 영역 채움(계열 색) + 막대 그라디언트 defs — 3D 다층 볼륨/셰인/등고선 제거 */
+  const clsAll = ['c1','c2','c3','c4','c5','c6','mc1','mc2','mc3','mc4','mc5','mc6','mc7','mc8','mc9','mc10'];
   let d = '<defs>';
-  for (const cls of ['c1','c2','c3','c4','c5','c6']){
-    const st = P[cls];
-    d += '<linearGradient id="admVol-' + cls + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + st[0] + '" stop-opacity=".6"/><stop offset=".32" stop-color="' + st[1] + '" stop-opacity=".44"/><stop offset=".68" stop-color="' + st[2] + '" stop-opacity=".3"/><stop offset="1" stop-color="' + st[2] + '" stop-opacity=".08"/></linearGradient>';
-    d += '<linearGradient id="admVolSide-' + cls + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".26"/><stop offset=".24" stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".6" stop-color="' + st[0] + '" stop-opacity=".1"/><stop offset="1" stop-color="' + st[0] + '" stop-opacity=".2"/></linearGradient>';
+  for (const cls of clsAll){
+    d += '<linearGradient id="admArea-' + cls + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--adm-' + cls + ',#2563eb);stop-opacity:.26"/><stop offset=".55" style="stop-color:var(--adm-' + cls + ',#2563eb);stop-opacity:.09"/><stop offset="1" style="stop-color:var(--adm-' + cls + ',#2563eb);stop-opacity:0"/></linearGradient>';
   }
   d += '<linearGradient id="admGradC1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FB0FF"/><stop offset="1" stop-color="#2E63F2"/></linearGradient>';
   d += '<linearGradient id="admGradC2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7EE8C0"/><stop offset="1" stop-color="#12A56C"/></linearGradient>';
@@ -18872,47 +18966,44 @@ function admChartSVG(key, dates, lines){
     const anchor = (n > 1 && i === 0) ? 'start' : ((n > 1 && i === n - 1) ? 'end' : 'middle');
     g += '<text class="adm-axis" x="' + X(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">' + esc(String(dates[i]).slice(5).replace('-', '/')) + '</text>';
   }
-  const showDots = n <= 45;
-  /* 2027-01-01.5: spanGaps — null(주말·휴일처럼 기록 없는 날)은 건너뛰고 유효한 점끼리 끊김 없이 잇는다 · 점은 기록 있는 날에만 */
-  /* 2027-01-02.1: 곡선 아래 3D 다층 볼륨 채움 — 오프셋 소프트 섀도 + 코발트→시안→에메랄드 그라디언트 + 유리 셰인(단일 계열) + 릿지 하이라이트 */
+  /* 2027-01-02.10: spanGaps 유지 · 모노톤 큐빅 선 · 단일 수직 그라디언트 영역만 · 작은 점(조밀하면 생략) · 마지막/선택만 큰 점 + 헤일로 */
   g += admVolDefs();
   const baseY = PT + plotH;
-  const safeKey = String(key || 'c').replace(/[^a-zA-Z0-9_-]/g, '');
-  const volCls = ['c1','c2','c3','c4','c5','c6'];
-  const volOp = lines.length === 1 ? 1 : (lines.length <= 3 ? .28 : 0);
-  const fillChunks = []; let strokes = '';
+  const selIdx = (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.charts && ADMIN.charts.sel) ? ADMIN.charts.sel[key] : undefined;
+  const stepX = n > 1 ? plotW / (n - 1) : plotW;
+  const dotsOn = n <= 31 || stepX >= 7.5;
+  const fills = []; let strokes = '';
   for (const ln of lines){
     const pts = [];
     ln.values.forEach((v, i) => {
       if (v === null || v === undefined || !Number.isFinite(Number(v))) return;
-      pts.push([X(i), clampY(Y(Number(v)))]);
+      pts.push({ x: X(i), y: clampY(Y(Number(v))), i: i });
     });
+    if (!pts.length) continue;
+    const cls = ln.cls || 'c1';
     if (pts.length > 1){
-      const dp = admMonoPath(pts);
-      const area = dp + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + baseY.toFixed(1) + ' L' + pts[0][0].toFixed(1) + ' ' + baseY.toFixed(1) + ' Z';
-      const vc = volCls.indexOf(ln.cls) >= 0 ? ln.cls : 'c1';
-      if (!ln.dashed && volOp > 0){
-        let fc = '';
-        fc += '<path class="adm-vol-shadow ' + vc + '" d="' + area + '" transform="translate(0,2.4)" fill="#1B49BE" opacity="' + (0.2 * volOp).toFixed(2) + '"/>';
-        fc += '<path class="adm-vol ' + vc + '" d="' + area + '" fill="url(#admVol-' + vc + ')" opacity="' + volOp.toFixed(2) + '"/>';
-        if (lines.length === 1){
-          const clipId = 'admArea-' + safeKey;
-          fc += '<defs><clipPath id="' + clipId + '"><path d="' + area + '"/></clipPath></defs>';
-          fc += '<g clip-path="url(#' + clipId + ')"><rect class="adm-vol-sheen" x="' + pts[0][0].toFixed(1) + '" y="' + PT + '" width="' + Math.max(0, pts[pts.length - 1][0] - pts[0][0]).toFixed(1) + '" height="' + plotH + '" fill="url(#admVolSide-' + vc + ')"/>';
-          for (let k = 1; k <= 4; k++){
-            const gy = PT + (plotH * k) / 5;
-            fc += '<line x1="' + PL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - PR) + '" y2="' + gy.toFixed(1) + '" stroke="#FFFFFF" stroke-width=".8" opacity=".16"/>';
-          }
-          fc += '</g>';
-          fc += '<path class="adm-line-ridge" d="' + dp + '" transform="translate(0,-1)" fill="none" stroke="#FFFFFF" stroke-opacity=".5" stroke-width=".8" stroke-linecap="round"/>';
-        }
-        fillChunks.push(fc);
+      const dp = admMonoPath(pts.map(p => [p.x, p.y]));
+      const area = dp + ' L' + pts[pts.length - 1].x.toFixed(1) + ' ' + baseY.toFixed(1) + ' L' + pts[0].x.toFixed(1) + ' ' + baseY.toFixed(1) + ' Z';
+      if (!ln.dashed && lines.length <= 3){
+        const aop = lines.length === 1 ? 1 : .42;
+        fills.push('<path class="adm-area ' + cls + '" d="' + area + '" fill="url(#admArea-' + cls + ')" opacity="' + aop + '"/>');
       }
-      strokes += '<path class="adm-line ' + ln.cls + (ln.dashed ? ' dashed' : '') + '" d="' + dp + '"/>';
+      strokes += '<path class="adm-line ' + cls + (ln.dashed ? ' dashed' : '') + '" d="' + dp + '"/>';
     }
-    if (showDots || pts.length === 1) for (const p of pts) strokes += '<circle class="adm-dot ' + ln.cls + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.4"/>';
+    const lastI = pts[pts.length - 1].i;
+    const emSet = {}; emSet[lastI] = 1;
+    if (selIdx !== undefined && selIdx !== null && selIdx >= 0 && selIdx < n) emSet[selIdx] = 1;
+    for (const p of pts){
+      const cx = p.x.toFixed(1), cy = p.y.toFixed(1);
+      if (emSet[p.i]){
+        strokes += '<circle class="adm-dot adm-dot-halo ' + cls + '" cx="' + cx + '" cy="' + cy + '" r="9.5" opacity=".18"/>';
+        strokes += '<circle class="adm-dot adm-dot-em ' + cls + '" cx="' + cx + '" cy="' + cy + '" r="4.9"/>';
+      } else if (dotsOn || pts.length === 1){
+        strokes += '<circle class="adm-dot ' + cls + '" cx="' + cx + '" cy="' + cy + '" r="2.5"/>';
+      }
+    }
   }
-  g += fillChunks.reverse().join('') + strokes;
+  g += fills.reverse().join('') + strokes;
   if (n > 0) g += '<rect class="adm-hit" data-adm-chart="' + esc(key) + '" data-adm-n="' + n + '" x="' + PL + '" y="' + PT + '" width="' + plotW + '" height="' + plotH + '" fill="transparent" pointer-events="all"/>';
   g += '</svg>';
   return g;
@@ -19023,13 +19114,25 @@ function admProcessSVG(line, series, stages){
       if (a > 0){ const ya = Y(a); g += '<rect class="' + (line === 'silver' ? 'adm-bar-c1' : 'adm-bar-c2') + '" x="' + bx.toFixed(1) + '" y="' + ya.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(0, Y(0) - ya).toFixed(1) + '" rx="1.2"/>'; }
     }
   });
+  const procSel = (typeof ADMIN !== 'undefined' && ADMIN && ADMIN.charts && ADMIN.charts.sel) ? ADMIN.charts.sel.process : undefined;
+  const procDotsOn = n <= 31 || (n > 1 && plotW / (n - 1) >= 7.5);
+  const linePaths = []; const dotChunks = [];
   const drawLine = (cls, field, dashed) => {
     const pts = series.map((x, i) => [X(i), Math.max(PT, Math.min(PT + plotH, Y(Number(get(x)[field]) || 0)))]);
-    if (pts.length > 1) g += '<path class="adm-line ' + cls + (dashed ? ' dashed' : '') + '" d="' + admMonoPath(pts) + '"/>';
-    if (n <= 45) pts.forEach(pt => { g += '<circle class="adm-dot ' + cls + '" cx="' + pt[0].toFixed(1) + '" cy="' + pt[1].toFixed(1) + '" r="2.2"/>'; });
+    if (pts.length > 1) linePaths.push('<path class="adm-line ' + cls + (dashed ? ' dashed' : '') + '" d="' + admMonoPath(pts) + '"/>');
+    pts.forEach((pt, i) => {
+      const cx = pt[0].toFixed(1), cy = pt[1].toFixed(1);
+      if (i === n - 1 || i === procSel){
+        dotChunks.push('<circle class="adm-dot adm-dot-halo ' + cls + '" cx="' + cx + '" cy="' + cy + '" r="9.5" opacity=".18"/>');
+        dotChunks.push('<circle class="adm-dot adm-dot-em ' + cls + '" cx="' + cx + '" cy="' + cy + '" r="4.9"/>');
+      } else if (procDotsOn || n === 1){
+        dotChunks.push('<circle class="adm-dot ' + cls + '" cx="' + cx + '" cy="' + cy + '" r="2.5"/>');
+      }
+    });
   };
   drawLine('c6', 'wip', false);
   drawLine('c3', 'complete', true);
+  g += linePaths.join('') + dotChunks.join('');
   if (n > 0) g += '<rect class="adm-hit" data-adm-chart="process" data-adm-n="' + n + '" x="' + PL + '" y="' + PT + '" width="' + plotW + '" height="' + plotH + '" fill="transparent" pointer-events="all"/>';
   g += '</svg>';
   return g;
@@ -19082,6 +19185,226 @@ function admSilverBarsSVG(series){
   g += '</svg>';
   return g;
 }
+
+/* ===== 2027-01-02.10 — 실적·그래프 공통 기간 이동 바 (◀ 기간표시 ▶ + 1탭 선택 + 오늘 복귀 + 미래 비활성) ===== */
+const PNAV_PICK = { open: false, target: '', year: 0 };
+const PNAV_CHART_UNIT = { week: '1주', month: '1개월', quarter: '3개월', h1: '상반기', h2: '하반기', year: '올해' };
+const PNAV_CHART_TODAY = { week: '이번 주', month: '이번 달', quarter: '이번 분기', h1: '올해', h2: '올해', year: '올해' };
+const PNAV_MES_TODAY = { day: '오늘', month: '이번 달', monthly: '올해', half: '올해', year: '올해' };
+function pnavTodayKst(){ const x = new Date(Date.now() + 9 * 3600 * 1000); const p = (n) => String(n).padStart(2, '0'); return x.getUTCFullYear() + '-' + p(x.getUTCMonth() + 1) + '-' + p(x.getUTCDate()); }
+function pnavAddDays(ds, n){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ds || '')); if (!m) return ''; const dt = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)); const p = (x) => String(x).padStart(2, '0'); return dt.getUTCFullYear() + '-' + p(dt.getUTCMonth() + 1) + '-' + p(dt.getUTCDate()); }
+function pnavAddMonths(ds, n){ const m = /^(\d{4})-(\d{2})/.exec(String(ds || '')); if (!m) return ''; const dt = new Date(Date.UTC(+m[1], +m[2] - 1 + n, 1)); const p = (x) => String(x).padStart(2, '0'); return dt.getUTCFullYear() + '-' + p(dt.getUTCMonth() + 1) + '-01'; }
+function pnavDow(ds){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ds || '')); if (!m) return 0; return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay(); }
+function pnavWd(ds){ return '일월화수목금토'[pnavDow(ds)] || ''; }
+function pnavMd(ds){ return String(ds || '').slice(5).replace('-', '.') || '—'; }
+function pnavYmdDot(ds){ return String(ds || '').replace(/-/g, '.') || '—'; }
+function pnavPad2(n){ return String(n).padStart(2, '0'); }
+/* 기간 시작일(로컬 계산) — 서버 period 규칙과 동일: 주=월요일 시작 · 월=1일 · 분기=분기 첫날 · 하반기=7/1 · 상반기·년=1/1 */
+function pnavChartStart(mode, anchor){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(anchor || '')); if (!m) return '';
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (mode === 'week'){ const dt = new Date(Date.UTC(y, mo - 1, d)); const dow = (dt.getUTCDay() + 6) % 7; dt.setUTCDate(dt.getUTCDate() - dow); return dt.getUTCFullYear() + '-' + pnavPad2(dt.getUTCMonth() + 1) + '-' + pnavPad2(dt.getUTCDate()); }
+  if (mode === 'month') return y + '-' + pnavPad2(mo) + '-01';
+  if (mode === 'quarter') return y + '-' + pnavPad2(Math.floor((mo - 1) / 3) * 3 + 1) + '-01';
+  if (mode === 'h2') return y + '-07-01';
+  return y + '-01-01';
+}
+function pnavChartLabel(mode, d){
+  if (!d) return { main: '', sub: '탭하여 기간 선택' };
+  const fr = String(d.from || ''), to = String(d.to || ''); const y = fr.slice(0, 4) || to.slice(0, 4);
+  if (mode === 'week') return { main: pnavMd(fr) + ' ~ ' + pnavMd(to), sub: pnavYmdDot(fr) + ' ~ ' + pnavYmdDot(to) };
+  if (mode === 'month') return { main: y + '년 ' + Number(fr.slice(5, 7)) + '월', sub: pnavMd(fr) + ' ~ ' + pnavMd(to) };
+  if (mode === 'quarter') return { main: y + '년 ' + (Math.floor((Number(fr.slice(5, 7)) - 1) / 3) + 1) + '분기', sub: pnavMd(fr) + ' ~ ' + pnavMd(to) };
+  if (mode === 'h1') return { main: y + '년 상반기', sub: pnavMd(fr) + ' ~ ' + pnavMd(to) };
+  if (mode === 'h2') return { main: y + '년 하반기', sub: pnavMd(fr) + ' ~ ' + pnavMd(to) };
+  return { main: y + '년', sub: pnavMd(fr) + ' ~ ' + pnavMd(to) };
+}
+function pnavChartsHTML(C, d){
+  const mode = C.mode || 'week';
+  const lbl = pnavChartLabel(mode, d);
+  const cur = C.anchor || (d && d.anchor) || '';
+  const today = pnavTodayKst();
+  const curStart = d ? String(d.from || '') : '';
+  const todayStart = pnavChartStart(mode, today);
+  const nextAnchor = admShiftAnchorJs(mode, cur || today, 1);
+  const nextStart = nextAnchor ? pnavChartStart(mode, nextAnchor) : '';
+  const nextDisabled = !!(nextStart && todayStart && nextStart > todayStart);
+  const past = !!(curStart && todayStart && curStart < todayStart);
+  return '<div class="pnav" data-pnav="charts">'
+    + '<button type="button" class="pnav-arrow" data-adm-chart-nav="-1" aria-label="이전 기간">◀</button>'
+    + '<button type="button" class="pnav-center" data-pnav-pick-open="charts" aria-label="기간 직접 선택"><span class="pnav-main">' + esc(lbl.main || cur || '기간') + '</span><span class="pnav-sub">' + esc(lbl.sub) + '</span></button>'
+    + '<button type="button" class="pnav-arrow" data-adm-chart-nav="1" aria-label="다음 기간"' + (nextDisabled ? ' disabled' : '') + '>▶</button>'
+    + (past ? '<button type="button" class="pnav-today" data-adm-chart-today="1">' + esc(PNAV_CHART_TODAY[mode] || '오늘') + '</button>' : '')
+    + '</div>';
+}
+function pnavMesHTML(M, d, year){
+  const period = M.period || 'day';
+  const today = pnavTodayKst(); const curY = Number(today.slice(0, 4));
+  const date = String(M.date || (d && d.date) || today);
+  let main = '', sub = '', nextDisabled = false, past = false;
+  if (period === 'day'){
+    main = pnavYmdDot(date) + ' (' + pnavWd(date) + ')';
+    sub = '일 · 탭하여 날짜 선택';
+    nextDisabled = date >= today; past = date < today;
+  } else if (period === 'month'){
+    const ym = date.slice(0, 7);
+    main = ym.slice(0, 4) + '년 ' + Number(ym.slice(5, 7)) + '월';
+    sub = '당월 · 탭하여 월 선택';
+    nextDisabled = ym >= today.slice(0, 7); past = ym < today.slice(0, 7);
+  } else {
+    const nm = period === 'monthly' ? '월별' : (period === 'half' ? '상반기' : '올해');
+    main = year + '년' + (period === 'half' ? ' 상반기' : '');
+    sub = nm + ' · 탭하여 연도 선택';
+    nextDisabled = year >= curY; past = year < curY;
+  }
+  return '<div class="pnav" data-pnav="mes">'
+    + '<button type="button" class="pnav-arrow" data-pnav-mes-nav="-1" aria-label="이전 기간">◀</button>'
+    + '<button type="button" class="pnav-center" data-pnav-pick-open="mes" aria-label="기간 직접 선택"><span class="pnav-main">' + esc(main) + '</span><span class="pnav-sub">' + esc(sub) + '</span></button>'
+    + '<button type="button" class="pnav-arrow" data-pnav-mes-nav="1" aria-label="다음 기간"' + (nextDisabled ? ' disabled' : '') + '>▶</button>'
+    + (past ? '<button type="button" class="pnav-today" data-pnav-mes-today="1">' + esc(PNAV_MES_TODAY[period] || '오늘') + '</button>' : '')
+    + '</div>';
+}
+function pnavPickHTML(target){
+  if (!PNAV_PICK.open || PNAV_PICK.target !== target) return '';
+  const today = pnavTodayKst(); const curY = Number(today.slice(0, 4));
+  let year = Number(PNAV_PICK.year) || curY;
+  if (year > curY) year = curY; if (year < 2000) year = 2000;
+  PNAV_PICK.year = year;
+  let title = '기간 선택', opts = '', note = '', dateRow = '', applyBtn = false;
+  const curMo = Number(today.slice(5, 7));
+  const monthGrid = (curYm, attr) => '<div class="pnav-pick-grid">' + Array.from({ length: 12 }, (_, i) => {
+    const mo = i + 1; const ym = year + '-' + pnavPad2(mo);
+    const future = year === curY && mo > curMo;
+    return '<button type="button" class="pnav-pick-opt' + (curYm === ym ? ' cur' : '') + '" ' + attr + '="' + mo + '"' + (future ? ' disabled' : '') + '>' + mo + '월</button>';
+  }).join('') + '</div>';
+  if (target === 'charts'){
+    const C = ADMIN.charts; const mode = C.mode || 'week'; const d = C.data || {};
+    title = '기간 선택 · ' + (PNAV_CHART_UNIT[mode] || mode);
+    if (mode === 'week'){
+      opts = monthGrid(String(d.from || '').slice(0, 7), 'data-pnav-pick-month');
+      const dv = String(d.from || today);
+      dateRow = '<div class="pnav-pick-date"><label for="pnavPickDate">기준 날짜</label><input id="pnavPickDate" type="date" data-pnav-pick-date="charts" max="' + today + '" value="' + esc(dv) + '"></div>';
+      note = '월을 누르면 그 달 첫 주로 · 날짜를 고르면 그 날이 든 주로 바로 이동합니다.';
+    } else if (mode === 'month'){
+      opts = monthGrid(String(d.from || '').slice(0, 7), 'data-pnav-pick-month');
+      note = '월을 누르면 그 달로 바로 이동합니다.';
+    } else if (mode === 'quarter'){
+      const curQ = Math.floor((Number(String(d.from || '2027-01').slice(5, 7)) - 1) / 3) + 1;
+      const curYmY = String(d.from || '').slice(0, 4) === String(year);
+      const curQuarter = Math.floor((curMo - 1) / 3) + 1;
+      opts = '<div class="pnav-pick-grid">' + [1, 2, 3, 4].map(q => { const future = year === curY && q > curQuarter; return '<button type="button" class="pnav-pick-opt' + (curYmY && curQ === q ? ' cur' : '') + '" data-pnav-pick-quarter="' + q + '"' + (future ? ' disabled' : '') + '>' + q + '분기</button>'; }).join('') + '</div>';
+      note = '분기를 누르면 그 분기 첫날로 바로 이동합니다.';
+    } else {
+      applyBtn = true;
+      note = mode === 'h2' ? '연도를 고른 뒤 누르면 그 해 하반기로 이동합니다.' : '연도를 고른 뒤 누르면 그 해로 이동합니다.';
+    }
+  } else {
+    const M = ADMIN.mes; const d = M.data || {}; const period = M.period || 'day';
+    const curDate = String(M.date || d.date || today);
+    if (period === 'day'){
+      title = '날짜 선택 · 일';
+      dateRow = '<div class="pnav-pick-date"><label for="pnavMesPickDate">기준일</label><input id="pnavMesPickDate" type="date" data-pnav-pick-date="mes" max="' + today + '" value="' + esc(curDate) + '"></div>';
+      note = '날짜를 고르면 그 날 실적으로 바로 이동합니다.';
+    } else if (period === 'month'){
+      title = '기간 선택 · 당월';
+      opts = monthGrid(curDate.slice(0, 7), 'data-pnav-pick-month');
+      note = '월을 누르면 그 달로 바로 이동합니다.';
+    } else {
+      title = '기간 선택 · ' + (period === 'monthly' ? '월별' : (period === 'half' ? '상반기' : '올해'));
+      applyBtn = true;
+      note = '연도를 고른 뒤 누르면 바로 이동합니다.';
+    }
+  }
+  return '<div class="pnav-pick-back" data-pnav-pick-back="1"><div class="pnav-pick-sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">'
+    + '<div class="pnav-pick-hd"><span class="pnav-pick-title">' + esc(title) + '</span><button type="button" class="pnav-pick-x" data-pnav-pick-close="1" aria-label="닫기">✕</button></div>'
+    + '<div class="pnav-pick-year"><button type="button" class="pnav-arrow" data-pnav-pick-year="-1" aria-label="이전 해">◀</button><span class="pnav-pick-yearlbl">' + year + '년</span><button type="button" class="pnav-arrow" data-pnav-pick-year="1" aria-label="다음 해"' + (year >= curY ? ' disabled' : '') + '>▶</button></div>'
+    + opts + dateRow
+    + (applyBtn ? '<button type="button" class="pnav-pick-opt" style="width:100%;" data-pnav-pick-apply="1">' + year + '년으로 이동</button>' : '')
+    + (note ? '<div class="pnav-pick-note">' + esc(note) + '</div>' : '')
+    + '</div></div>';
+}
+function pnavRefresh(target){ if (target === 'charts') admRefreshPane('admin-charts'); else admRefreshPane('admin-mes'); }
+function pnavMesNav(dir){
+  if (!menuVisAllows('admin-mes')) return;
+  const M = ADMIN.mes; const d = M.data || {}; const period = M.period || 'day';
+  const today = pnavTodayKst(); const curY = Number(today.slice(0, 4));
+  const year = Number(M.year) || Number(d.year) || curY;
+  const date = String(M.date || d.date || today);
+  if (period === 'day'){
+    if (dir > 0 && date >= today) return;
+    const nd = pnavAddDays(date, dir); if (!nd) return;
+    if (dir > 0 && nd > today) return;
+    admMesLoad({ year: Number(nd.slice(0, 4)), date: nd }); return;
+  }
+  if (period === 'month'){
+    const ym = date.slice(0, 7);
+    if (dir > 0 && ym >= today.slice(0, 7)) return;
+    const nd = pnavAddMonths(date, dir); if (!nd) return;
+    if (dir > 0 && nd.slice(0, 7) > today.slice(0, 7)) return;
+    admMesLoad({ year: Number(nd.slice(0, 4)), date: nd }); return;
+  }
+  if (dir > 0 && year >= curY) return;
+  admMesYear(year + dir);
+}
+function pnavMesToday(){
+  if (!menuVisAllows('admin-mes')) return;
+  const M = ADMIN.mes; const period = M.period || 'day';
+  const today = pnavTodayKst(); const curY = Number(today.slice(0, 4));
+  if (period === 'day' || period === 'month') admMesLoad({ year: Number(today.slice(0, 4)), date: today });
+  else admMesYear(curY);
+}
+function pnavOnClick(e){
+  const t = e.target && e.target.closest ? e.target.closest('[data-pnav-pick-open],[data-pnav-pick-back],[data-pnav-pick-year],[data-pnav-pick-month],[data-pnav-pick-quarter],[data-pnav-pick-apply],[data-pnav-pick-close],[data-pnav-mes-nav],[data-pnav-mes-today]') : null;
+  if (!t) return;
+  if (t.hasAttribute('data-pnav-mes-nav')){ pnavMesNav(Number(t.getAttribute('data-pnav-mes-nav')) || 1); return; }
+  if (t.hasAttribute('data-pnav-mes-today')){ pnavMesToday(); return; }
+  if (t.hasAttribute('data-pnav-pick-open')){
+    const target = t.getAttribute('data-pnav-pick-open') === 'mes' ? 'mes' : 'charts';
+    PNAV_PICK.open = true; PNAV_PICK.target = target;
+    if (target === 'charts'){ const C = ADMIN.charts; const d = C.data || {}; PNAV_PICK.year = Number(String(d.from || pnavTodayKst()).slice(0, 4)) || Number(pnavTodayKst().slice(0, 4)); }
+    else { const M = ADMIN.mes; const d = M.data || {}; PNAV_PICK.year = Number(String(M.date || d.date || pnavTodayKst()).slice(0, 4)) || Number(pnavTodayKst().slice(0, 4)); }
+    pnavRefresh(target); return;
+  }
+  if (!PNAV_PICK.open) return;
+  if (t.hasAttribute('data-pnav-pick-close') || (t.hasAttribute('data-pnav-pick-back') && e.target === t)){
+    PNAV_PICK.open = false; pnavRefresh(PNAV_PICK.target); return;
+  }
+  if (t.hasAttribute('data-pnav-pick-year')){
+    const dir = Number(t.getAttribute('data-pnav-pick-year')) || 1; const curY = Number(pnavTodayKst().slice(0, 4));
+    PNAV_PICK.year = Math.max(2000, Math.min(curY, (Number(PNAV_PICK.year) || curY) + dir));
+    pnavRefresh(PNAV_PICK.target); return;
+  }
+  if (t.hasAttribute('data-pnav-pick-month')){
+    if (t.disabled) return;
+    const mo = Number(t.getAttribute('data-pnav-pick-month')) || 1; const y = PNAV_PICK.year; const anchor = y + '-' + pnavPad2(mo) + '-01';
+    PNAV_PICK.open = false;
+    if (PNAV_PICK.target === 'charts') admChartsLoad({ anchor: anchor });
+    else admMesLoad({ year: y, date: anchor });
+    return;
+  }
+  if (t.hasAttribute('data-pnav-pick-quarter')){
+    if (t.disabled) return;
+    const q = Number(t.getAttribute('data-pnav-pick-quarter')) || 1; const y = PNAV_PICK.year;
+    PNAV_PICK.open = false; admChartsLoad({ anchor: y + '-' + pnavPad2(q * 3 - 2) + '-01' }); return;
+  }
+  if (t.hasAttribute('data-pnav-pick-apply')){
+    const y = PNAV_PICK.year; PNAV_PICK.open = false;
+    if (PNAV_PICK.target === 'charts'){
+      const mode = ADMIN.charts.mode || 'week';
+      admChartsLoad({ anchor: (mode === 'h2') ? (y + '-07-01') : (y + '-01-01') });
+    } else admMesYear(y);
+    return;
+  }
+}
+document.addEventListener('click', pnavOnClick, false);
+document.addEventListener('change', function(e){
+  const t = e.target; if (!t || !t.getAttribute) return;
+  const kind = t.getAttribute('data-pnav-pick-date'); if (!kind) return;
+  const v = String(t.value || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  PNAV_PICK.open = false;
+  if (kind === 'charts') admChartsLoad({ anchor: v });
+  else admMesLoad({ year: Number(v.slice(0, 4)), date: v });
+}, false);
 function renderAdminCharts(){
   const el = $('#pane-admin-charts'); if (!el) return;
   if (!menuVisAllows('admin-charts')){ el.innerHTML = ''; return; }
@@ -19089,11 +19412,10 @@ function renderAdminCharts(){
   const isAdm = admCurrentRole() === 'admin';
   let html = '<div class="adm-head"><div class="adm-headline"><span class="adm-badge">' + (isAdm ? '🔒 관리자 전용 · 나만 보임' : '📊 그래프') + '</span><span class="adm-sub">' + (d ? esc(d.from + ' ~ ' + d.to + ' · ' + d.dayCount + '일') : '달력 기준 기간별 추이') + '</span></div>'
     + '<button type="button" class="adm-refresh" id="admChartsRefresh"' + (C.loading ? ' disabled' : '') + '>' + (C.loading ? '불러오는 중…' : '🔄 새로고침') + '</button></div>';
+  /* 2027-01-02.10: 공통 기간 이동 바(◀ 기간표시 ▶ + 오늘 복귀 + 미래 비활성) 아래 기간 단위 버튼 */
   html += '<div class="adm-period">'
-    + '<div class="adm-ranges adm-ranges6" role="tablist" aria-label="기간">' + ADM_CHART_MODES.map(([k, l]) => '<button type="button" class="adm-range-btn' + (C.mode === k ? ' active' : '') + '" data-adm-chart-mode="' + k + '" role="tab" aria-selected="' + (C.mode === k ? 'true' : 'false') + '">' + l + '</button>').join('') + '</div>'
-    + '<div class="adm-period-nav"><button type="button" class="adm-period-arrow" data-adm-chart-nav="-1" aria-label="이전 기간">‹</button>'
-    + '<span class="adm-period-range" id="admChartRangeLabel">' + (d ? esc(d.from + ' ~ ' + d.to) : esc(C.anchor || '')) + '</span>'
-    + '<button type="button" class="adm-period-arrow" data-adm-chart-nav="1" aria-label="다음 기간">›</button></div>'
+    + pnavChartsHTML(C, d)
+    + '<div class="adm-ranges adm-ranges6" role="tablist" aria-label="기간 단위">' + ADM_CHART_MODES.map(([k, l]) => '<button type="button" class="adm-range-btn' + (C.mode === k ? ' active' : '') + '" data-adm-chart-mode="' + k + '" role="tab" aria-selected="' + (C.mode === k ? 'true' : 'false') + '">' + l + '</button>').join('') + '</div>'
     + '</div>';
   if (C.error) html += '<div class="adm-err"><span>' + esc(C.error) + '</span><button type="button" class="adm-mini-btn" id="admChartsRetry">다시 시도</button></div>';
   if (!d){
@@ -19324,6 +19646,7 @@ function renderAdminCharts(){
       + '</section>';
   }
 
+  html += pnavPickHTML('charts');
   el.innerHTML = html;
 }
 
@@ -20387,15 +20710,9 @@ function renderAdminMes() {
   if (!d) { html += '<div class="adm-loading">' + (M.loading ? '불러오는 중…' : '실적을 불러와 주세요.') + '</div>'; el.innerHTML = html; return; }
 
   const year = Number(M.year) || Number(d.year) || mesYearNow();
-  html += '<div class="adm-yearbar" role="group" aria-label="연도 선택">'
-    + '<button type="button" class="adm-year-arrow" data-adm-mes-year="' + (year - 1) + '" aria-label="이전 해">◀</button>'
-    + [year - 1, year, year + 1].map((y, i) => (i ? '<span class="adm-year-sep">|</span>' : '') + '<button type="button" class="adm-year-btn' + (y === year ? ' active' : '') + '" data-adm-mes-year="' + y + '" aria-pressed="' + (y === year ? 'true' : 'false') + '">' + y + '</button>').join('')
-    + '<button type="button" class="adm-year-arrow" data-adm-mes-year="' + (year + 1) + '" aria-label="다음 해">▶</button></div>';
-
+  /* 2027-01-02.10: 실적 탭도 다른 메뉴와 같은 공통 기간 이동 바(◀ 기간표시 ▶ + 오늘 복귀 + 미래 비활성) 사용 · 기간 단위 버튼은 그 아래 */
+  html += pnavMesHTML(M, d, year);
   html += '<div class="adm-mes-pills" role="group" aria-label="기간">' + MES_PERIODS.map(pv => '<button type="button" class="adm-mes-pill' + (M.period === pv[0] ? ' on' : '') + '" data-adm-mes-period="' + pv[0] + '" aria-pressed="' + (M.period === pv[0] ? 'true' : 'false') + '">' + pv[1] + '</button>').join('') + '</div>';
-  if (M.period === 'day') {
-    html += '<div class="adm-mes-datebar"><label for="mesDayDate">기준일</label><input id="mesDayDate" type="date" value="' + esc(M.date || d.date || '') + '"></div>';
-  }
 
   const per = admMesPeriodRange(d, M);
   if (M.period === 'monthly') {
@@ -20514,6 +20831,7 @@ function renderAdminMes() {
       + '<div class="adm-mes-hint">iPhone 에서는 사진 촬영이 가장 잘 읽혀요. 바코드가 가로로 꽉 차게 찍어 주세요. 읽지 못하면 바코드 아래 숫자·품번을 직접 입력해도 돼요.</div>'
       + '</div></div>';
   }
+  html += pnavPickHTML('mes');
   el.innerHTML = html;
 }
 function admMesOnClick(e) {
@@ -20788,7 +21106,7 @@ document.addEventListener('toggle', function (e){ try { const el = e.target; if 
 
 /* ---------- 위임 클릭 핸들러 (관리자 전용 요소만 반응 — 요약 · 그래프 · 연차) ---------- */
 function admOnClick(e){
-  const t = e.target && e.target.closest ? e.target.closest('[data-adm-unread], [data-adm-att-remind], [data-adm-go], #admSummaryRefresh, #admSummaryRetry, [data-adm-chart-mode], [data-adm-chart-nav], [data-adm-proc-line], [data-adm-proc-only], [data-adm-line-chart], [data-adm-chart-vis], [data-adm-chart-vis-all], [data-adm-chart-lg], [data-adm-wh-view], [data-adm-member], #admChartsRefresh, #admChartsRetry, [data-adm-chart], #admLeaveRefresh, #admLeaveRetry, [data-adm-leave-year], [data-adm-leave-toggle], [data-adm-leave-edit], #admLeaveSave, [data-adm-leave-edit-close], #admLeaveAutoToggle, [data-self-leave-go-options], [data-adm-modal-back]') : null;
+  const t = e.target && e.target.closest ? e.target.closest('[data-adm-unread], [data-adm-att-remind], [data-adm-go], #admSummaryRefresh, #admSummaryRetry, [data-adm-chart-mode], [data-adm-chart-nav], [data-adm-chart-today], [data-adm-proc-line], [data-adm-proc-only], [data-adm-line-chart], [data-adm-chart-vis], [data-adm-chart-vis-all], [data-adm-chart-lg], [data-adm-wh-view], [data-adm-member], #admChartsRefresh, #admChartsRetry, [data-adm-chart], #admLeaveRefresh, #admLeaveRetry, [data-adm-leave-year], [data-adm-leave-toggle], [data-adm-leave-edit], #admLeaveSave, [data-adm-leave-edit-close], #admLeaveAutoToggle, [data-self-leave-go-options], [data-adm-modal-back]') : null;
   if (!t) return;
   if (t.hasAttribute('data-adm-att-remind')){
     if (!adminHashGet()) return;
@@ -20823,11 +21141,20 @@ function admOnClick(e){
   }
   if (t.hasAttribute('data-adm-chart-nav')){
     if (!menuVisAllows('admin-charts')) return;
+    if (t.disabled) return;
     const dir = Number(t.getAttribute('data-adm-chart-nav')) || 1;
     const C = ADMIN.charts;
     const cur = C.anchor || (C.data && C.data.anchor) || '';
     const next = admShiftAnchorJs(C.mode, cur, dir);
-    if (next) admChartsLoad({ anchor: next });
+    if (next){
+      if (dir > 0){ const ns = pnavChartStart(C.mode, next), ts = pnavChartStart(C.mode, pnavTodayKst()); if (ns && ts && ns > ts) return; }
+      admChartsLoad({ anchor: next });
+    }
+    return;
+  }
+  if (t.hasAttribute('data-adm-chart-today')){
+    if (!menuVisAllows('admin-charts')) return;
+    admChartsLoad({ anchor: '' });
     return;
   }
   if (t.hasAttribute('data-adm-proc-line')){

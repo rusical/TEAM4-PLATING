@@ -16,9 +16,9 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2027-01-01.7: CMTS 실시간 연동 — 그룹웨어 근무시간(gw_work_hours) 반영 · 동기화 API(X-Sync-Key) · 용액 가져오기 · M/H 근무시간 우선순위 · 요약 로딩바 parts 문구 제거
 // 2027-01-01.8: D1 읽기 최적화 — 공유 MES 롤업(mes_sales_rows 1회 스캔) · 도메인 리비전(rev_mes/rev_work/rev_labor/rev_lb/rev_plate/rev_chem/rev_all) · 메모리+KV 캐시(실적·그래프·인력) · 캐시 히트 시 mes_sales_rows read 0
 // 2027-01-01.9: 신규 메뉴(요약·그래프·연차·실적·인력 달력·메뉴 공개 설정) UI 전수 검토 — iOS Safari 날짜 입력칸 폭 가드(appearance:none 전역) · 은판 막대 라벨 솎아내기 · 한글 단어 줄바꿈 · 터치 영역 보강 (index.html 만 변경 · sw 캐시/푸시 로직 변경 없음)
-// 2027-01-02.9: 로딩바 표 날짜 구분선 추가 — 날짜 블록(로딩바수 줄 + 공표/작표 줄) 경계에 로딩바수·공표/작표 구분선과 같은 톤·두께의 1px 가로선 (index.html CSS 만 변경 · sw 캐시/푸시 로직 변경 없음)
-const TEAM4_VERSION = "2027-01-02.9";
-const TEAM4_UPDATE_NOTE = "로딩바 표 날짜 구분선 추가";
+// 2027-01-02.10: 곡선 그래프 점·선·규격 밴드 개선(모노톤 큐빅 2.4px · 작은 점+카드 링 · 마지막/선택/규격이탈 강조 · 단일 수직 그라디언트 영역 · 규격 밴드 tint) + Calc(sarc.html) 오로라 글래스/입력칸/둥근사각 통일 + 실적·그래프 기간 이동 바 통합(◀ 기간표시 ▶ · 1탭 연/월/일 선택 · 오늘 복귀 · 미래 비활성) — index.html·sarc.html 만 변경 · API/권한/바인딩/크론 0건
+const TEAM4_VERSION = "2027-01-02.10";
+const TEAM4_UPDATE_NOTE = "곡선 그래프 점·선 개선 · Calc(sarc) 글래스/입력칸/둥근사각 통일 · 실적/그래프 날짜 이동 통합";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
