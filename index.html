@@ -43,12 +43,15 @@
 </script>
 <title>TEAM 4 · 무전해·은도금 관리</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 2027-01-02.8: 전역 글씨체 Noto Sans KR (가변 100~900) — 오프라인/차단 시 시스템 한글 폰트로 폴백 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&display=swap">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-02.7">
+<meta name="team4-version" content="2027-01-02.8">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -104,7 +107,7 @@
   --tab-row-pad-x:3px; --tab-chev-w:14px; --tab-track-offset:calc(var(--tab-row-pad-x) + var(--tab-chev-w));   /* 2026-12-31.7: 좌우 여백·화살표 칸 축소(6→3 · 20→14) — 확장 그리드도 1단 트랙과 같은 X(17px) 에서 시작 */
   --tabexpand-h:20px;   /* 2026-12-31.6: 알약 우상단 일체형 확장 손잡이 높이(2026-12-29.15 원본 20px) */
   --tabbar-total:calc(var(--tabbar-h) + 8px + var(--tabbar-safe-b) + var(--tabexpand-h));
-  --font:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  --font:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR',-apple-system,BlinkMacSystemFont,sans-serif;
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
@@ -381,15 +384,16 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
 }
 /* 2026-12-29.13: 활성 탭 — 배경 알약·테두리 박스 없음 · 아이콘만 살짝 떠오르며 커지는 팝 효과(.10) + 굵은 강조색 글자 */
 .tabbtn{overflow:visible;}
-.tabbtn svg{transform-origin:50% 55%;transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;-webkit-transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;}
-.tabbtn.active{background:transparent;border:0;color:var(--accent);}
-.tabbtn.active span{font-weight:900;color:var(--accent);}
-.tabbtn.active svg{transform:translateY(-2px) scale(1.16);filter:drop-shadow(0 3px 3px rgba(14,26,36,.30));}
-:root[data-theme="dark"] .tabbtn.active{background:transparent;border:0;color:var(--accent);}
+.tabbtn svg,.tabexpand-item svg{transform-origin:50% 55%;transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;-webkit-transition:transform .34s cubic-bezier(.34,1.56,.64,1), filter .24s ease;}
+/* 2027-01-02.8: 활성 탭 = 배경 카드·점 없이 클레이 아이콘 살짝 팝업(translateY(-3px) scale(1.12)) + 강조색 진한 글자(700)만 */
+.tabbtn.active{background:transparent;border:0;box-shadow:none;color:var(--accent);}
+.tabbtn.active span{font-weight:700;color:var(--accent);}
+.tabbtn.active svg{transform:translateY(-3px) scale(1.12);filter:drop-shadow(0 3px 3px rgba(14,26,36,.30));}
+:root[data-theme="dark"] .tabbtn.active{background:transparent;border:0;box-shadow:none;color:var(--accent);}
 :root[data-theme="dark"] .tabbtn.active svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));}
 .tabbar-track.ind-ready .tab-indicator{opacity:0;}
 .tabbar-track.ind-away .tab-indicator{opacity:0;}
-@media (prefers-reduced-motion: reduce){ .tabbtn svg{transition:none!important;} .tabbtn.active svg{transform:none;filter:none;} }
+@media (prefers-reduced-motion: reduce){ .tabbtn svg,.tabexpand-item svg{transition:none!important;} .tabbtn.active svg,.tabexpand-item.active svg{transform:none;filter:none;} }
 /* 2026-12-31.6: 버튼 = 투명 아이콘 버튼 — 1단 칸 폭은 --tab-slot-w(정확한 픽셀) · scroll-snap-align:start 로 칸 경계에만 멈춘다 */
 .tabbtn{
   position:relative;z-index:1;
@@ -433,8 +437,8 @@ body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-be
   cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .45s cubic-bezier(.22,1,.36,1);
 }
 .tabexpand-item span{display:block;white-space:nowrap;line-height:1;pointer-events:none;}
-.tabexpand-item.active{color:var(--accent);}
-.tabexpand-item.active span{font-weight:900;color:var(--accent);}
+.tabexpand-item.active{background:transparent;border:0;box-shadow:none;color:var(--accent);}
+.tabexpand-item.active span{font-weight:700;color:var(--accent);}
 .tabexpand-item:active{transform:scale(.94);}
 @media (max-width:380px){ .tabexpand-item{height:43px;font-size:9.5px;} }
 /* 2026-12-31.6: 확장 손잡이 — 2026-12-29.15 원본 스타일 그대로(알약 우상단 일체형 · right:-1px · bottom:calc(100% - 1px) · 46×20 · border-radius 10px 13px 0 0 · 하단 테두리/그림자 없음)
@@ -2865,44 +2869,16 @@ body::after{
 :root[data-theme="dark"] .tabbtn svg,:root[data-theme="dark"] .tabexpand-item svg,:root[data-theme="dark"] .nav-ord-item svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.55));}
 .tabbtn{color:var(--text-muted);}
 .tabexpand-item{color:var(--text-muted);}
-/* 도크 아이콘 타일: 모든 탭이 자기 색의 소프트 글래스 스퀴클 위에 (활성 = 더 크고 밝은 타일 + 링 + 활성 점 ●) */
-.tabbtn::before,.tabexpand-item::before{
-  content:"";position:absolute;z-index:-1;top:1.5px;left:50%;transform:translateX(-50%);
-  width:32px;height:29px;border-radius:10px;pointer-events:none;
-  background:linear-gradient(150deg,var(--tb1,rgba(255,255,255,.62)),var(--tb2,rgba(255,255,255,.3)));
-  border:1px solid var(--glass-chip-border);
-  box-shadow:0 6px 12px -8px rgba(60,90,190,.35), inset 0 .8px 0 var(--glass-inset);
-  transition:transform .3s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease;
-}
-.tabbtn[data-tab="electroless"],.tabexpand-item[data-tab="electroless"]{--tb1:rgba(156,235,214,.78);--tb2:rgba(34,181,146,.34);}
-.tabbtn[data-tab="silver"],.tabexpand-item[data-tab="silver"]{--tb1:rgba(255,226,160,.82);--tb2:rgba(245,166,35,.34);}
-.tabbtn[data-tab="loading"],.tabexpand-item[data-tab="loading"]{--tb1:rgba(255,211,166,.82);--tb2:rgba(255,138,91,.34);}
-.tabbtn[data-tab="sarc"],.tabexpand-item[data-tab="sarc"]{--tb1:rgba(199,210,255,.82);--tb2:rgba(124,131,245,.34);}
-.tabbtn[data-tab="chem"],.tabexpand-item[data-tab="chem"]{--tb1:rgba(184,242,240,.82);--tb2:rgba(59,184,212,.34);}
-.tabbtn[data-tab="defects"],.tabexpand-item[data-tab="defects"]{--tb1:rgba(255,183,176,.8);--tb2:rgba(240,96,90,.34);}
-.tabbtn[data-tab="attendance"],.tabexpand-item[data-tab="attendance"]{--tb1:rgba(166,216,255,.82);--tb2:rgba(62,130,240,.34);}
-.tabbtn[data-tab="admin-leave"],.tabexpand-item[data-tab="admin-leave"]{--tb1:rgba(169,238,218,.82);--tb2:rgba(31,174,134,.34);}
-.tabbtn[data-tab="edu"],.tabexpand-item[data-tab="edu"]{--tb1:rgba(211,196,255,.82);--tb2:rgba(138,107,242,.34);}
-.tabbtn[data-tab="alerts"],.tabexpand-item[data-tab="alerts"]{--tb1:rgba(206,220,244,.8);--tb2:rgba(126,147,196,.32);}
-.tabbtn[data-tab="admin-summary"],.tabexpand-item[data-tab="admin-summary"]{--tb1:rgba(185,200,255,.82);--tb2:rgba(92,124,240,.34);}
-.tabbtn[data-tab="admin-charts"],.tabexpand-item[data-tab="admin-charts"]{--tb1:rgba(143,216,255,.82);--tb2:rgba(63,143,239,.34);}
-.tabbtn[data-tab="admin-mes"],.tabexpand-item[data-tab="admin-mes"]{--tb1:rgba(255,211,107,.82);--tb2:rgba(245,158,11,.34);}
-:root[data-theme="dark"] .tabbtn::before,:root[data-theme="dark"] .tabexpand-item::before{opacity:.42;border-color:rgba(255,255,255,.14);box-shadow:0 6px 12px -8px rgba(0,0,0,.55), inset 0 .8px 0 rgba(255,255,255,.14);}
-.tabbtn.active::before,.tabexpand-item.active::before{
-  top:.5px;width:35px;height:31px;border-radius:11px;opacity:1;transform:translateX(-50%) scale(1.05);
-  background:linear-gradient(150deg,var(--tb1,rgba(255,255,255,.78)),var(--tb2,rgba(255,255,255,.4)));
-  box-shadow:0 0 0 1.5px rgba(255,255,255,.85), 0 10px 18px -10px rgba(60,90,190,.58), inset 0 .8px 0 rgba(255,255,255,.95);
-}
-:root[data-theme="dark"] .tabbtn.active::before,:root[data-theme="dark"] .tabexpand-item.active::before{opacity:.72;background:linear-gradient(150deg,var(--tb1),var(--tb2));border-color:rgba(255,255,255,.2);box-shadow:0 0 0 1.5px rgba(255,255,255,.24), 0 10px 18px -10px rgba(0,0,0,.65), inset 0 .8px 0 rgba(255,255,255,.3);}
-.tabbtn.active::after,.tabexpand-item.active::after{
-  content:"";position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
-  width:4px;height:4px;border-radius:50%;background:var(--accent);
-  box-shadow:0 0 6px var(--accent-shadow-strong);pointer-events:none;
-}
-.tabbtn.active svg,.tabexpand-item.active svg{transform:translateY(-1.5px) scale(1.12);filter:drop-shadow(0 3px 3px rgba(14,26,36,.22));}
+/* 2027-01-02.8: 하단 도크 탭 = 아이콘 + 글자만 — 개별 배경 카드(소프트 글래스 타일)·테두리·그림자·활성 점(●) 전부 제거 (도크 유리 바 .tabbar-pill 은 그대로)
+   · 비활성·활성 모두 background:transparent · border:none · box-shadow:none · ::before 타일 없음 · ::after 점 없음
+   · 활성 구분은 클레이 아이콘 살짝 팝업(translateY(-3px) scale(1.12)) + 강조색 진한 글자(font-weight:700)만 */
+.tabbtn,.tabbtn.active,.tabexpand-item,.tabexpand-item.active{background:transparent!important;border:none!important;box-shadow:none!important;}
+.tabbtn::before,.tabexpand-item::before,.tabbtn.active::before,.tabexpand-item.active::before,
+.tabbtn::after,.tabexpand-item::after,.tabbtn.active::after,.tabexpand-item.active::after{content:none!important;display:none!important;background:transparent!important;border:none!important;box-shadow:none!important;}
+.tabbtn.active span:not(.tab-chat-badge),.tabexpand-item.active span:not(.tab-chat-badge){font-weight:700;color:var(--accent);}
+.tabbtn.active svg,.tabexpand-item.active svg{transform:translateY(-3px) scale(1.12);filter:drop-shadow(0 3px 3px rgba(14,26,36,.22));}
 :root[data-theme="dark"] .tabbtn.active svg,:root[data-theme="dark"] .tabexpand-item.active svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.55));}
 .tabbtn[data-tab="alerts"] svg{filter:grayscale(.15);}
-.tabbtn[data-tab="alerts"].active::before,.tabexpand-item[data-tab="alerts"].active::before{background:var(--glass-chip-bg);}
 .tabbtn .tab-chat-badge,.tabexpand-item .tab-chat-badge{border-color:var(--dock-bg);}
 .adm-unread-chip.on .adm-unread-n{background:#dc2626!important;color:#fff!important;}
 
@@ -2946,8 +2922,6 @@ body::after{
 
 /* ── 375px 이하 미세 보정 ── */
 @media (max-width:380px){
-  .tabbtn::before,.tabexpand-item::before{width:30px;height:28px;}
-  .tabbtn.active::before,.tabexpand-item.active::before{width:33px;height:30px;border-radius:10px;}
   .tabbar{padding:0 8px var(--tabbar-safe-b);}
 }
 
@@ -3018,6 +2992,28 @@ input.lb-inp.lb-m{background-color:#FDEAD2!important;border-color:#D9A257!import
 :root input[readonly]:focus, :root textarea[readonly]:focus{box-shadow:0 0 0 3px var(--inp-ring), var(--inp-shadow)!important;border-color:var(--inp-line-focus)!important;}
 </style>
 
+<style id="noto-kr-bold">
+/* ===== 2027-01-02.8 — 글씨체 Noto Sans KR 굵게 통일 (추가 지시 #36098) =====
+   · 전역 font-family = Noto Sans KR (가변 100~900 · Google Fonts, 오프라인은 'Apple SD Gothic Neo' 폴백)
+   · 기본 본문/입력칸/표 셀 500 · 버튼·메뉴·하단 탭 라벨·강조 라벨 700 · 카드 제목/헤더 타이틀 800 · 핵심 KPI 수치 900
+   · 숫자 정렬 font-variant-numeric:tabular-nums · 기존 개별 클래스 규칙의 더 굵은 값은 그대로 두고,
+     400 이하로 떨어지는 기본값만 500 으로 올린다 */
+html,body{font-family:var(--font);font-weight:500;font-variant-numeric:tabular-nums;}
+input,select,textarea{font-family:var(--font);font-weight:500;font-variant-numeric:tabular-nums;}
+th{font-weight:700;font-variant-numeric:tabular-nums;}
+td{font-weight:500;font-variant-numeric:tabular-nums;}
+button{font-weight:700;}
+strong,b{font-weight:800;}
+.lb-inp,.lb-inp.auto,.lb-inp.manual{font-weight:500;}
+.lb-inp::placeholder{font-weight:500;}
+/* 메뉴 · 하단 탭 라벨 · 강조 라벨 700 */
+.tabbtn,.tabexpand-item,.tabbar-chev{font-weight:700;}
+.tabbtn.active span:not(.tab-chat-badge),.tabexpand-item.active span:not(.tab-chat-badge){font-weight:700;}
+/* 카드 제목 · 헤더 타이틀 800 */
+.card-title,.brand h1,.df-section-title,.chem-section-title,.adm-chart-title,.opt-menu-vis-title,.adm-kpi-title{font-weight:800;}
+/* 핵심 KPI 수치 900 */
+.adm-big b{font-weight:900;}
+</style>
 </head>
 <body>
 <header class="topbar" id="topbar">
@@ -3333,7 +3329,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-02.7';   // 2027-01-02.7: 아이콘 18종 매트 클레이아트(WebP data URI) 교체 + 전 메뉴 알약(999px)→둥근 사각 통일
+const TEAM4_VERSION = '2027-01-02.8';   // 2027-01-02.8: 하단 메뉴 빨간 점 삭제 · 개별 배경 카드 제거(아이콘+글자만)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
