@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-02.15">
+<meta name="team4-version" content="2027-01-02.16">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -3557,7 +3557,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-02.15';   // 2027-01-02.15: 요약 페이지 약품 이탈 카드 점멸 복구 (opacity → 칩 배경·테두리·글로우 + 카드 링 1.2s)
+const TEAM4_VERSION = '2027-01-02.16';   // 2027-01-02.16: CMTS 서버 원본 저장소(월별 지표·배치·문서) + CORS (서버 API 전용 · UI 변경 0줄)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }

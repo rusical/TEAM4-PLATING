@@ -22,8 +22,9 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2027-01-02.13: 로딩바 아이콘 교체(진행 슬라이더 바) — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.13)
 // 2027-01-02.14: CMTS [수신] MES 과거데이터 API — sync/bundle 에 mes_labor_hours 전체(2025~2026) 포함 · GET /api/admin/sync/sales 로 mes_sales_rows 전체(2025~2026) 페이지 내보내기(연도·limit·offset · 리비전 캐시 · X-Sync-Key) — worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.14)
 // 2027-01-02.15: 요약 페이지 약품 이탈 카드 점멸 복구 — 색만 칠하고 opacity 를 낮추던 admSpecPulse(오로라 글래스 backdrop-filter 카드 안에서 iOS Safari 에서 멈춤) → opacity 대신 칩 배경·테두리·글로우 + 카드 테두리/링 1.2s 점멸(초과 빨강 #dc2626/#f87171 · 이하 파랑 #2563eb/#60a5fa) — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.15)
-const TEAM4_VERSION = "2027-01-02.15";
-const TEAM4_UPDATE_NOTE = "요약 페이지 약품 이탈 카드 점멸 복구";
+// 2027-01-02.16: CMTS 서버 원본 저장소 — 월별 근무·용역·L/T(cmts_monthly_metrics) · 대시보드 배치·옵션(cmts_state layout) · 문서작업·보고서(cmts_docs D1 + 본문·첨부 R2 cmts-docs/{id}/...) GET/PUT /api/admin/sync/monthly·layout · GET /api/admin/sync/docs · GET/PUT/DELETE /api/admin/sync/docs/:id · CORS(https://cmts.rusicalis.workers.dev · chrome-extension:// · whale-extension:// · null) · /api/sync-rev 에 lastPcSyncAt·lastMesAt·lastChemAt 추가 · 리비전 캐시(rev_cmts)로 히트 시 표 읽기 0행 · 업데이트 푸시 0건 (v2027-01-02.16)
+const TEAM4_VERSION = "2027-01-02.16";
+const TEAM4_UPDATE_NOTE = "CMTS 서버 원본 저장소(월별 지표·배치·문서) + CORS";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1254,13 +1255,38 @@ async function bumpSyncRev(env, domains) {
     return { rev: Number(row && row.value) || 0, updatedAt: String((row && row.updated_at) || "") };
   } catch (e) { return { rev: 0, updatedAt: "" }; }
 }
+/* 2027-01-02.16: 한 번의 키 조회로 rev + PC 동기화 시각(lastPcSyncAt·lastMesAt·lastChemAt·lastGwAt·lastDocsAt)을 함께 읽는다 — 05:00 백업이 PC 업로드 여부를 1회 조회로 판별 */
+const T4_SYNC_META_KEYS = ["rev", "last_pc_sync_at", "last_mes_at", "last_chem_at", "last_gw_at", "last_docs_at", "last_monthly_at", "last_layout_at"];
 async function getSyncRev(env) {
-  if (!dbReady(env)) return { rev: 0, updatedAt: "" };
+  const out = { rev: 0, updatedAt: "", lastPcSyncAt: 0, lastMesAt: 0, lastChemAt: 0, lastGwAt: 0, lastDocsAt: 0, lastMonthlyAt: 0, lastLayoutAt: 0 };
+  if (!dbReady(env)) return out;
   try {
     await ensureCalendarSchema(env);
-    const row = await env.DB.prepare("SELECT value, updated_at FROM sync_state WHERE key = 'rev'").first();
-    return { rev: Number(row && row.value) || 0, updatedAt: String((row && row.updated_at) || "") };
-  } catch (e) { return { rev: 0, updatedAt: "" }; }
+    const r = await env.DB.prepare("SELECT key, value, updated_at FROM sync_state WHERE key IN (" + T4_SYNC_META_KEYS.map(() => "?").join(",") + ")").bind(...T4_SYNC_META_KEYS).all();
+    const byKey = {};
+    for (const x of ((r && r.results) || [])) byKey[String(x.key)] = x;
+    const revRow = byKey["rev"];
+    out.rev = Number(revRow && revRow.value) || 0;
+    out.updatedAt = String((revRow && revRow.updated_at) || "");
+    const n = (k) => Number(byKey[k] && byKey[k].value) || 0;
+    out.lastPcSyncAt = n("last_pc_sync_at"); out.lastMesAt = n("last_mes_at"); out.lastChemAt = n("last_chem_at"); out.lastGwAt = n("last_gw_at");
+    out.lastDocsAt = n("last_docs_at"); out.lastMonthlyAt = n("last_monthly_at"); out.lastLayoutAt = n("last_layout_at");
+    return out;
+  } catch (e) { return out; }
+}
+/* 2027-01-02.16: PC(CMTS) 가 올린 시각을 sync_state 에 기록 — /api/sync-rev 가 즉시 내려준다 */
+async function touchPcSync(env, kinds) {
+  if (!dbReady(env)) return;
+  try {
+    await ensureCalendarSchema(env);
+    const ms = Date.now();
+    const map = { gw: "last_gw_at", mes: "last_mes_at", chem: "last_chem_at", docs: "last_docs_at", monthly: "last_monthly_at", layout: "last_layout_at" };
+    const keys = ["last_pc_sync_at"];
+    for (const k of (kinds || [])) { const key = map[k]; if (key && !keys.includes(key)) keys.push(key); }
+    for (const key of keys) {
+      await env.DB.prepare("INSERT INTO sync_state (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").bind(key, String(ms), nowIso()).run();
+    }
+  } catch (e) {}
 }
 /* ============================================================
    2027-01-01.8: D1 읽기 최적화 — 도메인 리비전 + 2단 캐시(Isolate 메모리 + KV) + 공유 MES 롤업
@@ -1284,7 +1310,7 @@ const T4_MEM_MAX_ENTRIES = 64;
 const T4_KV_FAMILY_MAX = 8;
 const T4_KV_FAMILY_MAX_CHARS = 3000000;
 const T4_KV_SINGLE_MAX_CHARS = 4000000;
-const T4_REV = { mes: "rev_mes", work: "rev_work", labor: "rev_labor", lb: "rev_lb", plate: "rev_plate", chem: "rev_chem", all: "rev_all" };
+const T4_REV = { mes: "rev_mes", work: "rev_work", labor: "rev_labor", lb: "rev_lb", plate: "rev_plate", chem: "rev_chem", cmts: "rev_cmts", all: "rev_all" };
 const T4_JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const t4MemOwners = new WeakMap();
 function t4MemStore(env) {
@@ -6481,6 +6507,7 @@ async function handleGwAttendanceImport(request, env, body) {
   } catch (e) {}
   await gwInsertSyncLog(env, "gw_attendance", upserted, from, to, client, batchId);
   try { await bumpSyncRev(env, ["work"]); } catch (e) {}
+  try { await touchPcSync(env, ["gw"]); } catch (e) {}
   return jsonResp({ ok: true, upserted, skipped, rowCount, from, to, months, batchId });
 }
 
@@ -6638,6 +6665,7 @@ async function handleSolutionImport(request, env, body) {
   if (out.tanks + out.items + out.analyses > 0) {
     await bumpSyncRev(env, ["chem"]);
     await gwInsertSyncLog(env, "solution_import", out.analyses, "", "", cleanStr(b.client, 40) || "cmts", label + (b.capturedAt ? " " + String(b.capturedAt).slice(0, 24) : ""));
+    try { await touchPcSync(env, ["chem"]); } catch (e) {}
   }
   return jsonResp(Object.assign({ ok: true, datasetLabel: label, capturedAt: cleanStr(b.capturedAt, 40) }, out));
 }
@@ -7703,6 +7731,7 @@ async function handleMesImport(request, env, body) {
     await gwInsertSyncLog(env, "mes_import", up, "", "", cleanStr(body && body.client, 40) || "cmts", "");
     /* 2027-01-01.8: MES 적재 → 공유 롤업·실적/그래프/요약 캐시 즉시 무효화 */
     try { await bumpSyncRev(env, ["mes"]); } catch (e) {}
+    try { await touchPcSync(env, ["mes"]); } catch (e) {}
     let stat = { rowCount: 0, maxOrderDate: "", maxCompletionDate: "" };
     try {
       const rs = await env.DB.prepare("SELECT COUNT(*) AS c, MAX(order_date) AS mx, MAX(completion_date) AS mc FROM mes_sales_rows").first();
@@ -7712,8 +7741,282 @@ async function handleMesImport(request, env, body) {
   } catch (e) { return jsonResp({ ok: false, message: "저장하지 못했어요: " + String((e && e.message) || e) }, 500); }
 }
 
+/* ============================================================
+   2027-01-02.16: CMTS 서버 원본 저장소 (D1 + R2 · 무료 한도 보호)
+   · cmts_monthly_metrics : 월별 근무시간·용역시간·L/T  → GET/PUT /api/admin/sync/monthly
+   · cmts_state(layout)   : 대시보드 배치 · CMTS 옵션   → GET/PUT /api/admin/sync/layout
+   · cmts_docs (D1 메타) + R2 `cmts-docs/{id}/body.json` · `cmts-docs/{id}/att/{name}` (본문·첨부)
+       GET /api/admin/sync/docs (목록) · GET/PUT/DELETE /api/admin/sync/docs/:id
+   · 인증  : X-Sync-Key 또는 관리자 PIN 해시(isSyncAuthorized) — 무인증 401
+   · CORS  : https://cmts.rusicalis.workers.dev · chrome-extension:// · whale-extension:// · null 만 허용
+   · 캐시  : T4_REV.cmts = rev_cmts — 같은 리비전이면 Isolate 메모리/KV 캐시(표 읽기 0행)
+   ============================================================ */
+const CMTS_DOCS_R2_PREFIX = "cmts-docs/";
+const CMTS_DOCS_MAX_BODY_CHARS = 8 * 1024 * 1024;
+const CMTS_MONTHLY_MAX_ROWS = 4000;
+const CMTS_SYNC_D1_SCHEMA = [
+  "CREATE TABLE IF NOT EXISTS cmts_monthly_metrics (year INTEGER NOT NULL, month INTEGER NOT NULL, line_id TEXT NOT NULL, hours REAL NOT NULL DEFAULT 0, service_hours REAL NOT NULL DEFAULT 0, lt_days REAL NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT '', PRIMARY KEY (year, month, line_id))",
+  "CREATE TABLE IF NOT EXISTS cmts_state (key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '', rev INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS cmts_docs (id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', folder TEXT NOT NULL DEFAULT '', meta TEXT NOT NULL DEFAULT '{}', rev INTEGER NOT NULL DEFAULT 1, body_key TEXT NOT NULL DEFAULT '', body_size INTEGER NOT NULL DEFAULT 0, attachment_count INTEGER NOT NULL DEFAULT 0, deleted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)",
+  "CREATE INDEX IF NOT EXISTS idx_cmts_docs_updated ON cmts_docs(updated_at DESC)",
+];
+let cmtsSchemaReady = false;
+let cmtsSchemaPromise = null;
+async function ensureCmtsSchema(env) {
+  if (!dbReady(env)) return false;
+  if (cmtsSchemaReady) return true;
+  if (!cmtsSchemaPromise) {
+    cmtsSchemaPromise = (async () => {
+      for (const sql of CMTS_SYNC_D1_SCHEMA) await env.DB.prepare(sql).run();
+      cmtsSchemaReady = true; return true;
+    })().catch(() => { cmtsSchemaPromise = null; return false; });
+  }
+  return cmtsSchemaPromise;
+}
+function cmtsNum0(v) { const n = chemNumOrNull(v); return (n === null || n < 0) ? 0 : n; }
+function cmtsMonthlyRowOut(r) {
+  return { year: Number(r.year) || 0, month: Number(r.month) || 0, line_id: String(r.line_id || ""), hours: Number(r.hours) || 0, service_hours: Number(r.service_hours) || 0, lt_days: Number(r.lt_days) || 0, updated_at: Number(r.updated_at) || 0, source: String(r.source || "") };
+}
+async function handleSyncMonthlyGet(request, env, url) {
+  const body = await t4CachedBody(env, "cmts_monthly", "all", ["cmts"], async () => {
+    const rows = [];
+    try {
+      const r = await env.DB.prepare("SELECT year, month, line_id, hours, service_hours, lt_days, updated_at, source FROM cmts_monthly_metrics ORDER BY year ASC, month ASC, line_id ASC").all();
+      for (const x of ((r && r.results) || [])) rows.push(cmtsMonthlyRowOut(x));
+    } catch (e) {}
+    let updatedAt = rows.reduce((m, x) => Math.max(m, x.updated_at || 0), 0);
+    try { const rv = await getSyncRev(env); if (rv.lastMonthlyAt) updatedAt = rv.lastMonthlyAt; } catch (e) {}
+    return JSON.stringify({ ok: true, rows, count: rows.length, updatedAt, serverNow: Date.now() });
+  });
+  return new Response(body, { status: 200, headers: Object.assign({}, T4_JSON_HEADERS, { "X-Team4-Cache": "rev" }) });
+}
+async function handleSyncMonthlyPut(request, env, body) {
+  if (!(await ensureCmtsSchema(env))) return jsonResp({ ok: false, message: "월별 지표 저장소를 사용할 수 없어요" }, 503);
+  const b = body || {};
+  const list = Array.isArray(b.rows) ? b.rows : ((b.year !== undefined && b.month !== undefined) ? [b] : null);
+  if (!Array.isArray(list)) return jsonResp({ ok: false, message: "rows 배열이 필요해요" }, 400);
+  if (list.length > CMTS_MONTHLY_MAX_ROWS) return jsonResp({ ok: false, message: "한 번에 최대 4,000행까지 올릴 수 있어요" }, 413);
+  const source = cleanStr(b.source, 40) || "cmts";
+  const mode = String(b.mode || "merge").toLowerCase() === "replace" ? "replace" : "merge";
+  const now = Date.now();
+  if (mode === "replace") { try { await env.DB.prepare("DELETE FROM cmts_monthly_metrics").run(); } catch (e) {} }
+  let upserted = 0, skipped = 0;
+  for (const raw of list) {
+    if (!raw || typeof raw !== "object") { skipped++; continue; }
+    const year = Math.round(Number(raw.year)); const month = Math.round(Number(raw.month));
+    const line = cleanStr(raw.line_id !== undefined ? raw.line_id : raw.line, 20);
+    if (!Number.isFinite(year) || year < 2000 || year > 2100 || !Number.isFinite(month) || month < 1 || month > 12 || !line) { skipped++; continue; }
+    const hours = cmtsNum0(raw.hours), serviceHours = cmtsNum0(raw.service_hours !== undefined ? raw.service_hours : raw.serviceHours), ltDays = cmtsNum0(raw.lt_days !== undefined ? raw.lt_days : raw.ltDays);
+    const src = cleanStr(raw.source, 40) || source;
+    await env.DB.prepare("INSERT INTO cmts_monthly_metrics (year, month, line_id, hours, service_hours, lt_days, updated_at, source) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(year, month, line_id) DO UPDATE SET hours = excluded.hours, service_hours = excluded.service_hours, lt_days = excluded.lt_days, updated_at = excluded.updated_at, source = excluded.source")
+      .bind(year, month, line, hours, serviceHours, ltDays, now, src).run();
+    upserted++;
+  }
+  if (upserted > 0 || mode === "replace") {
+    try { await bumpSyncRev(env, ["cmts"]); } catch (e) {}
+    await touchPcSync(env, ["monthly"]);
+    await gwInsertSyncLog(env, "cmts_monthly", upserted, "", "", cleanStr(b.client, 40) || source, mode);
+  }
+  return jsonResp({ ok: true, upserted, skipped, mode, updatedAt: now, count: upserted });
+}
+const CMTS_LAYOUT_STATE_KEY = "layout";
+async function handleSyncLayoutGet(request, env, url) {
+  const body = await t4CachedBody(env, "cmts_layout", "layout", ["cmts"], async () => {
+    let layout = {}; let rev = 0, updatedAt = 0;
+    try {
+      const row = await env.DB.prepare("SELECT value, rev, updated_at FROM cmts_state WHERE key = ?").bind(CMTS_LAYOUT_STATE_KEY).first();
+      if (row) { rev = Number(row.rev) || 0; updatedAt = Number(row.updated_at) || 0; try { layout = JSON.parse(String(row.value || "{}")) || {}; } catch (e) { layout = {}; } }
+    } catch (e) {}
+    return JSON.stringify({ ok: true, layout, rev, updatedAt, serverNow: Date.now() });
+  });
+  return new Response(body, { status: 200, headers: Object.assign({}, T4_JSON_HEADERS, { "X-Team4-Cache": "rev" }) });
+}
+async function handleSyncLayoutPut(request, env, body) {
+  if (!(await ensureCmtsSchema(env))) return jsonResp({ ok: false, message: "배치·옵션 저장소를 사용할 수 없어요" }, 503);
+  const b = body || {};
+  const incoming = b.layout !== undefined ? b.layout : (b.value !== undefined ? b.value : b.data);
+  if (incoming === undefined || incoming === null || typeof incoming !== "object" || Array.isArray(incoming)) return jsonResp({ ok: false, message: "layout 객체가 필요해요" }, 400);
+  if (JSON.stringify(incoming).length > 1000000) return jsonResp({ ok: false, message: "layout 이 너무 큽니다 (최대 1MB)" }, 413);
+  const now = Date.now();
+  let next = incoming;
+  if (b.replace !== true) {
+    try {
+      const row = await env.DB.prepare("SELECT value FROM cmts_state WHERE key = ?").bind(CMTS_LAYOUT_STATE_KEY).first();
+      if (row && row.value) { const cur = JSON.parse(String(row.value)); if (cur && typeof cur === "object" && !Array.isArray(cur)) next = Object.assign({}, cur, incoming); }
+    } catch (e) {}
+  }
+  const merged = JSON.stringify(next);
+  await env.DB.prepare("INSERT INTO cmts_state (key, value, rev, updated_at) VALUES (?, ?, 1, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, rev = cmts_state.rev + 1, updated_at = excluded.updated_at").bind(CMTS_LAYOUT_STATE_KEY, merged, now).run();
+  let rev = 0; try { const row = await env.DB.prepare("SELECT rev FROM cmts_state WHERE key = ?").bind(CMTS_LAYOUT_STATE_KEY).first(); rev = Number(row && row.rev) || 0; } catch (e) {}
+  try { await bumpSyncRev(env, ["cmts"]); } catch (e) {}
+  await touchPcSync(env, ["layout"]);
+  await gwInsertSyncLog(env, "cmts_layout", Object.keys(next).length, "", "", cleanStr(b.client, 40) || "cmts", "rev " + rev);
+  return jsonResp({ ok: true, rev, updatedAt: now, keys: Object.keys(next), layout: next });
+}
+function cmtsDocIdOf(raw) {
+  const s = String(raw === null || raw === undefined ? "" : raw).trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(s) || s.includes("..")) return "";
+  return s;
+}
+function cmtsSafeAttName(raw) {
+  const s = cleanStr(raw, 120).replace(/[\\/:*?"<>|]/g, "_").replace(/\.\.+/g, ".");
+  if (!s || s === "." || s.length > 100) return "";
+  return s;
+}
+function cmtsB64Bytes(data) {
+  let s = String(data === null || data === undefined ? "" : data);
+  const m = /^data:[^,]*;base64,/i.exec(s);
+  if (m) s = s.slice(m[0].length);
+  s = s.replace(/\s+/g, "");
+  if (!s || !/^[A-Za-z0-9+/=_-]+$/.test(s)) return null;
+  try { s = s.replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(s); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; } catch (e) { return null; }
+}
+function cmtsDocMetaOut(r) {
+  let meta = {}; try { meta = JSON.parse(String(r.meta || "{}")) || {}; } catch (e) { meta = {}; }
+  return { id: String(r.id || ""), title: String(r.title || ""), folder: String(r.folder || ""), meta, rev: Number(r.rev) || 0, bodyKey: String(r.body_key || ""), size: Number(r.body_size) || 0, attachments: Number(r.attachment_count) || 0, deleted: Number(r.deleted) ? 1 : 0, createdAt: Number(r.created_at) || 0, updatedAt: Number(r.updated_at) || 0 };
+}
+async function handleSyncDocsList(request, env, url) {
+  const body = await t4CachedBody(env, "cmts_docs_list", "all", ["cmts"], async () => {
+    const docs = [];
+    try {
+      const r = await env.DB.prepare("SELECT id, title, folder, meta, rev, body_key, body_size, attachment_count, deleted, created_at, updated_at FROM cmts_docs ORDER BY updated_at DESC LIMIT 1000").all();
+      for (const x of ((r && r.results) || [])) docs.push(cmtsDocMetaOut(x));
+    } catch (e) {}
+    const updatedAt = docs.reduce((m, x) => Math.max(m, x.updatedAt || 0), 0);
+    return JSON.stringify({ ok: true, docs, count: docs.length, updatedAt, serverNow: Date.now() });
+  });
+  return new Response(body, { status: 200, headers: Object.assign({}, T4_JSON_HEADERS, { "X-Team4-Cache": "rev" }) });
+}
+async function handleSyncDocGet(request, env, id, attName) {
+  if (!(await ensureCmtsSchema(env))) return jsonResp({ ok: false, message: "문서 저장소를 사용할 수 없어요" }, 503);
+  let row = null;
+  try { row = await env.DB.prepare("SELECT * FROM cmts_docs WHERE id = ?").bind(id).first(); } catch (e) {}
+  if (!row) return jsonResp({ ok: false, message: "문서를 찾을 수 없어요", code: "DOC_NOT_FOUND" }, 404);
+  if (attName) {
+    const nm = cmtsSafeAttName(attName);
+    if (!nm || !r2Ready(env)) return jsonResp({ ok: false, message: "첨부를 찾을 수 없어요" }, 404);
+    const obj = await env.DEFECTS_R2.get(`${CMTS_DOCS_R2_PREFIX}${id}/att/${nm}`);
+    if (!obj) return jsonResp({ ok: false, message: "첨부를 찾을 수 없어요" }, 404);
+    const hdrs = { "Content-Type": (obj.httpMetadata && obj.httpMetadata.contentType) || "application/octet-stream", "Cache-Control": "private, no-store" };
+    return new Response(obj.body, { status: 200, headers: hdrs });
+  }
+  const doc = cmtsDocMetaOut(row);
+  let body = null;
+  if (r2Ready(env)) {
+    try {
+      const obj = await env.DEFECTS_R2.get(`${CMTS_DOCS_R2_PREFIX}${id}/body.json`);
+      if (obj) { const txt = await obj.text(); try { body = JSON.parse(txt); } catch (e) { body = txt; } }
+    } catch (e) {}
+  }
+  let attachments = [];
+  try {
+    if (r2Ready(env)) {
+      const prefix = `${CMTS_DOCS_R2_PREFIX}${id}/att/`;
+      const lst = await env.DEFECTS_R2.list({ prefix, limit: 200 });
+      attachments = ((lst && lst.objects) || []).map((o) => ({ name: String(o.key || "").slice(prefix.length), size: Number(o.size) || 0, uploaded: o.uploaded ? (o.uploaded instanceof Date ? o.uploaded.toISOString() : String(o.uploaded)) : "" }));
+    }
+  } catch (e) {}
+  return jsonResp({ ok: true, doc: Object.assign({}, doc, { body, attachments }) });
+}
+async function handleSyncDocPut(request, env, id, body) {
+  if (!(await ensureCmtsSchema(env))) return jsonResp({ ok: false, message: "문서 저장소를 사용할 수 없어요" }, 503);
+  if (!r2Ready(env)) return jsonResp({ ok: false, message: "R2 저장소를 사용할 수 없어요" }, 503);
+  const b = body || {};
+  const now = Date.now();
+  let cur = null;
+  try { cur = await env.DB.prepare("SELECT * FROM cmts_docs WHERE id = ?").bind(id).first(); } catch (e) {}
+  const baseRaw = b.baseRev !== undefined ? b.baseRev : b.base_rev;
+  const baseRev = baseRaw === undefined || baseRaw === null || baseRaw === "" ? null : Number(baseRaw);
+  if (cur && baseRev !== null && Number.isFinite(baseRev) && baseRev > 0 && Number(cur.rev) !== baseRev && b.force !== true) {
+    return jsonResp({ ok: false, conflict: true, message: "서버에 더 최신 수정본이 있어요", rev: Number(cur.rev) || 0, updatedAt: Number(cur.updated_at) || 0 }, 409);
+  }
+  const hasBody = b.body !== undefined;
+  const bodyJson = hasBody ? JSON.stringify(b.body) : null;
+  if (bodyJson && bodyJson.length > CMTS_DOCS_MAX_BODY_CHARS) return jsonResp({ ok: false, message: "본문이 너무 큽니다 (최대 8MB)" }, 413);
+  const title = cleanStr(b.title, 200) || (cur ? String(cur.title || "") : "") || id;
+  const folder = cleanStr(b.folder, 120) || (cur ? String(cur.folder || "") : "");
+  let meta = {};
+  if (b.meta && typeof b.meta === "object") meta = b.meta;
+  else if (cur) { try { meta = JSON.parse(String(cur.meta || "{}")) || {}; } catch (e) { meta = {}; } }
+  const metaJson = JSON.stringify(meta);
+  let attCount = cur ? Number(cur.attachment_count) || 0 : 0;
+  const atts = Array.isArray(b.attachments) ? b.attachments : [];
+  let attSaved = 0;
+  for (const a of atts.slice(0, 50)) {
+    if (!a || typeof a !== "object") continue;
+    const nm = cmtsSafeAttName(a.name); if (!nm) continue;
+    const bytes = cmtsB64Bytes(a.data !== undefined ? a.data : (a.base64 !== undefined ? a.base64 : a.dataUrl));
+    if (!bytes || bytes.length > 6 * 1024 * 1024) continue;
+    const ct = cleanStr(a.contentType || a.type, 80) || "application/octet-stream";
+    await env.DEFECTS_R2.put(`${CMTS_DOCS_R2_PREFIX}${id}/att/${nm}`, bytes, { httpMetadata: { contentType: ct, cacheControl: "private, no-store" } });
+    attSaved++;
+  }
+  if (Array.isArray(b.removeAttachments)) { for (const raw of b.removeAttachments.slice(0, 100)) { const nm = cmtsSafeAttName(raw); if (!nm) continue; try { await env.DEFECTS_R2.delete(`${CMTS_DOCS_R2_PREFIX}${id}/att/${nm}`); attCount = Math.max(0, attCount - 1); } catch (e) {} } }
+  if (attSaved) attCount += attSaved;
+  const bodyKey = hasBody ? `${CMTS_DOCS_R2_PREFIX}${id}/body.json` : (cur ? String(cur.body_key || "") : "");
+  if (hasBody) await env.DEFECTS_R2.put(bodyKey, bodyJson, { httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "private, no-store" } });
+  const size = hasBody ? bodyJson.length : (cur ? Number(cur.body_size) || 0 : 0);
+  if (cur) {
+    await env.DB.prepare("UPDATE cmts_docs SET title = ?, folder = ?, meta = ?, rev = rev + 1, body_key = ?, body_size = ?, attachment_count = ?, deleted = 0, updated_at = ? WHERE id = ?").bind(title, folder, metaJson, bodyKey, size, attCount, now, id).run();
+  } else {
+    await env.DB.prepare("INSERT INTO cmts_docs (id, title, folder, meta, rev, body_key, body_size, attachment_count, deleted, created_at, updated_at) VALUES (?,?,?,?,1,?,?,?,0,?,?)").bind(id, title, folder, metaJson, bodyKey, size, attCount, now, now).run();
+  }
+  let rev = 1; try { const r = await env.DB.prepare("SELECT rev FROM cmts_docs WHERE id = ?").bind(id).first(); rev = Number(r && r.rev) || 1; } catch (e) {}
+  try { await bumpSyncRev(env, ["cmts"]); } catch (e) {}
+  await touchPcSync(env, ["docs"]);
+  await gwInsertSyncLog(env, "cmts_docs", 1, "", "", cleanStr(b.client, 40) || "cmts", (cur ? "put " : "new ") + id + " rev " + rev);
+  return jsonResp({ ok: true, id, rev, updatedAt: now, size, attachments: attCount, title, folder });
+}
+async function handleSyncDocDelete(request, env, id, body) {
+  if (!(await ensureCmtsSchema(env))) return jsonResp({ ok: false, message: "문서 저장소를 사용할 수 없어요" }, 503);
+  let cur = null; try { cur = await env.DB.prepare("SELECT * FROM cmts_docs WHERE id = ?").bind(id).first(); } catch (e) {}
+  if (!cur) return jsonResp({ ok: true, id, deleted: 0, message: "이미 없는 문서예요" });
+  const now = Date.now();
+  try { await env.DB.prepare("UPDATE cmts_docs SET deleted = 1, rev = rev + 1, updated_at = ? WHERE id = ?").bind(now, id).run(); } catch (e) {}
+  try {
+    if (r2Ready(env)) {
+      const prefix = `${CMTS_DOCS_R2_PREFIX}${id}/`;
+      const lst = await env.DEFECTS_R2.list({ prefix, limit: 1000 });
+      const keys = ((lst && lst.objects) || []).map((o) => o.key).filter(Boolean);
+      if (keys.length) await env.DEFECTS_R2.delete(keys);
+    }
+  } catch (e) {}
+  try { await bumpSyncRev(env, ["cmts"]); } catch (e) {}
+  await touchPcSync(env, ["docs"]);
+  await gwInsertSyncLog(env, "cmts_docs_delete", 1, "", "", cleanStr(body && body.client, 40) || "cmts", id);
+  return jsonResp({ ok: true, id, deleted: 1, rev: (Number(cur.rev) || 0) + 1, updatedAt: now });
+}
+/* ---------- 2027-01-02.16: CORS — 웹 CMTS · 확장 · null(샌드박스)만 허용 ---------- */
+function t4CorsHeaders(request) {
+  const o = (request && request.headers && typeof request.headers.get === "function" ? request.headers.get("Origin") : "") || "";
+  if (!o) return null;
+  let ok = "";
+  if (o === "https://cmts.rusicalis.workers.dev" || o === "null") ok = o;
+  else if (/^(chrome-extension|whale-extension|moz-extension):\/\/[a-z0-9]{1,64}$/i.test(o)) ok = o;
+  if (!ok) return null;
+  return {
+    "Access-Control-Allow-Origin": ok,
+    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-Sync-Key, X-Admin-Pin-Hash, X-Team4-Client",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+}
+
 export default {
+  /* 2027-01-02.16: CORS 프리플라이트(OPTIONS 204) + 허용 Origin 응답에 CORS 헤더 부착 래퍼 */
   async fetch(request, env, ctx) {
+    const cors = t4CorsHeaders(request);
+    if (cors && request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    const res = await this.__route(request, env, ctx);
+    if (!cors || !res) return res;
+    try {
+      const h = new Headers(res.headers);
+      for (const k of Object.keys(cors)) h.set(k, cors[k]);
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+    } catch (e) { return res; }
+  },
+  async __route(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
 
@@ -7778,6 +8081,9 @@ export default {
       const rows = await presenceActiveRows(env, now);
       return jsonResp({
         ok: true, rev: r.rev, updatedAt: r.updatedAt, serverNow: now,
+        /* 2027-01-02.16: CMTS PC 업로드 시각 — 05:00 백업이 1초 안에 PC 업로드 여부를 판별 */
+        lastPcSyncAt: r.lastPcSyncAt || 0, lastMesAt: r.lastMesAt || 0, lastChemAt: r.lastChemAt || 0, lastGwAt: r.lastGwAt || 0,
+        lastDocsAt: r.lastDocsAt || 0, lastMonthlyAt: r.lastMonthlyAt || 0, lastLayoutAt: r.lastLayoutAt || 0,
         presence: rows.map((x) => ({ tab: x.tab, deviceId: x.device_id, name: String(x.name || ""), updatedAt: Number(x.updated_at) || 0, ageMs: Math.max(0, now - (Number(x.updated_at) || 0)) })),
       });
     }
@@ -9127,6 +9433,37 @@ export default {
       if (!(await isSyncAuthorized(request, env, null))) return jsonResp({ ok: false, message: "동기화 권한이 없어요", code: "SYNC_UNAUTHORIZED" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       return jsonResp(await buildSyncBundle(env, url));
+    }
+    /* ---------- 2027-01-02.16: CMTS 서버 원본 저장소 — 월별 지표 · 대시보드 배치/옵션 · 문서(목록·본문·첨부) ---------- */
+    if (p === "/api/admin/sync/monthly" || p === "/api/admin/sync/layout" || p === "/api/admin/sync/docs" || p.startsWith("/api/admin/sync/docs/")) {
+      if (!(await isSyncAuthorized(request, env, null))) return jsonResp({ ok: false, message: "동기화 권한이 없어요", code: "SYNC_UNAUTHORIZED" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      if (request.method !== "GET") { try { await ensureCmtsSchema(env); } catch (e) {} }
+      if (p === "/api/admin/sync/monthly") {
+        if (request.method === "GET") { try { await ensureCmtsSchema(env); } catch (e) {} return await handleSyncMonthlyGet(request, env, url); }
+        if (request.method === "PUT" || request.method === "POST") { const body = await request.json().catch(() => null); if (!body || typeof body !== "object") return jsonResp({ ok: false, message: "JSON 본문이 필요해요" }, 400); return await handleSyncMonthlyPut(request, env, body); }
+        return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
+      }
+      if (p === "/api/admin/sync/layout") {
+        if (request.method === "GET") { try { await ensureCmtsSchema(env); } catch (e) {} return await handleSyncLayoutGet(request, env, url); }
+        if (request.method === "PUT" || request.method === "POST") { const body = await request.json().catch(() => null); if (!body || typeof body !== "object") return jsonResp({ ok: false, message: "JSON 본문이 필요해요" }, 400); return await handleSyncLayoutPut(request, env, body); }
+        return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
+      }
+      if (p === "/api/admin/sync/docs") {
+        if (request.method === "GET") { try { await ensureCmtsSchema(env); } catch (e) {} return await handleSyncDocsList(request, env, url); }
+        return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
+      }
+      /* /api/admin/sync/docs/:id  (GET ?att=name 첨부 내려받기 · PUT 저장 · DELETE) */
+      const rest = p.slice("/api/admin/sync/docs/".length);
+      let idRaw = rest, attName = "";
+      try { idRaw = decodeURIComponent(rest.split("/")[0] || ""); if (rest.includes("/")) attName = decodeURIComponent(rest.slice(rest.indexOf("/") + 1)); } catch (e) {}
+      const docQueryAtt = (url.searchParams.get("att") || url.searchParams.get("attachment") || attName || "").trim();
+      const docId = cmtsDocIdOf(idRaw);
+      if (!docId) return jsonResp({ ok: false, message: "문서 ID 형식이 올바르지 않아요 (영문·숫자·._- 1~80자)" }, 400);
+      if (request.method === "GET") return await handleSyncDocGet(request, env, docId, docQueryAtt);
+      if (request.method === "PUT" || request.method === "POST") { const body = await request.json().catch(() => null); if (!body || typeof body !== "object" || Array.isArray(body)) return jsonResp({ ok: false, message: "JSON 본문이 필요해요" }, 400); return await handleSyncDocPut(request, env, docId, body); }
+      if (request.method === "DELETE") { const body = await request.json().catch(() => ({})); return await handleSyncDocDelete(request, env, docId, body || {}); }
+      return jsonResp({ ok: false, message: "Method Not Allowed" }, 405);
     }
     if (p === "/api/admin" || p.startsWith("/api/admin/")) {
       if (!(await isAdminPin(request, env))) return jsonResp({ ok: false, message: "관리자 PIN이 맞지 않아요" }, 401);
