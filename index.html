@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-02.8">
+<meta name="team4-version" content="2027-01-02.9">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -770,7 +770,11 @@ body.nav-ord-dragging{user-select:none;-webkit-user-select:none;}
 .lb-doc-lbl{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;flex:0 0 auto;letter-spacing:-.03em;}
 .lb-doc-inp{flex:0 1 auto;min-width:0;width:clamp(20px,calc(21.43vw - 45.4px),40px);height:27px;padding:0 1px;font-size:13.5px;border-radius:6px;}
 .lb-doc-sep{font-size:11px;color:var(--muted);font-weight:800;flex:0 0 auto;}
-.lb-doc-past{padding-top:1px;margin-top:-2px;}
+/* 2027-01-02.9: 날짜 구분선 — 한 날짜 블록(로딩바수 줄 + 공표/작표 줄) 끝에 로딩바수·공표/작표 구분선(.lb-grid-row 의 border-bottom)과
+   같은 톤·두께(1px solid var(--line-soft) · 라이트/다크 공통 토큰)의 가로 구분선을 긋는다. 공표/작표 줄이 없는 날짜는 .lb-grid-row 의
+   border-bottom 이 그대로 날짜 경계가 되고, 목록 맨 끝(마지막 날짜)에는 선을 남기지 않는다. */
+.lb-doc-past{padding-top:1px;margin-top:-2px;border-bottom:1px solid var(--line-soft);}
+.lb-month-list > :last-child{border-bottom:none;}
 
 /* 불량 공유 탭 */
 .df-head{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:11px 12px;margin-bottom:10px;box-shadow:var(--shadow);}
@@ -3329,7 +3333,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-02.8';   // 2027-01-02.8: 하단 메뉴 빨간 점 삭제 · 개별 배경 카드 제거(아이콘+글자만)
+const TEAM4_VERSION = '2027-01-02.9';   // 2027-01-02.9: 로딩바 표 날짜 구분선 추가 (로딩바수·공표/작표 구분선과 같은 톤의 1px 가로선)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
