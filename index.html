@@ -51,7 +51,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-02.16">
+<meta name="team4-version" content="2027-01-02.17">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -1672,18 +1672,51 @@ body.chem-item-dragging{-webkit-user-select:none;user-select:none;-webkit-touch-
 .chem-hide-btn:active{transform:scale(.95);}
 .chem-tcard{position:relative;z-index:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;width:100%;min-width:0;text-align:left;padding:8px 9px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:var(--shadow);cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:hidden;}
 .chem-tcard:active{background:var(--tint-soft);}
-/* 2026-12-30.2 → .15: 약품 메인 탱크 카드 — 규격 이탈 항목이 있는 탱크는 카드 자체를 불투명 배경으로 깜빡임(뒤 그룹 배경색이 비치지 않게)
-   · 라이트: 기본 #ffffff ↔ 번쩍임 #fee2e2(빨강) / #dbeafe(파랑) · 테두리 #ef4444 / #3b82f6
-   · 다크  : 기본 var(--panel) ↔ 번쩍임 #3b181c(빨강) / #172947(파랑) — all opaque */
-@keyframes chemTcardBlinkRed{0%,100%{border-color:#ef4444;background:#fee2e2;box-shadow:0 0 0 2px rgba(239,68,68,.30),var(--shadow);}50%{border-color:#ef4444;background:#ffffff;box-shadow:0 0 0 1px rgba(239,68,68,.10),var(--shadow);}}
-@keyframes chemTcardBlinkBlue{0%,100%{border-color:#3b82f6;background:#dbeafe;box-shadow:0 0 0 2px rgba(37,99,235,.30),var(--shadow);}50%{border-color:#3b82f6;background:#ffffff;box-shadow:0 0 0 1px rgba(37,99,235,.10),var(--shadow);}}
-.chem-tcard.chem-tcard-out{border-color:#ef4444;background:#fee2e2;box-shadow:0 0 0 2px rgba(239,68,68,.30),var(--shadow);animation:chemTcardBlinkRed 1.35s ease-in-out infinite;}
-.chem-tcard.chem-tcard-out.out-low{border-color:#3b82f6;background:#dbeafe;box-shadow:0 0 0 2px rgba(37,99,235,.30),var(--shadow);animation-name:chemTcardBlinkBlue;}
-:root[data-theme="dark"] .chem-tcard.chem-tcard-out{border-color:#f87171;background:#3b181c;box-shadow:0 0 0 2px rgba(248,113,113,.34),var(--shadow);animation-name:chemTcardBlinkRedDark;}
-:root[data-theme="dark"] .chem-tcard.chem-tcard-out.out-low{border-color:#60a5fa;background:#172947;box-shadow:0 0 0 2px rgba(96,165,250,.34),var(--shadow);animation-name:chemTcardBlinkBlueDark;}
-@keyframes chemTcardBlinkRedDark{0%,100%{border-color:#f87171;background:#3b181c;box-shadow:0 0 0 2px rgba(248,113,113,.36),var(--shadow);}50%{border-color:#f87171;background:var(--panel);box-shadow:0 0 0 1px rgba(248,113,113,.12),var(--shadow);}}
-@keyframes chemTcardBlinkBlueDark{0%,100%{border-color:#60a5fa;background:#172947;box-shadow:0 0 0 2px rgba(96,165,250,.36),var(--shadow);}50%{border-color:#60a5fa;background:var(--panel);box-shadow:0 0 0 1px rgba(96,165,250,.12),var(--shadow);}}
-@media (prefers-reduced-motion: reduce){ .chem-tcard.chem-tcard-out{animation:none;} }
+/* 2027-01-02.17: 약품 메인 탱크 카드 규격 이탈 깜빡임 복구 — 초과(high)=빨강 #dc2626/#f87171 · 이하(low)=파랑 #2563eb/#60a5fa
+   · 2026-12-30.2 의 chemTcardBlink*(카드 background·box-shadow 애니메이션)는 2027-01-02.1 오로라 글래스가 .chem-tcard 에
+     background·box-shadow 를 !important 로 덮으면서 애니메이션이 무시돼(테두리 정지색만 남음) 깜빡임이 사라졌다.
+   · 2027-01-02.15 요약 이탈 카드와 같은 방식 — opacity·유리 !important 속성과 충돌하지 않도록
+     ::before(이탈 색 틴트) 와 ::after(테두리 링 + 글로우)의 페인트 속성만 1.2s ease-in-out infinite 로 호흡한다.
+   · 글자는 항상 opacity 1 (사라지지 않음) · backdrop-filter 는 유리 표면(.chem-tcard)에만 두고 의사요소에는 걸지 않는다. */
+.chem-tcard.chem-tcard-out{
+  --chemc:#dc2626; --chemc-a:rgba(220,38,38,.24); --chemc-b:rgba(220,38,38,.04);
+  --chemc-line-a:rgba(220,38,38,.85); --chemc-line-b:rgba(220,38,38,.28);
+  --chemc-glow:rgba(220,38,38,.55); --chemc-glow-0:rgba(220,38,38,0);
+  border-color:#dc2626;
+}
+.chem-tcard.chem-tcard-out.out-low{
+  --chemc:#2563eb; --chemc-a:rgba(37,99,235,.22); --chemc-b:rgba(37,99,235,.04);
+  --chemc-line-a:rgba(37,99,235,.85); --chemc-line-b:rgba(37,99,235,.28);
+  --chemc-glow:rgba(37,99,235,.52); --chemc-glow-0:rgba(37,99,235,0);
+  border-color:#2563eb;
+}
+:root[data-theme="dark"] .chem-tcard.chem-tcard-out{
+  --chemc:#f87171; --chemc-a:rgba(248,113,113,.26); --chemc-b:rgba(248,113,113,.05);
+  --chemc-line-a:rgba(248,113,113,.88); --chemc-line-b:rgba(248,113,113,.30);
+  --chemc-glow:rgba(248,113,113,.55); --chemc-glow-0:rgba(248,113,113,0);
+  border-color:#f87171;
+}
+:root[data-theme="dark"] .chem-tcard.chem-tcard-out.out-low{
+  --chemc:#60a5fa; --chemc-a:rgba(96,165,250,.26); --chemc-b:rgba(96,165,250,.05);
+  --chemc-line-a:rgba(96,165,250,.88); --chemc-line-b:rgba(96,165,250,.30);
+  --chemc-glow:rgba(96,165,250,.55); --chemc-glow-0:rgba(96,165,250,0);
+  border-color:#60a5fa;
+}
+.chem-tcard.chem-tcard-out::before{content:'';position:absolute;inset:0;border-radius:inherit;background-color:var(--chemc-a);pointer-events:none;z-index:-1;animation:chemTcardTint 1.2s ease-in-out infinite;}
+@keyframes chemTcardTint{
+  0%,100%{background-color:var(--chemc-a);}
+  50%{background-color:var(--chemc-b);}
+}
+.chem-tcard.chem-tcard-out::after{content:'';position:absolute;inset:0;border-radius:inherit;border:1.5px solid var(--chemc-line-a);box-shadow:inset 0 0 10px -1px var(--chemc-glow), inset 0 0 0 1px var(--chemc-glow);pointer-events:none;animation:chemTcardRing 1.2s ease-in-out infinite;}
+@keyframes chemTcardRing{
+  0%,100%{border-color:var(--chemc-line-a);box-shadow:inset 0 0 10px -1px var(--chemc-glow), inset 0 0 0 1px var(--chemc-glow);}
+  50%{border-color:var(--chemc-line-b);box-shadow:inset 0 0 0 0 var(--chemc-glow-0), inset 0 0 0 1px var(--chemc-glow-0);}
+}
+@media (prefers-reduced-motion: reduce){
+  .chem-tcard.chem-tcard-out::before,.chem-tcard.chem-tcard-out::after{animation:none;}
+  .chem-tcard.chem-tcard-out::before{background-color:var(--chemc-a);}
+  .chem-tcard.chem-tcard-out::after{border-color:var(--chemc-line-a);box-shadow:inset 0 0 10px -1px var(--chemc-glow), inset 0 0 0 1px var(--chemc-glow);}
+}
 .chem-tcard-main{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:2px;}
 .chem-tcard-top{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap;}
 .chem-line-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;height:18px;padding:0 6px;border-radius:6px;font-size:10px;font-weight:800;line-height:1;letter-spacing:-.02em;white-space:nowrap;}
@@ -3557,7 +3590,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-02.16';   // 2027-01-02.16: CMTS 서버 원본 저장소(월별 지표·배치·문서) + CORS (서버 API 전용 · UI 변경 0줄)
+const TEAM4_VERSION = '2027-01-02.17';   // 2027-01-02.17: 약품 메인 탱크 카드 규격 이탈 깜빡임 복구 (오로라 유리 !important 배경·그림자 충돌 → ::before 틴트 + ::after 링·글로우 1.2s)
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }

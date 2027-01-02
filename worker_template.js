@@ -23,8 +23,9 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2027-01-02.14: CMTS [수신] MES 과거데이터 API — sync/bundle 에 mes_labor_hours 전체(2025~2026) 포함 · GET /api/admin/sync/sales 로 mes_sales_rows 전체(2025~2026) 페이지 내보내기(연도·limit·offset · 리비전 캐시 · X-Sync-Key) — worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.14)
 // 2027-01-02.15: 요약 페이지 약품 이탈 카드 점멸 복구 — 색만 칠하고 opacity 를 낮추던 admSpecPulse(오로라 글래스 backdrop-filter 카드 안에서 iOS Safari 에서 멈춤) → opacity 대신 칩 배경·테두리·글로우 + 카드 테두리/링 1.2s 점멸(초과 빨강 #dc2626/#f87171 · 이하 파랑 #2563eb/#60a5fa) — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.15)
 // 2027-01-02.16: CMTS 서버 원본 저장소 — 월별 근무·용역·L/T(cmts_monthly_metrics) · 대시보드 배치·옵션(cmts_state layout) · 문서작업·보고서(cmts_docs D1 + 본문·첨부 R2 cmts-docs/{id}/...) GET/PUT /api/admin/sync/monthly·layout · GET /api/admin/sync/docs · GET/PUT/DELETE /api/admin/sync/docs/:id · CORS(https://cmts.rusicalis.workers.dev · chrome-extension:// · whale-extension:// · null) · /api/sync-rev 에 lastPcSyncAt·lastMesAt·lastChemAt 추가 · 리비전 캐시(rev_cmts)로 히트 시 표 읽기 0행 · 업데이트 푸시 0건 (v2027-01-02.16)
-const TEAM4_VERSION = "2027-01-02.16";
-const TEAM4_UPDATE_NOTE = "CMTS 서버 원본 저장소(월별 지표·배치·문서) + CORS";
+// 2027-01-02.17: 약품 메인 탱크 카드 규격 이탈 깜빡임 복구 — 2026-12-30.2 chemTcardBlink*(카드 background·box-shadow)는 2027-01-02.1 오로라 글래스 !important 배경·그림자에 덮여 멈춤 → ::before 이탈 색 틴트 + ::after 테두리 링·글로우 1.2s 호흡(초과 빨강 #dc2626/#f87171 · 이하 파랑 #2563eb/#60a5fa · 글자 100% 불변) — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.17)
+const TEAM4_VERSION = "2027-01-02.17";
+const TEAM4_UPDATE_NOTE = "약품 메인 탱크 카드 규격 이탈 깜빡임 복구";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
