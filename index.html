@@ -48,7 +48,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TEAM 4">
-<meta name="team4-version" content="2027-01-02.1">
+<meta name="team4-version" content="2027-01-02.2">
 <!-- 2026-12-31.18: 팀 채팅·나에게 상단 헤더 1줄 통합 및 채팅창 높이 축소 -->
 <!-- 2026-12-31.14: 라이트=실버(4번) · 다크=차콜 블랙(2번) 아이콘 -->
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2026123114">
@@ -2952,6 +2952,222 @@ body::after{
 }
 </style>
 
+<style id="team4-0102-2">
+/* =====================================================================
+   2027-01-02.2 — 가독성 · 아이콘 · 도크 전면 정리
+   · 하단 탭: 배경 타일/점(●) 100% 제거 — 비활성 라인 심볼, 활성 솔리드 심볼 + 강조색 라벨 + translateY(-4px) scale(1.10) 팝업
+   · 상단 헤더: 색 네모/유리 칩 제거 — 맨몸 심볼(고스트 버튼)로 하단 탭과 통일
+   · 강제 알약(999px) 해제 — 입력칸·버튼·세그먼트 8~10px 사각 라운드, 카드 16px, 모달 18px
+   · 카드 불투명도 상향(라이트 .93→.86 / 다크 .94→.90) — 어떤 오로라 위치에서도 글자·숫자 고대비
+   · 강조색(라이트 그린) 대비 보정(--accent #0b8444) · 활성 '7' 버튼(흰 배경+흰 글자) 수정 · 메뉴 공개 설정 문구 잘림 수정
+   ===================================================================== */
+:root{
+  --radius-card:16px;
+  --radius-btn:10px;
+  --radius-chip:14px;
+  --glass-bg:linear-gradient(155deg,rgba(255,255,255,.94) 0%,rgba(255,255,255,.90) 52%,rgba(255,255,255,.86) 100%);
+  --glass-chip-bg:linear-gradient(155deg,rgba(255,255,255,.88),rgba(255,255,255,.74));
+  --glass-chip-border:rgba(255,255,255,.95);
+  --dock-bg:rgba(255,255,255,.93);
+  --dock-border:rgba(255,255,255,.95);
+  --placeholder:#64748b;
+  --tab-ink:#334155;
+  --tabbar-h:59px;
+  --accent:#087038;
+  --accent2:#075e2f;
+  --accent-grad:linear-gradient(135deg,#0a7d40,#086432);
+  --seg-active-bg:#087038;
+  --seg-active-ink:#ffffff;
+  --focus:#087038;
+  --text-muted:#4A5878;
+  --muted:#4A5878;
+}
+:root[data-theme="dark"]{
+  --glass-bg:linear-gradient(155deg,rgba(22,28,46,.95) 0%,rgba(19,25,41,.93) 52%,rgba(17,22,36,.91) 100%);
+  --glass-chip-bg:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.08));
+  --dock-bg:rgba(16,22,38,.95);
+  --dock-border:rgba(255,255,255,.20);
+  --placeholder:#9AA8C4;
+  --tab-ink:#CBD5E1;
+  --seg-active-bg:#35d07a;
+  --seg-active-ink:#041a0c;
+  --text-muted:#B4C0D8;
+  --muted:#B4C0D8;
+  --accent-grad:linear-gradient(135deg,#35d07a,#22b366);
+  --on-accent:#041a0c;
+}
+
+/* ── 라운드 정돈: 카드 16 · 모달 18 · 입력 10 · 버튼/세그먼트 8~10 ── */
+.card,.el-compact .card{border-radius:var(--radius-card)!important;}
+.kpi{border-radius:14px!important;}
+.adm-modal{border-radius:18px!important;}
+.df-modal,.cal-sheet,.labor-cal-modal,.siren-sheet,.agc-panel{border-radius:18px!important;}
+.df-modal,.cal-sheet{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important;}
+.chat-room{border-radius:14px!important;}
+input[type="text"],input[type="number"],input[type="password"],input[type="search"],input[type="date"],input[type="time"],input[type="month"],input[type="datetime-local"],select,textarea{border-radius:10px!important;}
+input.lb-inp{border-radius:8px!important;}
+input.lb-inp.lb-doc-inp{border-radius:8px!important;}
+
+/* 999px 강제 알약 해제 — 칩·버튼·세그먼트·탭류 8~10px */
+.btn,.btn-sm,.excel-btn:not(.hdr-icon),.nav-ord-cnt-btn,.adm-primary-btn,.adm-mini-btn,.adm-refresh,.adm-lg-btn,
+.ex-chip,.df-chip,.df-pill,.df-count,.df-adopted-badge,.li-badge,
+.opt-auth-badge,.al-chip,.al-roster-pill,.sc-room-tabs .subtab,.chat-older,.chat-reply-btn,.self-notify-btn,.self-act-btn,
+.cal-mini-chip,.cal-dday,.cal-ev-dday,.chem-chip,.chem-bath-badge,.chem-ev-badge,.chem-chem-chip,.chem-spec-badge,
+.nt-chip,.adm-filter-btn,.adm-mchip,.adm-mes-pill,.adm-period-arrow,.adm-period-range,.adm-cvis-chip,.adm-cvis-all,
+.adm-dday,.adm-lv-line,.adm-lv-pv-tag,.adm-chip,.adm-pill,.adm-badge,.adm-unread-chip,.adm-unread-sum,.adm-off,.adm-log-act,
+.lb-nav-btn,.toast,.notice-toast,.presence-bar,.presence-bar .pb-tab,.img-lb-btn,.img-lb-bar,.img-lb-cap,.img-lb-count{
+  border-radius:9px!important;
+}
+.tabbtn .tab-chat-badge,.tabexpand-item .tab-chat-badge,.header-actions .excel-btn.hdr-icon .hdr-badge,
+.adm-unread-chip .adm-unread-n,.self-ack-btn .self-ack-n,.al-rs-role,.adm-lv-adminbadge,.adm-lv-selfbadge,.adm-lv-badge,
+.sc-room-tabs .subtab .sc-self-badge{border-radius:6px!important;}
+.adm-ranges,.adm-range-btn,.adm-seg,.adm-seg-btn,.adm-yearbar,.adm-year-arrow,.adm-year-btn,
+.lb-week-btns,.lb-week-btn,.lb-week-btns,.lb-month-btns,.lb-month-btn,.lb-scale-seg,.lb-scale-btn,
+.subtabs,.subtab,.el-view-btn,.el-view-seg,.adm-lv-year,.adm-year,.opt-seg{border-radius:10px!important;}
+.adm-ranges,.adm-seg,.adm-yearbar,.lb-week-btns,.lb-month-btns,.lb-scale-seg,.subtabs,.el-view-seg,.opt-seg{border-radius:12px!important;}
+
+/* ── 입력칸 가독성 (로딩바 다크 포함) ── */
+input.lb-inp{height:32px;font-size:13.5px;font-weight:500;color:var(--text);-webkit-text-fill-color:currentColor;}
+input.lb-inp.lb-s{background:var(--lb-s-bg);border-color:var(--lb-s-line);}
+input.lb-inp.lb-e{background:var(--lb-e-bg);border-color:var(--lb-e-line);}
+input.lb-inp.lb-m{background:var(--lb-m-bg);border-color:var(--lb-m-line);}
+input.lb-inp.auto{color:var(--muted);}
+:root[data-theme="dark"] input.lb-inp.lb-s{background:rgba(59,130,246,.22);border-color:rgba(125,180,255,.62);color:#F3F7FF;}
+:root[data-theme="dark"] input.lb-inp.lb-e{background:rgba(53,208,122,.18);border-color:rgba(86,220,150,.62);color:#F3F7FF;}
+:root[data-theme="dark"] input.lb-inp.lb-m{background:rgba(251,146,60,.22);border-color:rgba(253,175,100,.68);color:#FFF3E6;}
+:root[data-theme="dark"] input.lb-inp.auto{color:#D2DDF0;}
+.lb-doc-lbl{color:var(--muted);}
+
+/* 로딩바 하단 확정/저장 버튼 톤 정돈 + 대비 */
+.lb-actionbar .lb-save-btn{background:#0b7f40!important;border-color:#096c37!important;color:#ffffff!important;}
+.lb-actionbar .lb-save-btn:active{background:#096c37!important;}
+.lb-actionbar .lb-confirm-btn{background:#cf2c1c!important;border-color:#a82315!important;color:#ffffff!important;}
+.lb-actionbar .lb-confirm-btn:active{background:#b32617!important;}
+.lb-actionbar .lb-confirm-btn.on{background:#cf2c1c!important;border-color:#7f1d1d!important;}
+
+/* ── 상단 헤더: 브랜드 로고 유지 · 아이콘은 맨몸 고스트 심볼 ── */
+.brand{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 2px 0 0!important;gap:8px!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
+.brand img{width:30px!important;height:30px!important;border-radius:8px!important;}
+.brand h1{font-size:16px!important;letter-spacing:.02em;}
+.brand-sub{font-size:10.5px;gap:5px;}
+.header-actions{gap:2px!important;}
+.header-actions .excel-btn.hdr-icon{width:38px;height:36px;border-radius:10px!important;background:transparent!important;border:1px solid transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--tab-ink)!important;}
+.header-actions .excel-btn.hdr-icon svg{width:25px;height:25px;stroke-width:2;filter:none!important;}
+.header-actions .excel-btn.hdr-icon#sirenBtn{color:#cf2c1c!important;}
+:root[data-theme="dark"] .header-actions .excel-btn.hdr-icon#sirenBtn{color:#f87171!important;}
+.header-actions .excel-btn.hdr-icon#noticeBtn{color:#a14a06!important;background:transparent!important;border-color:transparent!important;}
+:root[data-theme="dark"] .header-actions .excel-btn.hdr-icon#noticeBtn{color:#fbbf24!important;background:transparent!important;border-color:transparent!important;}
+.header-actions .excel-btn.hdr-icon#excelBtn{color:#0b7f40!important;}
+:root[data-theme="dark"] .header-actions .excel-btn.hdr-icon#excelBtn{color:#4ade80!important;}
+.header-actions .excel-btn.hdr-icon#calBtn,.header-actions .excel-btn.hdr-icon#optionsBtn{color:var(--tab-ink)!important;}
+.header-actions .excel-btn.hdr-icon:active{background:var(--tint-10)!important;transform:scale(.94);}
+.header-actions .excel-btn.hdr-icon.active{border-color:var(--accent)!important;background:var(--tint-10)!important;}
+
+/* ── 하단 도크: 맨몸 심볼(비활성 라인 / 활성 솔리드) · 활성 팝업 확대 · 선택 점/타일 없음 ── */
+.tabbar{padding:0 10px var(--tabbar-safe-b);}
+.tabbar-pill{border-radius:18px!important;}
+.tabbar-pill.has-expand{border-top-right-radius:0!important;}
+.tabbar-row{min-height:var(--tabbar-h);padding:3px 4px 4px;align-items:stretch;}
+.tabbar-track{height:52px;padding-top:7px;align-items:flex-start;}
+.tabbtn,.tabexpand-item{
+  height:44px;gap:2px;justify-content:center;
+  color:var(--tab-ink)!important;
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),color .2s ease;
+}
+.tabbtn::before,.tabexpand-item::before,
+.tabbtn::after,.tabexpand-item::after,
+.tabbtn.active::before,.tabexpand-item.active::before,
+.tabbtn.active::after,.tabexpand-item.active::after{content:none!important;display:none!important;}
+.tabbtn svg,.tabexpand-item svg,.nav-ord-item svg{
+  width:25px;height:25px;display:block;flex:0 0 auto;overflow:visible;
+  stroke-width:2!important;filter:none!important;transform:none!important;color:inherit!important;
+  transition:none!important;animation:none!important;
+}
+.tabbtn span,.tabexpand-item span{font-size:10px;line-height:1;font-weight:700;letter-spacing:-.02em;}
+.tabbtn:not(.active) span:not(.tab-chat-badge),.tabexpand-item:not(.active) span:not(.tab-chat-badge){color:var(--tab-ink)!important;font-weight:700;}
+.tabbtn .tabico-line,.tabexpand-item .tabico-line,.nav-ord-item .tabico-line{display:block;}
+.tabbtn .tabico-solid,.tabexpand-item .tabico-solid,.nav-ord-item .tabico-solid{display:none;}
+.tabbtn.active,.tabexpand-item.active{color:var(--accent)!important;transform:translateY(-4px) scale(1.10);}
+.tabbtn.active .tabico-line,.tabexpand-item.active .tabico-line{display:none;}
+.tabbtn.active .tabico-solid,.tabexpand-item.active .tabico-solid{display:block;}
+.tabbtn.active span:not(.tab-chat-badge),.tabexpand-item.active span:not(.tab-chat-badge){color:var(--accent)!important;font-weight:900;}
+.tabbtn.active svg,.tabexpand-item.active svg{filter:drop-shadow(0 3px 4px rgba(15,30,50,.28))!important;stroke-width:1.6!important;}
+:root[data-theme="dark"] .tabbtn.active svg,:root[data-theme="dark"] .tabexpand-item.active svg{filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))!important;}
+.tabbtn[data-tab="alerts"]:not(.active) .tabico-line,.tabexpand-item[data-tab="alerts"]:not(.active) .tabico-line{display:block!important;}
+.tabbtn[data-tab="alerts"]:not(.active) .tabico-solid,.tabexpand-item[data-tab="alerts"]:not(.active) .tabico-solid{display:none!important;}
+.tabbtn[data-tab="alerts"].active .tabico-line,.tabexpand-item[data-tab="alerts"].active .tabico-line{display:none!important;}
+.tabbtn[data-tab="alerts"].active .tabico-solid,.tabexpand-item[data-tab="alerts"].active .tabico-solid{display:block!important;}
+.tabbtn[data-tab="alerts"].active,.tabexpand-item[data-tab="alerts"].active{color:var(--accent)!important;}
+.tabbar-track.alerts-active .tabbtn.active{color:var(--accent)!important;}
+.tabbar-track.alerts-active .tabbtn.active span:not(.tab-chat-badge){color:var(--accent)!important;}
+.tabbar-track.alerts-active .tabbtn.active svg{color:var(--accent)!important;}
+.tabbtn.has-today:not(.active):not([data-tab="alerts"]) svg,.tabexpand-item.has-today:not(.active):not([data-tab="alerts"]) svg{animation:tabUnreadBlink 1.2s ease-in-out infinite;}
+.tabbar-chev{align-self:center;height:44px;font-size:19px;color:var(--accent);}
+:root[data-theme="dark"] .tabbar-chev{color:#35d07a;}
+.tabexp{right:0!important;bottom:calc(100% - 1px)!important;width:44px!important;height:20px!important;border-radius:10px 10px 0 0!important;background:var(--dock-bg)!important;border:1px solid var(--dock-border)!important;border-bottom:none!important;box-shadow:none!important;-webkit-backdrop-filter:blur(30px) saturate(160%)!important;backdrop-filter:blur(30px) saturate(160%)!important;}
+:root[data-theme="dark"] .tabexp{background:rgba(22,29,48,.96)!important;border-color:rgba(255,255,255,.20)!important;}
+.tabexp .tabexp-arrow{width:11px;height:7px;color:var(--tab-ink)!important;}
+.tabexp .tabexp-arrow path{fill:currentColor!important;}
+.tabbar-expand-grid{margin-left:var(--tab-track-offset,17px);}
+.tabexpand-item .tabico-line{display:block;}
+.nav-ord-item{color:var(--tab-ink);border-radius:10px!important;}
+:root[data-theme="dark"] .nav-ord-item{color:#CBD5E1;}
+.nav-ord-item svg{width:24px;height:24px;}
+@media (max-width:380px){
+  .tabbar{padding:0 8px var(--tabbar-safe-b);}
+  .tabbtn svg,.tabexpand-item svg{width:24px;height:24px;}
+  .tabbtn span,.tabexpand-item span{font-size:9.5px;}
+}
+
+/* ── 옵션: 활성 개수 버튼(7) 흰 배경+흰 글자 버그 수정 · 메뉴 공개 설정 문구 잘림 수정 · 강조 색상 스와치 ── */
+.nav-ord-cnt-btn{height:30px;min-width:30px;border-radius:8px!important;font-size:12px;font-weight:800;color:var(--text);}
+.nav-ord-cnt-btn.active{background:var(--seg-active-bg)!important;border-color:var(--seg-active-bg)!important;color:var(--seg-active-ink)!important;box-shadow:0 4px 10px -6px rgba(15,80,50,.55)!important;}
+.opt-menu-vis-sum{flex-wrap:wrap;gap:4px 8px;min-width:0;align-items:center;}
+.opt-menu-vis-title{flex:0 0 auto;}
+.opt-menu-vis-sub{margin-left:auto;min-width:0;flex:1 1 120px;white-space:normal;text-align:right;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3;font-size:10.5px;}
+.accent-head{display:flex;align-items:center;gap:8px;}
+.accent-strip{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;height:auto!important;border:0!important;border-radius:0!important;overflow:visible!important;padding:2px 0 3px!important;}
+.accent-strip .accent-sw{flex:1 1 0!important;min-width:0!important;height:34px!important;border-radius:8px!important;border:1px solid rgba(20,30,60,.14)!important;margin:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 3px 6px -3px rgba(20,30,60,.28)!important;}
+.accent-strip .accent-sw.active{box-shadow:0 0 0 2px #ffffff, 0 0 0 3.5px var(--seg-active-bg), inset 0 1px 0 rgba(255,255,255,.3)!important;}
+.accent-strip .accent-sw.active::after{content:none!important;box-shadow:none!important;}
+:root[data-theme="dark"] .accent-strip .accent-sw{border-color:rgba(255,255,255,.22)!important;}
+:root[data-theme="dark"] .accent-strip .accent-sw.active{box-shadow:0 0 0 2px #101626, 0 0 0 3.5px #35d07a, inset 0 1px 0 rgba(255,255,255,.3)!important;}
+
+/* ── 카드 제목 장식: 오로라 젬 → 단정한 강조 점 ── */
+.card-title > span:first-child::before{width:8px!important;height:8px!important;border-radius:3px!important;background:var(--accent)!important;box-shadow:none!important;}
+
+/* ── 다크 도크/헤더 글자 대비 보강 ── */
+:root[data-theme="dark"] .tabbar-pill{background:var(--dock-bg)!important;}
+:root[data-theme="dark"] .brand{color:#EEF3FF;}
+
+/* ── 작은 상태 태그·옵션 문구 대비 보강 ── */
+.df-field label .df-opt{opacity:1!important;color:var(--muted);}
+:root[data-theme="dark"] .adm-lv-pv-tag.auto,:root[data-theme="dark"] .adm-lv-badge.auto,:root[data-theme="dark"] .adm-auto-btn.on{color:#7ee2a8!important;}
+
+/* ── 인력 달력 주말 글자 · 구분점 대비 보강 ── */
+.labor-cal-dow.sun,.labor-cal-cell.sun .labor-cal-d{color:#b91c1c;}
+.labor-cal-dow.sat,.labor-cal-cell.sat .labor-cal-d{color:#1d4ed8;}
+:root[data-theme="dark"] .labor-cal-dow.sun,:root[data-theme="dark"] .labor-cal-cell.sun .labor-cal-d{color:#fda4af;}
+:root[data-theme="dark"] .labor-cal-dow.sat,:root[data-theme="dark"] .labor-cal-cell.sat .labor-cal-d{color:#7dd3fc;}
+.chat-room-meta .crm-sep{opacity:.85;}
+
+
+/* ── 한글 단어 중간 줄바꿈 방지 · 카드 제목/메뉴 순서 섹션 줄바꿈 정돈 ── */
+.card-title{flex-wrap:wrap;row-gap:2px;word-break:keep-all;overflow-wrap:anywhere;}
+.card-title > *:not(:first-child){margin-left:auto;}
+.card-title > span:first-child{flex:0 1 auto;min-width:0;}
+.nav-ord-sec{flex-wrap:wrap;row-gap:1px;word-break:keep-all;overflow-wrap:anywhere;}
+.nav-ord-sec > span:first-child{flex:0 0 auto;}
+.nav-ord-sec .nav-ord-sub{flex:1 1 auto;min-width:0;text-align:right;line-height:1.3;}
+.adm-mes-sec-hd h3,.adm-mes-meta,.adm-kpi-sub,.adm-note,.adm-lv-note,.adm-lv-preview,.adm-mes-hint,.adm-mes-range,.adm-chart-read,.adm-okline,.adm-err,.adm-empty{word-break:keep-all;overflow-wrap:anywhere;}
+/* 공지 탭 NEW 표시 — 활성 초록 탭 위에서도 읽히는 작은 배지 */
+.notice-tab-new{color:#78350f!important;-webkit-text-stroke:0!important;text-shadow:none!important;background:#fde68a;border-radius:5px;padding:1px 4px;line-height:1.15;}
+.subtab.active .notice-tab-new{background:#fde68a;color:#78350f!important;}
+
+/* ── 공통 모달·시트 내부 텍스트 고대비 ── */
+.adm-modal,.df-modal,.cal-sheet{color:var(--text);}
+</style>
+
 </head>
 <body>
 <header class="topbar" id="topbar">
@@ -2965,20 +3181,20 @@ body::after{
   </div>
   <div class="header-actions" id="headerActions" data-role="member">
     <button class="excel-btn hdr-icon" id="sirenBtn" type="button" aria-label="긴급 알림 (전 팀원 발송)" title="긴급 알림 · 전 팀원에게 발송">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgSiren" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB3AC"/><stop offset="1" stop-color="#EE4B4B"/></linearGradient><linearGradient id="sgSiren2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#F5A623"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><path d="M12 5.6c-3 0-5.4 2.4-5.4 5.4v3.6h10.8V11c0-3-2.4-5.4-5.4-5.4z" fill="url(#sgSiren)"/><path d="M5.4 14.6h13.2v2.6H5.4z" fill="url(#sgSiren2)"/><path d="M12 2.2v1.7M4.4 4.6l1.3 1.3M19.6 4.6l-1.3 1.3" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5" stroke-linecap="round"/><path d="M9.2 10.8c0-1.7 1.2-3 2.8-3" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.1" stroke-linecap="round"/><rect x="8" y="18.4" width="8" height="2.2" rx="1.1" fill="url(#sgSiren)"/></g></svg>
+      <svg class="hdr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v1z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.93 4.93.7.7"/><path d="M12 12v6"/></svg>
     </button>
     <button class="excel-btn hdr-icon" id="noticeBtn" type="button" aria-label="공지" title="공지">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgMeg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE39A"/><stop offset="1" stop-color="#F5A524"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><path d="M3.4 9.6 15.8 4.4v15.2L3.4 14.4z" fill="url(#sgMeg)"/><path d="M15.8 7.6l3.8-1.8v12.4l-3.8-1.8z" fill="url(#sgMeg)" fill-opacity=".75"/><path d="M6.3 14l1 4.6c.2.7.8 1.1 1.4 1.1h1c.8 0 1.4-.8 1.2-1.6l-.9-3.6z" fill="url(#sgMeg)" fill-opacity=".9"/><path d="M6 10.6 13.8 7.3" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1" stroke-linecap="round"/><path d="M20.9 9.6c.6.7 1 1.5 1 2.4s-.4 1.7-1 2.4" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.5" stroke-linecap="round"/></g></svg>
+      <svg class="hdr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>
       <span class="hdr-badge hidden" id="noticeBadge" aria-hidden="true">0</span>
     </button>
     <button class="excel-btn hdr-icon" id="calBtn" type="button" aria-label="달력" title="달력">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgCal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A9D5FF"/><stop offset="1" stop-color="#4C8BF0"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><rect x="3" y="4.6" width="18" height="16.6" rx="4" fill="url(#sgCal)"/><path d="M3 8.8a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v1.2H3z" fill="#fff" fill-opacity=".38" stroke="none"/><rect x="7" y="2.7" width="2.4" height="4.2" rx="1.2" fill="#fff" fill-opacity=".9" stroke="none"/><rect x="14.6" y="2.7" width="2.4" height="4.2" rx="1.2" fill="#fff" fill-opacity=".9" stroke="none"/><rect x="6.6" y="12.4" width="3" height="2.4" rx=".8" fill="#fff" fill-opacity=".85" stroke="none"/><rect x="10.5" y="12.4" width="3" height="2.4" rx=".8" fill="#fff" fill-opacity=".85" stroke="none"/><rect x="14.4" y="12.4" width="3" height="2.4" rx=".8" fill="#fff" fill-opacity=".65" stroke="none"/><rect x="6.6" y="16" width="3" height="2.4" rx=".8" fill="#fff" fill-opacity=".65" stroke="none"/></g></svg>
+      <svg class="hdr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
     </button>
     <button class="excel-btn hdr-icon hidden" id="excelBtn" type="button" hidden aria-hidden="true" aria-label="엑셀" title="엑셀">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgXls" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9FEBC0"/><stop offset="1" stop-color="#22A866"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><rect x="10.2" y="2.8" width="10.6" height="18.4" rx="3" fill="url(#sgXls)" fill-opacity=".8"/><path d="M13 8.6h5.2M13 12h5.2M13 15.4h5.2" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.1" stroke-linecap="round"/><rect x="2.8" y="5.6" width="11" height="12.8" rx="3.2" fill="url(#sgXls)"/><path d="M6.2 9.4l4.2 5.2M10.4 9.4l-4.2 5.2" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="2" stroke-linecap="round"/></g></svg>
+      <svg class="hdr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>
     </button>
     <button class="excel-btn hdr-icon" id="optionsBtn" type="button" aria-label="옵션" title="옵션">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgGear" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9D2FF"/><stop offset="1" stop-color="#6B7BEA"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><circle cx="12" cy="12" r="8.6" fill="url(#sgGear)"/><circle cx="12" cy="12" r="5.3" fill="#fff" fill-opacity=".34" stroke="none"/><circle cx="12" cy="12" r="2.7" fill="url(#sgGear)"/><path d="M12 3.4v2.3M12 18.3v2.3M3.4 12h2.3M18.3 12h2.3M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6" fill="none" stroke="#fff" stroke-opacity=".88" stroke-width="1.7" stroke-linecap="round"/></g></svg>
+      <svg class="hdr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
     </button>
   </div>
 </header>
@@ -3017,47 +3233,47 @@ body::after{
    <div class="tabbar-track">
   <span class="tab-indicator" aria-hidden="true"></span>
   <button class="tabbtn active" data-tab="electroless" aria-label="무전해 입력" title="무전해 입력">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgEl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9CEBD6"/><stop offset="1" stop-color="#22B592"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><path d="M6.4 5.4h11.2v11.4c0 2-2.5 3.5-5.6 3.5s-5.6-1.5-5.6-3.5z" fill="url(#sgEl)"/><path d="M6.4 12.4h11.2v4.4c0 2-2.5 3.5-5.6 3.5s-5.6-1.5-5.6-3.5z" fill="#fff" fill-opacity=".26" stroke="none"/><ellipse cx="12" cy="5.4" rx="5.6" ry="2" fill="#D8FBF0" fill-opacity=".9"/><circle cx="10" cy="14.7" r="1.05" fill="#fff" fill-opacity=".9" stroke="none"/><circle cx="13.7" cy="16.4" r=".75" fill="#fff" fill-opacity=".8" stroke="none"/><circle cx="14.2" cy="10.4" r=".7" fill="#fff" fill-opacity=".65" stroke="none"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M4 2h16a1 1 0 1 1 0 2h-1v15a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 19V4H4a1 1 0 1 1 0-2ZM7 5v8h10V5H7Z"/></svg>
     <span>무전해</span>
   </button>
   <button class="tabbtn" data-tab="silver" aria-label="은도금 Ah" title="은도금 Ah">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgAg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE2A0"/><stop offset="1" stop-color="#F5A623"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><path d="M13.4 2.4 5.6 12.9c-.4.5 0 1.1.6 1.1h4.4l-1.1 6.2c-.1.7.8 1.1 1.3.6l8.2-10.7c.4-.5 0-1.2-.6-1.2h-4.6l1.1-5.2c.2-.7-.8-1.2-1.5-.6z" fill="url(#sgAg)"/><path d="M12.4 4.9 7.9 10.9" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".9" stroke-linecap="round"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M13.4 1.8a1 1 0 0 1 .66 1.26L12.1 9H19a1.2 1.2 0 0 1 .93 1.95l-9.3 11.3a1.1 1.1 0 0 1-1.92-.86l1.17-5.9H5.2a1.2 1.2 0 0 1-.93-1.95L13.4 1.8Z"/></svg>
     <span>은도금</span>
   </button>
   <button class="tabbtn" data-tab="loading" aria-label="로딩바" title="로딩바">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgLd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD3A6"/><stop offset="1" stop-color="#FF8A5B"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4" fill="url(#sgLd)"/><circle cx="12" cy="12" r="5.4" fill="#fff" fill-opacity=".34" stroke="none"/><path d="M12 6.9a5.1 5.1 0 0 1 5.1 5.1" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="12" r="1.7" fill="#fff" fill-opacity=".92" stroke="none"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18"/><path d="M8 4v3"/><path d="M16 4v3"/><rect x="4.5" y="7" width="7" height="14" rx="1.8"/><rect x="12.5" y="7" width="7" height="14" rx="1.8"/><path d="M8 11h.01"/><path d="M16 11h.01"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="2.5" y="3.2" width="19" height="2.6" rx="1.3" fill="currentColor" stroke="none"/><rect x="7.2" y="5" width="1.6" height="3" fill="currentColor" stroke="none"/><rect x="15.2" y="5" width="1.6" height="3" fill="currentColor" stroke="none"/><rect x="4.5" y="7" width="7" height="14" rx="2" fill="currentColor" stroke="none"/><rect x="12.5" y="7" width="7" height="14" rx="2" fill="currentColor" stroke="none"/></svg>
     <span>로딩바</span>
   </button>
   <button class="tabbtn" data-tab="sarc" aria-label="Calc 표면적·보충량 계산" title="Calc">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgCalc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C7D2FF"/><stop offset="1" stop-color="#7C83F5"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><rect x="4.2" y="2.6" width="15.6" height="18.8" rx="4" fill="url(#sgCalc)"/><rect x="6.8" y="5.2" width="10.4" height="4" rx="1.4" fill="#fff" fill-opacity=".55" stroke="none"/><rect x="6.8" y="11.4" width="2.7" height="2.5" rx=".8" fill="#fff" fill-opacity=".85" stroke="none"/><rect x="10.65" y="11.4" width="2.7" height="2.5" rx=".8" fill="#fff" fill-opacity=".85" stroke="none"/><rect x="14.5" y="11.4" width="2.7" height="2.5" rx=".8" fill="#fff" fill-opacity=".6" stroke="none"/><rect x="6.8" y="15.2" width="2.7" height="2.5" rx=".8" fill="#fff" fill-opacity=".85" stroke="none"/><rect x="10.65" y="15.2" width="2.7" height="2.5" rx=".8" fill="#fff" fill-opacity=".85" stroke="none"/><rect x="14.5" y="15.2" width="2.7" height="2.5" rx=".8" fill="#fff" fill-opacity=".6" stroke="none"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.5 2h11A2.5 2.5 0 0 1 20 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2ZM7.5 5v2.5h9V5h-9Zm0 5v2h2v-2h-2Zm3.5 0v2h2v-2h-2Zm3.5 0v2h2v-2h-2Zm-7 4v2h2v-2h-2Zm3.5 0v2h2v-2h-2Zm3.5 0v2h2v-2h-2Z"/></svg>
 
     <span>Calc</span>
   </button>
   <!-- 2026-12-29.8: 약품 탭을 불량 왼쪽으로 이동 — 무전해 · 은도금 · 로딩바 · Calc · 약품 · 불량 · EDU · 알림 -->
   <button class="tabbtn" data-tab="chem" aria-label="약품투입" title="약품투입">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgChem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B8F2F0"/><stop offset="1" stop-color="#3BB8D4"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><path d="M10.2 3h3.6v5.6l5 8.4c1 1.7-.2 3.9-2.2 3.9H7.4c-2 0-3.2-2.2-2.2-3.9l5-8.4z" fill="url(#sgChem)"/><path d="M8.5 13.6h7l2.7 4.5c.5.9-.1 2-1.2 2H7c-1.1 0-1.7-1.1-1.2-2z" fill="#fff" fill-opacity=".28" stroke="none"/><path d="M9.4 3h5.2" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.3" stroke-linecap="round"/><circle cx="10.8" cy="16.4" r=".95" fill="#fff" fill-opacity=".9" stroke="none"/><circle cx="13.9" cy="18" r=".65" fill="#fff" fill-opacity=".8" stroke="none"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M9 2h6a1 1 0 1 1 0 2h-.3v3.7l5.45 9.55A2.9 2.9 0 0 1 17.6 21.5H6.4a2.9 2.9 0 0 1-2.55-4.25L9.3 7.7V4H9a1 1 0 1 1 0-2Zm1.2 13.2a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Zm4.2 2.2a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8Z"/></svg>
     <span>약품</span>
   </button>
   <button class="tabbtn" data-tab="defects" aria-label="불량공유" title="불량공유">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgDf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB7B0"/><stop offset="1" stop-color="#F0605A"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><path d="M10.9 3.3a1.3 1.3 0 0 1 2.2 0l8.2 14.6c.5.9-.2 2-1.2 2H3.9c-1 0-1.7-1.1-1.2-2z" fill="url(#sgDf)"/><path d="M12 8v5" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.2" r="1.15" fill="#fff" fill-opacity=".95" stroke="none"/><path d="M4.6 18.6 11 7.2" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M10.27 3.5a2 2 0 0 1 3.46 0l8 14A2 2 0 0 1 20 20.5H4a2 2 0 0 1-1.73-3l8-14ZM12 8.6a1.1 1.1 0 0 0-1.1 1.1v3.4a1.1 1.1 0 0 0 2.2 0V9.7A1.1 1.1 0 0 0 12 8.6Zm0 7.1a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z"/></svg>
     <span>불량</span>
   </button>
   <!-- 2026-12-30.6: 근퇴 탭 — 출근/퇴근 기록 + 주간 근무시간 -->
   <button class="tabbtn" data-tab="attendance" aria-label="근퇴 기록" title="근퇴 기록">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgAtt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A6D8FF"/><stop offset="1" stop-color="#3E82F0"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><circle cx="12" cy="12" r="8.8" fill="url(#sgAtt)"/><circle cx="12" cy="12" r="5.9" fill="#fff" fill-opacity=".32" stroke="none"/><path d="M12 7.6V12l3 2" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.15" fill="#fff" fill-opacity=".95" stroke="none"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-.9 4.8a1 1 0 0 1 2 0v4.6l2.7 1.6a1 1 0 1 1-1 1.7l-3.2-1.9a1 1 0 0 1-.5-.9V6.8Z"/></svg>
     <span>근퇴</span>
   </button>
   <!-- 2027-01-01.3: 연차 탭 — 전원 공개(관리자 황태성=전원 연차 · 라인장·팀원=본인 연차만 읽기 전용) -->
   <button class="tabbtn" data-tab="admin-leave" aria-label="연차" title="연차">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgLv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A9EEDA"/><stop offset="1" stop-color="#1FAE86"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><rect x="3.2" y="4.8" width="17.6" height="16" rx="4" fill="url(#sgLv)"/><path d="M3.2 8.8a4 4 0 0 1 4-4h9.6a4 4 0 0 1 4 4v1.4H3.2z" fill="#fff" fill-opacity=".38" stroke="none"/><rect x="7.4" y="2.9" width="2.3" height="4.2" rx="1.15" fill="#fff" fill-opacity=".85" stroke="none"/><rect x="14.3" y="2.9" width="2.3" height="4.2" rx="1.15" fill="#fff" fill-opacity=".85" stroke="none"/><path d="M7.8 14.8l3 3 5.6-6" fill="none" stroke="#fff" stroke-opacity=".95" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 1.5a1 1 0 0 1 1 1V4h6V2.5a1 1 0 1 1 2 0V4h1.5A2.5 2.5 0 0 1 21 6.5v13A2.5 2.5 0 0 1 18.5 22h-13A2.5 2.5 0 0 1 3 19.5v-13A2.5 2.5 0 0 1 5.5 4H7V2.5a1 1 0 0 1 1-1ZM5 10v9.5c0 .28.22.5.5.5h13c.28 0 .5-.22.5-.5V10H5Zm11.7 2.9a1 1 0 0 1 0 1.4l-3.9 3.9a1 1 0 0 1-1.42 0l-2-2a1 1 0 0 1 1.42-1.4l1.29 1.29 3.2-3.2a1 1 0 0 1 1.41 0Z"/></svg>
     <span>연차</span>
   </button>
   <button class="tabbtn" data-tab="edu" aria-label="EDU" title="EDU">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgEdu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D3C4FF"/><stop offset="1" stop-color="#8A6BF2"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><path d="M12 3.4 22.2 8.5 12 13.6 1.8 8.5z" fill="url(#sgEdu)"/><path d="M12 5.4 18.6 8.7 12 12 5.4 8.7z" fill="#fff" fill-opacity=".28" stroke="none"/><path d="M6.4 11.4v4.4c0 1.6 2.5 3 5.6 3s5.6-1.4 5.6-3v-4.4" fill="url(#sgEdu)" fill-opacity=".8"/><path d="M20.8 9.2v5.1" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.5" stroke-linecap="round"/><circle cx="20.8" cy="15.6" r="1.4" fill="#fff" fill-opacity=".9" stroke="none"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M11.17 3.4a2 2 0 0 1 1.66 0l8.57 3.72a1 1 0 0 1 0 1.76l-8.57 3.72a2 2 0 0 1-1.66 0L2.6 8.88a1 1 0 0 1 0-1.76L11.17 3.4Z" fill="currentColor" stroke="none"/><path d="M5.5 11.35v4.15c0 .68.36 1.3.95 1.63a12.6 12.6 0 0 0 11.1 0c.59-.33.95-.95.95-1.63v-4.15L12.9 13.86a2.1 2.1 0 0 1-1.8 0L5.5 11.35Z" fill="currentColor" stroke="none"/><path d="M20.5 10.1h1v5.7a.9.9 0 0 1-1.8 0v-5.7Z" fill="currentColor" stroke="none"/></svg>
     <span>EDU</span>
   </button>
   <button class="tabbtn hidden" data-tab="alerts" id="tabAlerts" hidden aria-hidden="true" aria-label="알림" title="알림">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgAl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C3D3F2"/><stop offset="1" stop-color="#7E93C4"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><path d="M5.4 4.2h13.2a3.2 3.2 0 0 1 3.2 3.2v7.4a3.2 3.2 0 0 1-3.2 3.2h-7.8l-4.3 3c-.8.6-1.9 0-1.9-1v-2.2a3.2 3.2 0 0 1-2.8-3.2V7.4a3.2 3.2 0 0 1 3.2-3.2z" fill="url(#sgAl)"/><path d="M6.8 7.9h10.4M6.8 11h7.4" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.7" stroke-linecap="round"/><circle cx="16.6" cy="11" r="1.1" fill="#fff" fill-opacity=".9" stroke="none"/></g></svg>
+    <svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M5 3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-6.6l-4.9 3.6A1 1 0 0 1 6 20.8V18h-1a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm2 5a1 1 0 0 0 0 2h10a1 1 0 1 0 0-2H7Zm0 4a1 1 0 0 0 0 2h6a1 1 0 1 0 0-2H7Z"/></svg>
     <span>알림</span>
     <span class="tab-chat-badge hidden" id="tabAlertsBadge" data-tab-chat-badge="1" aria-hidden="true">0</span>
   </button>
@@ -3267,7 +3483,7 @@ function silverLBText(d){
   return `${tot}개 (자동 · 오전 ${ap.am} / 오후 ${ap.pm} / 잔업 ${ap.ot})`;
 }
 
-const TEAM4_VERSION = '2027-01-02.1';   // 2027-01-02.1: 오로라 글래스 OS — 전 메뉴·도크·모달 유리 테마 통일 · 소프트 글래스 2D 아이콘 · 그래프 3D 다층 볼륨 채움
+const TEAM4_VERSION = '2027-01-02.2';   // 2027-01-02.2: 가독성·아이콘·도크 전면 수정 — 맨몸 라인/솔리드 듀얼 아이콘 · 활성 탭 팝업 확대(선택 점 제거) · 999px 알약 해제 · 고대비 텍스트/입력칸
 const THEME_KEY = 'team4_theme';
 const ACCENT_KEY = 'team4_accent';
 function getTheme(){ try{ return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'; }catch(e){ return 'light'; } }
@@ -3646,7 +3862,7 @@ function updateTabbarScroll(revealAnim){
    · 놓는 순간 localStorage team4_nav_order_v1 저장 + 하단 바 즉시 반영 */
 function navOrdItemHTML(tab){
   const btn = document.querySelector('.tabbtn[data-tab="' + tab + '"]');
-  const svg = btn && btn.querySelector('svg') ? btn.querySelector('svg').outerHTML : '';
+  const svg = btn ? (btn.querySelectorAll ? Array.from(btn.querySelectorAll('svg')).map(s => s.outerHTML).join('') : (btn.querySelector && btn.querySelector('svg') ? btn.querySelector('svg').outerHTML : '')) : '';
   const lbl = TAB_LABELS[tab] || tab;
   return `<div class="nav-ord-item" data-tab="${esc(tab)}" role="button" tabindex="0" aria-label="${esc(lbl)}">${svg}<span>${esc(lbl)}</span></div>`;
 }
@@ -4417,7 +4633,7 @@ function renderTabExpandArea(){
   const hidden = tabExpandHiddenTabs();
   grid.innerHTML = hidden.map(b => {
     const tab = b.dataset.tab; const lbl = TAB_LABELS[tab] || tab;
-    const svg = b.querySelector('svg') ? b.querySelector('svg').outerHTML : '';
+    const svg = b ? (b.querySelectorAll ? Array.from(b.querySelectorAll('svg')).map(s => s.outerHTML).join('') : (b.querySelector && b.querySelector('svg') ? b.querySelector('svg').outerHTML : '')) : '';
     const on = b.classList.contains('active');
     const today = b.classList.contains('has-today');
     // 2026-12-31.15: 확장 패널에도 알림(팀 채팅) 파랑 배지를 1열 탭과 똑같이 붙인다
@@ -18232,9 +18448,9 @@ window.__team4Ptr = { state: PTR, run: pullToRefreshRun, canStart: ptrCanStart, 
 const ADMIN_TAB_IDS = ['admin-summary', 'admin-charts', 'admin-mes'];
 function admIsAdminTab(t){ return t === 'admin-summary' || t === 'admin-charts' || t === 'admin-mes'; }
 const ADMIN_TAB_DEFS = [
-  { id: 'admin-summary', label: '요약', title: '관리자 요약', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgSum" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B9C8FF"/><stop offset="1" stop-color="#5C7CF0"/></linearGradient><linearGradient id="sgSum2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D9E2FF"/><stop offset="1" stop-color="#9DB0FF"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><rect x="3.2" y="3.2" width="8" height="8" rx="2.4" fill="url(#sgSum)"/><rect x="12.8" y="3.2" width="8" height="8" rx="2.4" fill="url(#sgSum2)"/><rect x="3.2" y="12.8" width="8" height="8" rx="2.4" fill="url(#sgSum2)"/><rect x="12.8" y="12.8" width="8" height="8" rx="2.4" fill="url(#sgSum)"/></g></svg>' },
-  { id: 'admin-charts', label: '그래프', title: '관리자 그래프', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgCh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD8FF"/><stop offset="1" stop-color="#3F8FEF"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4.6" fill="#E6F2FF" fill-opacity=".85"/><path d="M5.8 16.4l3.4-4 2.9 2.4 4.6-5.8 1.8 2V17.4H5.8z" fill="url(#sgCh)"/><path d="M5.8 16.4l3.4-4 2.9 2.4 4.6-5.8" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.2" cy="12.4" r="1" fill="#fff" fill-opacity=".95" stroke="none"/><circle cx="16.7" cy="9" r="1" fill="#fff" fill-opacity=".95" stroke="none"/></g></svg>' },
-  { id: 'admin-mes', label: '실적', title: '관리자 실적(MES)', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="sgMes" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD36B"/><stop offset="1" stop-color="#F59E0B"/></linearGradient></defs><g stroke="rgba(255,255,255,.6)" stroke-width=".5" stroke-linejoin="round"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4.6" fill="#FFF3D6" fill-opacity=".85"/><rect x="6.4" y="12.8" width="2.9" height="5" rx="1.1" fill="url(#sgMes)"/><rect x="10.55" y="9.4" width="2.9" height="8.4" rx="1.1" fill="url(#sgMes)"/><rect x="14.7" y="6.4" width="2.9" height="11.4" rx="1.1" fill="url(#sgMes)"/><path d="M7.4 13.4v3.2M11.5 10v6.4" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width=".8" stroke-linecap="round"/></g></svg>' },
+  { id: 'admin-summary', label: '요약', title: '관리자 요약', svg: '<svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.8" fill="currentColor" stroke="none"/><rect x="14" y="3" width="7" height="7" rx="1.8" fill="currentColor" stroke="none"/><rect x="14" y="14" width="7" height="7" rx="1.8" fill="currentColor" stroke="none"/><rect x="3" y="14" width="7" height="7" rx="1.8" fill="currentColor" stroke="none"/></svg>' },
+  { id: 'admin-charts', label: '그래프', title: '관리자 그래프', svg: '<svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M3 2.5a1 1 0 0 1 2 0V18a1 1 0 0 0 1 1h15.5a1 1 0 1 1 0 2H6a3 3 0 0 1-3-3V2.5Z" fill="currentColor" stroke="none"/><path d="M19.8 7.2a1.1 1.1 0 0 1 0 1.56l-4.9 4.9a1.1 1.1 0 0 1-1.56 0l-3.34-3.34-3.3 3.3a1.1 1.1 0 0 1-1.56-1.56l4.1-4.1a1.1 1.1 0 0 1 1.55 0l3.35 3.35 4.1-4.1a1.1 1.1 0 0 1 1.56 0Z" fill="currentColor" stroke="none"/></svg>' },
+  { id: 'admin-mes', label: '실적', title: '관리자 실적(MES)', svg: '<svg class="tabico tabico-line" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><svg class="tabico tabico-solid" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M3 2.5a1 1 0 0 1 2 0V18a1 1 0 0 0 1 1h15.5a1 1 0 1 1 0 2H6a3 3 0 0 1-3-3V2.5Z" fill="currentColor" stroke="none"/><rect x="7" y="13" width="3.2" height="5" rx="1.2" fill="currentColor" stroke="none"/><rect x="11.9" y="9" width="3.2" height="9" rx="1.2" fill="currentColor" stroke="none"/><rect x="16.8" y="5" width="3.2" height="13" rx="1.2" fill="currentColor" stroke="none"/></svg>' },
 ];
 const ADMIN = {
   summary: { loaded: false, loading: false, error: '', data: null, at: 0, remindBusy: {} },
