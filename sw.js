@@ -1,4 +1,4 @@
-// TEAM 4 서비스 워커 (v2027-01-02.2) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
+// TEAM 4 서비스 워커 (v2027-01-02.3) — 자체 Web Push 브리핑 알림 + 열린 창으로 실시간 동기화 신호(team4-push-sync) + 🚨 사이렌 열린 창 알림(team4-siren-alert · 위옹위옹 소리) + 불량 딥링크(team4-open-defect) + 팀 채팅·'나에게' 딥링크(team4-open-chat) — ack 시 새로고침 없음 · ack 없으면 navigate 폴백 + 네트워크 전용(캐시 없음 → 구버전 고착 방지)
 // 2026-12-31.20: 하단 알림 아이콘 회색(#64748b/#94a3b8) · 배지 노란색(#facc15)+검은 글자(#111827) — index.html CSS만 변경
 // 2026-12-31.19: '나에게'(self_chat) 알림은 앱 창이 열려 있고 포커스 중이어도·보낸 기기여도 절대 생략하지 않고 무조건 showNotification 을 호출한다.
 // 2026-12-31.21: 근무시간표 인원별 흰색·연한 회색 교대 배경 — index.html CSS·attMergedRowsHTML만 변경
@@ -12,9 +12,10 @@
 // 2027-01-01.6: 요약(admin-summary) 개편 — 확정 전에도 미확정 로딩바 수·공표·작표 표시 · 약품 이탈 초과 빨강·이하 파랑 점멸 · 미확인 알림 카드 — index.html·worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.6)
 // 2027-01-01.7: CMTS 실시간 연동(gw_work_hours · sync_log · X-Sync-Key · /api/admin/gw-attendance/import · /api/admin/solution/import · /api/admin/sync/bundle · M/H 근무시간 gw 우선) + 요약 로딩바 한 줄 정리(parts 문구 제거) — index.html·worker_template.js·schema.sql 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.7)
 // 2027-01-01.8: D1 읽기 최적화(공유 MES 롤업 · 도메인 리비전 · 메모리+KV 캐시 · 풀스캔 제거) — worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-01.8)
+// 2027-01-02.3: 입력칸 대비 강화 + 3D 컬러 입체 아이콘 18종 — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.3)
 // 2027-01-02.2: 가독성·아이콘·도크 전면 수정 — 맨몸 라인/솔리드 듀얼 아이콘 · 활성 탭 팝업 확대(선택 점 제거) · 999px 알약 해제 · 고대비 텍스트/입력칸 — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.2)
 // 2027-01-02.1: 오로라 글래스 OS — 전 메뉴·도크·모달 유리 테마 통일 · 소프트 글래스 2D 아이콘 · 그래프 3D 다층 볼륨 채움 — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.1)
-const SW_VERSION = 'v2027-01-02.2';
+const SW_VERSION = 'v2027-01-02.3';
 const DEFECT_ACK_MS = 700;   // 2026-12-30.16: 열린 창이 team4-open-defect-ack 를 보내기를 기다리는 시간(한 번 → 두 번까지 보냄)
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });

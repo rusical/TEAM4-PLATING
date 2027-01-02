@@ -16,10 +16,11 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2027-01-01.7: CMTS 실시간 연동 — 그룹웨어 근무시간(gw_work_hours) 반영 · 동기화 API(X-Sync-Key) · 용액 가져오기 · M/H 근무시간 우선순위 · 요약 로딩바 parts 문구 제거
 // 2027-01-01.8: D1 읽기 최적화 — 공유 MES 롤업(mes_sales_rows 1회 스캔) · 도메인 리비전(rev_mes/rev_work/rev_labor/rev_lb/rev_plate/rev_chem/rev_all) · 메모리+KV 캐시(실적·그래프·인력) · 캐시 히트 시 mes_sales_rows read 0
 // 2027-01-02.1: 오로라 글래스 OS — 전 메뉴·도크·모달 유리 테마 통일 · 소프트 글래스 2D 아이콘 · 그래프 3D 다층 볼륨 채움
+// 2027-01-02.3: 입력칸 대비 강화(리세스드 배경·1.5px 테두리·이너 섀도·포커스 링·읽기전용 구분) + 3D 컬러 입체 아이콘 18종(data URI WebP 인라인, 배경 타일 없음 · 활성 탭 팝업 확대)
 // 2027-01-02.2: 가독성·아이콘·도크 전면 수정 — 맨몸 라인/솔리드 듀얼 아이콘(비활성 라인 · 활성 솔리드 + 팝업 확대) · 선택 점 ● 제거 · 999px 알약 해제(입력 8~10px · 카드 16px) · 카드 불투명도/고대비 보강
 // 2027-01-01.9: 신규 메뉴(요약·그래프·연차·실적·인력 달력·메뉴 공개 설정) UI 전수 검토 — iOS Safari 날짜 입력칸 폭 가드(appearance:none 전역) · 은판 막대 라벨 솎아내기 · 한글 단어 줄바꿈 · 터치 영역 보강 (index.html 만 변경 · sw 캐시/푸시 로직 변경 없음)
-const TEAM4_VERSION = "2027-01-02.2";
-const TEAM4_UPDATE_NOTE = "가독성·아이콘·도크 수정 — 맨몸 라인·솔리드 아이콘 · 활성 탭 팝업 확대 · 알약 라운드 정돈 · 대비 개선";
+const TEAM4_VERSION = "2027-01-02.3";
+const TEAM4_UPDATE_NOTE = "입력칸 구분 강화 · 3D 컬러 아이콘 적용 — 입력칸 대비·테두리·포커스 링 · 앱 아이콘 질감 컬러 아이콘";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
