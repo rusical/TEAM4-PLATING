@@ -1,9 +1,9 @@
 // CMTS 웹 배포 워커 — https://cmts.rusicalis.workers.dev
-// · 정적 파일은 KV 네임스페이스(바인딩 CMTS_WEB · team4 와 같은 무료 KV)의 `webapp:v121/…` 키에 있다.
+// · 정적 파일은 KV 네임스페이스(바인딩 CMTS_WEB · team4 와 같은 무료 KV)의 `webapp:v122/…` 키에 있다.
 // · TEAM 4 서버(https://team4.rusicalis.workers.dev)는 브라우저에서 X-Sync-Key + CORS 로 직접 호출한다(중계 없음).
 // · 기존 TEAM 4 워커/도메인은 건드리지 않는다 — 별도 스크립트 이름 `cmts`.
-const PREFIX = "webapp:v121/";
-const VERSION = "1.2.1";
+const PREFIX = "webapp:v122/";
+const VERSION = "1.2.2";
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
