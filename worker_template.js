@@ -20,8 +20,9 @@ const DEFAULT_AG = __DEFAULT_AG__;
 // 2027-01-02.11: 은판 버튼 한 줄 정렬 · 클레이 아이콘 3종(드럼통·한줄 바·삼각 플라스크) 교체 · 그래프 가시성 전면 개편(얇은 선·스택 막대·점 정리) · 강조 색상 스와치 둥근 선택 링 · 하단 메뉴 순서 문구 1줄 · 로딩바 표 안쪽 구분선 제거 · EDU v1.6.1 연동 — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.11)
 // 2027-01-02.12: 좌상단 브랜드 로고·글자 비율 정렬 및 연결 상태 점 표시 수정 — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.12)
 // 2027-01-02.13: 로딩바 아이콘 교체(진행 슬라이더 바) — index.html 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.13)
-const TEAM4_VERSION = "2027-01-02.13";
-const TEAM4_UPDATE_NOTE = "로딩바 아이콘 교체(진행 슬라이더 바)";
+// 2027-01-02.14: CMTS [수신] MES 과거데이터 API — sync/bundle 에 mes_labor_hours 전체(2025~2026) 포함 · GET /api/admin/sync/sales 로 mes_sales_rows 전체(2025~2026) 페이지 내보내기(연도·limit·offset · 리비전 캐시 · X-Sync-Key) — worker_template.js 만 변경 · sw 캐시/푸시 로직 변경 없음 (v2027-01-02.14)
+const TEAM4_VERSION = "2027-01-02.14";
+const TEAM4_UPDATE_NOTE = "CMTS 수신용 MES 과거데이터 — 수주 2025~2026 전체 페이지 내보내기 · 인력 사용 시간 포함";
 // 2026-12-29.6: 관리자 전용 기능만 바뀐 배포는 업데이트 알림이 필요 없다 → false 로 두면
 // last_version 만 갱신하고 lead·member 푸시는 보내지 않는다(팀원 대상 변경이면 true).
 const TEAM4_NOTIFY_UPDATE = true;
@@ -1313,7 +1314,8 @@ function t4KvOf(env) {
   return kv;
 }
 /* 도메인 리비전 서명 — sync_state 점 조회(소량)만 한다. 날짜 의존 응답은 noDay=false 로 KST 날짜까지 서명에 넣는다(날짜가 바뀌면 자동 무효화) */
-async function t4RevSig(env, domains, noDay) {
+/* 2027-01-02.14: 리비전 값까지 한 번에 돌려주는 t4RevVals 로 분리 — sync/sales 응답의 revMes 와 캐시 서명을 같은 조회로 만든다 */
+async function t4RevVals(env, domains) {
   const keys = [];
   for (const d of (domains || [])) { const k = T4_REV[d]; if (k && !keys.includes(k)) keys.push(k); }
   if (!keys.includes(T4_REV.all)) keys.push(T4_REV.all);
@@ -1325,7 +1327,14 @@ async function t4RevSig(env, domains, noDay) {
       for (const row of ((r && r.results) || [])) vals[String(row.key)] = String(row.value === null || row.value === undefined ? "0" : row.value);
     }
   } catch (e) {}
-  return (noDay ? "" : ("d" + kstDateStr() + "|")) + keys.map((k) => k + "=" + (vals[k] || "0")).join("|");
+  return { keys, vals };
+}
+function t4RevSigOf(keys, vals, noDay) {
+  return (noDay ? "" : ("d" + kstDateStr() + "|")) + keys.map((k) => k + "=" + ((vals || {})[k] || "0")).join("|");
+}
+async function t4RevSig(env, domains, noDay) {
+  const rv = await t4RevVals(env, domains);
+  return t4RevSigOf(rv.keys, rv.vals, noDay);
 }
 /* 응답 문자열 캐시(패밀리 1 KV 키 안에 변형별 {sig, at, body} 를 둔다 — KV 키 폭증 금지) */
 async function t4CachedBody(env, family, variant, domains, compute) {
@@ -6680,6 +6689,16 @@ async function buildSyncBundle(env, url) {
       const roll = await loadMesRollup(env);
       const st = (roll && roll.stat) || { rowCount: 0, minOrderDate: "", maxOrderDate: "", maxCompletionDate: "" };
       mesOut.rowCount = Number(st.rowCount) || 0; mesOut.minOrderDate = String(st.minOrderDate || ""); mesOut.maxOrderDate = String(st.maxOrderDate || ""); mesOut.maxCompletionDate = String(st.maxCompletionDate || ""); mesOut.latestCompletion = String(st.maxCompletionDate || "");
+      /* 2027-01-02.14: 연도별 건수·수주금액 + 전체 행 export 안내(행 자체는 GET /api/admin/sync/sales 페이지로 — 번들 비대 방지) */
+      const ys = t4SalesYearsFromRoll(roll);
+      mesOut.years = ys.years;
+      mesOut.export = {
+        endpoint: "/api/admin/sync/sales", method: "GET", auth: "X-Sync-Key",
+        defaultLimit: T4_SALES_EXPORT_DEFAULT_LIMIT, maxLimit: T4_SALES_EXPORT_MAX_LIMIT,
+        totalRows: mesOut.rowCount, years: ys.years.map((e) => e.year),
+        parameters: { year: "YYYY(선택 · 생략/all=전체) — order_date 기준", limit: "1~2000 (기본 2000)", offset: "0 이상 (기본 0)" },
+        rowFields: T4_SALES_EXPORT_ROW_FIELDS,
+      };
     } catch (e) {}
     out.mes = mesOut;
   }
@@ -6719,15 +6738,127 @@ async function buildSyncBundle(env, url) {
   }
 
   if (scope === "all" || scope === "sales") {
-    const from = chemAddDays(kstDateStr(now), -400);
-    const laborOut = { from, rows: [] };
+    /* 2027-01-02.14: mes_labor_hours 전체(2025~2026 · 행 수 극소)를 번들에 그대로 포함 — 기존 400일 제한 제거 · from/to/count 추가(하위 호환: rows 유지) */
+    const laborOut = { from: "", to: "", count: 0, rows: [] };
     try {
-      const r = await env.DB.prepare("SELECT work_date, line_id, hours, headcount, note, updated_at FROM mes_labor_hours WHERE work_date >= ? ORDER BY work_date DESC, line_id ASC").bind(from).all();
+      const r = await env.DB.prepare("SELECT work_date, line_id, hours, headcount, note, updated_at FROM mes_labor_hours ORDER BY work_date DESC, line_id ASC").all();
       laborOut.rows = ((r && r.results) || []).map((x) => ({ workDate: String(x.work_date || ""), lineId: String(x.line_id || ""), hours: Number(x.hours) || 0, headcount: (x.headcount === null || x.headcount === undefined) ? null : Number(x.headcount), note: String(x.note || ""), updatedAt: Number(x.updated_at) || 0 }));
+      laborOut.count = laborOut.rows.length;
+      for (const x of laborOut.rows) {
+        if (!x.workDate) continue;
+        if (!laborOut.to || x.workDate > laborOut.to) laborOut.to = x.workDate;
+        if (!laborOut.from || x.workDate < laborOut.from) laborOut.from = x.workDate;
+      }
     } catch (e) {}
     out.labor = laborOut;
   }
   return out;
+}
+
+/* ---------- 2027-01-02.14: GET /api/admin/sync/sales — CMTS·새 PC [수신]용 mes_sales_rows 전체(2025~2026) 페이지 export ----------
+   · 인증: isSyncAuthorized(X-Sync-Key 또는 관리자 PIN 해시) — 무인증·틀린 키·라인장 PIN 401
+   · 파라미터: year(선택 YYYY · order_date 기준 · 생략/all = 전체) · limit(기본 2000 · 최대 2000) · offset(기본 0)
+   · 정렬: order_date ASC, row_key ASC (페이지 경계 고정 — 중복·누락 0)
+   · 캐시: 도메인 리비전(rev_mes·rev_all) 기준 Isolate 메모리(5분) + KV `t4cache:v1:sales:<year|all>:<limit>:<offset>` 에 응답 문자열 그대로
+           → 같은 리비전에서 재요청·전체 재수신은 mes_sales_rows D1 read 0 (첫 요청에서만 페이지당 1회 · 전체 1회 = 7페이지 ≈ 14,000행)
+   · 행 필드는 /api/admin/mes/import 입력과 같은 이름(camelCase) + row_key·dup_seq — 그대로 다시 올리면 왕복 복원(중복 행 dup_seq 보존) */
+const T4_SALES_EXPORT_DEFAULT_LIMIT = 2000;
+const T4_SALES_EXPORT_MAX_LIMIT = 2000;
+const T4_SALES_EXPORT_ROW_FIELDS = ["row_key", "dup_seq", "orderNo", "orderDate", "dueDate", "completionDate", "customer", "partNo", "partName", "material", "plating", "process", "lineId", "qty", "unit", "unitPrice", "amount", "surfaceArea", "surfaceAreaTotal", "source", "pulledAt"];
+const T4_SALES_EXPORT_COLUMNS = "row_key, order_no, order_date, due_date, completion_date, customer, part_no, part_name, material, plating, process, line_id, qty, unit, unit_price, amount, surface_area, surface_area_total, source, pulled_at";
+function t4SalesExportRow(r) {
+  const rk = String((r && r.row_key) || "");
+  const dm = /-(\d+)$/.exec(rk);
+  return {
+    row_key: rk, dup_seq: dm ? (Number(dm[1]) || 0) : 0,
+    orderNo: String(r.order_no || ""), orderDate: String(r.order_date || ""), dueDate: String(r.due_date || ""), completionDate: String(r.completion_date || ""),
+    customer: String(r.customer || ""), partNo: String(r.part_no || ""), partName: String(r.part_name || ""), material: String(r.material || ""),
+    plating: String(r.plating || ""), process: String(r.process || ""), lineId: String(r.line_id || "other"),
+    qty: Number(r.qty) || 0, unit: String(r.unit || ""), unitPrice: Number(r.unit_price) || 0, amount: Number(r.amount) || 0,
+    surfaceArea: Number(r.surface_area) || 0, surfaceAreaTotal: Number(r.surface_area_total) || 0,
+    source: String(r.source || ""), pulledAt: Number(r.pulled_at) || 0,
+  };
+}
+/* 공유 롤업(캐시)에서 order_date 연도별 건수·수주금액 — mes_sales_rows 추가 read 0 */
+function t4SalesYearsFromRoll(roll) {
+  const map = {}; let totalRows = 0;
+  for (const g of ((roll && roll.days) || [])) {
+    const cnt = Number(g[3]) || 0; totalRows += cnt;
+    const od = String(g[0] || ""); const y = od.slice(0, 4);
+    if (!/^\d{4}$/.test(y)) continue;
+    const e = map[y] || (map[y] = { year: y, rowCount: 0, orderAmount: 0, minOrderDate: "", maxOrderDate: "" });
+    e.rowCount += cnt; e.orderAmount += Number(g[4]) || 0;
+    if (!e.minOrderDate || od < e.minOrderDate) e.minOrderDate = od;
+    if (!e.maxOrderDate || od > e.maxOrderDate) e.maxOrderDate = od;
+  }
+  const years = Object.keys(map).sort().map((y) => { const e = map[y]; e.orderAmount = Math.round(e.orderAmount); return e; });
+  return { years, totalRows };
+}
+async function handleSyncSalesExport(request, env, url) {
+  const sp = url && url.searchParams ? url.searchParams : null;
+  const yearRaw = String((sp && sp.get("year")) || "").trim();
+  let year = "";
+  if (yearRaw && yearRaw.toLowerCase() !== "all") {
+    if (!/^\d{4}$/.test(yearRaw) || Number(yearRaw) < 2000 || Number(yearRaw) > 2100) return jsonResp({ ok: false, message: "year는 YYYY 형식(예: 2025 · 2026)이어야 해요 (생략 · all = 전체)" }, 400);
+    year = yearRaw;
+  }
+  const qLimit = sp ? sp.get("limit") : null;
+  let limit = Math.trunc(Number(qLimit === null || qLimit === "" ? T4_SALES_EXPORT_DEFAULT_LIMIT : qLimit));
+  if (!Number.isFinite(limit) || limit <= 0) limit = T4_SALES_EXPORT_DEFAULT_LIMIT;
+  if (limit > T4_SALES_EXPORT_MAX_LIMIT) limit = T4_SALES_EXPORT_MAX_LIMIT;
+  const qOffset = sp ? sp.get("offset") : null;
+  let offset = Math.trunc(Number(qOffset === null || qOffset === "" ? 0 : qOffset));
+  if (!Number.isFinite(offset) || offset < 0) offset = 0;
+
+  const rv = await t4RevVals(env, ["mes"]);
+  const sig = t4RevSigOf(rv.keys, rv.vals, true);
+  const revMes = Number(rv.vals[T4_REV.mes]) || 0;
+  const now = Date.now();
+  const variant = (year || "all") + ":" + limit + ":" + offset;
+  const memKey = "t4sales\u0001" + variant;
+  const hdr = (cache) => Object.assign({}, T4_JSON_HEADERS, { "X-Team4-Cache": cache, "X-Team4-Server-Now": String(now) });
+  const mh = t4MemGet(env, memKey, sig, now);
+  if (mh && typeof mh.body === "string") return new Response(mh.body, { status: 200, headers: hdr("HIT") });
+  const kv = t4KvOf(env);
+  const kvKey = T4_CACHE_PREFIX + "sales:" + (year || "all") + ":" + limit + ":" + offset;
+  if (kv) {
+    try {
+      const raw = await kv.get(kvKey);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && d.sig === sig && typeof d.body === "string") {
+          t4MemSet(env, memKey, { sig, exp: now + T4_MEM_TTL_MS, body: d.body });
+          return new Response(d.body, { status: 200, headers: hdr("KV") });
+        }
+      }
+    } catch (e) {}
+  }
+  const roll = await loadMesRollup(env);
+  const ys = t4SalesYearsFromRoll(roll);
+  const total = year ? ((ys.years.find((e) => e.year === year) || {}).rowCount || 0) : ys.totalRows;
+  let rows = [];
+  try {
+    if (year) {
+      const r = await env.DB.prepare("SELECT " + T4_SALES_EXPORT_COLUMNS + " FROM mes_sales_rows WHERE order_date >= ? AND order_date <= ? ORDER BY order_date ASC, row_key ASC LIMIT ? OFFSET ?").bind(year + "-01-01", year + "-12-31", limit, offset).all();
+      rows = ((r && r.results) || []).map(t4SalesExportRow);
+    } else {
+      const r = await env.DB.prepare("SELECT " + T4_SALES_EXPORT_COLUMNS + " FROM mes_sales_rows ORDER BY order_date ASC, row_key ASC LIMIT ? OFFSET ?").bind(limit, offset).all();
+      rows = ((r && r.results) || []).map(t4SalesExportRow);
+    }
+  } catch (e) { rows = []; }
+  const nextOffset = offset + rows.length;
+  const hasMore = rows.length > 0 && nextOffset < total;
+  const body = JSON.stringify({
+    ok: true, year: year || null, limit, offset,
+    count: rows.length, total, totalAll: ys.totalRows,
+    hasMore, nextOffset: hasMore ? nextOffset : null,
+    years: ys.years, revMes, serverNow: now, rows,
+  });
+  t4MemSet(env, memKey, { sig, exp: now + T4_MEM_TTL_MS, body });
+  if (kv && body.length <= T4_KV_SINGLE_MAX_CHARS) {
+    try { await kv.put(kvKey, JSON.stringify({ v: T4_CACHE_VERSION, sig, at: now, body })); } catch (e) {}
+  }
+  return new Response(body, { status: 200, headers: hdr("MISS") });
 }
 
 /* 2027-01-01.7: 근무시간 병합 — gw_work_hours(work_minutes>0) 우선 · 같은 (날짜|이름) 은 team_attendance 로 다시 세지 않는다 */
@@ -8985,6 +9116,12 @@ export default {
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
       return await handleSolutionImport(request, env, body || {});
     }
+    if (p === "/api/admin/sync/sales" && request.method === "GET") {
+      if (!(await isSyncAuthorized(request, env, null))) return jsonResp({ ok: false, message: "동기화 권한이 없어요", code: "SYNC_UNAUTHORIZED" }, 401);
+      if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
+      if (!(await ensureMesSchema(env))) return jsonResp({ ok: false, message: "실적 저장소를 사용할 수 없어요" }, 503);
+      return await handleSyncSalesExport(request, env, url);
+    }
     if (p === "/api/admin/sync/bundle" && request.method === "GET") {
       if (!(await isSyncAuthorized(request, env, null))) return jsonResp({ ok: false, message: "동기화 권한이 없어요", code: "SYNC_UNAUTHORIZED" }, 401);
       if (!dbReady(env)) return jsonResp({ ok: false, message: "D1 저장소가 연결되지 않았습니다" }, 503);
@@ -9011,4 +9148,4 @@ export default {
 };
 
 // 2026-12-29.18: 단일 규격 판정 함수 (단위 테스트에서 직접 검증 · 프론트 chemSpecStatus 와 동일 규칙)
-export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay, mesLineFromPlating, mesRowKeyOf, mesExtractBarcodeKeys, mesNormSalesRow, admCalRange, admShiftAnchor, menuVisibilityDefaults, normalizeMenuVisibility, gwWorkMinutesBetween, gwLineIdOf, gwNormTime, solNormDate, solParseRange, mesAssignDupSeq, bumpSyncRev, t4CacheClearMem };
+export { chemSpecStatus, calcAnnualLeaveFromHireDate, isKoreanOffDay, mesLineFromPlating, mesRowKeyOf, mesExtractBarcodeKeys, mesNormSalesRow, admCalRange, admShiftAnchor, menuVisibilityDefaults, normalizeMenuVisibility, gwWorkMinutesBetween, gwLineIdOf, gwNormTime, solNormDate, solParseRange, mesAssignDupSeq, bumpSyncRev, t4CacheClearMem, t4SalesExportRow, t4SalesYearsFromRoll };
